@@ -1,5 +1,6 @@
-// What holds for a site that is public: the line that begins its notice on every page, that visits
-// are not counted, from where it is published, that nothing in it links a repository that is not
+// What holds for a site that is public: the line that begins its notice on every page, the line for
+// the publisher under it, that visits are not counted, from where it is published, that nothing in it
+// links a repository that is not
 // there or names a folder of somebody's machine, the record of the publisher's documents, and that
 // the README says how the site is taken down.
 import assert from 'node:assert/strict';
@@ -9,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
+import { DESIGNED_BY, NOT_OFFICIAL, SAY_SO, TAKE_DOWN } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { othersUse } from '../src/game/used.ts';
@@ -99,6 +100,50 @@ test('every page written at build time ends with the whole notice, the line firs
   assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
   // The description of the site is what a search engine shows for the front page: it says what this is.
   assert.match(game.site.description, /An unofficial fan site\.$/);
+});
+
+// ------------------------------------------------- the line for the publisher
+
+test('the footer tells the publisher that anything is changed or removed the same day, and "say so" leads to a new issue', () => {
+  // The README promises the publisher that what it wants changed or removed is changed or removed, and
+  // that the site is taken down the same day. A promise in a repository is read by nobody at the
+  // publisher's: the footer of every page says it, in these words.
+  const words = 'Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, say so and it is done the same day.';
+  assert.equal(game.texts.en['es.foot.takedown'], TAKE_DOWN, 'the text of the line is TAKE_DOWN of src/game/config.ts');
+  const paragraphs = noticeParagraphs(TAKE_DOWN);
+  assert.equal(paragraphs.length, 1, 'one line');
+  assert.equal(paragraphs[0].map((piece) => piece.text).join(''), words);
+  // "say so" is its one link, to the page for a new issue in the site's repository: a way to reach the
+  // owner that publishes nothing of the owner's. An e-mail address goes into the line only on the owner's word.
+  assert.deepEqual(paragraphs[0].filter((piece) => piece.href), [{ text: 'say so', href: `${game.site.sourceUrl}/issues/new` }]);
+  assert.equal(SAY_SO, `${game.site.sourceUrl}/issues/new`);
+  assert.doesNotMatch(TAKE_DOWN, /@|mailto:/i, 'an e-mail address in the line');
+  // It is no paragraph of the notice, and no second wording of it: whose the game is, is said once.
+  assert.ok(!game.texts.en['footer.notice'].includes('same day'), 'the notice stays as it is');
+  assert.doesNotMatch(words, /official|endorsed|affiliated|belong|fan site/i, 'the notice says that, once');
+
+  // It is a part in the kit's place in the footer, and the kit's script draws such a part. The pages
+  // written at build time have no place for one: they end with the notice, and the README says that
+  // they do not have the line.
+  assert.match(read('src/game/parts.tsx'), /\nexport const parts: Parts = \{ footer: Foot \};\n/, 'src/game/parts.tsx gives the kit the footer\'s part');
+  const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
+  for (const [name, body] of [['the front page and 404.html', homeBody(game)], ['the credits', credits], ['the page of an entry', cardBody(game, cards[0])]]) {
+    assert.ok(!body.includes('same day') && !body.includes(SAY_SO), `${name}, as written at build time, has the line: README.md and CLAUDE.md say that it has not`);
+  }
+  const readme = read('README.md').replace(/\s+/g, ' ');
+  for (const sentence of [
+    `stands the line "${words}"`,
+    `The words "say so" lead to the page for a new issue in this repository (<${SAY_SO}>)`,
+    'The pages written at build time, which a visitor without scripts reads, end with the notice and do not have it.',
+    // Where a request arrives, for the day one comes.
+    'The line for the publisher in the footer of every page leads to this repository\'s issues',
+  ]) {
+    assert.ok(readme.includes(sentence), `README.md, where the promise stands: ${sentence}`);
+  }
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  for (const sentence of [`(\`TAKE_DOWN\` in \`src/game/config.ts\`): "${words}"`, 'the pages written at build time have no place for one, and there the line is missing', 'under the row "More card searches" and above the row of links']) {
+    assert.ok(notes.includes(sentence), `CLAUDE.md, the rule for the line: ${sentence}`);
+  }
 });
 
 // ------------------------------------------------------------- visit counting

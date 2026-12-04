@@ -145,6 +145,22 @@ const NOTICE = [
   `Card names and rules text are the publisher's own, taken from ${docLink('archive')}, the ${docLink('duo-index')}, the ${docLink('emerland-index')} and the ${docLink('promo-page')}.`,
 ].join('\n\n');
 
+/**
+ * Where "say so" in the line below leads: the page for a new issue in the site's repository. It is the
+ * way to reach the site's owner that names nothing of the owner's; whoever writes there needs an account
+ * with GitHub.
+ */
+export const SAY_SO = 'https://github.com/navarog/eversearch/issues/new';
+
+/**
+ * The line for the publisher, under the notice in the footer of every page (`parts.tsx`): what the
+ * publisher wants changed or removed is changed or removed, and the site is taken down the same day if it
+ * wants that (README.md, "How to take this site down", has the steps). The words in square brackets are a
+ * link, written as in the notice. It is no paragraph of the notice, which says whose the game is, and it
+ * says nothing of that.
+ */
+export const TAKE_DOWN = `Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, [say so](${SAY_SO}) and it is done the same day.`;
+
 export const game = defineGame({
   site: {
     name: 'Eversearch',
@@ -424,6 +440,9 @@ export const game = defineGame({
         'The pictures that decorate this site are old book illustrations in the public domain ({from} to {to}). They are not the game\'s art; the credits page names each one.',
       'es.missing.symbols':
         'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
+
+      // ---- the site's lines in the kit's place for them in the footer (src/game/parts.tsx)
+      'es.foot.takedown': TAKE_DOWN,
     },
   },
   offline: true,

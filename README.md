@@ -64,6 +64,13 @@ The publisher was not asked before the site went up. Its owner writes to Tableto
 publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
 gone, the site is taken down the same day: "How to take this site down" below has the steps.
 
+The site says so to the publisher on every page. In the footer, under the notice and the row of the other
+card searches, stands the line "Tabletop Tycoon: if you want anything here changed or removed, or the site
+taken down, say so and it is done the same day." The words "say so" lead to the page for a new issue in this
+repository (<https://github.com/navarog/eversearch/issues/new>); whoever writes there needs an account with
+GitHub. The line is drawn by the site's script. The pages written at build time, which a visitor without
+scripts reads, end with the notice and do not have it.
+
 ## Development
 
 ```sh
@@ -255,9 +262,10 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 
 ## How to take this site down
 
-For the day the publisher asks for it, or the owner decides it. The order takes the pages off the web first,
-then the repository, which holds the same names and texts in `data/cards.json`. The steps were read in
-GitHub's documentation on 4 December 2026; the address under each step is where.
+For the day the publisher asks for it, or the owner decides it. The line for the publisher in the footer of
+every page leads to this repository's issues, so that is where such a request arrives. The order takes the
+pages off the web first, then the repository, which holds the same names and texts in `data/cards.json`. The
+steps were read in GitHub's documentation on 4 December 2026; the address under each step is where.
 
 1. **Unpublish the site.** On GitHub, in the repository's Pages settings (Settings, then Pages in the
    sidebar), next to the message "Your site is live at", open the menu and choose "Unpublish site". GitHub:
@@ -326,8 +334,10 @@ English only for now. A second language would take:
    as `data/cards.<lang>.json`, registered in `src/game/data.ts`;
 2. the language in `languages` and its table in `texts` of `src/game/config.ts`, including the names of the
    kinds and colours a text can name (`CLASS_NAMES` there would move into the table);
-3. the site's own parts (`src/game/Site.tsx`) to follow the language the kit has chosen: today they read the
-   first language's table, because the kit gives a game's components no access to its state.
+3. the site's own parts beside the kit's page (`src/game/Site.tsx`) to follow the language the kit has
+   chosen: today they read the first language's table, because they stand outside the kit's tree, where the
+   kit hands a part its texts. The line for the publisher in the footer (`src/game/parts.tsx`) stands in a
+   place of the kit and has its text from the kit already.
 
 The links between entries are read from the English texts and would stay as they are.
 

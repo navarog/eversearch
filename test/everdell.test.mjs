@@ -555,7 +555,7 @@ test('the details of an entry do not show its id, which is a key of the data fil
 
 test('every text the site\'s own parts ask for is in the table, and every one of the table is asked for', () => {
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  const code = ['src/game/Site.tsx', 'src/game/CardFace.tsx'].map(read).join('\n');
+  const code = ['src/game/Site.tsx', 'src/game/parts.tsx', 'src/game/CardFace.tsx'].map(read).join('\n');
   const table = Object.keys(game.texts.en);
   const own = table.filter((key) => /^(es|card)\./.test(key));
   // Every key the code writes out: 'es.with.label', 'card.pair.critter' …

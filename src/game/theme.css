@@ -765,6 +765,18 @@ body {
   text-decoration: none;
 }
 
+/* The site's lines in the footer stand in the kit's place for them (parts.tsx), between the row of the
+   other card searches and the row of links: paragraphs in the footer's own type and ink, as wide as the
+   notice's. The row above them ends without room under it, so the place brings the 10 px that stand
+   between the footer's other lines. */
+.kit-footer .kit-part[data-part='footer'] {
+  margin-top: 10px;
+}
+
+.kit-footer p.es-foot {
+  max-width: 96ch;
+}
+
 .es-missing__data {
   color: var(--kit-ink-soft);
 }
