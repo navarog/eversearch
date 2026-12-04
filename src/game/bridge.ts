@@ -2,9 +2,11 @@
  * The bridge between the kit's app and the parts of the page that are this
  * site's own (Site.tsx): the game switch, "works with", the notes.
  *
- * The kit has no place for a game to put its own components, and it keeps its
- * store to itself. What both sides share is the address: the kit writes the
- * view into it and reads it back on `popstate`. So this side
+ * Those parts stand beside the kit's page, not in the places the kit has for
+ * a site's own parts, where it would hand them the view (docs/KIT.md, "put
+ * parts of the site's own into the page"). Outside those places the kit
+ * keeps its store to itself. What both sides share is the address: the kit
+ * writes the view into it and reads it back on `popstate`. So this side
  *   - reads the address, and hears of every change (the kit changes it with
  *     history.pushState and replaceState, which fire no event: they are
  *     wrapped here to tell);

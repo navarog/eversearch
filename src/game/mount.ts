@@ -1,9 +1,10 @@
 /**
  * Puts the site's own parts into the page the kit draws: one place under the
- * kit's header, one above its footer. The kit's page has no slot for them, so
- * they are set beside the kit's elements once those exist, and set back if
- * the page is ever drawn anew. The kit never touches them: it only moves and
- * removes the elements it made itself.
+ * kit's header, one above its footer. They do not stand in the places the
+ * kit has for a site's parts (CLAUDE.md, "Three games in the kit's one
+ * list"), so they are set beside the kit's elements once those exist, and
+ * set back if the page is ever drawn anew. The kit never touches them: it
+ * only moves and removes the elements it made itself.
  *
  * The pictures of the page's decoration go to the style sheet as custom
  * properties (theme.css uses them where they are set, and nothing where not).
