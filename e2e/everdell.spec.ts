@@ -150,11 +150,11 @@ test.describe('three games that do not mix', () => {
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     // The remembered game is for arriving. What is typed into a list already on screen searches that list.
     await page.fill('#kit-search', 'harvester');
-    await expect(page).toHaveURL(address('?q=harvester'));
+    await expect(page).toHaveURL(address('?find=harvester'));
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.locator('.kit-results__sort select').selectOption('kind');
-    await expect(page).toHaveURL(address('?q=harvester&sort=kind'));
+    await expect(page).toHaveURL(address('?find=harvester&sort=kind'));
     // "Clear all" takes the words away and leaves the order: still all three.
     await page.locator('.kit-results__clear').click();
     await expect(page).toHaveURL(address('?sort=kind'));
@@ -201,13 +201,32 @@ test.describe('three games that do not mix', () => {
     await page.fill('#kit-search', 'harvester');
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await tile(page, 'duo').click();
-    await expect(page).toHaveURL(address('?q=harvester&game=duo'));
+    await expect(page).toHaveURL(address('?find=harvester&game=duo'));
     await expect(page.locator('#kit-search')).toHaveValue('harvester');
     await expect.poll(() => shownIds(page)).toContain('duo:harvester');
     for (const id of await shownIds(page)) expect(cardById(id).game).toBe('duo');
     await tile(page, 'everdell').click();
     await expect.poll(() => shownIds(page)).toContain('base:harvester');
     for (const id of await shownIds(page)) expect(cardById(id).game).toBe('everdell');
+  });
+
+  test('an address that still says "q" opens the same search in the remembered game, and says "find" after it', async ({ page }) => {
+    // The kit writes the search into the address as `find` and reads an address that still says `q`
+    // (docs/KIT.md, "add a filter", has why). On arrival two things then write the address: the kit puts
+    // `find` in the place of `q`, and this site adds the game it remembers. The address has both after
+    // it, and the visit is one step of the history, so Back leaves the site as it would without either.
+    await openGrid(page, '?game=duo');
+    const steps = await page.evaluate(() => history.length);
+    await page.goto(`${basePath}?q=harvester`);
+    await expect(page).toHaveURL(address('?find=harvester&game=duo'));
+    await expect(page.locator('#kit-search')).toHaveValue('harvester');
+    await expect.poll(() => shownIds(page)).toEqual(['duo:harvester']);
+    expect(await page.evaluate(() => history.length)).toBe(steps + 1);
+    // The same for an entry's address: it gets its own game.
+    await page.goto(`${cardPath('base:harvester')}?q=harvester`);
+    await expect(dialog(page).locator('.kit-card__title')).toHaveText('Harvester');
+    await expect(page).toHaveURL(new RegExp(`${cardPath('base:harvester')}\\?find=harvester&game=everdell$`));
+    expect(await page.evaluate(() => history.length)).toBe(steps + 2);
   });
 
   test('each game shows the filters that say something about it', async ({ page }) => {
@@ -286,7 +305,7 @@ test.describe('works with', () => {
       for (const id of ids) {
         expect(all).toContain(id);
         // A long list has only the rows near the screen in the page: the entry is looked for by its name.
-        await openGrid(page, `?game=everdell&with=${token}&q=${encodeURIComponent(cardById(id).name.toLowerCase())}`);
+        await openGrid(page, `?game=everdell&with=${token}&find=${encodeURIComponent(cardById(id).name.toLowerCase())}`);
         await expect.poll(() => shownIds(page)).toContain(id);
       }
     };
@@ -871,7 +890,7 @@ test.describe('the look', () => {
     watch.allow(/\/art\//);
     watch.allow(/Failed to load resource/);
     await page.route('**/art/**', (route) => route.abort());
-    await page.goto(`${basePath}?game=everdell&q=zzqxjv`);
+    await page.goto(`${basePath}?game=everdell&find=zzqxjv`);
     await expect(page.locator('[data-empty]')).toBeVisible();
     await expect(page.locator('html')).not.toHaveAttribute('data-es-art', /\w/);
     for (const id of ['everdell', 'duo', 'emerland']) await expect(tile(page, id)).toBeVisible();
@@ -1259,7 +1278,7 @@ test.describe('the look', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     const longest = [...cards].sort((a, b) => b.name.length - a.name.length).slice(0, 4);
     for (const card of longest) {
-      await openGrid(page, `?q=${encodeURIComponent(card.name)}`);
+      await openGrid(page, `?find=${encodeURIComponent(card.name)}`);
       const title = page.locator(`.kit-grid__item[data-card-id="${card.id}"] .kit-card__title`);
       await expect(title).toHaveText(card.name);
       expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth), `"${card.name}" is cut`).toBeLessThanOrEqual(0);
