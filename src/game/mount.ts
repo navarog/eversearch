@@ -48,34 +48,6 @@ export function ensurePlaced(): void {
   if (!top.isConnected || !about.isConnected) place();
 }
 
-/**
- * A link that leaves the site names only the host it came from, never the page.
- *
- * A browser tells the page a link leads to where the visitor came from. To another host it gives the host
- * alone, and older browsers the whole address. To a page of the same host it always gives the whole
- * address, and the owner's other card searches are on this host (`navarog.github.io/wingsearch/`). The
- * address here holds what the visitor looked for (`?q=…`, the game, the filters), and those sites count
- * visits: their counter is sent the page a visitor came from. So every link that leads out of the site
- * gets `referrerpolicy="origin"`, which makes that `https://navarog.github.io/` and no more.
- *
- * The kit draws these links (the row "More card searches", the notice, the credits) and a site has no say
- * in how. So they are marked as they enter the page: at once for what is there, and by a watcher for what
- * is drawn later. A link is in the page before anyone can use it, and the watcher runs before the browser
- * takes the next click or key. e2e/everdell.spec.ts follows such a link under the site's live name and
- * reads what arrives.
- */
-function leavesTheSite(link: HTMLAnchorElement): boolean {
-  if (link.protocol !== 'https:' && link.protocol !== 'http:') return false;
-  return link.origin !== location.origin || !link.pathname.startsWith(game.site.basePath);
-}
-function nameTheHostOnly(): void {
-  for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href]:not([referrerpolicy])')) {
-    if (leavesTheSite(link)) link.referrerPolicy = 'origin';
-  }
-}
-nameTheHostOnly();
-new MutationObserver(nameTheHostOnly).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
-
 const root = document.getElementById('root');
 if (root) {
   // Drawn at once, so the parts have their height when they enter the page.

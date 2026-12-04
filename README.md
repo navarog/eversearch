@@ -55,9 +55,10 @@ Counted from `data/cards.json`:
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, and links to the publisher's documents.
-- The site is free, has no advertising and counts no visits. A link that leaves it tells the page it leads
-  to only the host a visitor came from, never what was searched here ("Publishing" below). Its code is under
-  the MIT licence; the publisher's names and texts are not (see `NOTICE`).
+- The site is free, has no advertising and counts no visits. What a visitor looked for is in the page's
+  address, and the page they go on to is not told it: while the address holds a search, a game or a
+  filter, a link names only the host a visitor came from ("Publishing" below). Its code is under the MIT
+  licence; the publisher's names and texts are not (see `NOTICE`).
 
 The publisher was not asked before the site went up. Its owner writes to Tabletop Tycoon after the
 publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
@@ -231,14 +232,20 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - Visits are not counted (`analytics: null`). The kit can count visits with Google Analytics after a yes, but
   the site keeps the words of a search in the address (`?q=…`), where Analytics reads them; until the kit
   keeps them from it, counting stays off, and `npm run test:data` fails when it is switched on.
-- A link that leaves the site names only the host. A browser tells the page a link leads to where the
-  visitor came from; to a page of the same host it gives the whole address, and here the address holds the
-  search, the game and the filters. The four other card searches in the footer are on this host, and they do
-  count visits. So every link that leads out of the site carries `referrerpolicy="origin"`
-  (`src/game/mount.ts`): the page it leads to learns `https://navarog.github.io/` and no more. A browser
-  test shows the build under its live name, follows such a link to a stand-in and reads what arrives. The
-  pages written at build time, which are what a visitor without scripts reads, have no link to those four
-  sites; a test reads them for one.
+- What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
+  to where the visitor came from; to a page of the same host it gives the whole address, and here the
+  address holds the search, the game, the filters and the sort order. The four other card searches in
+  the footer are on this host, and they do count visits. So while the address holds any of that, the
+  page says that only the host is to be named, and whatever the visitor goes on to learns
+  `https://navarog.github.io/` and no more. The kit does this, for every link of the page and for a page
+  that a script opens (`docs/KIT.md`, "know what a link tells the next page"). From an address that holds
+  none of it (the credits, the list of all three as a first visit shows it, an entry's own address while
+  no game is remembered) a page of this host is told that address, and another host only the host, by
+  the browser's own rule. The site's own links to the publisher's documents (an entry's source, the list
+  on the credits page, "What goes together") tell the publisher nothing at all. A browser test shows the
+  build under its live name, follows links to a stand-in and reads what arrives. The kit's script puts
+  that word into the page: the pages written at build time, which are what a visitor without scripts
+  reads, have no link to those four sites; a test reads them for one.
 - `robots.txt`: the site is a folder of a host, where no crawler reads the file. `npm run build` says so and
   prints the sitemap line for the file of the host's own site (`navarog.github.io`).
 

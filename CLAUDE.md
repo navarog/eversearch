@@ -311,16 +311,26 @@ then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fa
   box (the reason the kit refuses `s`, `search`, `query` and `keyword` as a filter's name), so with counting
   on, what a visitor looks for would be sent to Google. Kit 0.4.0 has no guard for its own search address.
   `test/publish.test.mjs` fails when `analytics` is set, and says this: the kit changes first.
-- A link that leaves the site names only the host: `src/game/mount.ts` gives every link whose address is
-  outside `/eversearch/` the attribute `referrerpolicy="origin"`. The sister sites in the footer are on
-  this host and count visits, and a browser gives a page of the same host the whole address a visitor came
-  from: here the search, the game, the filters. The kit draws those links plain and gives a site no say,
-  so they are marked as they enter the page (a watcher, for what the kit draws later). A link the site
-  draws itself gets the attribute, or `rel="noreferrer"`, in its markup. `e2e/everdell.spec.ts` plays a
-  sister site with a stand-in, reads what it is told from a search, a filtered game and the credits, and
-  ends by taking the mark off one link to see the search arrive. The mark needs the script: the pages
-  written at build time, which a visitor without scripts reads, have no link to a sister site, and the
-  same spec reads them all for one. Whoever puts something new into the address has this to keep.
+- What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
+  sites in the footer are on this host and count visits, and a browser gives a page of the same host the
+  whole address a visitor came from: here the search, the game, the filters. While the address holds a
+  view (the game, a search, a filter, "works with", a sort order), the kit keeps
+  `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
+  `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
+  an address without a view (the credits, the list of all three as a first visit shows it, an entry's own
+  address while no game is remembered) a page of this host is told that address, a sister site as well
+  as an entry opened in a new tab, and another host the host alone, which is the browser's own rule. No
+  code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own word, and the
+  kit's inherited test, which follows a link of the footer from the credits, fails then. A link the site
+  draws itself may say less: its links to the publisher's documents have `rel="noreferrer"` and tell the
+  publisher nothing. `e2e/everdell.spec.ts` shows the build under its live name, plays the next page with
+  a stand-in, reads what it is told from a search, from a game chosen with the site's own switch, from a
+  filtered game and from the credits, and ends by giving one link the word `unsafe-url` to see the search
+  arrive. The kit's word needs its script: the pages written at build time, which a visitor without
+  scripts reads, have no link to a sister site, and the same spec reads them all for one. Whoever puts
+  something new into the address has this to keep: the kit takes for a view what the config declares
+  (`game` and `with` are filters), and a parameter it does not know is told to the next page with the
+  rest of the address.
 - No file links a repository that is not public. `test/publish.test.mjs` lists the repositories on GitHub
   that a file may link (`ON_GITHUB`); a new one goes onto the list after someone has seen that it is public.
   cardsearch-kit is not: its name is written without a link. No file holds a path of someone's machine.

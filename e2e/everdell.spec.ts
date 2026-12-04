@@ -1292,12 +1292,16 @@ test.describe('the look', () => {
   }
 });
 
-test.describe('what a link that leaves the site tells the page it leads to', () => {
+test.describe('what the page a visitor goes on to is told', () => {
   // The site counts no visits, but the owner's other card searches do, and they are on the same host. A
   // browser gives a page of the same host the whole address of the page a visitor came from, and this
-  // site's address holds what was looked for (`?q=…`, the game, the filters). Their counter is sent that
-  // address. So this is tested as a visitor meets it: the build under its live name, a sister site played
-  // by a stand-in that shows what it was told, and at the end the stand-in made to speak.
+  // site's address holds what was looked for (`?find=…`, the game, the filters). Their counter is sent
+  // the address a visitor came from. The kit keeps this one from them: while the address holds what was
+  // looked for, the page names the host alone to whatever comes next (docs/KIT.md, "know what a link
+  // tells the next page"). The kit's own test follows the kit's links where the tests are served. Here
+  // it is tested as a visitor of this site meets it: the build under its live name, the site's own
+  // switch between the games changing the address, the next page played by a stand-in that shows what
+  // it was told, and at the end the stand-in made to speak.
   const live = `${game.site.origin}${basePath}`;
   const host = `${game.site.origin}/`;
   const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
@@ -1313,14 +1317,17 @@ test.describe('what a link that leaves the site tells the page it leads to', () 
     '.txt': 'text/plain; charset=utf-8',
     '.xml': 'application/xml; charset=utf-8',
   };
-  const standIn = '<!doctype html><meta charset="utf-8"><title>A sister site, played</title><p id="came-from"></p><script>document.getElementById("came-from").textContent = document.referrer;</script>';
+  // The stand-in names its own icon, so a browser that looks for one asks nobody.
+  const standIn =
+    '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>The next page, played</title><p id="came-from"></p><script>document.getElementById("came-from").textContent = document.referrer;</script>';
 
-  test('a sister site is told the host and no more: not the search, the game or the filters', async ({ browser }, testInfo) => {
+  test('while the address holds what was looked for, the next page is told the host and no more', async ({ browser }, testInfo) => {
     expect(game.site.otherSites.length, 'the row "More card searches"').toBeGreaterThan(0);
     for (const other of game.site.otherSites) expect(new URL(other.url).origin, `${other.name} is on this site's host`).toBe(game.site.origin);
+    expect(new URL(game.site.sourceUrl).origin, 'the source code is on another host').not.toBe(game.site.origin);
 
-    // Nothing leaves the machine: the site's own files come from dist/, any other page of the host is the
-    // stand-in, and every other request is refused and counted.
+    // Nothing leaves the machine: the site's own files come from dist/, every other page is the stand-in,
+    // and any other request is refused and counted.
     const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
     await context.route(ANALYTICS, (route) => route.abort());
     const told: (string | undefined)[] = [];
@@ -1328,12 +1335,12 @@ test.describe('what a link that leaves the site tells the page it leads to', () 
     await context.route('**/*', async (route) => {
       const request = route.request();
       const url = new URL(request.url());
-      if (url.origin !== game.site.origin) {
-        refused.push(request.url());
-        return route.abort();
-      }
-      if (!url.pathname.startsWith(basePath)) {
-        if (request.isNavigationRequest()) told.push((await request.allHeaders()).referer);
+      if (url.origin !== game.site.origin || !url.pathname.startsWith(basePath)) {
+        if (!request.isNavigationRequest()) {
+          refused.push(request.url());
+          return route.abort();
+        }
+        told.push((await request.allHeaders()).referer);
         return route.fulfill({ status: 200, contentType: types['.html'], body: standIn });
       }
       const file = join(dist, decodeURIComponent(url.pathname.slice(basePath.length)), url.pathname.endsWith('/') ? 'index.html' : '');
@@ -1343,80 +1350,95 @@ test.describe('what a link that leaves the site tells the page it leads to', () 
     const page = await context.newPage();
     const sisters = page.locator('.kit-footer nav a');
     const sister = (name: string) => sisters.filter({ hasText: new RegExp(`^${name}$`) });
-    /** Every link of the page that leads out of the site, with what it lets the browser say. */
-    const leaving = () =>
-      page.locator('a[href]').evaluateAll(
-        (links, base) =>
-          (links as HTMLAnchorElement[])
-            .filter((link) => /^https?:$/.test(link.protocol) && (link.origin !== location.origin || !link.pathname.startsWith(base)))
-            .map((link) => `${link.origin}${link.pathname}: ${link.relList.contains('noreferrer') ? 'nothing' : link.getAttribute('referrerpolicy')}`),
-        basePath,
-      );
-    /** Follows a link of the row and says what the page it leads to was told: the header, and what its script reads. */
-    const follow = async (name: string) => {
+    const source = page.locator(`.kit-footer__links a[href="${game.site.sourceUrl}"]`);
+    /** Follows a link and says what the page it leads to was told: the header, and what its script reads. */
+    const follow = async (link: Locator) => {
       told.length = 0;
-      await sister(name).click();
-      await page.waitForURL((url) => !url.pathname.startsWith(basePath));
+      await link.click();
+      await page.waitForURL((url) => url.origin !== game.site.origin || !url.pathname.startsWith(basePath));
       return { header: told.at(-1), script: await page.locator('#came-from').textContent() };
     };
     const open = async (query: string) => {
       await page.goto(`${live}${query}`);
       await expect(sisters).toHaveCount(game.site.otherSites.length);
     };
+    const onlyTheHost = { header: host, script: host };
+    const search = `?find=${game.e2e.search.query}`;
 
-    // From a search: the row is the kit's, and every link of it lets the browser name the host alone.
-    await open(`?q=${game.e2e.search.query}`);
-    expect(page.url()).toBe(`${live}?q=${game.e2e.search.query}`);
-    expect(await sisters.evaluateAll((links) => links.map((link) => `${(link as HTMLAnchorElement).href}: ${link.getAttribute('referrerpolicy')}`))).toEqual(
-      game.site.otherSites.map((other) => `${other.url}: origin`),
-    );
-    expect(await follow('Wingsearch')).toEqual({ header: host, script: host });
+    // From a search: a sister site, and the source code on another host.
+    await open(search);
+    expect(page.url()).toBe(`${live}${search}`);
+    expect(await follow(sister('Wingsearch'))).toEqual(onlyTheHost);
+    await open(search);
+    expect(await follow(source)).toEqual(onlyTheHost);
 
-    // Back in the list (the page is drawn anew), and so for every link that leaves the site: the row, the
-    // notice's links to the publisher's documents, the source code. The site's own links say nothing at all.
-    await page.goBack();
-    await expect(sisters).toHaveCount(game.site.otherSites.length);
-    const out = await leaving();
-    expect(out.length).toBeGreaterThanOrEqual(game.site.otherSites.length + 4 + 2);
-    expect(out.filter((link) => !/: (origin|nothing)$/.test(link)), 'links that leave the site and may say more than the host').toEqual([]);
-    // A link inside the site is left as it is.
-    expect(await page.locator(`a[href^="${basePath}"][referrerpolicy]`).count()).toBe(0);
+    // The links to the publisher's documents: the ones this site draws tell the publisher nothing at
+    // all, and the notice's are the kit's, which go by the page's word as the source code's link does.
+    // No code of the site gives a link of the kit's a word of its own: such a link would keep it, and
+    // the kit's test of what its links tell from the credits fails then.
+    await open(search);
+    expect(await page.locator('a[referrerpolicy]').count(), 'links with a referrerpolicy of their own').toBe(0);
+    const documents = record.documents.map((document) => document.url);
+    const toDocuments = await page
+      .locator('a[href]')
+      .evaluateAll((links, urls) => (links as HTMLAnchorElement[]).filter((link) => urls.some((url) => link.href.startsWith(url))).map((link) => ({ notice: Boolean(link.closest('.kit-footer__notice')), nothing: link.relList.contains('noreferrer') })), documents);
+    expect(toDocuments.filter((link) => link.notice).length, 'the notice links the documents the entries cite').toBe(4);
+    expect(toDocuments.filter((link) => !link.notice).length, 'the site\'s own links to the documents').toBeGreaterThanOrEqual(3);
+    expect(toDocuments.filter((link) => !link.notice && !link.nothing), 'a link of the site\'s own to a document that names where the visitor came from').toEqual([]);
 
-    // From a game with a filter and an open card.
+    // The game is something looked for too, and the site's own switch writes it into the address: from
+    // the plain address a sister site is told that address, and after a click on a game only the host.
+    await open('');
+    await page.evaluate(() => localStorage.clear());
+    await open('');
+    expect(page.url()).toBe(live);
+    expect(await follow(sister('Wyrmsearch'))).toEqual({ header: live, script: live });
+    await open('');
+    await tile(page, 'duo').click();
+    await expect(page).toHaveURL(`${live}?game=duo`);
+    expect(await follow(sister('Wyrmsearch'))).toEqual(onlyTheHost);
+
+    // From a game with a "works with" filter, after an entry was opened and closed.
     await open('?game=everdell&with=base-farm');
     await page.locator('.kit-grid__item').first().locator('.kit-card').click();
     await expect(dialog(page)).toBeVisible();
-    expect((await leaving()).filter((link) => !/: (origin|nothing)$/.test(link))).toEqual([]);
     await page.keyboard.press('Escape');
-    expect(await follow('Expeditions')).toEqual({ header: host, script: host });
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await follow(sister('Expeditions'))).toEqual(onlyTheHost);
 
-    // From the credits, reached inside the site from a search: the footer there is drawn by the kit as well.
-    await open(`?q=${game.e2e.search.query}&game=everdell`);
-    await page.locator('.kit-footer__links a', { hasText: 'Credits' }).click();
-    await expect(page.getByRole('heading', { level: 2, name: 'Credits' })).toBeVisible();
-    expect(page.url()).toBe(`${live}credits/`);
-    await expect(sisters).toHaveCount(game.site.otherSites.length);
-    expect((await leaving()).filter((link) => !/: (origin|nothing)$/.test(link))).toEqual([]);
-    expect(await follow('Finsearch')).toEqual({ header: host, script: host });
+    // The credits' address holds nothing that was looked for, also when they are reached from a search:
+    // a sister site is told that address, and another host the host alone, by the browser's own rule.
+    const credits = `${live}credits/`;
+    const toCredits = async () => {
+      await open(`${search}&game=everdell`);
+      await page.locator('.kit-footer__links a', { hasText: 'Credits' }).click();
+      await expect(page.getByRole('heading', { level: 2, name: 'Credits' })).toBeVisible();
+      expect(page.url()).toBe(credits);
+      await expect(sisters).toHaveCount(game.site.otherSites.length);
+    };
+    await toCredits();
+    expect(await follow(sister('Finsearch'))).toEqual({ header: credits, script: credits });
+    await toCredits();
+    expect(await follow(source)).toEqual(onlyTheHost);
 
-    // The control: the stand-in does say what it is told. With the mark taken off one link, the sister
-    // site learns the search, which is what every link of the row would tell it without the mark.
-    await open(`?q=${game.e2e.search.query}`);
-    // The address of the list as it stands now (the site has added the game it remembers).
+    // The control: the stand-in does say what it is told. A link that says for itself that it names the
+    // whole address is taken at its word, and the sister site reads the search.
+    await open(search);
     const searched = page.url();
-    expect(searched).toContain(`?q=${game.e2e.search.query}`);
-    await sister('Wyrmsearch').evaluate((link) => link.removeAttribute('referrerpolicy'));
-    expect(await follow('Wyrmsearch')).toEqual({ header: searched, script: searched });
+    expect(searched).toContain(search);
+    await sister('Wyrmsearch').evaluate((link) => link.setAttribute('referrerpolicy', 'unsafe-url'));
+    expect(await follow(sister('Wyrmsearch'))).toEqual({ header: searched, script: searched });
 
-    expect(refused, 'requests to another host').toEqual([]);
+    expect(refused, 'requests other than for a page').toEqual([]);
     await context.close();
   });
 
-  test('a page as the build wrote it has no link to another site of this host: without scripts nothing marks one', () => {
-    // The mark is set by the site's script. A visitor without scripts reads the pages the build wrote, and
-    // the address may hold a search all the same (a link someone sent). The kit writes the notice and the
-    // site's links at the end of those pages, and not the row of sister sites. Should it ever write the
-    // row there, or a link to another folder of the host, that link says by itself what it may tell.
+  test('a page as the build wrote it has no link to another site of this host: without scripts the page says nothing', () => {
+    // The kit's word is put into the page by its script. A visitor without scripts reads the pages the
+    // build wrote, and the address may hold a search all the same (a link someone sent). The kit writes
+    // the notice and the site's links at the end of those pages, and not the row of sister sites. Should
+    // it ever write the row there, or a link to another folder of the host, that link says by itself what
+    // it may tell.
     const pages = (readdirSync(dist, { recursive: true }) as string[]).filter((file) => file.endsWith('.html'));
     expect(pages.length).toBeGreaterThan(cards.length);
     const telling: string[] = [];
