@@ -1,0 +1,338 @@
+# Eversearch
+
+An unofficial fan site for the cards of Everdell, Everdell Duo and Everdell Emerland (publisher: Tabletop
+Tycoon, Inc., also "Tycoon Games"; Starling Games is its imprint), built on cardsearch-kit. It is public:
+<https://navarog.github.io/eversearch/>, served from `/eversearch/`, and a push to `main` publishes it
+("Publishing" below). What is committed to `main` is on the web a few minutes later.
+
+Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a filter, an icon, a language.
+
+@docs/KIT.md
+
+## This site
+
+- Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
+  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `everdell.spec.ts`),
+  `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
+  `NOTICE`.
+  Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
+  shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
+  In `package.json` only add script names of your own (`data:pull`, `art:pull`, `art:site`, `icons:make`):
+  `kit:update` sets the kit's scripts back.
+- Game data comes from the publisher's own material only. Record where each batch came from in the commit.
+- A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
+  of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
+  reader of the repository can look up. Say the rule, and what would go wrong without it.
+  `test/publish.test.mjs` holds two wordings of that; the rule is wider than the test.
+
+## What may be shown (the owner's rule for this site)
+
+Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
+from the game, its boxes, its rulebooks or BoardGameGeek. No AI-generated pictures. The publisher was not
+asked before the site went up; the owner writes to it after the publication. What the publisher wants
+changed or removed is changed or removed, and the site is taken down the same day if it wants that
+(`README.md`, "How to take this site down").
+
+- Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in three
+  paragraphs. The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
+  Tabletop Tycoon site and has no official connection to Everdell."); the second names the publisher and
+  the designers and says whose the names, texts and art are; the third links the publisher's documents.
+  The designers are named as the publisher's books credit them (`DESIGNED_BY`; `README.md`, "The data", has
+  the pages): a name is added or changed there only with the page that prints it.
+  The kit prints it in the footer and at the end of every page it writes at build time (the front page,
+  `404.html`, the credits, a page per entry), which is what a crawler and a visitor without scripts read.
+  A link preview shows a page's description, and the notice is not in it: the front page's ends "An
+  unofficial fan site." (`site.description`), an entry's is its game, its kind and its text, written by
+  the kit.
+- It is said once. No part of the site repeats it (`About` in `src/game/Site.tsx` says what goes together,
+  and no more), and no label, title or description carries a second wording of it. The publisher's name is
+  written as its rulebooks print it (`README.md`, "The data", has the pages). The list of the publisher's
+  documents on the credits page ("The data: never by hand" below) is the record of the files, not a second
+  notice: it names each file and says nothing of whose the game is. On that page the Archive's address
+  stands twice, in the notice's link and in its row.
+- The first line stands first in the footer, under the footer's rule: centred, in the page's ink, 16 px on
+  24 px, upright, on one line on a wide screen. That is the place and the look of the same line in the
+  footer of Wingsearch, measured on a build of it (`theme.css`).
+- `test/publish.test.mjs` and `e2e/everdell.spec.ts` hold all three. `game` stays the first field: the
+  description of an entry's page then begins with its game ("Game: Everdell Duo. Kind: …"), which tells
+  apart the names that two games share.
+- No picture here is made by a model, and a drawing written in code is such a picture: an SVG, a canvas, a
+  shape built in a style sheet out of gradients, clip paths or turned borders. Write none, and never trace,
+  redraw or touch up one. A symbol is an icon that a person made, from an open set, fetched and recorded;
+  or it is no picture at all: a word, a character of the page's type, a box that a style rule only colours
+  and rounds. `test/pictures.test.mjs` fails for a file in `public/` whose author is this site, for a
+  credit line that says a file was drawn for this site, for a picture file elsewhere in the repository and
+  for a drawing in `src/game/` in the forms it knows (`drawnInStyles` lists those of a style sheet, each
+  with a rule that must fail). The rule is wider than the test: a shape made in a way the test does not
+  know is a drawing all the same. A declaration the test takes for a drawing and that is plain styling
+  gets its case among the test's `plain` rules, with the reason, not a way around the test. When no open
+  icon fits and words read badly, that is the owner's to decide: do not draw.
+- The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
+  (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
+  `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
+  fetched: it leaves out the set's black square and gives the shape one colour (`ICONS` in
+  `src/game/import-icons.mjs`), and writes their entries in `data/sources.json` and `data/icons.json`.
+  Edit no file in `public/icons/` or `data/icons/game-icons/`: a test compares both with the fetch log
+  (`data/icons/fetched.tsv`). The licence asks for the credit and for the change to be named: both are in
+  the credit line, on the credits page and inside each file. Each colour stands out 3:1 or more from
+  every ground an icon stands on, in both themes (on the dark page `theme.css` makes every icon lighter);
+  `test/pictures.test.mjs` computes that from `ICONS` and `theme.css`. A new symbol: the head of that
+  script says how.
+- A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
+  filter). The six colours stand out 3:1 or more from a card and from a chip in both themes, held by the
+  same test (the bands of the cards have darker colours of their own, under white text); on a chip that
+  is on, the ring around the mark does it. A pairing is words. The mark before "what is missing" is a
+  plus or a minus sign with an empty spoken text (`content: '+' / ''`), so a screen reader says the
+  summary's words and no "plus".
+- The pictures in `public/art/` are public-domain book illustrations. They decorate the page (header, game
+  tiles, the note, the empty state) and are never a card's picture: the game declares no `picture` field, and
+  a test fails if it gets one.
+
+## The data: never by hand
+
+- `npm run data:pull -- <path to everdell-data>` writes `data/cards.json`, `data/everdell-data.json` (the
+  commit it came from), `data/expected-counts.json` and `src/game/generated.ts`, then the schema and the data
+  check. `src/game/transform.ts` is the whole mapping; `src/game/relations.ts` reads the links.
+- The data repository (everdell-data) is not public, and neither is the picture pack (everdell-art). What a
+  reader without them can use is in the records here: `documents` in `data/everdell-data.json` lists
+  fifteen documents of the publisher, the data repository's list of its sources (address, day of the
+  download, size, SHA-256), and every entry names its document and page. The import writes that list;
+  `test/publish.test.mjs` holds it. Name both repositories where a command needs them, and never as an
+  address. The page needs three values of that file, the list of documents, the days and the count, and
+  imports them by name (`Site.tsx`): a default import would send the rest of the record to every
+  visitor (the commit of the data repository, the checksums of its files), and `e2e/everdell.spec.ts`
+  fails then.
+- Say of the fifteen documents only what holds for each of them. The entries cite four (`doc`). The other
+  eleven are rulebooks: the data repository's record (`usedFor` in its `sources.json`) says that it used
+  nine for counts of cards, for rules of the game and for checks, and two not for the data ("Listed for
+  reference"). A sentence that has the entries come from all fifteen says of those two what the record
+  does not, and one that has the nine used for counts alone leaves out the rules and the checks that
+  the record names. The page counts the cited ones from the entries and names each by its title in the
+  record (`cited` in `Site.tsx`). It points at no other part of the page for them: at the foot of every
+  page the notice links those four, and above it "What goes together" links three rulebooks that no
+  entry cites, so "the ones linked at the foot" would be seven (`e2e/everdell.spec.ts` reads every link
+  to a document under the list). The import counts both kinds into the record's note (`othersUse` in
+  `src/game/used.ts`: a document that no entry cites and whose `usedFor` names no count and does not
+  say "Not used for the data" stops the import), and `test/publish.test.mjs` holds the words of the
+  page, the note, the README, `NOTICE` and this file to those counts, and with the data repository at
+  hand to its record, whose words about each of the eleven it keeps.
+- The number of cards in the deck is printed for each card in one document only, the Emerland index
+  (`PRINTS_COPIES` in `config.ts`). Every other number goes by a rulebook's count: one of each where a
+  rulebook counts as many cards of a box as the list has entries, and the Farm's, which the Mistwood
+  rulebook names. The entry's "Source" is its own document, so the site says where such a number is from
+  beside it (the label in the details, the label on the pages written at build time, which is one for all
+  entries and names the two games), and the note on what is missing names the rulebook and the page.
+  `test/everdell.test.mjs` holds those words to the entries, and with the data repository at hand to the
+  document and the page of each number.
+- The site says "as the publisher's documents stood on" a day, and names each document with its checksum.
+  The day is in the note on what is missing and over the list; the list is on the credits page, under the
+  kit's lists ("The publisher's documents", `Documents` in `Site.tsx`, address `…/credits/#documents`): a
+  row for each document of the record with its title, its address as a link, the day it was downloaded,
+  its size in bytes and its SHA-256, whole, as text a visitor can select. The rows are the record's and
+  nothing in them is typed, cut short or left out; `e2e/everdell.spec.ts` compares the built page with
+  `documents` value by value on both test screens, and reads the list at 320 px as well for words that
+  stand outside the screen. A web page among the documents says under its row what its checksum is of
+  (no two downloads of a page are the same bytes). Both places say that the links were not checked when
+  the site was built: nothing asks the publisher's addresses, and no test does.
+- The list is in the credits page and no page of its own: the kit has the routes, and an address it does
+  not know is the page "not found". It is drawn by the script. The copy of the credits page that the kit
+  writes at build time (what a visitor without scripts reads) has the kit's lists and the notice, and no
+  place for a part of the site: there the list is missing until the kit has such a place.
+- The note on what is missing leads to the list (the link at the end of its sentence on the data). Asked
+  for that way, or by arriving at the address that names it, the page goes to the list's heading once,
+  after the credits above are drawn, and the keyboard goes on from there. That is the one place where the
+  site's code moves the page, and it does so for a visitor who asked: never on a reload, on Back or on
+  Forward. There the kit puts the page where it was left, and `e2e/everdell.spec.ts` holds that for the
+  credits page: Back and Forward from a place in the kit's lists, from the top of the list of documents,
+  from two places in it and from the foot, a reload from the list and from the foot, and Back and
+  Forward after the link was followed ("Three games in the kit's one list" below says what that takes).
+- The day comes from `documentsFetched` in `data/everdell-data.json`: the earliest and the latest day on
+  which the data repository fetched a document, not the day of its last commit (a commit that renames an
+  id reads no document). While both are the same day the site names it; when they differ it says
+  "between … and …" (`src/game/fetched.ts`), because one day would be untrue of the documents fetched on
+  another. A source without its day stops the import.
+- `data/everdell-data.json` is a copy, like the pictures' record: `EVERDELL_DATA=<path to everdell-data>
+  npm run test:data` reads it against the data repository at the commit it names. Run it after every
+  `data:pull`; without the folder that test is skipped.
+- The import records the SHA-256 of the three files it writes (`written` in `data/everdell-data.json`), and
+  `test/everdell.test.mjs` compares them: a value typed into an entry fails the test. It does the same for
+  the list of documents (`documentsWritten`, held by `test/publish.test.mjs`): an address, a size or a
+  SHA-256 changed by hand fails without the data repository at hand. After any change to
+  `transform.ts` or `relations.ts`, pull the data again.
+- The links are read from the texts: card names as written; "critter" and "construction" in either case
+  (Emerland writes them in lower case), "Event" and "Forest" with their capital. A card colour, in Everdell
+  and Duo: the colour with its card type beside it ("green Production"), or the card type alone before
+  "card" ("whenever you play a Production card"); in Emerland the colour alone before "card" ("3 red
+  cards", `PLAIN_COLOURS`). The data's own list of colours (`mentions`) is taken as well; it has gaps.
+- The page says "the entries whose text names …", so the test does not repeat the import's rule. It reads
+  every text for the kind, type and colour words wherever they stand and wants a link for each, but for
+  the places it lists with their reason ("during Production" is an event of a season, a "River
+  Destination" a place on the river). A word in a new place fails the test until someone has decided.
+- Show nothing the data does not have. A printed field the official lists leave out is listed in the card's
+  `unknown` and named on the entry; no value is put in its place. A filter that depends on such a field is not
+  offered for that game (`theme.css` hides the filter groups per game: boxes for Everdell only, card colour
+  for Emerland only, kinds not for Emerland, traits for Everdell and Duo).
+- `colour: "unknown"` and `kind: "city"` are the site's words for "not in the list" (a critter or
+  construction whose colour, or whose kind, the list does not give).
+- A name that a text uses for something else is kept from becoming a link in `NOT_NAMED` of `transform.ts`,
+  with the reason (the Market is a river destination, and also a place on the Newleaf board).
+- 75 names are shared: 67 between games (Everdell and Duo both have a Harvester), 8 by a promo card and its
+  art card inside Everdell. The kit then appends the id to the address, for 154 entries:
+  `/card/harvester-base-harvester/`.
+
+## Three games in the kit's one list
+
+The kit has lists that are never looked through together (`sections`) and places for a site's own parts
+(both in `docs/KIT.md`). This site uses neither: its three games are one list of the kit, kept apart by a
+filter, and its own parts stand beside the kit's page. What follows is how that works:
+
+- `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
+  `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
+  the credits page are this site's own (`src/game/Site.tsx`).
+- `src/game/mount.ts` puts them beside the kit's header and footer. They must be in the page before the
+  kit puts it back after a reload, so the first card's layout effect places them (`ensurePlaced`, called
+  from `CardFace.tsx`). The kit keeps a place in the list as a distance into the list and holds it while
+  the page above still changes (`docs/KIT.md`, "put parts of the site's own into the page"), so a
+  late font is the kit's to deal with there. It does not hold a place above the first card, nor the foot
+  of the page on a wide screen: with the parts put in a moment later a reload from there comes back 116 to
+  240 px off. `e2e/everdell.spec.ts` reloads from both. Never put the page back from the site's code:
+  that works against the kit, and its reload tests fail.
+- All of these parts are in the page on every page, and the style sheet shows each by what the kit has
+  drawn (`theme.css`, "which of the site's parts show"): the parts under the header where the kit has its
+  search box, the list of documents where it has its credits. The reason is Back and Forward. `bridge.ts`
+  hears of them before the kit has noted the place on the page it leaves. A part that `Site.tsx` drew or
+  left out by the address would change that page first, and the kit would note the place of a page that
+  is already another: the credits page would come back 116 px off on a wide screen and 177 px on a phone,
+  or at the foot of a page without the list of documents. So:
+  - no part is drawn or left out by the route. `data-on` names the route for a browser without `:has()`:
+    of the browsers the kit builds for (`vite.config.ts`) that is Firefox before 121. There the parts
+    change by the address, and the place comes back off as said above. No browser of that kind is at
+    hand, and no test runs that branch. Two things read the attribute: the style sheet's rule for such
+    a browser, and `e2e/everdell.spec.ts`, which wants it to say what is seen on the credits, a list,
+    a card and the page "not found";
+  - on a page without a list the marks on the page's root stay as they are (`mark` in `bridge.ts`), and
+    the parts under the header stay drawn for the list last on screen (`list` in the bridge's snapshot),
+    with the note on what is missing open or closed as the visitor left it.
+
+  `e2e/everdell.spec.ts` goes Back and Forward from five places on the credits page and from three above
+  the first card, in a browser that keeps what is on screen in place and in one that does not.
+- Between two lists (two games, or a game and all three) the order is the wrong one, and the site cannot
+  set it right from where it stands: the parts under the header and the root's marks are the new list's a
+  moment before the kit notes the place on the old one. A place in a list comes back where it was left
+  wherever the browser keeps what is on screen in place (the kit keeps it as a distance into the list).
+  Above the list it can come back off by what the two lists differ in there: 29 px, measured in Duo at
+  1280 px with all three in between. In a browser that leaves the page where it is, a place in a list
+  comes back up to 64 px off for the same reason. The same spec holds the limit (70 px) for three pairs
+  of lists. The cure is to draw the parts under the header in the kit's own tree (its place
+  `aboveSearch`, and `sections` for the games): they then change with the kit's page.
+- The badge on the Filters button shows the filters of the panel only: `bridge.ts` counts them
+  (`--es-panel-filters`), `theme.css` draws the number in place of the kit's, which counts the game too.
+- `src/game/bridge.ts` joins the two through the address: it wraps `history.pushState/replaceState` to hear
+  of the kit's changes, and changes the view by writing the address and sending the `popstate` the kit
+  listens for. It remembers the game last shown (`localStorage`, key `kit:/eversearch/:game`). An address
+  that names no game is given one in two cases only: on arrival, once a game is remembered (the list gets
+  that game, a card its own game); and when the kit goes to a list without a game while the list or card
+  last on screen had one (so "Clear all" keeps the game, and so does the way back from the credits). The
+  list of all three stays whole while it is searched and sorted. Back and Forward are left alone. With
+  nothing remembered, a card opened by its address belongs to no game and closes to the list of all three:
+  an inherited test requires the plain address there.
+- The kit's inherited tests set limits that are easy to break:
+  - the plain address must show every entry (so a first visit shows all three games);
+  - from the search box, the first card must be reached in 40 presses of Tab on a wide screen, where the
+    filter panel is open. The kit tests the plain address (21 presses: while all three games are shown only
+    the kinds are offered, 18 chips). Everdell has the most filters and is at 40 exactly (37 chips; the kind
+    "Promo card" is left out there, being the same 49 entries as the box "Promo cards"). Duo 8, Emerland 9.
+    `e2e/everdell.spec.ts` counts all four: one more chip for Everdell breaks it;
+  - one card height at every width (`grid.cardHeight`): the name keeps to one line, the text to five.
+- What stands above the list decides how much of it is on the first screen. With a mouse the chips are
+  lower than the kit's (`theme.css`), and on a phone a game alone shows its count on the line of the sort
+  order. First card at 1280×800: 563 px with Everdell chosen, 388 px for Duo and Emerland; at 390×844:
+  360 px. The first row of cards is whole on the first screen in every game, for Everdell on the wide
+  screen with 5 px to spare: one more row of chips there pushes it off, and `e2e/everdell.spec.ts` fails.
+  A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
+  reasons).
+- Nothing above the list may follow the pointer (`@media (pointer: …)`) on a narrow screen. The test browser
+  that plays a phone stops saying "coarse" as a page is left, and a rule for fingers above the list changes
+  the page's height at that moment, just as the kit notes the place. Where the browser keeps what is on
+  screen in place the kit still notes the right distance into the list; where it does not (the inherited
+  tests "… a browser that leaves the page where it is") the place comes out a few pixels off and both
+  tests fail on the phone. Use the width. `e2e/everdell.spec.ts` holds the list in one place for finger
+  and mouse.
+
+## The pictures
+
+`npm run art:pull -- <path to everdell-art>` copies the pictures named in `SLOTS` of
+`src/game/import-art.mjs` and writes their entries in `data/sources.json`, `src/game/art.json` (the file and
+the year of each: this is shipped) and `data/art-pack.json` (which picture of the pack, the pack's commit,
+and the fetched file each picture was cut from: this is not). `npm run art:pull -- --none` takes them all
+away. A picture is asked for when it is about to be seen (the empty state's with the first empty answer,
+in `mount.ts`).
+
+The pack has one picture per card of Everdell. Here a file is named by what it shows
+(`decor-reading-bird-160.webp`), never by a card or a game, and nothing that is shipped says which card a
+picture was picked for; a test fails on a file name that holds a word of a card's name. The credits page
+shows a picture's title, its author and its credit line: the title says what the picture shows, the author
+is the artist, and the credit line is the pack's (artist, book, year, whose scan) with "Decoration only:
+not the game's art."
+
+A picture file is public with the site, and a public file needs a line in the log of the tool it was
+downloaded with. So `art:pull` takes a picture only when the pack names the logged fetch of the file it
+was cut from (the pack's `data/recorded.tsv` lists those pictures, and its `data/fetched.tsv` has the log
+lines), and writes the address, the page, the time of the fetch and the SHA-256 into `data/art-pack.json`.
+The six pictures in use have one. Another picture of the pack has to be recorded there first (its README says
+how). What `data/art-pack.json` holds is a copy, and no test here can tell a wrong time or SHA-256 from a
+right one without the pack: `EVERDELL_ART=<path to everdell-art> npm run test:data` reads the copy against
+the pack at the commit it names. Run it after every `art:pull`; without the folder that test is skipped.
+
+The site icon (`public/favicon.svg`) and the link-preview picture (`public/preview.jpg`) are the header's
+picture, made by `npm run art:site -- <path to everdell-art>` (`src/game/import-art-site.mjs`). The icon
+is an SVG that holds the header picture's file, byte for byte, and shows the square part named in `WINDOW`;
+below 32 px it is a small grey figure and no more. The preview is the same picture in the pack's 640 px
+file on a plain field of the pack's paper colour, set together by a browser and saved as a JPEG. Nothing in
+either is drawn. Run it after every `art:pull`; a test fails while the icon holds another file than the
+header's. `npm run art:site -- --none` (after `art:pull -- --none`) leaves an empty icon and no preview
+picture, and the header then shows its name without a mark (`mount.ts`, `data-es-mark`). Do not use the
+kit's `npm run preview:image` here: it writes a screenshot of the front page over the picture, which is
+then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fails.
+
+## Publishing
+
+- The site is at `https://navarog.github.io/eversearch/`, its repository at
+  `https://github.com/navarog/eversearch`. `.github/workflows/site.yml` (the kit's starting copy; only the
+  comment at its head is this site's) builds and tests every push and every pull request, and publishes when
+  `scripts/publish.mjs` says so. The config has `deploy: { branch: 'main', onPush: true }`: a push to `main`
+  publishes, and so does a run of the workflow started by hand on `main`. No other branch, no tag and no
+  pull request does. `test/publish.test.mjs` holds the setting, the answers of the rule and the workflow's
+  shape. The repository's Pages source is "GitHub Actions".
+- Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
+  anyone gets: run `npm test` before a merge.
+- Visit counting is off (`analytics: null`) and stays off for now. The kit keeps the words of a search in
+  the address (`?q=…`), and Google Analytics reads a parameter of that name as words typed into a search
+  box (the reason the kit refuses `s`, `search`, `query` and `keyword` as a filter's name), so with counting
+  on, what a visitor looks for would be sent to Google. Kit 0.4.0 has no guard for its own search address.
+  `test/publish.test.mjs` fails when `analytics` is set, and says this: the kit changes first.
+- A link that leaves the site names only the host: `src/game/mount.ts` gives every link whose address is
+  outside `/eversearch/` the attribute `referrerpolicy="origin"`. The sister sites in the footer are on
+  this host and count visits, and a browser gives a page of the same host the whole address a visitor came
+  from: here the search, the game, the filters. The kit draws those links plain and gives a site no say,
+  so they are marked as they enter the page (a watcher, for what the kit draws later). A link the site
+  draws itself gets the attribute, or `rel="noreferrer"`, in its markup. `e2e/everdell.spec.ts` plays a
+  sister site with a stand-in, reads what it is told from a search, a filtered game and the credits, and
+  ends by taking the mark off one link to see the search arrive. The mark needs the script: the pages
+  written at build time, which a visitor without scripts reads, have no link to a sister site, and the
+  same spec reads them all for one. Whoever puts something new into the address has this to keep.
+- No file links a repository that is not public. `test/publish.test.mjs` lists the repositories on GitHub
+  that a file may link (`ON_GITHUB`); a new one goes onto the list after someone has seen that it is public.
+  cardsearch-kit is not: its name is written without a link. No file holds a path of someone's machine.
+- `robots.txt`: the site is a folder of a host (`navarog.github.io/eversearch/`), where no crawler reads
+  the file; `npm run build` says so and prints the sitemap line for the host's own file. The config names no
+  crawler to keep out (`robots.disallow`).
+- The addresses of the publisher's documents come from the data repository's record of its sources
+  (`documents` in `data/everdell-data.json`). When the publisher moves a document, the address is corrected
+  there and arrives with `data:pull`.
+- Taking the site down: `README.md`, "How to take this site down". Keep it true when the workflow or the
+  hosting changes; a test holds its steps in their order.
+
+## A second language
+
+See README.md. The texts would have to come from the publisher's own translated material.

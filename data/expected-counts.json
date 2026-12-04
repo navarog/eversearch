@@ -1,0 +1,188 @@
+{
+  "note": "Counts from the publishers' component lists and indexes, with PDF pages. 'entries' are unique cards, 'cards' physical cards.",
+  "city": {
+    "base": {
+      "entries": 48,
+      "source": "core rulebook index pp. 18-21 (24 critters, 24 constructions); Gilded Book p. 5: 128 cards"
+    },
+    "pearlbrook": {
+      "entries": 8,
+      "source": "Pearlbrook rulebook index p. 8; contents p. 3: 20 Critter & Construction cards"
+    },
+    "newleaf": {
+      "entries": 24,
+      "source": "Newleaf rulebook index pp. 12-15 (12 critters, 12 constructions); contents p. 3: 59 cards"
+    },
+    "legends": {
+      "entries": 20,
+      "cards": 20,
+      "source": "Gilded Book p. 5: 10 Legends + 10 More Legends"
+    },
+    "extra-extra": {
+      "entries": 6,
+      "source": "The Archive's own count; Gilded Book p. 5: 15 Extra! Extra! cards (copies per card not given)"
+    },
+    "rugwort": {
+      "entries": 3,
+      "cards": 3,
+      "source": "Gilded Book p. 5: 3 Rugwort"
+    },
+    "corrin-evertail": {
+      "entries": 5,
+      "cards": 5,
+      "source": "Gilded Book p. 5: 5 Corrin Evertail (plus 5 alternate art)"
+    },
+    "through-every-season": {
+      "entries": 8,
+      "cards": 8,
+      "source": "Gilded Book p. 5: 8 Through Every Season; Mistwood rulebook p. 4"
+    },
+    "duo": {
+      "entries": 80,
+      "cards": 80,
+      "source": "Duo rulebook p. 2: 80 Critter & Construction Cards"
+    },
+    "emerland": {
+      "entries": 68,
+      "cards": 100,
+      "source": "Emerland rulebook p. 2: 100 Double-Sided Jungle Cards"
+    }
+  },
+  "originalLine": {
+    "entries": 122,
+    "cards": 263,
+    "source": "Gilded Book p. 5: 263 Critter and Construction cards"
+  },
+  "kinds": {
+    "base": {
+      "critter": 24,
+      "construction": 24,
+      "source": "core rulebook index pp. 18-21"
+    },
+    "newleaf": {
+      "critter": 12,
+      "construction": 12,
+      "source": "Newleaf rulebook index pp. 12-15"
+    },
+    "duo": {
+      "critter": 40,
+      "construction": 40,
+      "source": "Duo card index pp. 1-2"
+    }
+  },
+  "other": {
+    "special-event": {
+      "total": 40,
+      "byBox": {
+        "base": 16,
+        "pearlbrook": 6,
+        "bellfaire": 9,
+        "newleaf": 9
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "forest": {
+      "total": 22,
+      "byBox": {
+        "base": 11,
+        "pearlbrook": 4,
+        "bellfaire": 4,
+        "newleaf": 3
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "player-power": {
+      "total": 23,
+      "byBox": {
+        "bellfaire": 15,
+        "newleaf": 4,
+        "mistwood": 4
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "basic-event": {
+      "total": 7,
+      "byBox": {
+        "base": 4,
+        "bellfaire": 1,
+        "newleaf": 2
+      },
+      "source": "Gilded Book p. 5 (tiles)"
+    },
+    "wonder": {
+      "total": 4,
+      "byBox": {
+        "pearlbrook": 4
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "river-destination": {
+      "total": 12,
+      "byBox": {
+        "pearlbrook": 12
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "adornment": {
+      "total": 12,
+      "byBox": {
+        "pearlbrook": 12
+      },
+      "source": "Gilded Book p. 5; Pearlbrook index p. 8"
+    },
+    "discovery": {
+      "total": 42,
+      "byBox": {
+        "spirecrest": 42
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "weather": {
+      "total": 12,
+      "byBox": {
+        "spirecrest": 12
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "visitor": {
+      "total": 32,
+      "byBox": {
+        "newleaf": 32
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "nightweave-activity": {
+      "total": 20,
+      "byBox": {
+        "mistwood": 20
+      },
+      "source": "Gilded Book p. 5; Mistwood rulebook p. 3"
+    },
+    "nightweave-personality": {
+      "total": 8,
+      "byBox": {
+        "mistwood": 8
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "nightweave-plan": {
+      "total": 13,
+      "byBox": {
+        "mistwood": 13
+      },
+      "source": "Gilded Book p. 5"
+    },
+    "nightweave-plot": {
+      "total": 33,
+      "byBox": {
+        "mistwood": 33
+      },
+      "source": "Gilded Book p. 5"
+    }
+  },
+  "promos": {
+    "entries": 49,
+    "artCards": 9,
+    "source": "promo pack product page, Materials"
+  }
+}

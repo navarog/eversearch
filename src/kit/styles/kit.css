@@ -1,0 +1,1180 @@
+/*
+ * The kit's styles. Everything is in the `kit` layer, so any rule a game
+ * writes in src/game/theme.css wins without a fight over specificity.
+ * A game usually only sets the custom properties below, once for the light
+ * theme (`:root`) and once for the dark one (`:root[data-theme='dark']`).
+ */
+@layer kit {
+  :root {
+    color-scheme: light;
+    --kit-font-body: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --kit-font-display: var(--kit-font-body);
+    --kit-bg: #f4f4f1;
+    --kit-bg-image: none;
+    --kit-surface: #ffffff;
+    --kit-raised: #ffffff;
+    --kit-ink: #1c2126;
+    --kit-ink-soft: #4d5761;
+    --kit-line: #c4c9cf;
+    --kit-accent: #1f5f8b;
+    --kit-accent-ink: #ffffff;
+    --kit-focus: #b3261e;
+    --kit-radius: 12px;
+    --kit-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 4px 14px rgb(0 0 0 / 0.07);
+    --kit-tone: #46515c;
+    --kit-tone-ink: #ffffff;
+    --kit-page: 1240px;
+  }
+
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+    --kit-bg: #14181d;
+    --kit-surface: #1d232a;
+    --kit-raised: #262d36;
+    --kit-ink: #e8eaed;
+    --kit-ink-soft: #aeb6bf;
+    --kit-line: #3c4651;
+    --kit-accent: #7cc0ee;
+    --kit-accent-ink: #0c1a24;
+    --kit-focus: #ffb4a8;
+    --kit-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 4px 14px rgb(0 0 0 / 0.35);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scrollbar-gutter: stable;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  html.kit-modal-open {
+    overflow: hidden;
+  }
+
+  body {
+    margin: 0;
+    background: var(--kit-bg) var(--kit-bg-image) no-repeat top center / 100% auto;
+    color: var(--kit-ink);
+    font-family: var(--kit-font-body);
+    font-size: 1rem;
+    line-height: 1.45;
+  }
+
+  a {
+    color: var(--kit-accent);
+    text-underline-offset: 0.15em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--kit-focus);
+    outline-offset: 2px;
+  }
+
+  button,
+  input,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--kit-font-display);
+    line-height: 1.15;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .kit-visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .kit-skip {
+    position: absolute;
+    left: 8px;
+    top: -60px;
+    z-index: 30;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--kit-surface);
+    color: var(--kit-ink);
+  }
+
+  .kit-skip:focus {
+    top: 8px;
+  }
+
+  .kit-page,
+  .kit-static {
+    max-width: var(--kit-page);
+    margin: 0 auto;
+    padding: 0 12px;
+  }
+
+  @media (min-width: 600px) {
+    .kit-page,
+    .kit-static {
+      padding: 0 24px;
+    }
+
+    .kit-searchbar {
+      margin: 0 -24px !important;
+      padding: 8px 24px !important;
+    }
+  }
+
+  .kit-static {
+    padding-top: 24px;
+    padding-bottom: 24px;
+  }
+
+  /* The site's notice and links, at the end of a page written at build time. */
+  .kit-static--notice {
+    padding-top: 0;
+    color: var(--kit-ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .kit-static--notice p {
+    max-width: 70ch;
+  }
+
+  /* A place for a part of the site's own. The part brings its looks; an empty place takes no room. */
+  .kit-part:empty {
+    display: none;
+  }
+
+  /* ------------------------------------------------------------ header */
+
+  .kit-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 12px 0 4px;
+  }
+
+  .kit-header__name {
+    margin: 0;
+    font-size: 1.2rem;
+  }
+
+  @media (min-width: 600px) {
+    .kit-header__name {
+      font-size: 1.45rem;
+    }
+  }
+
+  .kit-header__name a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .kit-theme {
+    display: inline-flex;
+    border: 1.5px solid var(--kit-line);
+    border-radius: 999px;
+    background: var(--kit-raised);
+    padding: 2px;
+  }
+
+  .kit-theme__choice {
+    min-height: 28px;
+    padding: 2px 9px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+
+  .kit-theme__choice[aria-pressed='true'] {
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+  }
+
+  /* ---------------------------------------------------------- sections */
+
+  /* The choice of lists, between the header and the search box. One row while the names fit;
+     on a narrow screen they wrap, and every choice in a row gets the same share of it. */
+  .kit-sections {
+    margin: 6px 0 2px;
+  }
+
+  .kit-sections ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-sections li {
+    display: flex;
+    flex: 1 1 auto;
+  }
+
+  .kit-sections__choice {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 4px 16px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-raised);
+    color: inherit;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .kit-sections__choice[aria-current='true'] {
+    border-color: var(--kit-accent);
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+  }
+
+  .kit-sections__count {
+    color: var(--kit-ink-soft);
+    font-size: 0.8rem;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kit-sections__choice[aria-current='true'] .kit-sections__count {
+    color: inherit;
+  }
+
+  @media (min-width: 600px) {
+    .kit-sections li {
+      flex: 0 1 auto;
+    }
+  }
+
+  /* ------------------------------------------------------------ search */
+
+  .kit-searchbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    gap: 8px;
+    /* Full width of the page, so cards never peek out beside it. */
+    margin: 0 -12px;
+    padding: 8px 12px;
+    background: var(--kit-bg);
+    /* Where supported: a little of the page shows through, softly. */
+    background: color-mix(in srgb, var(--kit-bg) 86%, transparent);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+
+  /* After an answer to the question about visit counting with a pointer, the focus goes to the
+     part that follows it: the search bar, or the page's main part where there is none. The
+     keyboard never stops at either, so neither shows a ring. */
+  .kit-searchbar:focus,
+  .kit-main:focus {
+    outline: none;
+  }
+
+  .kit-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .kit-search input {
+    width: 100%;
+    height: 48px;
+    padding: 0 44px 0 14px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-raised);
+    /* 16px or more: iOS zooms the page for anything smaller. */
+    font-size: 1.0625rem;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .kit-search input::placeholder {
+    color: var(--kit-ink-soft);
+    opacity: 1;
+  }
+
+  .kit-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .kit-search__clear {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--kit-radius);
+    background: none;
+    cursor: pointer;
+  }
+
+  .kit-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 4px 14px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-raised);
+    cursor: pointer;
+  }
+
+  .kit-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .kit-button--primary {
+    border-color: var(--kit-accent);
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+  }
+
+  .kit-button--icon {
+    min-width: 40px;
+    padding: 4px;
+    font-size: 1.4rem;
+    line-height: 1;
+  }
+
+  .kit-searchbar__filters {
+    min-height: 48px;
+  }
+
+  .kit-badge {
+    display: inline-block;
+    min-width: 1.5em;
+    padding: 0 0.4em;
+    border-radius: 999px;
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .kit-linklike {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--kit-accent);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  /* ----------------------------------------------------------- filters */
+
+  .kit-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 14px 28px;
+    margin: 4px 0 8px;
+    padding: 14px;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+  }
+
+  .kit-filter {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* A group of filters that folds. It takes a row of the panel to itself, and
+     lays its filters out as the panel does. */
+  .kit-group {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .kit-group:not(:first-child) {
+    padding-top: 4px;
+    border-top: 1px solid var(--kit-line);
+  }
+
+  .kit-group__head {
+    margin: 0;
+    font: inherit;
+  }
+
+  .kit-group__button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* The mark turns from "there is more" to "this is open". */
+  .kit-group__mark {
+    width: 0.5em;
+    height: 0.5em;
+    margin: 0 0.2em;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+  }
+
+  .kit-group__button[aria-expanded='true'] .kit-group__mark {
+    transform: rotate(45deg);
+  }
+
+  .kit-group__body {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 14px 28px;
+    padding: 6px 0 4px;
+  }
+
+  .kit-group__body[hidden] {
+    display: none;
+  }
+
+  .kit-filter legend {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 0.85rem;
+    font-weight: 700;
+  }
+
+  .kit-filter__hint {
+    color: var(--kit-ink-soft);
+    font-weight: 400;
+  }
+
+  .kit-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .kit-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 3px 12px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: 999px;
+    background: var(--kit-raised);
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  .kit-chip[aria-pressed='true'] {
+    border-color: var(--kit-accent);
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+  }
+
+  .kit-chip:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .kit-chip__count {
+    color: var(--kit-ink-soft);
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kit-chip[aria-pressed='true'] .kit-chip__count {
+    color: inherit;
+  }
+
+  @media (pointer: coarse) {
+    .kit-chip {
+      min-height: 44px;
+      padding-inline: 14px;
+    }
+  }
+
+  /* Two native sliders on one track: each thumb keeps its own keyboard and
+     screen-reader behaviour. Only the thumbs take the pointer. */
+  .kit-range {
+    position: relative;
+    height: 36px;
+    margin: 0 2px;
+  }
+
+  .kit-range__track {
+    position: absolute;
+    left: 13px;
+    right: 13px;
+    top: 16px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--kit-line);
+  }
+
+  .kit-range__fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-radius: 2px;
+    background: var(--kit-accent);
+  }
+
+  .kit-range input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 36px;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .kit-range input:focus-visible {
+    outline: none;
+  }
+
+  .kit-range input::-webkit-slider-runnable-track {
+    height: 36px;
+    background: none;
+  }
+
+  .kit-range input::-moz-range-track {
+    height: 36px;
+    background: none;
+  }
+
+  .kit-range input::-webkit-slider-thumb {
+    width: 26px;
+    height: 26px;
+    margin-top: 5px;
+    border: 3px solid var(--kit-surface);
+    border-radius: 50%;
+    background: var(--kit-accent);
+    box-shadow: 0 0 0 1.5px var(--kit-accent);
+    cursor: grab;
+    pointer-events: auto;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .kit-range input::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border: 3px solid var(--kit-surface);
+    border-radius: 50%;
+    background: var(--kit-accent);
+    box-shadow: 0 0 0 1.5px var(--kit-accent);
+    cursor: grab;
+    pointer-events: auto;
+  }
+
+  .kit-range input:focus-visible::-webkit-slider-thumb {
+    box-shadow:
+      0 0 0 1.5px var(--kit-accent),
+      0 0 0 5px var(--kit-focus);
+  }
+
+  .kit-range input:focus-visible::-moz-range-thumb {
+    box-shadow:
+      0 0 0 1.5px var(--kit-accent),
+      0 0 0 5px var(--kit-focus);
+  }
+
+  .kit-range__ends {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 10px;
+    color: var(--kit-ink-soft);
+    font-size: 0.8rem;
+  }
+
+  .kit-filter--toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  .kit-switch {
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    border: 1.5px solid var(--kit-ink-soft);
+    border-radius: 999px;
+    background: var(--kit-raised);
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  .kit-switch::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: var(--kit-ink-soft);
+  }
+
+  .kit-switch:checked {
+    border-color: var(--kit-accent);
+    background: var(--kit-accent);
+  }
+
+  .kit-switch:checked::before {
+    left: 21px;
+    background: var(--kit-accent-ink);
+  }
+
+  /* ----------------------------------------------------------- results */
+
+  .kit-results {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    margin: 8px 0 12px;
+  }
+
+  .kit-results__count {
+    margin: 0;
+  }
+
+  .kit-results__count span {
+    color: var(--kit-ink-soft);
+  }
+
+  .kit-results__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: 0.9rem;
+  }
+
+  .kit-results__sort select {
+    min-height: 40px;
+    max-width: 12.5rem;
+    padding: 4px 8px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-raised);
+  }
+
+  .kit-empty,
+  .kit-notice {
+    margin: 16px 0;
+    padding: 28px 16px;
+    border: 1px dashed var(--kit-line);
+    border-radius: var(--kit-radius);
+    text-align: center;
+  }
+
+  .kit-empty h2,
+  .kit-notice h2 {
+    margin: 0 0 8px;
+  }
+
+  .kit-empty p,
+  .kit-notice p {
+    margin: 0 0 14px;
+    color: var(--kit-ink-soft);
+  }
+
+  /* -------------------------------------------------------------- grid */
+
+  .kit-grid {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-grid__item {
+    position: absolute;
+    left: 0;
+    top: 0;
+    contain: layout style;
+  }
+
+  /* A browser keeps what is on screen in place by holding on to one thing
+     near the top of the screen. A card's place in the list is a good thing to
+     hold on to; a line inside a card is not: it moves when an icon or a font
+     arrives and wraps the text anew, and the page would move with it. */
+  .kit-grid__item > * {
+    overflow-anchor: none;
+  }
+
+  /* -------------------------------------------------------------- card */
+
+  .kit-nowrap {
+    white-space: nowrap;
+  }
+
+  .kit-icon {
+    display: inline-block;
+    width: 1.2em;
+    height: 1.2em;
+    margin: 0 0.06em;
+    vertical-align: -0.24em;
+  }
+
+  .kit-card {
+    --tone: var(--kit-tone);
+    --tone-ink: var(--kit-tone-ink);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    box-shadow: var(--kit-shadow);
+  }
+
+  .kit-card__band {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 34px;
+    padding: 4px 12px;
+    background: var(--tone);
+    color: var(--tone-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .kit-card__type {
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .kit-card__costs {
+    display: inline-flex;
+    gap: 8px;
+    font-size: 1rem;
+  }
+
+  .kit-card__cost {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kit-card__picture {
+    flex: none;
+    margin: 0;
+  }
+
+  .kit-card__picture img {
+    display: block;
+    width: 100%;
+    height: 112px;
+    object-fit: cover;
+  }
+
+  .kit-card__picture figcaption {
+    padding: 4px 12px 0;
+    color: var(--kit-ink-soft);
+    font-size: 0.75rem;
+  }
+
+  .kit-card__title {
+    flex: none;
+    margin: 10px 12px 2px;
+    font-size: 1.3rem;
+  }
+
+  .kit-card__title a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  /* The whole card is the click target; the link itself is only the name. */
+  .kit-card__title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--kit-radius);
+  }
+
+  .kit-card__title a:focus-visible {
+    outline: none;
+  }
+
+  .kit-card__title a:focus-visible::after {
+    outline: 3px solid var(--kit-focus);
+    outline-offset: -3px;
+  }
+
+  .kit-card__text {
+    margin: 6px 12px 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-card__text--flavor {
+    color: var(--kit-ink-soft);
+    font-size: 0.85rem;
+    font-style: italic;
+  }
+
+  /* In the grid a long text is cut with "…"; the details show all of it. */
+  .kit-card--grid .kit-card__text {
+    display: -webkit-box;
+    flex: none;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    line-clamp: 6;
+  }
+
+  .kit-card--grid .kit-card__text--flavor {
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .kit-card__foot {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding: 8px 12px 10px;
+  }
+
+  .kit-card__traits {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-card__traits li {
+    padding: 1px 8px;
+    border: 1px solid var(--kit-line);
+    border-radius: 999px;
+    font-size: 0.75rem;
+  }
+
+  .kit-card__stat {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kit-card--full {
+    height: auto;
+  }
+
+  .kit-card--full .kit-card__picture img {
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .kit-card--full .kit-card__title {
+    font-size: 1.6rem;
+  }
+
+  .kit-card--full .kit-card__text {
+    font-size: 1.05rem;
+  }
+
+  .kit-card--full .kit-card__text--flavor {
+    font-size: 0.95rem;
+  }
+
+  .kit-card--full .kit-card__foot {
+    padding-top: 16px;
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .kit-card--grid {
+      transition:
+        transform 120ms ease,
+        box-shadow 120ms ease;
+    }
+
+    .kit-card--grid:hover {
+      transform: translateY(-2px);
+    }
+  }
+
+  /* ------------------------------------------------------------ dialog */
+
+  .kit-dialog {
+    width: min(540px, calc(100vw - 16px));
+    max-width: none;
+    max-height: calc(100dvh - 16px);
+    padding: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 0;
+    border-radius: calc(var(--kit-radius) + 4px);
+    background: var(--kit-bg);
+    color: var(--kit-ink);
+    box-shadow: 0 12px 48px rgb(0 0 0 / 0.4);
+  }
+
+  .kit-dialog::backdrop {
+    background: rgb(10 14 20 / 0.62);
+  }
+
+  .kit-dialog__bar {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px;
+    background: var(--kit-bg);
+  }
+
+  .kit-dialog__steps {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .kit-dialog__position {
+    color: var(--kit-ink-soft);
+    font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kit-dialog__body {
+    padding: 0 8px;
+  }
+
+  .kit-dialog__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px 12px;
+    color: var(--kit-ink-soft);
+    font-size: 0.85rem;
+  }
+
+  .kit-dialog__id {
+    margin-right: auto;
+  }
+
+  /* Without the id (site.idShown: false) the button keeps its side. */
+  .kit-dialog__foot > .kit-button:first-child {
+    margin-left: auto;
+  }
+
+  /* ----------------------------------------------------------- credits */
+
+  .kit-credits {
+    max-width: 760px;
+    padding: 8px 0 24px;
+  }
+
+  .kit-credits__list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-credits__list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-credits__thumb {
+    flex: none;
+    width: 96px;
+    height: 54px;
+    border-radius: 6px;
+    object-fit: cover;
+  }
+
+  .kit-credits__line {
+    color: var(--kit-ink-soft);
+    font-size: 0.9rem;
+  }
+
+  /* What is shown with permission and is not open: apart from the lists that name a licence. */
+  .kit-credits__permission {
+    margin: 16px 0 24px;
+    padding: 0 16px 16px;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+  }
+
+  .kit-credits__thumb--icon,
+  .kit-credits__thumb--site {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+  }
+
+  /* ------------------------------------------------------------ footer */
+
+  .kit-footer {
+    margin-top: 40px;
+    padding: 20px 0 32px;
+    border-top: 1px solid var(--kit-line);
+    color: var(--kit-ink-soft);
+    font-size: 0.875rem;
+  }
+
+  .kit-footer p {
+    max-width: 70ch;
+    margin: 0 0 10px;
+  }
+
+  .kit-footer ul {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-footer li {
+    display: inline;
+  }
+
+  .kit-footer li + li::before {
+    content: ' · ';
+  }
+
+  .kit-footer__links {
+    display: block !important;
+    margin-top: 10px !important;
+  }
+
+  .kit-footer a,
+  .kit-footer .kit-linklike {
+    /* Links in running text need more than colour to stand out. */
+    text-decoration: underline;
+  }
+
+  .kit-footer select {
+    min-height: 32px;
+  }
+
+  /* ----------------------------------------------------------- consent */
+
+  /* On a first visit the question is a block of the page, between the header
+     and the search box. It covers nothing and scrolls away with the header. */
+  .kit-consent {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 6px 0 4px;
+    padding: 12px 14px;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    color: var(--kit-ink);
+  }
+
+  .kit-consent p {
+    flex: 1 1 30ch;
+    max-width: 70ch;
+    margin: 0;
+  }
+
+  /* Two answers of the same width, side by side, at every screen size. */
+  .kit-consent__buttons {
+    display: flex;
+    flex: 1 0 auto;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .kit-consent__buttons .kit-button {
+    flex: 1 1 9.5rem;
+    max-width: 11rem;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  /* Opened again from the footer: a small dialog in the middle of the screen. */
+  .kit-consent--dialog {
+    width: min(26rem, calc(100vw - 32px));
+    max-width: none;
+    margin: auto;
+    padding: 16px;
+    box-shadow: 0 12px 48px rgb(0 0 0 / 0.4);
+  }
+
+  .kit-consent--dialog:not([open]) {
+    display: none;
+  }
+
+  .kit-consent--dialog::backdrop {
+    background: rgb(10 14 20 / 0.62);
+  }
+
+  .kit-consent--dialog .kit-consent__buttons .kit-button {
+    flex: 1 1 0;
+    max-width: none;
+  }
+}

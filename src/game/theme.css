@@ -1,0 +1,1007 @@
+/*
+ * The look of Eversearch: a storybook on warm paper by day, a lamp-lit
+ * forest floor by night. Own colours and shapes throughout; nothing here is
+ * taken from the game's graphics.
+ *
+ * The kit's custom properties are set once per theme, then the card tones,
+ * then the parts of the page that are this site's own (the `es-` classes of
+ * Site.tsx and CardFace.tsx). Rules here always win over the kit's.
+ *
+ * The browser tests check that text keeps a contrast of 4.5:1 in both themes.
+ */
+
+/* Atkinson Hyperlegible Next and Fraunces, SIL Open Font License 1.1.
+   Licence texts are beside the files; data/sources.json has the details. */
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Atkinson Hyperlegible Next';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F,
+    U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/fraunces-latin-ext-wght-normal.woff2') format('woff2');
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --kit-font-body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --kit-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --kit-bg: #f4ecd9;
+  --kit-bg-image: linear-gradient(180deg, #ead9b4 0, rgb(234 217 180 / 0) 220px);
+  --kit-surface: #fbf6e9;
+  --kit-raised: #fffaf0;
+  --kit-ink: #2a2418;
+  --kit-ink-soft: #5a4f3c;
+  --kit-line: #d6c8a6;
+  --kit-accent: #2f5d46;
+  --kit-accent-ink: #ffffff;
+  --kit-focus: #a4301e;
+  --kit-radius: 12px;
+  --es-note: #f0e3c2;
+  --es-art-blend: multiply;
+  --es-art-filter: none;
+}
+
+:root[data-theme='dark'] {
+  --kit-bg: #191c16;
+  --kit-bg-image: linear-gradient(180deg, #232a1d 0, rgb(35 42 29 / 0) 220px);
+  --kit-surface: #22261d;
+  --kit-raised: #2b3025;
+  --kit-ink: #ece5d3;
+  --kit-ink-soft: #b9b19b;
+  --kit-line: #454c3a;
+  --kit-accent: #a8d08d;
+  --kit-accent-ink: #14200f;
+  --kit-focus: #ffb59f;
+  --es-note: #2c3023;
+  --es-art-blend: normal;
+  --es-art-filter: sepia(0.25) brightness(0.86);
+}
+
+body {
+  background-size: 100% 100%;
+}
+
+/* ------------------------------------------------------------- card tones */
+
+/* The band of a card: its colour where the official list gives one, else its kind. White text on each passes AA. */
+.kit-card[data-tone='tan'] {
+  --tone: #7a5c2e;
+}
+.kit-card[data-tone='green'] {
+  --tone: #2f6b3a;
+}
+.kit-card[data-tone='red'] {
+  --tone: #a03a2e;
+}
+.kit-card[data-tone='blue'] {
+  --tone: #2d5f8f;
+}
+.kit-card[data-tone='purple'] {
+  --tone: #6a4590;
+}
+.kit-card[data-tone='orange'] {
+  --tone: #a8540f;
+}
+.kit-card[data-tone='critter'] {
+  --tone: #7d4a2a;
+}
+.kit-card[data-tone='construction'] {
+  --tone: #565b63;
+}
+.kit-card[data-tone='city'] {
+  --tone: #6b5a36;
+}
+.kit-card[data-tone='event'] {
+  --tone: #8a3d5c;
+}
+.kit-card[data-tone='forest'] {
+  --tone: #3f5a2a;
+}
+.kit-card[data-tone='player-power'] {
+  --tone: #1f6a6a;
+}
+.kit-card[data-tone='wonder'] {
+  --tone: #8a6410;
+}
+.kit-card[data-tone='river-destination'] {
+  --tone: #2a5f7a;
+}
+.kit-card[data-tone='adornment'] {
+  --tone: #94465f;
+}
+.kit-card[data-tone='discovery'] {
+  --tone: #4f6f1f;
+}
+.kit-card[data-tone='weather'] {
+  --tone: #3b6a8a;
+}
+.kit-card[data-tone='visitor'] {
+  --tone: #7a4f8a;
+}
+.kit-card[data-tone='nightweave'] {
+  --tone: #3f2f5a;
+}
+.kit-card[data-tone='promo'] {
+  --tone: #6b6257;
+}
+
+/* ------------------------------------------------------- the kit's parts */
+
+.kit-header__name {
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+/* The link is a box of its own and not a word in a line of text, so the name is as tall as its mark: the
+   header is 58 px with the padding from 348 px on, whatever the font. (Narrower, the theme switch goes
+   under the name and the header is 96 px.) As a word in a line the link would stand 4 px taller on a
+   phone and 6 px on a wide screen, and Everdell's first row of cards would end below the first
+   screen (see CLAUDE.md, "What stands above the list"). */
+.kit-header__name a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+}
+
+/* The site icon (a part of the header picture, which the icon's file holds), or the header picture once
+   it has loaded. */
+.kit-header__name a::before {
+  content: '';
+  flex: none;
+  box-sizing: border-box;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: url('/favicon.svg') center / cover no-repeat;
+}
+
+/* A site without pictures has no icon: the name stands alone, at the same height (mount.ts). */
+:root[data-es-mark='none'] .kit-header__name a::before {
+  display: none;
+}
+
+/* The same size as the mark: a picture that arrives late moves nothing. */
+:root[data-es-art~='header'] .kit-header__name a::before {
+  border: 1.5px solid var(--kit-line);
+  border-radius: 50%;
+  background: #f1e9d6 var(--es-art-header) center / 118% no-repeat;
+  filter: var(--es-art-filter);
+}
+
+.kit-card__title {
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.kit-card--grid .kit-card__title {
+  overflow: hidden;
+  font-size: 1.22rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A long name is set smaller before it is cut: the name is what a player looks for. */
+.kit-card--grid .es-name[data-length='long'] {
+  font-size: 0.88em;
+}
+
+.kit-card--grid .es-name[data-length='longest'] {
+  font-size: 0.76em;
+}
+
+.kit-card--grid .kit-card__text {
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+
+.kit-card__band {
+  gap: 10px;
+}
+
+.kit-card__type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.es-band__box {
+  flex: none;
+  max-width: 55%;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The switch and the picker above the search stand in for the kit's chips for the game and for "works with". */
+.kit-filter[data-filter='game'],
+.kit-filter[data-filter='with'] {
+  display: none;
+}
+
+/* Each game gets the filters that say something about it. The boxes are Everdell's expansions; a card colour
+   is in the official list for Emerland alone; Emerland's list does not tell critters from constructions.
+   While all three games are shown, the kinds are what they have in common. */
+:root:not([data-game='everdell']) .kit-filter[data-filter='box'],
+:root:not([data-game='emerland']) .kit-filter[data-filter='colour'],
+:root[data-game='emerland'] .kit-filter[data-filter='kind'],
+:root:not([data-game='everdell'], [data-game='duo']) .kit-filter[data-filter='trait'] {
+  display: none;
+}
+
+/* Within one game, a value none of its entries can have is not offered, nor a filter left without values. */
+:root[data-game='everdell'] .kit-chip:disabled,
+:root[data-game='duo'] .kit-chip:disabled,
+:root[data-game='emerland'] .kit-chip:disabled,
+:root:not([data-game='']) .kit-filter:not(:has(.kit-chip:not(:disabled))) {
+  display: none;
+}
+
+/* Everdell's promo cards are one box and one kind, the same 49 entries: with the box offered, the kind is
+   left out. That is one stop of the Tab key less, and the first card is then 40 presses from the search
+   box, the kit's limit. A chip that is on always shows. */
+:root[data-game='everdell'] .kit-filter[data-filter='kind'] .kit-chip[data-value='promo']:not([aria-pressed='true']) {
+  display: none;
+}
+
+/* With a mouse the chips can be lower than a finger needs: the panel is open on a wide screen, and what it
+   takes in height the first row of cards loses. */
+@media (min-width: 760px) and (pointer: fine) {
+  .kit-chips {
+    gap: 5px;
+  }
+
+  .kit-chip {
+    min-height: 30px;
+    padding: 2px 10px;
+  }
+}
+
+/* Everdell has 16 kinds beside 12 boxes and 9 traits. Where three equal columns are narrow, the kinds get
+   the widest one: at 1024 px the panel is 50 px lower for it. Wider than that, equal columns are lowest. */
+@media (min-width: 1000px) and (max-width: 1199px) {
+  :root[data-game='everdell'] .kit-filters {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* A sort order that changes nothing in a game is not offered there: one box and no points in the list for
+   Duo, one box and one kind for Emerland, one card with points in Everdell. (A browser that shows every
+   option of a list regardless still shows them.) test/everdell.test.mjs holds the data to these words. */
+:root[data-game='everdell'] .kit-results__sort option[value='points'],
+:root[data-game='duo'] .kit-results__sort option[value='points'],
+:root[data-game='duo'] .kit-results__sort option[value='box'],
+:root[data-game='emerland'] .kit-results__sort option[value='box'],
+:root[data-game='emerland'] .kit-results__sort option[value='kind'] {
+  display: none;
+}
+
+/* Nothing left to offer (a search without an answer): no empty frame either. */
+:root:not([data-game='']) .kit-filters:not(:has(.kit-filter:not([data-filter='game'], [data-filter='with']) .kit-chip:not(:disabled))) {
+  display: none;
+}
+
+/* The game is the list, not a filter on it, and "works with" is chosen above the panel: the badge on the
+   Filters button counts what is on inside the panel, and with a game alone there is nothing to clear. */
+:root[data-panel-filters='0'] .kit-badge,
+:root[data-game-only] .kit-results__clear {
+  display: none;
+}
+
+/* The kit's number is not drawn (a font size of 0); the badge's sizes, which the kit gives in em, are given in rem. */
+.kit-badge {
+  min-width: 1.2rem;
+  padding: 0 0.32rem;
+  font-size: 0;
+}
+
+.kit-badge::after {
+  content: var(--es-panel-filters, '');
+  font-size: 0.8rem;
+}
+
+/* On a narrow screen the count takes a line of its own once it says "of 599 in the three games", and
+   "Clear all" stands beside the sort order. Left to wrap as it fits, the count shares a line with
+   "Clear all" on screens from about 405 px, the sort order takes the next line, and the list begins
+   17 px lower. */
+@media (max-width: 599px) {
+  .kit-results__count:has(span) {
+    flex: 1 1 100%;
+  }
+
+  /* With a game and nothing else chosen, the tiles above already say how many entries each game has: the
+     count keeps to its number and shares the line with the sort order, as on the list of all three. */
+  :root[data-game-only] .kit-results__count:has(span) {
+    flex: 0 1 auto;
+  }
+
+  :root[data-game-only] .kit-results__count span {
+    display: none;
+  }
+}
+
+.kit-empty {
+  border-style: solid;
+  background: var(--kit-surface);
+}
+
+:root[data-es-art~='empty'] .kit-empty::before {
+  content: '';
+  display: block;
+  width: 132px;
+  height: 132px;
+  margin: 0 auto 14px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: 50%;
+  background: #f1e9d6 var(--es-art-empty) center / 112% no-repeat;
+  filter: var(--es-art-filter);
+}
+
+/* ------------------------------------------- which of the site's parts show */
+
+/* The parts under the header and the publisher's documents are in the page on every page. Which of them
+   shows follows what the kit has drawn: the parts under the header where it has its search box, the
+   documents where it has its credits. So a part comes and goes in the step in which the kit's page
+   changes, and the kit notes a place, and puts the page back to it, on a page of one shape. Shown by
+   the address, a part would change a moment before the kit does on Back and Forward; the place the kit
+   notes would then be of a page that is already another, and the page would come back as far off as the
+   part is tall. e2e/everdell.spec.ts goes Back and Forward from places on both pages. */
+@supports selector(:has(a)) {
+  .kit-page:not(:has(> .kit-searchbar)) .es-top,
+  .kit-page:not(:has(> .kit-main > [data-credits])) .es-documents {
+    display: none;
+  }
+}
+
+/* A browser that cannot ask what the kit has drawn goes by the address (`data-on`, Site.tsx): of those the
+   kit builds for, Firefox before 121. There a part changes a moment before the kit's page does. */
+@supports not selector(:has(a)) {
+  .es-top:not([data-on]),
+  .es-documents:not([data-on]) {
+    display: none;
+  }
+}
+
+/* -------------------------------------------------------- the game switch */
+
+.es-top {
+  margin: 4px 0 6px;
+}
+
+.es-switch ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.es-switch__game {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  height: 100%;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: var(--kit-radius);
+  background: var(--kit-raised);
+  color: var(--kit-ink);
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.es-switch__game:hover {
+  border-color: var(--kit-accent);
+}
+
+.es-switch__game[aria-current='true'] {
+  border-color: var(--kit-accent);
+  background: var(--kit-accent);
+  color: var(--kit-accent-ink);
+}
+
+.es-switch__picture {
+  grid-row: 1 / span 2;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: 50%;
+  background: #f1e9d6;
+  object-fit: cover;
+  filter: var(--es-art-filter);
+}
+
+.es-switch__name {
+  grid-column: 2;
+  align-self: end;
+  overflow-wrap: anywhere;
+  font-family: var(--kit-font-display);
+  font-size: 1.05rem;
+  font-weight: 620;
+}
+
+.es-switch__count {
+  grid-column: 2;
+  align-self: start;
+  color: var(--kit-ink-soft);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.es-switch__game[aria-current='true'] .es-switch__count {
+  color: inherit;
+}
+
+/* On a narrow screen the three names need the room the pictures would take. */
+@media (max-width: 599px) {
+  .es-switch__game {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 6px 8px;
+  }
+
+  .es-switch__picture {
+    display: none;
+  }
+
+  .es-switch__name,
+  .es-switch__count {
+    grid-column: 1;
+  }
+
+  .es-switch__name {
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .es-switch__game {
+    padding: 6px;
+  }
+
+  .es-switch__name {
+    font-size: 0.85rem;
+  }
+
+  .es-switch__count {
+    font-size: 0.75rem;
+  }
+}
+
+.es-switch__hint {
+  margin: 8px 2px 0;
+  color: var(--kit-ink-soft);
+  font-size: 0.9rem;
+}
+
+/* ----------------------------------------- "works with" and what is missing */
+
+.es-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 16px;
+  margin-top: 8px;
+}
+
+.es-with {
+  display: flex;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-width: 0;
+}
+
+.es-with label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.es-with label span {
+  flex: none;
+}
+
+.es-with select {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 8px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: var(--kit-radius);
+  background: var(--kit-raised);
+  font-weight: 400;
+}
+
+.es-with[data-with]:not([data-with='']) select {
+  border-color: var(--kit-accent);
+  box-shadow: 0 0 0 1.5px var(--kit-accent);
+}
+
+.es-with__showing {
+  flex: 1 1 100%;
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+}
+
+.es-missing {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+.es-missing[open] {
+  flex-basis: 100%;
+}
+
+.es-missing summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  color: var(--kit-accent);
+  cursor: pointer;
+}
+
+.es-missing summary span {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* The mark before the words is a character of the page's own type, not a drawn arrow: a plus while the
+   note is closed, a minus while it is open. It is for the eye only: the browser already says "collapsed"
+   and "expanded", so the second `content` gives the character an empty spoken text. A browser that does
+   not know that form keeps the first line and reads the character aloud. */
+.es-missing summary::before {
+  content: '+';
+  content: '+' / '';
+  flex: none;
+  width: 0.6em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.es-missing[open] summary::before {
+  content: '\2212';
+  content: '\2212' / '';
+}
+
+.es-missing summary::-webkit-details-marker {
+  display: none;
+}
+
+.es-missing__body {
+  max-width: 78ch;
+  padding: 12px 14px;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-radius);
+  background: var(--es-note);
+  overflow-wrap: anywhere;
+}
+
+.es-missing__body p {
+  margin: 0 0 8px;
+}
+
+.es-missing__body p:last-child {
+  margin-bottom: 0;
+}
+
+.es-missing__picture {
+  float: right;
+  width: 72px;
+  height: 72px;
+  margin: 0 0 6px 12px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: 50%;
+  background: #f1e9d6;
+  object-fit: cover;
+  filter: var(--es-art-filter);
+}
+
+/* ------------------------------------------------ the publisher's documents */
+
+/* On the credits page, under the kit's lists and as wide as they are. A row is words: the title, then
+   what the record has of the document, each under its name. The address and the checksum are whole and
+   break where the line ends, so the page is never wider than the screen. */
+.es-documents {
+  max-width: 760px;
+  padding: 0 0 16px;
+  overflow-wrap: anywhere;
+}
+
+/* Where the page stops when the list is asked for: the heading clear of the screen's edge. */
+.es-documents h3 {
+  scroll-margin-top: 16px;
+}
+
+.es-documents p {
+  margin: 0 0 8px;
+}
+
+.es-documents a,
+.es-missing__data a {
+  text-decoration: underline;
+}
+
+.es-documents__list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.es-documents__list li {
+  padding: 12px 0;
+  border-top: 1px solid var(--kit-line);
+}
+
+.es-documents__list dl {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.es-documents__list dl > div {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 0 12px;
+  margin-top: 2px;
+}
+
+.es-documents__list dt,
+.es-documents__list li > p {
+  color: var(--kit-ink-soft);
+}
+
+.es-documents__list li > p {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+.es-documents__list dd {
+  margin: 0;
+}
+
+.es-documents__list code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  font-size: 0.9em;
+}
+
+/* On a phone the name of a value stands over it: the line is the value's alone. */
+@media (max-width: 560px) {
+  .es-documents__list dl > div {
+    display: block;
+    margin-top: 6px;
+  }
+}
+
+/* ------------------------------------------------------------------ about */
+
+.es-about {
+  margin: 20px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--kit-line);
+  color: var(--kit-ink-soft);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.es-about p {
+  max-width: 96ch;
+  margin: 0 0 8px;
+}
+
+.es-about a {
+  text-decoration: underline;
+}
+
+/* The footer begins under a line of its own, so that its first line is seen to begin it. */
+#es-about + .kit-footer {
+  margin-top: 8px;
+  padding-top: 24px;
+}
+
+.kit-footer p.kit-footer__notice {
+  max-width: 96ch;
+}
+
+/* The first line of the footer says that the site is not official, placed and styled as that line is in
+   the footer of the owner's Wingsearch. Measured there on a local build at 1280 and at 390 px: 16 px on a
+   24 px line, weight 400, upright, the page's own ink (not the footer's softer one), centred, no underline,
+   and 25 px clear above and below (one empty line). Here it is the first line of the footer, and the first
+   line of the notice that ends every page written at build time. */
+.kit-footer > p.kit-footer__notice:first-child,
+.kit-static--notice > p:first-child {
+  max-width: none;
+  margin: 0 0 24px;
+  color: var(--kit-ink);
+  font-size: 1rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  text-decoration: none;
+}
+
+.es-missing__data {
+  color: var(--kit-ink-soft);
+}
+
+/* ---------------------------------------------------------- inside a card */
+
+/* The symbols in card text are icons of one colour each, chosen for the light page
+   (src/game/import-icons.mjs). On the dark page all of them are made lighter by the same measure. */
+:root[data-theme='dark'] .kit-icon,
+:root[data-theme='dark'] .kit-credits__thumb--icon {
+  filter: brightness(1.45);
+}
+
+.es-colour {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+/* A card colour is a plain round mark of that colour, with the colour's name beside it: on a card, and on
+   the chips of the colour filter. Each colour stands out 3:1 or more from a card and from a chip, on the
+   light page and on the dark one (test/pictures.test.mjs holds that). On a chip that is on, the ground is
+   the accent colour and no one colour can stand out from it in both themes: there the ring does it, which
+   is the text's own colour, thinned. */
+.es-swatch,
+.kit-filter[data-filter='colour'] .kit-chip:not([data-value='unknown'])::before {
+  flex: none;
+  box-sizing: border-box;
+  width: 0.85em;
+  height: 0.85em;
+  border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent);
+  border-radius: 50%;
+  background: var(--es-swatch, transparent);
+}
+
+.es-swatch {
+  display: inline-block;
+  margin: 0 0.15em;
+}
+
+.kit-filter[data-filter='colour'] .kit-chip:not([data-value='unknown'])::before {
+  content: '';
+}
+
+.es-swatch[data-colour='tan'],
+.kit-filter[data-filter='colour'] [data-value='tan'] {
+  --es-swatch: #a8834c;
+}
+
+.es-swatch[data-colour='green'],
+.kit-filter[data-filter='colour'] [data-value='green'] {
+  --es-swatch: #4f9a4a;
+}
+
+.es-swatch[data-colour='red'],
+.kit-filter[data-filter='colour'] [data-value='red'] {
+  --es-swatch: #d0524a;
+}
+
+.es-swatch[data-colour='blue'],
+.kit-filter[data-filter='colour'] [data-value='blue'] {
+  --es-swatch: #3f7fc0;
+}
+
+.es-swatch[data-colour='purple'],
+.kit-filter[data-filter='colour'] [data-value='purple'] {
+  --es-swatch: #9068c6;
+}
+
+.es-swatch[data-colour='orange'],
+.kit-filter[data-filter='colour'] [data-value='orange'] {
+  --es-swatch: #cc7419;
+}
+
+.es-linked {
+  overflow: hidden;
+  color: var(--kit-ink-soft);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kit-card--grid .kit-card__foot {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px 12px;
+}
+
+.es-sub,
+.es-aka {
+  margin: 0 12px;
+  color: var(--kit-ink-soft);
+  font-size: 0.9rem;
+}
+
+.es-aka {
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.es-foil,
+.es-note,
+.es-unknown,
+.es-source {
+  margin: 12px 12px 0;
+  overflow-wrap: anywhere;
+}
+
+.es-facts {
+  display: grid;
+  gap: 4px;
+  margin: 14px 12px 0;
+}
+
+.es-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.es-facts dt {
+  color: var(--kit-ink-soft);
+}
+
+.es-facts dt::after {
+  content: ':';
+}
+
+.es-facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.es-traits {
+  margin: 14px 12px 0;
+}
+
+.es-traits .kit-card__traits li {
+  padding: 2px 10px;
+  font-size: 0.85rem;
+}
+
+.es-links {
+  margin: 16px 12px 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--kit-line);
+}
+
+.es-links__row + .es-links__row {
+  margin-top: 10px;
+}
+
+.es-links h3 {
+  margin: 0 0 6px;
+  font-family: var(--kit-font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.es-links ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.es-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 3px 12px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: 999px;
+  background: var(--kit-raised);
+  color: var(--kit-ink);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.es-link:hover {
+  border-color: var(--kit-accent);
+}
+
+/* A kind or a colour is a list of its own, not one card. */
+.es-link[data-link^='kind-'],
+.es-link[data-link^='colour-'] {
+  border-color: var(--kit-ink-soft);
+  border-style: dashed;
+}
+
+@media (pointer: coarse) {
+  .es-link {
+    min-height: 44px;
+    padding-inline: 14px;
+  }
+}
+
+/* The same height for a finger on the controls above the list. By the width of the screen and not by the
+   pointer: a browser that plays a phone stops saying "coarse" as a page is left, and the page above the
+   list loses 4 px at that moment. The kit notes the place as a distance into the list just then; in a
+   browser that does not keep what is on screen in place that distance comes out 4 px too long, and two
+   inherited tests fail ("a reload returns to the same cards …, a browser that leaves the page where it
+   is"). Nothing above the list may follow the pointer on a narrow screen. */
+@media (max-width: 759px) {
+  .es-with select,
+  .es-missing summary {
+    min-height: 44px;
+  }
+}
+
+.es-links__all {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
+
+.es-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--es-note);
+  font-size: 0.9rem;
+}
+
+.es-unknown {
+  padding: 10px 12px;
+  border: 1px dashed var(--kit-ink-soft);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.es-source {
+  padding-bottom: 14px;
+  color: var(--kit-ink-soft);
+  font-size: 0.9rem;
+}

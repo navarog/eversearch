@@ -1,0 +1,1814 @@
+/**
+ * What this site adds to the kit, in a real browser on the production build:
+ * the three games that do not mix, "works with", the links from an entry,
+ * the honest gaps, the notes. The fixtures are the kit's, so every test here
+ * also fails on a console error, a failed request or a request to another host.
+ */
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { Locator, Page } from '@playwright/test';
+import { PREVIEW_IMAGE } from '../src/game/art-site.ts';
+import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES } from '../src/game/config.ts';
+import { DOCUMENTS } from '../src/game/generated.ts';
+import { siteKey } from '../src/kit/core/storage.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount, test } from './fixtures.ts';
+
+const GAME_KEY = `kit:${basePath}:game`;
+/** The pictures that decorate the page, by their place (none after `npm run art:pull -- --none`). */
+const artSlots = (JSON.parse(readFileSync(new URL('../src/game/art.json', import.meta.url), 'utf8')) as { slots: Record<string, { file: string }> }).slots;
+const inGame = (id: string) => cards.filter((card) => card.game === id);
+const worksWith = (id: string, token: string) => inGame(id).filter((card) => ((card.with as string[] | undefined) ?? []).includes(token));
+const tile = (page: Page, id: string) => page.locator(`.es-switch__game[data-game="${id}"]`);
+const dialog = (page: Page) => page.locator('dialog.kit-dialog');
+const text = (key: string) => game.texts.en![key]!;
+/** The ids of the cards in the page (the rows near the screen). */
+const shownIds = (page: Page) => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId ?? ''));
+const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/g, '\\$&')}$`);
+
+/** The record of the publisher's documents, as the import wrote it (data/everdell-data.json). */
+interface RecordedDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly url: string;
+  readonly fetched: string;
+  readonly bytes: number;
+  readonly sha256: string;
+  /** The pages of a PDF; null for a web page. */
+  readonly pages: number | null;
+}
+const record = JSON.parse(readFileSync(new URL('../data/everdell-data.json', import.meta.url), 'utf8')) as {
+  readonly commit: string;
+  readonly documentsFetched: { readonly first: string; readonly last: string };
+  readonly documents: readonly RecordedDocument[];
+  readonly documentsWritten: string;
+  readonly written: Readonly<Record<string, string>>;
+  readonly files: Readonly<Record<string, string>>;
+};
+/** A day of the record as the page says it, worked out here by another way than the page's. */
+const sayDay = (day: string) => {
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const date = new Date(`${day}T12:00:00Z`);
+  return `${date.getUTCDate()} ${months[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+};
+/** "on 3 December 2026" while every document has the same day, "between … and …" once they differ. */
+const stoodWhen = () => {
+  const { first, last } = record.documentsFetched;
+  return first === last ? `on ${sayDay(last)}` : `between ${sayDay(first)} and ${sayDay(last)}`;
+};
+
+test.describe('three games that do not mix', () => {
+  test('a first visit shows all three, says so, and offers the switch', async ({ page }) => {
+    await openGrid(page);
+    expect(await resultCount(page)).toBe(cards.length);
+    await expect(page.locator('[data-all-games]')).toBeVisible();
+    for (const id of ['everdell', 'duo', 'emerland']) {
+      await expect(tile(page, id)).toBeVisible();
+      await expect(tile(page, id)).not.toHaveAttribute('aria-current', 'true');
+      await expect(tile(page, id).locator('.es-switch__count')).toContainText(String(inGame(id).length));
+    }
+    // Each game's entries stand together, Everdell first, and each card names its game or box.
+    expect((await shownIds(page))[0]).toBe(inGame('everdell').filter((card) => card.kind !== 'promo').sort((a, b) => a.name.localeCompare(b.name))[0]!.id);
+  });
+
+  test('picking a game shows that game alone; it is in the address and remembered', async ({ page }) => {
+    await openGrid(page);
+    await tile(page, 'duo').click();
+    await expect(page).toHaveURL(address('?game=duo'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
+    await expect(tile(page, 'duo')).toHaveAttribute('aria-current', 'true');
+    await expect(page.locator('[data-all-games]')).toHaveCount(0);
+    for (const id of await shownIds(page)) expect(cardById(id).game).toBe('duo');
+    expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
+
+    // A later visit to the plain address opens the same game.
+    await page.goto(basePath);
+    await expect(page).toHaveURL(address('?game=duo'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
+
+    // An address that names another game shows that one, and is the one remembered from then on.
+    await page.goto(`${basePath}?game=emerland`);
+    await expect.poll(() => resultCount(page)).toBe(inGame('emerland').length);
+    await expect(tile(page, 'emerland')).toHaveAttribute('aria-current', 'true');
+    await page.goto(basePath);
+    await expect(page).toHaveURL(address('?game=emerland'));
+  });
+
+  test('"clear all" clears the filters and keeps the game; the game alone is nothing to clear', async ({ page }) => {
+    await openGrid(page, '?game=duo');
+    await expect(page.locator('.kit-results__clear')).toBeHidden();
+    await expect(page.locator('.kit-badge')).toBeHidden();
+    await openFilters(page);
+    await page.locator('[data-filter="kind"] [data-value="critter"]').click();
+    await expect(page).toHaveURL(address('?game=duo&kind=critter'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('duo').filter((card) => card.kind === 'critter').length);
+    // The badge on the Filters button counts what is on in the panel: not the game, not "works with".
+    const badge = page.locator('.kit-badge');
+    const shownCount = () => badge.evaluate((element) => getComputedStyle(element, '::after').content);
+    expect(await shownCount()).toBe('"1"');
+    // Read aloud, the badge gives no number: the kit's own count would say 2 here.
+    await expect(badge).toHaveAttribute('aria-label', text('filters.on.other'));
+    expect(text('filters.on.one') + text('filters.on.other')).not.toMatch(/\d|count/);
+    await page.locator('.es-with select').selectOption('colour-production');
+    await expect(page).toHaveURL(address('?game=duo&kind=critter&with=colour-production'));
+    expect(await shownCount()).toBe('"1"');
+    await page.locator('.kit-results__clear').click();
+    await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
+    await expect(page).toHaveURL(address('?game=duo'));
+    await expect(badge).toBeHidden();
+    // "Works with" alone can be cleared, and is no filter of the panel.
+    await page.locator('.es-with select').selectOption('colour-production');
+    await expect(page.locator('.kit-results__clear')).toBeVisible();
+    await expect(badge).toBeHidden();
+  });
+
+  test('Back and Forward go through the games as they were shown, the list of all three too', async ({ page }) => {
+    await openGrid(page);
+    await tile(page, 'everdell').click();
+    await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
+    await tile(page, 'emerland').click();
+    await expect.poll(() => resultCount(page)).toBe(inGame('emerland').length);
+    await page.goBack();
+    await expect(page).toHaveURL(address('?game=everdell'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
+    await expect(tile(page, 'everdell')).toHaveAttribute('aria-current', 'true');
+    await page.goBack();
+    await expect(page).toHaveURL(address(''));
+    await expect.poll(() => resultCount(page)).toBe(cards.length);
+    await expect(page.locator('[data-all-games]')).toBeVisible();
+    await page.goForward();
+    await expect(page).toHaveURL(address('?game=everdell'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
+  });
+
+  test('the list of all three stays whole while it is searched and sorted, also when a game is remembered', async ({ page }) => {
+    await openGrid(page);
+    await tile(page, 'duo').click();
+    await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
+    await page.goBack();
+    await expect(page).toHaveURL(address(''));
+    await expect.poll(() => resultCount(page)).toBe(cards.length);
+    // The remembered game is for arriving. What is typed into a list already on screen searches that list.
+    await page.fill('#kit-search', 'harvester');
+    await expect(page).toHaveURL(address('?q=harvester'));
+    await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
+    await expect(page.locator('[data-all-games]')).toBeVisible();
+    await page.locator('.kit-results__sort select').selectOption('kind');
+    await expect(page).toHaveURL(address('?q=harvester&sort=kind'));
+    // "Clear all" takes the words away and leaves the order: still all three.
+    await page.locator('.kit-results__clear').click();
+    await expect(page).toHaveURL(address('?sort=kind'));
+    await expect.poll(() => resultCount(page)).toBe(cards.length);
+    expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
+  });
+
+  test('a card opened by its address stands in its own game, once a game is remembered', async ({ page }) => {
+    // Duo was looked at last; the address is of a card of Everdell, and names no game.
+    await openGrid(page, '?game=duo');
+    await page.goto(cardPath('base:fool'));
+    await expect(dialog(page).locator('.kit-card__title')).toHaveText('Fool');
+    await expect(page).toHaveURL(new RegExp(`${cardPath('base:fool')}\\?game=everdell$`));
+    // It is one of Everdell's entries, and the entry after it is one too.
+    await expect(dialog(page).locator('.kit-dialog__position')).toContainText(`of ${inGame('everdell').length}`);
+    await expect(tile(page, 'everdell')).toHaveAttribute('aria-current', 'true');
+    await dialog(page).getByRole('button', { name: text('dialog.next') }).click();
+    await expect(page).toHaveURL(/[?&]game=everdell$/);
+    await expect(dialog(page).locator('.kit-dialog__position')).toContainText(`of ${inGame('everdell').length}`);
+    // Closing it leads to the list of the card's game, not of the game looked at before.
+    await dialog(page).locator('.kit-dialog__bar button').first().click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page).toHaveURL(address('?game=everdell'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
+    expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('everdell');
+  });
+
+  test('the way back from the credits leads to the game one came from', async ({ page }) => {
+    await openGrid(page, '?game=emerland');
+    await page.locator('.kit-footer a[href$="credits/"]').click();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await page.locator('[data-credits] a').first().click();
+    await expect(page).toHaveURL(address('?game=emerland'));
+    await expect.poll(() => resultCount(page)).toBe(inGame('emerland').length);
+    // A visit that begins on the credits page goes on to the remembered game.
+    await page.goto(`${basePath}credits/`);
+    await page.locator('[data-credits] a').first().click();
+    await expect(page).toHaveURL(address('?game=emerland'));
+  });
+
+  test('a search stays inside the game, and switching the game keeps the words', async ({ page }) => {
+    // Everdell and Everdell Duo both have a Harvester, with different texts.
+    await openGrid(page);
+    await page.fill('#kit-search', 'harvester');
+    await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
+    await tile(page, 'duo').click();
+    await expect(page).toHaveURL(address('?q=harvester&game=duo'));
+    await expect(page.locator('#kit-search')).toHaveValue('harvester');
+    await expect.poll(() => shownIds(page)).toContain('duo:harvester');
+    for (const id of await shownIds(page)) expect(cardById(id).game).toBe('duo');
+    await tile(page, 'everdell').click();
+    await expect.poll(() => shownIds(page)).toContain('base:harvester');
+    for (const id of await shownIds(page)) expect(cardById(id).game).toBe('everdell');
+  });
+
+  test('each game shows the filters that say something about it', async ({ page }) => {
+    const groups: Record<string, string[]> = {
+      '': ['kind'],
+      everdell: ['box', 'kind', 'trait'],
+      duo: ['kind', 'trait'],
+      emerland: ['colour'],
+    };
+    for (const [id, visible] of Object.entries(groups)) {
+      await openGrid(page, id ? `?game=${id}` : '');
+      await openFilters(page);
+      for (const filter of game.filters) {
+        const group = page.locator(`[data-filter="${filter.id}"]`);
+        if (visible.includes(filter.id)) await expect(group, `${id || 'all three'}: ${filter.id}`).toBeVisible();
+        else await expect(group, `${id || 'all three'}: ${filter.id}`).toBeHidden();
+      }
+      // Within a game, only values its entries have are offered.
+      if (id) await expect(page.locator('.kit-filter .kit-chip:disabled:visible')).toHaveCount(0);
+    }
+    // Duo's index tells critters from constructions, and has no other kind.
+    await openGrid(page, '?game=duo');
+    await openFilters(page);
+    await expect(page.locator('[data-filter="kind"] .kit-chip:visible')).toHaveCount(2);
+    // Everdell's expansions are the boxes: one of them narrows the list to its entries.
+    await openGrid(page, '?game=everdell');
+    await openFilters(page);
+    await page.locator('[data-filter="box"] [data-value="pearlbrook"]').click();
+    await expect(page).toHaveURL(address('?game=everdell&box=pearlbrook'));
+    await expect.poll(() => resultCount(page)).toBe(cards.filter((card) => card.box === 'pearlbrook').length);
+  });
+});
+
+test.describe('works with', () => {
+  test('in Emerland a kind and a colour list every entry whose text names them', async ({ page }) => {
+    // Emerland's index writes "a construction" and "3 red cards": lower case, and no card type beside the colour.
+    await openGrid(page, '?game=emerland');
+    const picker = page.locator('.es-with select');
+    /** The list shows these entries, as many as there are of them, and (in the rows near the screen) no other. */
+    const lists = async (token: string, names: string[]) => {
+      expect(worksWith('emerland', token).map((card) => card.name).sort()).toEqual(names);
+      await expect.poll(() => resultCount(page)).toBe(names.length);
+      await expect.poll(async () => (await shownIds(page)).every((id) => names.includes(cardById(id).name))).toBe(true);
+    };
+    await picker.selectOption('kind-construction');
+    await expect(page).toHaveURL(address('?game=emerland&with=kind-construction'));
+    await lists('kind-construction', ['Dancer', 'Elder', 'Maestro', 'River Explorer', 'Thatcher', 'Travel Center']);
+    await expect(page.locator('.es-with__showing')).toContainText('Constructions');
+    await picker.selectOption('kind-critter');
+    await expect(page).toHaveURL(address('?game=emerland&with=kind-critter'));
+    await lists('kind-critter', ['Performer', 'Playwright', 'Travel Center', 'Waypoint']);
+    // The six colours of Emerland, each as its texts name it. The other games' "green Production cards" are not offered here.
+    await expect(picker.locator('option[value^="colour-"]')).toHaveCount(6);
+    await expect(picker.locator('option[value="colour-production"]')).toHaveCount(0);
+    await picker.selectOption('colour-green');
+    await expect(page).toHaveURL(address('?game=emerland&with=colour-green'));
+    await lists('colour-green', ['Chipchop', 'Drummer', 'Interpreter', 'River Wharf']);
+    await expect(page.locator('.es-with__showing')).toContainText('Green cards');
+    // From the entry, one tap to the same list.
+    await page.goto(`${cardPath('emerland:canopy-stadium')}?game=emerland`);
+    await dialog(page).locator('[data-links="names"] [data-link="colour-red"]').click();
+    await expect(page).toHaveURL(address('?game=emerland&with=colour-red'));
+    await expect.poll(() => resultCount(page)).toBe(1);
+    // Duo's Carnival says "1 green production card", in lower case.
+    await openGrid(page, '?game=duo&with=colour-production');
+    await expect.poll(() => shownIds(page)).toContain('duo:carnival');
+  });
+
+  test('in Everdell a card type named without its colour is in the list of that colour', async ({ page }) => {
+    // "Whenever you play a Production card" (Toads) names the green Production cards as much as "1 green
+    // Production card" does. The page says "the entries whose text names Green Production cards".
+    const inList = async (token: string, ids: string[]) => {
+      const all = worksWith('everdell', token).map((card) => card.id);
+      await openGrid(page, `?game=everdell&with=${token}`);
+      await expect.poll(() => resultCount(page)).toBe(all.length);
+      for (const id of ids) {
+        expect(all).toContain(id);
+        // A long list has only the rows near the screen in the page: the entry is looked for by its name.
+        await openGrid(page, `?game=everdell&with=${token}&q=${encodeURIComponent(cardById(id).name.toLowerCase())}`);
+        await expect.poll(() => shownIds(page)).toContain(id);
+      }
+    };
+    await inList('colour-production', ['player-power:toads', 'extra-extra:carnival']);
+    await expect(page.locator('.es-with__showing')).toContainText('Green Production cards');
+    await inList('colour-destination', ['player-power:foxes', 'nightweave-plan:snagged', 'nightweave-plot:infestation']);
+    await expect(page.locator('.es-with__showing')).toContainText('Red Destination cards');
+    // From the entry, one tap to the list.
+    await page.goto(`${cardPath('player-power:toads')}?game=everdell`);
+    await dialog(page).locator('[data-links="names"] [data-link="colour-production"]').click();
+    await expect(page).toHaveURL(address('?game=everdell&with=colour-production'));
+    await expect.poll(() => resultCount(page)).toBe(worksWith('everdell', 'colour-production').length);
+    // The word alone is something else: the Farm activates "during Production" and is not in the list.
+    expect(worksWith('everdell', 'colour-production').map((card) => card.id)).not.toContain('base:farm');
+    await page.goto(`${cardPath('base:farm')}?game=everdell`);
+    await expect(dialog(page)).toContainText('during Production');
+    await expect(dialog(page).locator('[data-link="colour-production"]')).toHaveCount(0);
+  });
+
+  test('the picker lists what works with a card, and with a kind of card', async ({ page }) => {
+    await openGrid(page, '?game=everdell');
+    const picker = page.locator('.es-with select');
+    await picker.selectOption('base-farm');
+    await expect(page).toHaveURL(address('?game=everdell&with=base-farm'));
+    const farm = worksWith('everdell', 'base-farm');
+    expect(farm.length).toBeGreaterThan(5);
+    await expect.poll(() => resultCount(page)).toBe(farm.length);
+    await expect(page.locator('.es-with__showing')).toContainText('Farm');
+    for (const id of await shownIds(page)) expect(farm.map((card) => card.id)).toContain(id);
+
+    await picker.selectOption('kind-critter');
+    await expect(page).toHaveURL(address('?game=everdell&with=kind-critter'));
+    await expect.poll(() => resultCount(page)).toBe(worksWith('everdell', 'kind-critter').length);
+
+    await page.locator('.es-with__showing a').click();
+    await expect(page).toHaveURL(address('?game=everdell'));
+    await expect(picker).toHaveValue('');
+    await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
+  });
+
+  test('the picker offers the cards of the chosen game only, and nothing while all three are shown', async ({ page }) => {
+    await openGrid(page);
+    await expect(page.locator('.es-with')).toHaveCount(0);
+    await tile(page, 'duo').click();
+    const values = await page.locator('.es-with select option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
+    expect(values.length).toBeGreaterThan(3);
+    for (const value of values.filter((token) => token !== '' && !/^(kind|colour)-/.test(token))) expect(value, 'a card of Everdell Duo').toMatch(/^duo-/);
+    for (const value of values.filter((token) => token !== '')) expect(worksWith('duo', value).length, value).toBeGreaterThan(0);
+  });
+
+  test('a pairing is a link both ways: the Fool and the Fairgrounds', async ({ page }) => {
+    await page.goto(`${cardPath('base:fool')}?game=everdell`);
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:fool');
+    await expect(dialog(page).locator('.es-facts')).toContainText('Fairgrounds');
+    await dialog(page).locator('.es-link[data-link="base-fairgrounds"]').first().click();
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:fairgrounds');
+    await expect(dialog(page).locator('.es-facts')).toContainText('Fool');
+    await expect(dialog(page).locator('.es-link[data-link="base-fool"]').first()).toBeVisible();
+  });
+
+  test('from an entry, one tap to the cards it names and to the cards that name it', async ({ page }) => {
+    await page.goto(`${cardPath('base:harvester')}?game=everdell`);
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:harvester');
+    // Its text names the Farm and the Gatherer …
+    const names = dialog(page).locator('[data-links="names"] .es-link');
+    await expect(names).toHaveText(['Farm', 'Gatherer']);
+    await names.first().click();
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:farm');
+    await expect(page).toHaveURL(new RegExp(`${cardPath('base:farm')}\\?game=everdell$`));
+    await expect(page).toHaveTitle(`Farm · ${game.site.name}`);
+    // … and the Farm lists the Harvester among the cards that name it.
+    await dialog(page).locator('[data-links="namedBy"] .es-link[data-link="base-harvester"]').click();
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:harvester');
+    // Back goes through the cards as they were opened.
+    await page.goBack();
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:farm');
+    await page.goBack();
+    await expect(dialog(page)).toHaveAttribute('data-card-id', 'base:harvester');
+
+    // The whole list of what works with it is one more tap.
+    const all = worksWith('everdell', 'base-harvester');
+    await dialog(page).locator('[data-link-all]').click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page).toHaveURL(address('?game=everdell&with=base-harvester'));
+    await expect.poll(() => resultCount(page)).toBe(all.length);
+    await expect(page.locator('.es-with select')).toHaveValue('base-harvester');
+  });
+
+  test('a kind or a colour named by a text opens the list of its game', async ({ page }) => {
+    await page.goto(`${cardPath('duo:harvester')}?game=duo`);
+    await dialog(page).locator('.es-link[data-link="colour-production"]').click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page).toHaveURL(address('?game=duo&with=colour-production'));
+    await expect.poll(() => resultCount(page)).toBe(worksWith('duo', 'colour-production').length);
+  });
+});
+
+test.describe('what is known and what is not', () => {
+  test('an entry whose printed fields are in no official list says so, and shows none of them', async ({ page }) => {
+    const card = cardById('duo:harvester');
+    await page.goto(`${cardPath(card.id)}?game=duo`);
+    const unknown = dialog(page).locator('[data-unknown]');
+    await expect(unknown).toBeVisible();
+    for (const field of card.unknown as string[]) await expect(unknown).toContainText(text(`value.unknown.${field}`));
+    // Nothing is shown in their place: no colour, no points, no cost.
+    const facts = dialog(page).locator('.es-facts');
+    for (const label of ['card.colour', 'card.points', 'card.cost']) await expect(facts).not.toContainText(text(label));
+    await expect(dialog(page).locator('.kit-card__stat')).toHaveCount(0);
+  });
+
+  test('a number of cards in the deck says where it is from when the entry\'s own document does not print it', async ({ page }) => {
+    // The details name one document as the entry's source. The Duo index and the Archive print no number
+    // of cards: there the number goes by a rulebook's count, and its label says so. The Emerland index
+    // prints the number on the card's own line, and there the label is the plain one.
+    const facts = dialog(page).locator('.es-facts');
+    const numberOf = async (id: string, query: string) => {
+      const card = cardById(id);
+      await page.goto(`${cardPath(card.id)}${query}`);
+      await expect(dialog(page).locator('[data-source]')).toContainText(text(`value.doc.${card.doc as string}`));
+      const row = facts.locator('div', { has: page.locator('dt', { hasText: text('card.copies') }) });
+      await expect(row).toHaveCount(1);
+      return { label: await row.locator('dt').innerText(), value: await row.locator('dd').innerText(), card };
+    };
+    expect(text('card.copies.counted')).toBe('Cards in the deck, by a rulebook\'s count');
+    for (const [id, query] of [['duo:harvester', '?game=duo'], ['base:farm', '?game=everdell'], ['legends:amilla-glistendew', '?game=everdell']] as const) {
+      const { label, value, card } = await numberOf(id, query);
+      expect(PRINTS_COPIES, `${id}: its document prints no number of cards`).not.toContain(card.doc);
+      expect(label, id).toBe(text('card.copies.counted'));
+      expect(value, id).toBe(String(card.copies));
+    }
+    const emerland = await numberOf('emerland:academy', '?game=emerland');
+    expect(PRINTS_COPIES).toContain(emerland.card.doc);
+    expect(emerland.label).toBe('Cards in the deck');
+    expect(emerland.value).toBe(String(emerland.card.copies));
+
+    // The page written at build time has one label for every entry, and it names the games it is about.
+    const built = (id: string) => readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../dist', cardPath(id).slice(basePath.length), 'index.html'), 'utf8');
+    for (const id of ['duo:harvester', 'base:farm', 'emerland:academy']) {
+      expect(built(id), id).toContain(`<li>Cards in the deck (Everdell and Everdell Duo: by a rulebook&#39;s count): ${cardById(id).copies as number}</li>`);
+    }
+  });
+
+  test('an entry of Emerland shows the colour and both point values its list gives', async ({ page }) => {
+    const card = cardById('emerland:academy');
+    await page.goto(`${cardPath(card.id)}?game=emerland`);
+    const facts = dialog(page).locator('.es-facts');
+    await expect(facts).toContainText(text(`value.colour.${card.colour as string}`));
+    await expect(facts).toContainText(String(card.points));
+    await expect(facts).toContainText(String(card.pointsUp));
+    await expect(dialog(page).locator('[data-unknown]')).toContainText(text('value.unknown.kind'));
+    await expect(dialog(page).locator('[data-unknown]')).not.toContainText(text('value.unknown.colour'));
+  });
+
+  test('an entry links the page of the official document it comes from', async ({ page }) => {
+    const card = cardById('base:harvester');
+    await page.goto(`${cardPath(card.id)}?game=everdell`);
+    const source = dialog(page).locator('[data-source] a');
+    await expect(source).toHaveAttribute('href', `${DOCUMENTS[card.doc as string]!.url}#page=${card.page as number}`);
+    await expect(source).toContainText(`page ${card.page as number}`);
+  });
+
+  test('the details end with the source and the button to copy the link: the key of the data file is not shown', async ({ page }) => {
+    const card = cardById('base:harvester');
+    await page.goto(`${cardPath(card.id)}?game=everdell`);
+    await expect(dialog(page).locator('[data-source]')).toBeVisible();
+    await expect(dialog(page)).not.toContainText(card.id);
+    // The foot holds the button and nothing to read beside it; the button keeps its side.
+    const foot = dialog(page).locator('.kit-dialog__foot');
+    await expect(foot.locator('.kit-dialog__id')).toHaveCount(0);
+    await expect(foot).not.toContainText('Entry');
+    await expect(foot.locator('.kit-button')).toHaveCount(1);
+    const [whole, button] = [await foot.boundingBox(), await foot.locator('.kit-button').boundingBox()];
+    expect(button!.x + button!.width / 2, 'the button stands in the right half').toBeGreaterThan(whole!.x + whole!.width / 2);
+  });
+
+  test('the note on what is missing is on the list of every game, with that game\'s numbers', async ({ page }) => {
+    await openGrid(page, '?game=everdell');
+    const note = page.locator('[data-missing]');
+    await expect(note.locator('summary')).toBeVisible();
+    await expect(note.locator('.es-missing__body')).toBeHidden();
+    await note.locator('summary').click();
+    const everdell = note.locator('[data-missing-game="everdell"]');
+    await expect(everdell).toBeVisible();
+    const city = inGame('everdell').filter((card) => card.colour !== undefined);
+    await expect(everdell).toContainText(`the ${city.length} critters and constructions`);
+    await expect(everdell).toContainText('basic information printed on the cards');
+    // Where an entry of Everdell has a number of cards in the deck, the note says where it is from: no
+    // such number is in the Archive, which the entry names as its source.
+    const numbered = city.filter((card) => card.copies !== undefined);
+    expect(numbered.length).toBeGreaterThan(0);
+    await expect(everdell).toContainText(`no number of cards in the deck for ${city.length - numbered.length}. The number that the other ${numbered.length} have is not printed in the Archive.`);
+    await expect(everdell).toContainText(`names "the ${cardById('base:farm').copies as number} original Farm cards" (PDF page 4)`);
+    await expect(everdell).toContainText('the list of contents in The Gilded Book (PDF page 5)');
+    await expect(note.locator('[data-missing-game]')).toHaveCount(1);
+    await expect(note).toContainText('Farshore');
+    await expect(note).toContainText('Silverfrost');
+    await expect(note).toContainText(text('es.missing.help'));
+    await expect(note.locator('[data-read-on]')).toContainText(`${cards.length} entries`);
+    // The day it names is the day the publisher's documents were fetched, as the import noted it; the data's
+    // last commit may be later (a renamed id reads no document). One day when all were fetched on it, the
+    // earliest and the latest when not.
+    await expect(note.locator('[data-read-on]')).toContainText(`as the publisher's documents stood ${stoodWhen()}.`);
+    // The sentence ends with the way to the documents themselves: the list on the credits page.
+    const toDocuments = note.locator('[data-read-on] a[data-documents-link]');
+    await expect(toDocuments).toHaveText(`The ${record.documents.length} documents, each with its checksum`);
+    await expect(toDocuments).toHaveAttribute('href', `${basePath}credits/#documents`);
+
+    // Duo: one of each, by the rulebook's count of the cards and the index's count of its entries.
+    await openGrid(page, '?game=duo');
+    await page.locator('[data-missing] summary').click();
+    const duo = inGame('duo');
+    const duoCards = duo.reduce((sum, card) => sum + (card.copies as number), 0);
+    await expect(page.locator('[data-missing-game="duo"]')).toContainText(
+      `The number of cards in the deck is not in the index: the Everdell Duo rulebook lists ${duoCards} critter and construction cards (PDF page 2) and the index has ${duo.length} entries, so there is one of each.`,
+    );
+    expect(duoCards).toBe(duo.length);
+
+    // While all three are shown, the note speaks of each.
+    await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
+    await openGrid(page);
+    await page.locator('[data-missing] summary').click();
+    await expect(page.locator('[data-missing-game]')).toHaveCount(3);
+  });
+
+  test('every page says what goes together, and its footer whose game it is and where the texts come from', async ({ page }) => {
+    for (const path of [basePath, `${basePath}?game=duo`, cardPath('base:farm'), `${basePath}credits/`]) {
+      await page.goto(path);
+      const about = page.locator('[data-about]');
+      await expect(about, path).toBeVisible();
+      await expect(about.locator('[data-combine]')).toContainText('only one of Pearlbrook, Spirecrest or Newleaf');
+      await expect(about.locator('[data-combine] a[data-document="gilded"]')).toHaveAttribute('href', `${DOCUMENTS.gilded!.url}#page=14`);
+      await expect(about.locator('[data-combine] a[data-document="duo-rules"]')).toHaveAttribute('href', `${DOCUMENTS['duo-rules']!.url}#page=16`);
+      await expect(about.locator('[data-combine] a[data-document="emerland-rules"]')).toHaveAttribute('href', `${DOCUMENTS['emerland-rules']!.url}#page=3`);
+      // The notice: the line that the site is not official, whose game it is, and the documents. Each is
+      // said once in the page: the note on what goes together links its three rulebook pages and no list.
+      const notice = page.locator('.kit-footer p.kit-footer__notice');
+      await expect(notice, path).toHaveCount(3);
+      await expect(notice.nth(0)).toHaveText(NOT_OFFICIAL);
+      for (const words of ['fan site, not endorsed by', 'Tabletop Tycoon, Inc. (Tycoon Games)', 'Starling Games', DESIGNED_BY, 'belong to the publisher']) {
+        await expect(notice.nth(1), path).toContainText(words);
+      }
+      for (const id of ['archive', 'duo-index', 'emerland-index', 'promo-page']) {
+        await expect(notice.nth(2).locator(`a[href="${DOCUMENTS[id]!.url}"]`), `${path}: ${id}`).toHaveText(text(`value.doc.${id}`));
+      }
+      // The Archive as a whole is linked once, in the notice. The credits page shows the list of the documents
+      // besides, where the Archive's row gives its address: that is the record, and no second notice.
+      const listed = page.locator(`[data-documents] a[href="${DOCUMENTS.archive!.url}"]:visible`);
+      await expect(listed, path).toHaveCount(path.endsWith('credits/') ? 1 : 0);
+      await expect(page.locator(`a[href="${DOCUMENTS.archive!.url}"]:visible`), `${path}: the Archive as a whole`).toHaveCount(1 + (await listed.count()));
+      await expect(page.getByText(NOT_OFFICIAL)).toHaveCount(1);
+    }
+  });
+
+  test('the footer begins with the line that the site is not official, placed and styled as in the footer of Wingsearch', async ({ page }) => {
+    // Measured on a local build of Wingsearch at 1280 and at 390 px: "This is not an official Stonemaier Games
+    // app and has no official connection to Wingspan" stands in the footer at 16 px on a 24 px line, weight
+    // 400, upright, in the page's own ink, centred, not underlined, with 25 px clear above and below.
+    for (const path of [`${basePath}?game=duo`, `${basePath}credits/`]) {
+      for (const theme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: theme });
+        await page.goto(path);
+        const line = page.locator('.kit-footer > :first-child');
+        await expect(line, path).toHaveText(NOT_OFFICIAL);
+        await line.scrollIntoViewIfNeeded();
+        const measured = await line.evaluate(async (element) => {
+          await document.fonts.ready;
+          const style = getComputedStyle(element);
+          const footer = element.parentElement!;
+          const words = document.createRange();
+          words.selectNodeContents(element);
+          const next = document.createRange();
+          next.selectNodeContents(element.nextElementSibling!);
+          const lines = [...words.getClientRects()];
+          const box = element.getBoundingClientRect();
+          return {
+            fontSize: style.fontSize,
+            lineHeight: style.lineHeight,
+            fontWeight: style.fontWeight,
+            fontStyle: style.fontStyle,
+            textAlign: style.textAlign,
+            underline: style.textDecorationLine,
+            color: style.color,
+            ink: getComputedStyle(document.body).color,
+            soft: getComputedStyle(footer).color,
+            // Clear room: from the line that begins the footer to the words, and from the words to the next paragraph's.
+            above: Math.round(lines[0]!.top - footer.getBoundingClientRect().top),
+            below: Math.round(next.getClientRects()[0]!.top - lines[lines.length - 1]!.bottom),
+            // Centred: the words stand as far from the left edge of their line as from the right.
+            offCentre: Math.max(...lines.map((rect) => Math.abs(rect.left - box.left - (box.right - rect.right)))),
+            rule: getComputedStyle(footer).borderTopWidth,
+            lines: lines.length,
+          };
+        });
+        const where = `${path} (${theme})`;
+        expect({ fontSize: measured.fontSize, lineHeight: measured.lineHeight, fontWeight: measured.fontWeight, fontStyle: measured.fontStyle, textAlign: measured.textAlign, underline: measured.underline }, where).toEqual({
+          fontSize: '16px', lineHeight: '24px', fontWeight: '400', fontStyle: 'normal', textAlign: 'center', underline: 'none',
+        });
+        expect(measured.color, `${where}: the page's own ink`).toBe(measured.ink);
+        expect(measured.color, `${where}: not the softer ink of the rest of the footer`).not.toBe(measured.soft);
+        expect(measured.offCentre, `${where}: centred`).toBeLessThanOrEqual(2);
+        expect(measured.rule, `${where}: the footer begins under a line of its own`).toBe('1px');
+        expect(measured.above, `${where}: clear room above`).toBeGreaterThanOrEqual(24);
+        expect(measured.above, where).toBeLessThanOrEqual(30);
+        expect(measured.below, `${where}: clear room below`).toBeGreaterThanOrEqual(24);
+        expect(measured.below, where).toBeLessThanOrEqual(30);
+        // One line on a wide screen, as on Wingsearch; two on a phone, as there.
+        expect(measured.lines, where).toBe((page.viewportSize()?.width ?? 0) >= 1000 ? 1 : 2);
+      }
+    }
+  });
+});
+
+test.describe('the publisher\'s documents on the credits page', () => {
+  // The site says of its card data "as the publisher's documents stood on" a day. The credits page names
+  // those documents, each with its address, the day it was downloaded, its size and its SHA-256, so that a
+  // visitor can tell the version of each. The rows are the record's (`documents` in
+  // data/everdell-data.json): the page is compared with the file here, value by value. The list is the data
+  // repository's list of sources, whole, and not every document in it gave the entries something: the
+  // words over the rows say how many the entries cite and what the others are.
+  const section = (page: Page) => page.locator('[data-documents]');
+  const rows = (page: Page) => page.locator('[data-documents] [data-documents-row]');
+  /** "5,150,202" for 5150202: the digits in threes, worked out by another way than the page's. */
+  const inThrees = (count: number) => String(count).replace(/\B(?=(\d{3})+$)/g, ',');
+
+  test('one row for each of the fifteen documents: its title, its address as a link, the day, the size and the SHA-256 of the record', async ({ page, watch }) => {
+    expect(record.documents.length, 'the documents of the record').toBe(15);
+    await page.goto(`${basePath}credits/`);
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await expect(section(page).locator('h3')).toHaveText('The publisher\'s documents');
+    await expect(section(page).locator('[data-documents-stood]')).toHaveText(`Card data as the publisher's documents stood ${stoodWhen()}.`);
+    // The entries cite four of the fifteen, counted here from the entries; the others are rulebooks.
+    const cited = record.documents.filter((document) => cards.some((card) => card.doc === document.id));
+    expect(cited.map((document) => document.id)).toEqual(['archive', 'duo-index', 'emerland-index', 'promo-page']);
+    const about = section(page).locator('[data-documents-about]');
+    await expect(about).toHaveText(
+      `${record.documents.length} documents of the publisher, each with its address, the day it was downloaded, its size and its SHA-256 checksum. ` +
+        `The entries cite ${cited.length} of them: ${cited.map((document) => document.title).join('; ')}. The other ${record.documents.length - cited.length} are rulebooks. ` +
+        'For the card data they were used for counts of cards, for rules of the game and for checks, or not at all: those are listed for reference. ' +
+        'A file with another checksum is another version of the document. The links to them were not checked when the site was built.',
+    );
+    // What the sentence gives as the documents the entries cite are those documents, each by the title
+    // of its row.
+    const named = /The entries cite \d+ of them: (.*?)\. The other /.exec((await about.textContent()) ?? '')?.[1]?.split('; ');
+    expect(named, 'the documents the sentence names').toEqual(cited.map((document) => document.title));
+    for (const document of cited) {
+      await expect(section(page).locator(`[data-documents-row="${document.id}"] [data-documents-name]`)).toHaveText(document.title);
+    }
+    // The sentence names them and does not point at the links under the list, because those are more
+    // documents than the four. Every link under the list that leads to a document of the record, to
+    // the file or to a page of it (`#page=…`): the notice in the footer has the four, and above it
+    // "What goes together" has three rulebooks that no entry cites.
+    const under = await section(page).evaluate((list) =>
+      [...list.ownerDocument.querySelectorAll('a[href]')]
+        .filter((link) => !list.contains(link) && (list.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0)
+        .map((link) => ({ href: link.getAttribute('href') ?? '', part: link.closest('[data-about]') ? 'about' : link.closest('.kit-footer') ? 'footer' : 'elsewhere' })),
+    );
+    const linked = (part: string) =>
+      under.filter((link) => link.part === part).flatMap((link) => record.documents.filter((document) => document.url === link.href.replace(/#page=\d+$/, '')).map((document) => document.id));
+    expect(linked('footer'), 'the documents the notice links').toEqual(cited.map((document) => document.id));
+    expect(linked('about'), 'the documents "What goes together" links').toEqual(['gilded', 'duo-rules', 'emerland-rules']);
+    expect(linked('elsewhere'), 'a document linked under the list by another part').toEqual([]);
+    for (const id of linked('about')) expect(cited.map((document) => document.id), `${id}: no entry cites it`).not.toContain(id);
+    for (const document of record.documents) {
+      await expect(page.locator(`.kit-footer a[href="${document.url}"]`), document.id).toHaveCount(cited.includes(document) ? 1 : 0);
+    }
+    // No words of the page have every document of the list read for the card data: the data repository
+    // says of two of them that it did not use them.
+    await expect(page.locator('.kit-page')).not.toContainText(/read for the card data|documents that were read/);
+    await expect(page.locator('[data-credits]')).toContainText('Under these lists stand the publisher\'s documents, each with its checksum.');
+    await expect(rows(page)).toHaveCount(15);
+    const shown = await rows(page).evaluateAll((items) =>
+      items.map((item) => {
+        const words = (selector: string) => item.querySelector(selector)?.textContent ?? null;
+        const link = item.querySelector<HTMLAnchorElement>('a[data-documents-address]');
+        return {
+          id: (item as HTMLElement).dataset.documentsRow,
+          title: words('[data-documents-name]'),
+          address: link?.textContent ?? null,
+          leadsTo: link?.getAttribute('href') ?? null,
+          links: item.querySelectorAll('a').length,
+          day: words('[data-documents-day]'),
+          size: words('[data-documents-size]'),
+          sha256: words('code[data-documents-sha256]'),
+          webPage: words('[data-documents-webpage]'),
+        };
+      }),
+    );
+    expect(shown).toEqual(
+      record.documents.map((document) => ({
+        id: document.id,
+        title: document.title,
+        address: document.url,
+        leadsTo: document.url,
+        links: 1,
+        day: sayDay(document.fetched),
+        size: `${inThrees(document.bytes)} bytes`,
+        sha256: document.sha256,
+        // A web page is saved anew with every download: its row says what the checksum is of.
+        webPage: document.pages === null ? 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.' : null,
+      })),
+    );
+    expect(record.documents.filter((document) => document.pages === null).map((document) => document.id)).toEqual(['promo-page']);
+    for (const document of record.documents) expect(document.sha256, `${document.id}: a whole SHA-256`).toMatch(/^[0-9a-f]{64}$/);
+    // The list stands under the kit's credits and above what goes together, and each row names its values.
+    const order = await page.evaluate(() => {
+      const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+      return [top('[data-credits]'), top('[data-documents]'), top('[data-about]'), top('.kit-footer')];
+    });
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    await expect(rows(page).first().locator('dt')).toHaveText(['Address', 'Downloaded', 'Size', 'SHA-256']);
+    // The list is in the page on every page and shows where the kit has its credits; the parts under the
+    // header show where it has its search box. What is not shown is not there for a visitor: no screen
+    // reader says it and no key reaches it.
+    // A browser that cannot ask the style sheet what the kit has drawn goes by `data-on`, which says the
+    // same of the address: it is held here beside what is seen.
+    const on = (part: Locator) => part.evaluate((element) => element.hasAttribute('data-on'));
+    const above = page.locator('#es-top .es-top');
+    await expect(above).toBeHidden();
+    expect([await on(section(page)), await on(above)], 'the credits page: the list, the parts under the header').toEqual([true, false]);
+    await openGrid(page, '?game=duo');
+    await expect(section(page)).toBeHidden();
+    await expect(above).toBeVisible();
+    expect([await on(section(page)), await on(above)], 'a list').toEqual([false, true]);
+    await page.goto(cardPath('base:farm'));
+    await expect(dialog(page)).toBeVisible();
+    await expect(section(page)).toBeHidden();
+    await expect(above).toBeVisible();
+    expect([await on(section(page)), await on(above)], 'a card').toEqual([false, true]);
+    // An address the site does not know: the page "not found" shows neither.
+    watch.allow(/404/);
+    await page.goto(`${basePath}no-such-page/`);
+    await expect(page.locator('[data-about]')).toBeVisible();
+    await expect(section(page)).toBeHidden();
+    await expect(above).toBeHidden();
+    expect([await on(section(page)), await on(above)], 'not found').toEqual([false, false]);
+  });
+
+  test('a checksum is text that can be selected, whole on the screen, and an address leaves the site naming nothing', async ({ page }) => {
+    await page.goto(`${basePath}credits/`);
+    await expect(rows(page)).toHaveCount(record.documents.length);
+    for (const recorded of record.documents) {
+      const row = page.locator(`[data-documents-row="${recorded.id}"]`);
+      const selected = await row.locator('code').evaluate((code) => {
+        const selection = getSelection()!;
+        selection.selectAllChildren(code);
+        const style = getComputedStyle(code);
+        const lines = [...code.getClientRects()];
+        return {
+          words: selection.toString(),
+          cut: style.textOverflow !== 'clip' || style.overflow !== 'visible',
+          left: Math.min(...lines.map((line) => line.left)),
+          right: Math.max(...lines.map((line) => line.right)),
+          screen: document.documentElement.clientWidth,
+        };
+      });
+      expect(selected.words, `${recorded.id}: the checksum, selected`).toBe(recorded.sha256);
+      expect(selected.cut, `${recorded.id}: nothing cuts the checksum short`).toBe(false);
+      expect(selected.left, `${recorded.id}: on the screen`).toBeGreaterThanOrEqual(0);
+      expect(selected.right, `${recorded.id}: on the screen`).toBeLessThanOrEqual(selected.screen);
+      await expect(row.locator('a')).toHaveAttribute('rel', 'noreferrer');
+    }
+  });
+
+  test('the keyboard leads from the cards page to the list, through the note on what is missing, and on into the list', async ({ page }) => {
+    await openGrid(page, '?game=duo');
+    await page.locator('[data-missing] summary').focus();
+    await page.keyboard.press('Enter');
+    const link = page.locator('[data-missing] a[data-documents-link]');
+    await expect(link).toBeVisible();
+    let presses = 0;
+    while (presses < 5 && !(await link.evaluate((element) => element === document.activeElement))) {
+      await page.keyboard.press('Tab');
+      presses += 1;
+    }
+    await expect(link, 'the link, within five presses of Tab from the note\'s button').toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${basePath}credits/#documents$`));
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    // The page stands at the list, with its heading at the top of the screen, and the keyboard is there too.
+    const heading = section(page).locator('h3');
+    await expect(heading).toBeFocused();
+    await expect.poll(() => heading.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBeLessThanOrEqual(40);
+    expect(await heading.evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Tab');
+    await expect(rows(page).first().locator('a')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(rows(page).nth(1).locator('a')).toBeFocused();
+    // Back leads to the cards, in the game they were in.
+    await page.goBack();
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await expect(page).toHaveURL(address('?game=duo'));
+    // From the credits page itself the keyboard goes from the last credit on into the list.
+    await page.goto(`${basePath}credits/`);
+    await expect(rows(page)).toHaveCount(record.documents.length);
+    await page.locator('[data-credits] a').last().focus();
+    await page.keyboard.press('Tab');
+    await expect(rows(page).first().locator('a')).toBeFocused();
+  });
+
+  test('the address that names the list shows it on arrival, and a reload leaves the page where the visitor had it', async ({ page }) => {
+    await page.goto(`${basePath}credits/#documents`);
+    const heading = section(page).locator('h3');
+    await expect(heading).toBeVisible();
+    await expect.poll(() => heading.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBeLessThanOrEqual(40);
+    expect(await heading.evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
+    // The visitor goes back up the page and reloads: the kit puts the page where it was, and the list does
+    // not take it again.
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.reload();
+    await expect(heading).toBeVisible();
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      for (let frames = 0; frames < 12; frames += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY), 'the top of the page, as it was left').toBeLessThanOrEqual(1);
+    // The plain address of the credits begins at the top as well.
+    await page.goto(`${basePath}credits/`);
+    await expect(heading).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('the list reads at the width of the screen and at 320 px: the page is no wider than the screen', async ({ page }) => {
+    const size = page.viewportSize()!;
+    for (const width of [size.width, 320]) {
+      await page.setViewportSize({ width, height: size.height });
+      await page.goto(`${basePath}credits/`);
+      await expect(rows(page)).toHaveCount(record.documents.length);
+      await page.evaluate(() => document.fonts.ready);
+      const measured = await page.evaluate(() => {
+        // Asked to go sideways, the page stays: there is nowhere to go.
+        window.scrollTo(5000, 0);
+        const sideways = window.scrollX;
+        window.scrollTo(0, 0);
+        const wide = document.documentElement.clientWidth;
+        const outside: string[] = [];
+        for (const row of document.querySelectorAll<HTMLElement>('[data-documents] [data-documents-row]')) {
+          for (const part of row.querySelectorAll('strong, dt, dd, a, code')) {
+            for (const line of part.getClientRects()) {
+              if (line.left < 0 || line.right > wide + 0.5) outside.push(`${row.dataset.documentsRow}: ${part.tagName.toLowerCase()} from ${Math.round(line.left)} to ${Math.round(line.right)}`);
+            }
+          }
+        }
+        const list = document.querySelector('[data-documents]')!.getBoundingClientRect();
+        return { sideways, outside, wide, left: list.left, right: list.right };
+      });
+      expect(measured.sideways, `${width} px: the page scrolled sideways`).toBe(0);
+      expect(measured.outside, `${width} px: words outside the screen`).toEqual([]);
+      expect(measured.left, `${width} px`).toBeGreaterThanOrEqual(0);
+      expect(measured.right, `${width} px`).toBeLessThanOrEqual(measured.wide);
+    }
+  });
+});
+
+test.describe('the look', () => {
+  test('the pictures are decoration: no card has one, and the page is whole without them', async ({ page, watch }) => {
+    await openGrid(page, '?game=everdell');
+    await expect(page.locator('.kit-card img:not(.kit-icon)')).toHaveCount(0);
+    await page.goto(`${cardPath('base:historian')}?game=everdell`);
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page).locator('img:not(.kit-icon)')).toHaveCount(0);
+
+    // A picture is asked for when it is about to be seen: the empty state's with the first empty answer.
+    if (artSlots.header && artSlots.empty) {
+      const asked: string[] = [];
+      page.on('request', (request) => {
+        const file = request.url().split('/art/')[1];
+        if (file) asked.push(file);
+      });
+      await openGrid(page, '?game=everdell');
+      await expect(page.locator('html')).toHaveAttribute('data-es-art', 'header');
+      expect(asked).toContain(artSlots.header.file);
+      expect(asked).not.toContain(artSlots.empty.file);
+      await page.locator('#kit-search').fill('zzqxjv');
+      await expect(page.locator('[data-empty]')).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('data-es-art', 'header empty');
+      expect(asked).toContain(artSlots.empty.file);
+    }
+
+    // The same pages with every picture refused.
+    watch.allow(/\/art\//);
+    watch.allow(/Failed to load resource/);
+    await page.route('**/art/**', (route) => route.abort());
+    await page.goto(`${basePath}?game=everdell&q=zzqxjv`);
+    await expect(page.locator('[data-empty]')).toBeVisible();
+    await expect(page.locator('html')).not.toHaveAttribute('data-es-art', /\w/);
+    for (const id of ['everdell', 'duo', 'emerland']) await expect(tile(page, id)).toBeVisible();
+    // Nothing is left of a picture that did not load: no broken image, no frame, no gap.
+    await expect(page.locator('#es-top img:visible')).toHaveCount(0);
+    const mark = await page.evaluate(() => getComputedStyle(document.querySelector('.kit-header__name a')!, '::before').backgroundImage);
+    expect(mark).toContain('favicon.svg');
+    const emptyPicture = await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content);
+    expect(emptyPicture).toBe('none');
+  });
+
+  test('the script ships the documents, the days and the count of the data, and not the record around them', () => {
+    // data/everdell-data.json is for a reader of the repository and for the tests. The page shows three
+    // values of it: the list of the documents (the credits page), the days they were downloaded and the
+    // count of the entries. A default import of the file in src/game would put the rest into every visitor's
+    // download as well: the commit the entries were copied from, the checksums of the files the import
+    // reads and writes.
+    const app = join(dirname(fileURLToPath(import.meta.url)), '../dist/app');
+    const scripts = readdirSync(app).filter((file) => file.endsWith('.js'));
+    expect(scripts.length).toBeGreaterThan(0);
+    const whole = scripts.map((file) => readFileSync(join(app, file), 'utf8')).join('\n');
+    expect(whole.includes(record.commit), 'the commit of the data repository').toBe(false);
+    expect(whole.includes(record.documentsWritten), 'the checksum of the list of documents').toBe(false);
+    for (const [file, sha256] of [...Object.entries(record.written), ...Object.entries(record.files)]) {
+      expect(whole.includes(sha256), `the checksum of ${file}`).toBe(false);
+    }
+    // The list is shipped once, as the record has it.
+    for (const document of record.documents) {
+      expect(whole.split(document.sha256).length - 1, `the checksum of ${document.id}`).toBe(1);
+      expect(whole.includes(document.url), `the address of ${document.id}`).toBe(true);
+    }
+  });
+
+  test('every page written at build time ends with the notice, the line that the site is not official first, and says it once', async ({ request, browser, baseURL }) => {
+    // What a crawler, a link preview's reader and a visitor without scripts get: the pages as the build wrote them.
+    const escaped = (words: string) => words.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const begins = `<footer class="kit-static kit-static--notice" data-notice><p>${NOT_OFFICIAL}</p><p>Eversearch is a fan site, not endorsed by the publisher, Tabletop Tycoon, Inc. (Tycoon Games), or by Starling Games, its imprint.`;
+    // Every HTML file of the build, read from the folder: 599 entries, the credits, the front page, 404.html.
+    const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
+    const pages = (readdirSync(dist, { recursive: true }) as string[]).filter((file) => file.endsWith('.html'));
+    expect(pages.length).toBe(cards.length + 3);
+    for (const file of pages) {
+      const html = readFileSync(join(dist, file), 'utf8');
+      const at = html.indexOf(begins);
+      expect(at, `${file}: the notice, with the line first`).toBeGreaterThan(html.indexOf('</main>'));
+      expect(html.split(NOT_OFFICIAL).length - 1, `${file}: the line, once`).toBe(1);
+      expect(html.split('belong to the publisher').length - 1, `${file}: whose game it is, once`).toBe(1);
+      expect(html, `${file}: a second wording of the notice, beside the kit's`).not.toMatch(/not affiliated with or endorsed by/i);
+      for (const id of ['archive', 'duo-index', 'emerland-index', 'promo-page']) {
+        expect(html.slice(at), `${file}: a link to ${id}`).toContain(`<a href="${DOCUMENTS[id]!.url}">${text(`value.doc.${id}`)}</a>`);
+      }
+    }
+    // The same over the wire, for an entry of each game, one with marked letters in its name and one without text.
+    // König Der Säfte: its address keeps every letter, plain.
+    expect(cardPath('promo:konig-der-safte')).toBe(`${basePath}card/konig-der-safte/`);
+    for (const id of ['base:fool', 'duo:harvester', 'emerland:thatcher', 'promo:konig-der-safte', 'nightweave-activity:winter-activity-1']) {
+      const response = await request.get(cardPath(id));
+      expect(response.status(), id).toBe(200);
+      const html = await response.text();
+      expect(html, id).toContain(begins);
+      // The entry's own lines and its description begin with the entry, not with a notice.
+      expect(html, `the text of the page of ${id}`).toMatch(/<ul><li>Game: Everdell[^<]*<\/li>/);
+      expect(html, `the description of ${id}`).toMatch(/<meta name="description" content="Game: Everdell/);
+    }
+    const credits = await (await request.get(`${basePath}credits/`)).text();
+    expect(credits).toContain(begins);
+    expect(credits).toMatch(/<h1>Credits<\/h1><ul><li>Site icon, J\. J\. Grandville, Public-Domain/);
+    const front = await (await request.get(basePath)).text();
+    expect(front).toMatch(/<meta name="description" content="[^"]*An unofficial fan site\./);
+    expect(front).toMatch(new RegExp(`<noscript><p>${escaped(text('page.noScript'))}</p></noscript></main>${escaped(begins)}`));
+
+    // And as a visitor without scripts sees it: the line is the first of the notice, in the page's ink,
+    // centred, at the size it has in the footer.
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    await context.route(ANALYTICS, (route) => route.abort());
+    const plain = await context.newPage();
+    for (const at of [basePath, cardPath('base:fool'), `${basePath}credits/`]) {
+      await plain.goto(at);
+      const line = plain.locator('[data-notice] > p').first();
+      await expect(line, at).toHaveText(NOT_OFFICIAL);
+      await expect(line, at).toBeVisible();
+      const style = await line.evaluate((element) => {
+        const computed = getComputedStyle(element);
+        return { fontSize: computed.fontSize, lineHeight: computed.lineHeight, fontWeight: computed.fontWeight, textAlign: computed.textAlign, own: computed.color === getComputedStyle(document.body).color };
+      });
+      expect(style, at).toEqual({ fontSize: '16px', lineHeight: '24px', fontWeight: '400', textAlign: 'center', own: true });
+      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(3);
+    }
+    await context.close();
+  });
+
+  test('the credits say of every picture what it shows, where it is from, and that it is not the game\'s art', async ({ page }) => {
+    await page.goto(`${basePath}credits/`);
+    await expect(page.locator('[data-credits]')).toContainText('they decorate the page and are not the game\'s art');
+    const pictures = page.locator('[data-credit^="public/art/"]');
+    await expect(pictures).toHaveCount(Object.keys(artSlots).length);
+    for (const picture of await pictures.all()) {
+      // The credit line: the artist, the book, the year, whose scan, and that it is not the game's art.
+      await expect(picture.locator('[data-credit-line]')).toHaveText(/^.+ \(1[89]\d\d\)\. Public domain\. Scan: Internet Archive\. Decoration only: not the game's art\.$/);
+      // Said once: the title is what the picture shows and the author is the artist, not the line again.
+      const words = (await picture.innerText()).replace(/\s+/g, ' ');
+      expect(words.split('Scan: Internet Archive').length - 1, words).toBe(1);
+      expect(words.split('not the game\'s art').length - 1, words).toBe(1);
+      await expect(picture.locator('strong')).not.toContainText(/decoration|game/i);
+      await expect(picture.locator('a[href^="https://archive.org/details/"]')).toHaveCount(1);
+    }
+    // No address of a picture says which card the pack drew it for.
+    for (const slot of Object.values(artSlots)) expect(slot.file).toMatch(/^decor-[a-z-]+-\d+\.webp$/);
+  });
+
+  test('the symbols are icons that people made, with their credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
+    // The symbols of a text: each a file of public/icons, loaded, with the words of the config beside it for a screen reader.
+    const levy = cardById('nightweave-plot:web-levy');
+    const tokens = [...new Set([...(levy.text as string).matchAll(/\[([a-z0-9]+)\]/g)].map((match) => match[1]!))];
+    expect(tokens.length).toBeGreaterThan(3);
+    await page.goto(`${cardPath(levy.id)}?game=everdell`);
+    await expect(dialog(page)).toBeVisible();
+    for (const token of tokens) {
+      const icon = dialog(page).locator(`img.kit-icon[src$="/icons/${token}.svg"]`).first();
+      await expect(icon).toHaveAttribute('alt', game.icons[token]!.alt);
+      const width = await icon.evaluate(async (image: HTMLImageElement) => {
+        await image.decode();
+        return image.naturalWidth;
+      });
+      expect(width, `[${token}]`).toBeGreaterThan(0);
+    }
+    // The file as it is served names who made it and under which licence: the credit travels with the icon.
+    for (const token of Object.keys(game.icons)) {
+      const file = await (await request.get(`${basePath}icons/${token}.svg`)).text();
+      expect(file, token).toMatch(/<!-- Icon "[^"]+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. /);
+      expect(file.match(/<path /g), token).toHaveLength(1);
+    }
+    // On the dark page every icon is made lighter, by one rule; on the light page it is as the file has it.
+    await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'brightness(1.45)');
+    await page.emulateMedia({ colorScheme: 'light' });
+
+    // A card colour: a round mark of that colour and its name. No picture, and nothing painted but one colour.
+    await openGrid(page, '?game=emerland');
+    const marks = page.locator('.kit-card .es-colour');
+    await expect(marks.first()).toBeVisible();
+    await expect(page.locator('.es-colour img')).toHaveCount(0);
+    const painted = await page.locator('.kit-card .es-swatch').evaluateAll((swatches) =>
+      swatches.map((swatch) => {
+        const style = getComputedStyle(swatch);
+        return { colour: (swatch as HTMLElement).dataset.colour, background: style.backgroundColor, image: style.backgroundImage, clip: style.clipPath, width: swatch.getBoundingClientRect().width };
+      }),
+    );
+    expect(painted.length).toBeGreaterThan(3);
+    for (const mark of painted) {
+      expect(mark.image, mark.colour).toBe('none');
+      expect(mark.clip, mark.colour).toBe('none');
+      expect(mark.background, mark.colour).not.toBe('rgba(0, 0, 0, 0)');
+      expect(mark.width, mark.colour).toBeGreaterThanOrEqual(10);
+    }
+    // One colour of paint per card colour.
+    const paintOf = new Map(painted.map((mark) => [mark.colour, mark.background]));
+    expect(new Set(paintOf.values()).size).toBe(paintOf.size);
+    expect(paintOf.size).toBeGreaterThan(1);
+    // The chips of the colour filter have the same mark and no picture.
+    await openFilters(page);
+    const chips = page.locator('.kit-filter[data-filter="colour"] .kit-chip');
+    await expect(chips.first()).toBeVisible();
+    await expect(chips.locator('img')).toHaveCount(0);
+    for (const [colour, paint] of paintOf) {
+      const chip = await page.locator(`.kit-filter[data-filter="colour"] .kit-chip[data-value="${colour}"]`).evaluate((element) => {
+        const style = getComputedStyle(element, '::before');
+        return { background: style.backgroundColor, image: style.backgroundImage };
+      });
+      expect(chip, colour).toEqual({ background: paint, image: 'none' });
+    }
+
+    // The mark before "what is missing" is a character of the page's type: a plus, and a minus once it is open.
+    await openGrid(page, '?game=everdell');
+    const summary = page.locator('[data-missing] summary');
+    const before = () =>
+      summary.evaluate((element) => {
+        const style = getComputedStyle(element, '::before');
+        return { content: style.content, transform: style.transform, border: style.borderTopWidth };
+      });
+    // The character is for the eye: its spoken text is empty, so the summary is called by its words alone.
+    expect(await before()).toEqual({ content: '"+" / ""', transform: 'none', border: '0px' });
+    await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
+    await summary.click();
+    // The open note says whose the symbols are, with or without the pictures that decorate the page.
+    await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
+    expect(text('es.missing.symbols')).toContain('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    if (artSlots.header) await expect(page.locator('[data-missing] [data-pictures]')).toContainText('The pictures that decorate this site are old book illustrations');
+    expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
+    await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
+
+    // The credits name the artist of each icon, the set and its licence, and call nothing the site's own drawing.
+    await page.goto(`${basePath}credits/`);
+    await expect(page.locator('[data-credits]')).toContainText('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    const icons = page.locator('[data-credit^="public/icons/"]');
+    await expect(icons).toHaveCount(Object.keys(game.icons).length);
+    for (const icon of await icons.all()) {
+      await expect(icon.locator('[data-credit-line]')).toHaveText(/^Icon ".+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. Not the game's own symbol\.$/);
+      await expect(icon.locator('a[href="https://creativecommons.org/licenses/by/3.0/"]')).toHaveCount(1);
+      await expect(icon.locator('a[href^="https://raw.githubusercontent.com/game-icons/icons/master/"]')).toHaveCount(1);
+    }
+    await expect(page.locator('[data-credits]')).not.toContainText(/drawn for/i);
+  });
+
+  test('the site icon and the link-preview picture show the header picture', async ({ page, request }) => {
+    await openGrid(page);
+    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', `${basePath}favicon.svg`);
+    // The icon as a browser paints it: the picture inside it is there (many tones), or, on a site
+    // without pictures, nothing at all.
+    const seen = await page.evaluate(async (file) => {
+      const image = new Image();
+      image.src = file;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(image, 0, 0, 64, 64);
+      const { data } = context.getImageData(0, 0, 64, 64);
+      const tones = new Set<number>();
+      let opaque = 0;
+      for (let at = 0; at < data.length; at += 4) {
+        if (data[at + 3]! > 0) opaque += 1;
+        tones.add((data[at]! >> 3) * 1024 + (data[at + 1]! >> 3) * 32 + (data[at + 2]! >> 3));
+      }
+      return { tones: tones.size, opaque };
+    }, `${basePath}favicon.svg`);
+    const preview = page.locator('meta[property="og:image"]');
+    if (artSlots.header) {
+      expect(seen.opaque).toBe(64 * 64);
+      expect(seen.tones).toBeGreaterThan(20);
+      expect(PREVIEW_IMAGE).toBe('preview.jpg');
+      await expect(preview).toHaveAttribute('content', /\/preview\.jpg$/);
+      const picture = await request.get(`${basePath}preview.jpg`);
+      expect(picture.status()).toBe(200);
+      expect(picture.headers()['content-type']).toBe('image/jpeg');
+    } else {
+      expect(seen).toEqual({ tones: 1, opaque: 0 });
+      expect(PREVIEW_IMAGE).toBeUndefined();
+      await expect(preview).toHaveCount(0);
+    }
+  });
+
+  test('with a mouse, the first card is within 40 presses of Tab from the search box in every game', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the filter panel is open on a wide screen only');
+    // The kit holds the list of all three to this; Everdell, with the most filters, is where it is tight.
+    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+      await openGrid(page, query);
+      await page.locator('#kit-search').focus();
+      let presses = 0;
+      let reached = false;
+      while (!reached && presses < 60) {
+        await page.keyboard.press('Tab');
+        presses += 1;
+        reached = await page.evaluate(() => Boolean(document.activeElement?.closest('.kit-grid__item')));
+      }
+      expect(presses, query || 'the plain address').toBeLessThanOrEqual(40);
+    }
+    // Everdell's promo cards are one box and one kind: with the box offered, the kind is not, unless it is on.
+    await openGrid(page, '?game=everdell');
+    await expect(page.locator('[data-filter="box"] [data-value="promo"]')).toBeVisible();
+    await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeHidden();
+    await openGrid(page, '?game=everdell&kind=promo');
+    await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
+    // On the list of all three no box is offered, and the kind is.
+    await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
+    await openGrid(page);
+    await expect(page.locator('[data-all-games]')).toBeVisible();
+    await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
+  });
+
+  test('the first row of cards is whole on the first screen, with a game chosen too', async ({ page }, testInfo) => {
+    const screen = page.viewportSize()!.height;
+    const firstCard = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().toJSON() as { top: number; height: number });
+    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+      await openGrid(page, query);
+      await page.evaluate(() => document.fonts.ready);
+      const card = await firstCard();
+      // What a player came for is the cards. Everdell has the most filters above them and the least room:
+      // on the wide screen its first row ends 5 px above the edge. One more row of chips pushes it off.
+      expect(card.top + card.height, `where the first card ends at ${query || 'the plain address'}`).toBeLessThanOrEqual(screen);
+      if (testInfo.project.name !== 'phone') continue;
+      // On a phone a game takes no more room above the list than all three do: the count shares a line with the order.
+      expect(await page.locator('.kit-results').evaluate((row) => row.getBoundingClientRect().height), query).toBeLessThan(60);
+    }
+    if (testInfo.project.name !== 'phone') return;
+    // What a finger presses is 44 px high: the site's own controls as the kit's chips.
+    await openGrid(page, '?game=everdell');
+    for (const control of ['.es-with select', '.es-missing summary', '.es-switch__game']) {
+      const height = await page.locator(control).first().evaluate((element) => element.getBoundingClientRect().height);
+      expect(height, control).toBeGreaterThanOrEqual(44);
+    }
+    // With a filter on, the count says "of 599 in the three games" and has a line of its own; "Clear all"
+    // stands beside the sort order. Left to wrap as it fits, on a wider phone the count shares its line
+    // with "Clear all", the sort order takes a third line, and the list begins 17 px lower.
+    await page.setViewportSize({ width: 414, height: 844 });
+    await openGrid(page, '?game=duo&kind=critter');
+    await page.evaluate(() => document.fonts.ready);
+    const bar = await page.evaluate(() => {
+      const top = (selector: string) => Math.round(document.querySelector(selector)!.getBoundingClientRect().top);
+      return { count: top('.kit-results__count'), clear: top('.kit-results__clear'), sort: top('.kit-results__sort'), height: document.querySelector('.kit-results')!.getBoundingClientRect().height };
+    });
+    expect(bar.clear, '"Clear all" stands under the count, at 414 px').toBeGreaterThan(bar.count + 10);
+    expect(Math.abs(bar.clear - bar.sort), '"Clear all" and the sort order share a line, at 414 px').toBeLessThan(20);
+    expect(bar.height, 'the bar above the list is two lines, at 414 px').toBeLessThan(80);
+  });
+
+  test('a sort order that changes nothing in a game is not offered there', async ({ page }) => {
+    const offered = async () => {
+      const options = await page.locator('.kit-results__sort option').evaluateAll((all) => all.map((option) => [(option as HTMLOptionElement).value, getComputedStyle(option).display] as const));
+      return options.filter(([, display]) => display !== 'none').map(([value]) => value);
+    };
+    await openGrid(page);
+    expect(await offered()).toEqual(['name', 'kind', 'box', 'points']);
+    await openGrid(page, '?game=everdell');
+    expect(await offered()).toEqual(['name', 'kind', 'box']);
+    await openGrid(page, '?game=duo');
+    expect(await offered()).toEqual(['name', 'kind']);
+    await openGrid(page, '?game=emerland');
+    expect(await offered()).toEqual(['name', 'points']);
+    // Emerland's list gives the points of every card: the order by points is a real one there.
+    await page.locator('.kit-results__sort select').selectOption('points');
+    await expect(page).toHaveURL(address('?game=emerland&sort=points'));
+    const most = Math.max(...inGame('emerland').map((card) => Number(card.points)));
+    await expect.poll(async () => Number(cardById((await shownIds(page))[0]!).points)).toBe(most);
+  });
+
+  test('what stands above the list on a phone does not follow the pointer', async ({ page, browser }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'the phone is where the test browser plays a finger');
+    // A browser that plays a phone says "pointer: coarse", and stops saying so at the moment a page is left.
+    // A rule for fingers on anything above the list then moves the page just as the kit notes the place to
+    // return to: its reload test then comes back 4 px off. So the list stands where it stands, finger or mouse.
+    const top = async (target: Page, query: string) => {
+      await target.goto(`${basePath}${query}`);
+      await expect(target.locator('.kit-grid__item').first()).toBeVisible();
+      await target.evaluate(() => document.fonts.ready);
+      return target.evaluate(() => Math.round((document.querySelector('#cards')!.getBoundingClientRect().top + window.scrollY) * 100) / 100);
+    };
+    const coarse = (target: Page) => target.evaluate(() => matchMedia('(pointer: coarse)').matches);
+    const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: false });
+    await context.route(ANALYTICS, (route) => route.abort());
+    // Should the site ever count visits: the question stands in the page above the list until it is
+    // answered, and this second browser has to have answered it, as the first one has (the kit's fixtures).
+    if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
+    const mouse = await context.newPage();
+    for (const query of ['', '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
+      const finger = await top(page, query);
+      expect(await top(mouse, query), `the list at ${query || 'the plain address'}`).toBe(finger);
+    }
+    expect(await coarse(page), 'the phone plays a finger').toBe(true);
+    expect(await coarse(mouse), 'the other one a mouse').toBe(false);
+    await context.close();
+  });
+
+  test('nothing of the site\'s own parts is wider than a 320 px screen', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'checked once, at the phone size');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await openGrid(page, '?game=everdell&with=special-event-a-brilliant-marketing-plan');
+    await page.locator('[data-missing] summary').click();
+    await openFilters(page);
+    expect(await overflow(), 'the list of a game, with a "works with" and the note open').toBeLessThanOrEqual(0);
+    for (const id of ['everdell', 'duo', 'emerland']) {
+      const box = (await tile(page, id).boundingBox())!;
+      expect(box.x + box.width, `the ${id} tile`).toBeLessThanOrEqual(320);
+      // A name is never cut inside a word.
+      const lines = await tile(page, id).locator('.es-switch__name').evaluate((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return range.getClientRects().length;
+      });
+      expect(lines, `lines of the ${id} name`).toBeLessThanOrEqual(2);
+    }
+    await page.goto(`${cardPath('base:harvester')}?game=everdell`);
+    await expect(dialog(page)).toBeVisible();
+    expect(await overflow(), 'an entry with links and a note').toBeLessThanOrEqual(0);
+    const wide = await dialog(page).evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(wide, 'the dialog itself').toBeLessThanOrEqual(0);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    expect(await overflow(), 'the foot of the page').toBeLessThanOrEqual(0);
+  });
+
+  test('the longest names are whole in the list at 320 px', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'phone', 'checked once, at the phone size');
+    await page.setViewportSize({ width: 320, height: 640 });
+    const longest = [...cards].sort((a, b) => b.name.length - a.name.length).slice(0, 4);
+    for (const card of longest) {
+      await openGrid(page, `?q=${encodeURIComponent(card.name)}`);
+      const title = page.locator(`.kit-grid__item[data-card-id="${card.id}"] .kit-card__title`);
+      await expect(title).toHaveText(card.name);
+      expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth), `"${card.name}" is cut`).toBeLessThanOrEqual(0);
+    }
+  });
+
+  for (const theme of ['light', 'dark'] as const) {
+    test(`the text of the site's own parts has AA contrast in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      const check = async (where: string) => {
+        await page.evaluate(() => document.fonts.ready);
+        expect(await page.evaluate(contrastFailures), where).toEqual([]);
+      };
+      await openGrid(page);
+      await check('all three games');
+      await openGrid(page, '?game=everdell&with=base-farm');
+      await page.locator('[data-missing] summary').click();
+      await check('a game, with "works with" on and the note open');
+      await openGrid(page, '?game=emerland');
+      await check('a list with card colours');
+      for (const id of ['base:harvester', 'emerland:academy', 'nightweave-plan:snagged', 'base:fool']) {
+        await page.goto(`${cardPath(id)}?game=${cardById(id).game}`);
+        await expect(dialog(page)).toBeVisible();
+        await check(`the entry ${id}`);
+      }
+      await page.goto(`${basePath}credits/`);
+      await expect(page.locator('[data-documents] [data-documents-row]')).toHaveCount(record.documents.length);
+      await check('the credits page, with the publisher\'s documents');
+    });
+  }
+});
+
+test.describe('what a link that leaves the site tells the page it leads to', () => {
+  // The site counts no visits, but the owner's other card searches do, and they are on the same host. A
+  // browser gives a page of the same host the whole address of the page a visitor came from, and this
+  // site's address holds what was looked for (`?q=…`, the game, the filters). Their counter is sent that
+  // address. So this is tested as a visitor meets it: the build under its live name, a sister site played
+  // by a stand-in that shows what it was told, and at the end the stand-in made to speak.
+  const live = `${game.site.origin}${basePath}`;
+  const host = `${game.site.origin}/`;
+  const dist = join(dirname(fileURLToPath(import.meta.url)), '../dist');
+  const types: Record<string, string> = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'text/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.json': 'application/json; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.jpg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.woff2': 'font/woff2',
+    '.txt': 'text/plain; charset=utf-8',
+    '.xml': 'application/xml; charset=utf-8',
+  };
+  const standIn = '<!doctype html><meta charset="utf-8"><title>A sister site, played</title><p id="came-from"></p><script>document.getElementById("came-from").textContent = document.referrer;</script>';
+
+  test('a sister site is told the host and no more: not the search, the game or the filters', async ({ browser }, testInfo) => {
+    expect(game.site.otherSites.length, 'the row "More card searches"').toBeGreaterThan(0);
+    for (const other of game.site.otherSites) expect(new URL(other.url).origin, `${other.name} is on this site's host`).toBe(game.site.origin);
+
+    // Nothing leaves the machine: the site's own files come from dist/, any other page of the host is the
+    // stand-in, and every other request is refused and counted.
+    const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
+    await context.route(ANALYTICS, (route) => route.abort());
+    const told: (string | undefined)[] = [];
+    const refused: string[] = [];
+    await context.route('**/*', async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.origin !== game.site.origin) {
+        refused.push(request.url());
+        return route.abort();
+      }
+      if (!url.pathname.startsWith(basePath)) {
+        if (request.isNavigationRequest()) told.push((await request.allHeaders()).referer);
+        return route.fulfill({ status: 200, contentType: types['.html'], body: standIn });
+      }
+      const file = join(dist, decodeURIComponent(url.pathname.slice(basePath.length)), url.pathname.endsWith('/') ? 'index.html' : '');
+      if (!existsSync(file) || statSync(file).isDirectory()) return route.fulfill({ status: 404, contentType: types['.html'], body: readFileSync(join(dist, '404.html')) });
+      return route.fulfill({ status: 200, contentType: types[extname(file)] ?? 'application/octet-stream', body: readFileSync(file) });
+    });
+    const page = await context.newPage();
+    const sisters = page.locator('.kit-footer nav a');
+    const sister = (name: string) => sisters.filter({ hasText: new RegExp(`^${name}$`) });
+    /** Every link of the page that leads out of the site, with what it lets the browser say. */
+    const leaving = () =>
+      page.locator('a[href]').evaluateAll(
+        (links, base) =>
+          (links as HTMLAnchorElement[])
+            .filter((link) => /^https?:$/.test(link.protocol) && (link.origin !== location.origin || !link.pathname.startsWith(base)))
+            .map((link) => `${link.origin}${link.pathname}: ${link.relList.contains('noreferrer') ? 'nothing' : link.getAttribute('referrerpolicy')}`),
+        basePath,
+      );
+    /** Follows a link of the row and says what the page it leads to was told: the header, and what its script reads. */
+    const follow = async (name: string) => {
+      told.length = 0;
+      await sister(name).click();
+      await page.waitForURL((url) => !url.pathname.startsWith(basePath));
+      return { header: told.at(-1), script: await page.locator('#came-from').textContent() };
+    };
+    const open = async (query: string) => {
+      await page.goto(`${live}${query}`);
+      await expect(sisters).toHaveCount(game.site.otherSites.length);
+    };
+
+    // From a search: the row is the kit's, and every link of it lets the browser name the host alone.
+    await open(`?q=${game.e2e.search.query}`);
+    expect(page.url()).toBe(`${live}?q=${game.e2e.search.query}`);
+    expect(await sisters.evaluateAll((links) => links.map((link) => `${(link as HTMLAnchorElement).href}: ${link.getAttribute('referrerpolicy')}`))).toEqual(
+      game.site.otherSites.map((other) => `${other.url}: origin`),
+    );
+    expect(await follow('Wingsearch')).toEqual({ header: host, script: host });
+
+    // Back in the list (the page is drawn anew), and so for every link that leaves the site: the row, the
+    // notice's links to the publisher's documents, the source code. The site's own links say nothing at all.
+    await page.goBack();
+    await expect(sisters).toHaveCount(game.site.otherSites.length);
+    const out = await leaving();
+    expect(out.length).toBeGreaterThanOrEqual(game.site.otherSites.length + 4 + 2);
+    expect(out.filter((link) => !/: (origin|nothing)$/.test(link)), 'links that leave the site and may say more than the host').toEqual([]);
+    // A link inside the site is left as it is.
+    expect(await page.locator(`a[href^="${basePath}"][referrerpolicy]`).count()).toBe(0);
+
+    // From a game with a filter and an open card.
+    await open('?game=everdell&with=base-farm');
+    await page.locator('.kit-grid__item').first().locator('.kit-card').click();
+    await expect(dialog(page)).toBeVisible();
+    expect((await leaving()).filter((link) => !/: (origin|nothing)$/.test(link))).toEqual([]);
+    await page.keyboard.press('Escape');
+    expect(await follow('Expeditions')).toEqual({ header: host, script: host });
+
+    // From the credits, reached inside the site from a search: the footer there is drawn by the kit as well.
+    await open(`?q=${game.e2e.search.query}&game=everdell`);
+    await page.locator('.kit-footer__links a', { hasText: 'Credits' }).click();
+    await expect(page.getByRole('heading', { level: 2, name: 'Credits' })).toBeVisible();
+    expect(page.url()).toBe(`${live}credits/`);
+    await expect(sisters).toHaveCount(game.site.otherSites.length);
+    expect((await leaving()).filter((link) => !/: (origin|nothing)$/.test(link))).toEqual([]);
+    expect(await follow('Finsearch')).toEqual({ header: host, script: host });
+
+    // The control: the stand-in does say what it is told. With the mark taken off one link, the sister
+    // site learns the search, which is what every link of the row would tell it without the mark.
+    await open(`?q=${game.e2e.search.query}`);
+    // The address of the list as it stands now (the site has added the game it remembers).
+    const searched = page.url();
+    expect(searched).toContain(`?q=${game.e2e.search.query}`);
+    await sister('Wyrmsearch').evaluate((link) => link.removeAttribute('referrerpolicy'));
+    expect(await follow('Wyrmsearch')).toEqual({ header: searched, script: searched });
+
+    expect(refused, 'requests to another host').toEqual([]);
+    await context.close();
+  });
+
+  test('a page as the build wrote it has no link to another site of this host: without scripts nothing marks one', () => {
+    // The mark is set by the site's script. A visitor without scripts reads the pages the build wrote, and
+    // the address may hold a search all the same (a link someone sent). The kit writes the notice and the
+    // site's links at the end of those pages, and not the row of sister sites. Should it ever write the
+    // row there, or a link to another folder of the host, that link says by itself what it may tell.
+    const pages = (readdirSync(dist, { recursive: true }) as string[]).filter((file) => file.endsWith('.html'));
+    expect(pages.length).toBeGreaterThan(cards.length);
+    const telling: string[] = [];
+    let leaving = 0;
+    for (const file of pages) {
+      const html = readFileSync(join(dist, file), 'utf8');
+      for (const [link, href = ''] of html.slice(html.indexOf('<body')).matchAll(/<a\s[^>]*?href="([^"]+)"[^>]*>/g)) {
+        if (!/^https?:\/\//.test(href)) continue;
+        const to = new URL(href.replace(/&amp;/g, '&'));
+        if (to.origin !== game.site.origin) {
+          // Another host is told this host's name and no more by every browser's own rule.
+          leaving += 1;
+          continue;
+        }
+        if (to.pathname.startsWith(basePath)) continue;
+        if (!/\sreferrerpolicy="origin"/.test(link) && !/\srel="[^"]*\bnoreferrer\b/.test(link)) telling.push(`${file}: ${href}`);
+      }
+    }
+    expect(leaving, 'the links to the publisher\'s documents are in those pages').toBeGreaterThan(pages.length);
+    expect(telling, 'links to another site of this host that would tell it the whole address').toEqual([]);
+  });
+});
+
+test.describe('the place on the page after a reload', () => {
+  // The kit holds a place in the list while the page above it still changes, and its tests reload from
+  // there. Two places it does not hold: one above the first card, which it keeps as a distance from the
+  // top of the page, and the foot of the page on a wide screen, where it puts the page back while the
+  // list is still one column wide. Both come out right only when the site's own parts are in the page
+  // by then (`ensurePlaced` in src/game/mount.ts). Put in a moment later, they push the page as far off
+  // as they are tall.
+  for (const browser of ['keeps what is on screen in place', 'leaves the page where it is'] as const) {
+    test(`a reload returns to the place above the first card and to the foot of the page (a browser that ${browser})`, async ({ page }) => {
+      if (browser === 'leaves the page where it is') {
+        await page.addInitScript(() => {
+          const sheet = new CSSStyleSheet();
+          sheet.replaceSync('html, body { overflow-anchor: none; }');
+          document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        });
+      }
+      /** Where the page stands, and how far down the screen the list begins (off the screen too: the number still tells). */
+      const stands = () => page.evaluate(() => ({ page: Math.round(window.scrollY), list: Math.round(document.getElementById('cards')!.getBoundingClientRect().top) }));
+      const whole = async () => {
+        await expect(page.locator('.kit-grid__item').first()).toBeAttached();
+        await expect(page.locator('#es-top')).toBeAttached();
+        await page.waitForLoadState('load');
+        await page.evaluate(() => document.fonts.ready);
+      };
+      const places: [query: string, place: string, down: (foot: number) => number][] = [
+        ['', '200 px down the list of all three', () => 200],
+        ['?game=everdell', '200 px down Everdell', () => 200],
+        ['?game=duo', 'the foot of Duo', (foot) => foot],
+        ['?game=duo', '100 px above the foot of Duo', (foot) => foot - 100],
+      ];
+      for (const [query, place, down] of places) {
+        await openGrid(page, query);
+        await whole();
+        const target = down(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight));
+        await page.evaluate((y) => window.scrollTo(0, y), target);
+        await expect.poll(async () => (await stands()).page, { message: `the page goes to ${place}` }).toBe(target);
+        const before = await stands();
+
+        await page.reload();
+        await whole();
+        const off = async () => Math.abs((await stands()).list - before.list);
+        await expect.poll(off, { message: `${place}: how far the list stands from where it stood, in px` }).toBeLessThanOrEqual(1);
+        // And it stays there, and the page with it.
+        await page.waitForTimeout(300);
+        expect(await off(), `${place}: the same, a moment later`).toBeLessThanOrEqual(1);
+        expect(Math.abs((await stands()).page - before.page), `${place}: the page, against where it stood`).toBeLessThanOrEqual(1);
+      }
+    });
+  }
+});
+
+test.describe('the place on the page after Back and Forward', () => {
+  // On Back and Forward the kit notes the place on the page it leaves and puts the page it shows where it
+  // was left. Both come out right only when the page keeps its shape until the kit has noted the place, and
+  // has its whole height when the kit puts it back. The site's parts are in the page on every page and show
+  // by what the kit has drawn (theme.css, "which of the site's parts show"), so they change with the kit's
+  // page and not before it. Shown by the address they change first: the credits page then comes back as far
+  // off as the parts under the header are tall, or at the foot of a page without the list of documents.
+  const stands = (page: Page) => page.evaluate(() => Math.round(window.scrollY));
+  /** The page as it stays: loaded, its fonts in, and some frames on. */
+  const still = async (page: Page) => {
+    await page.waitForLoadState('load');
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      for (let frames = 0; frames < 12; frames += 1) await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+  };
+  const onCards = async (page: Page) => {
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await still(page);
+  };
+  const onCredits = async (page: Page) => {
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await expect(page.locator('[data-documents]')).toBeVisible();
+    await still(page);
+  };
+  /**
+   * Puts the page at a place, leaves it and comes back by the browser's own buttons, and wants the page
+   * where it was left: to the pixel (one is allowed for rounding), or within `within` px where a test says so.
+   */
+  async function comesBack(page: Page, place: string, target: number, away: () => Promise<void>, back: () => Promise<void>, within = 1): Promise<void> {
+    await page.evaluate((y) => window.scrollTo(0, y), target);
+    await expect.poll(() => stands(page), { message: `the page goes to ${place}` }).toBe(target);
+    await away();
+    await back();
+    const off = async () => Math.abs((await stands(page)) - target);
+    await expect.poll(off, { message: `${place}: how far the page stands from where it was left, in px` }).toBeLessThanOrEqual(within);
+    // And it stays there.
+    await page.waitForTimeout(300);
+    expect(await off(), `${place}: the same, a moment later`).toBeLessThanOrEqual(within);
+  }
+  const anchoring = async (page: Page, browser: string) => {
+    if (browser !== 'leaves the page where it is') return;
+    await page.addInitScript(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('html, body { overflow-anchor: none; }');
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+  };
+
+  for (const browser of ['keeps what is on screen in place', 'leaves the page where it is'] as const) {
+    test(`the credits page comes back where it was left: in the kit's lists, in the list of documents, at its foot (a browser that ${browser})`, async ({ page }) => {
+      await anchoring(page, browser);
+      await openGrid(page, '?game=duo');
+      await onCards(page);
+      // Inside the site: by the link in the footer, as a visitor goes there.
+      await page.locator('.kit-footer a[href$="/credits/"]').click();
+      await onCredits(page);
+      const whole = await page.evaluate(() => ({
+        list: Math.round(document.querySelector('[data-documents]')!.getBoundingClientRect().top + window.scrollY),
+        foot: document.documentElement.scrollHeight - window.innerHeight,
+      }));
+      expect(whole.list, 'the list begins more than two screens down: a place in the kit\'s lists is above it').toBeGreaterThan(1500 + page.viewportSize()!.height);
+      expect(whole.foot, 'the list is more than 1800 px long').toBeGreaterThan(whole.list + 1800);
+      const places: [place: string, target: number][] = [
+        ['1500 px down, in the kit\'s lists', 1500],
+        ['the top of the list of documents', whole.list - 16],
+        ['600 px down the list of documents', whole.list + 600],
+        ['1800 px down the list of documents', whole.list + 1800],
+        ['the foot of the credits page', whole.foot],
+      ];
+      for (const [place, target] of places) {
+        await comesBack(
+          page,
+          place,
+          target,
+          async () => {
+            await page.goBack();
+            await onCards(page);
+            await expect(page).toHaveURL(address('?game=duo'));
+          },
+          async () => {
+            await page.goForward();
+            await onCredits(page);
+          },
+        );
+      }
+      // A reload from inside the list and from the foot leaves the page there as well.
+      for (const [place, target] of [places[2]!, places[4]!]) {
+        await comesBack(
+          page,
+          `${place}, reloaded`,
+          target,
+          () => Promise.resolve(),
+          async () => {
+            await page.reload();
+            await onCredits(page);
+          },
+        );
+      }
+    });
+
+    test(`the cards' page comes back where it was left above the first card, with the credits in between (a browser that ${browser})`, async ({ page }) => {
+      await anchoring(page, browser);
+      // Everdell has the most above its list. The note on what is missing is opened: it stays as the
+      // visitor left it, and the page with it.
+      await openGrid(page, '?game=everdell');
+      await onCards(page);
+      await page.locator('[data-missing] summary').click();
+      await expect(page.locator('[data-missing] [data-read-on]')).toBeVisible();
+      await page.locator('.kit-footer a[href$="/credits/"]').click();
+      await onCredits(page);
+      await page.goBack();
+      await onCards(page);
+      const first = await page.evaluate(() => Math.round(document.getElementById('cards')!.getBoundingClientRect().top + window.scrollY));
+      expect(first, 'the list begins more than 300 px down').toBeGreaterThan(300);
+      for (const [place, target] of [
+        ['60 px down', 60],
+        ['200 px down, above the first card', 200],
+        ['20 px above the list', first - 20],
+      ] as const) {
+        await comesBack(
+          page,
+          place,
+          target,
+          async () => {
+            await page.goForward();
+            await onCredits(page);
+          },
+          async () => {
+            await page.goBack();
+            await onCards(page);
+          },
+        );
+        await expect(page.locator('[data-missing] [data-read-on]'), `${place}: the note is open as it was left`).toBeVisible();
+      }
+    });
+  }
+
+  // Between two lists the order is the wrong one: the parts under the header and the marks on the
+  // page's root are the new list's a moment before the kit notes the place on the old one (bridge.ts hears
+  // of Back and Forward first, and these parts are not the kit's to draw). The kit keeps a place in a list
+  // as a distance into the list, which comes out right where the browser keeps what is on screen in place.
+  // Everywhere else the page comes back off by what the two lists differ in above the place: measured
+  // 29 px above the list (Duo, with all three in between, 1280 px wide) and 31 to 64 px in a list where
+  // the browser leaves the page where it is. This holds the limit, so that it does not grow unseen.
+  const LIMIT = 70;
+  const pairs: [from: string, to: string][] = [
+    ['', 'duo'],
+    ['?game=duo', 'everdell'],
+    ['?game=everdell', 'emerland'],
+  ];
+  for (const browser of ['keeps what is on screen in place', 'leaves the page where it is'] as const) {
+    const exact = browser === 'keeps what is on screen in place';
+    const title = exact
+      ? `between two lists a place in the list comes back where it was left, and a place above the list no more than ${LIMIT} px off`
+      : `between two lists a place comes back no more than ${LIMIT} px off`;
+    test(`${title} (a browser that ${browser})`, async ({ page }) => {
+      await anchoring(page, browser);
+      for (const [from, to] of pairs) {
+        await openGrid(page, from);
+        // Nothing remembered: the plain address is then the list of all three.
+        await page.evaluate(() => localStorage.clear());
+        await openGrid(page, from);
+        await onCards(page);
+        await tile(page, to).click();
+        await expect(page).toHaveURL(address(`?game=${to}`));
+        await onCards(page);
+        const list = await page.evaluate(() => Math.round(document.getElementById('cards')!.getBoundingClientRect().top + window.scrollY));
+        for (const [place, target, within] of [
+          [`${to} after "${from}": 150 px down, above the list`, 150, LIMIT],
+          [`${to} after "${from}": 900 px down the list`, list + 900, exact ? 1 : LIMIT],
+        ] as const) {
+          await comesBack(
+            page,
+            place,
+            target,
+            async () => {
+              await page.goBack();
+              await expect(page).toHaveURL(address(from));
+              await onCards(page);
+            },
+            async () => {
+              await page.goForward();
+              await expect(page).toHaveURL(address(`?game=${to}`));
+              await onCards(page);
+            },
+            within,
+          );
+        }
+      }
+    });
+  }
+
+  test('the link to the list of documents takes the page to its heading once: Back and Forward return to the place that was left', async ({ page }) => {
+    await openGrid(page, '?game=duo');
+    await onCards(page);
+    await page.locator('[data-missing] summary').click();
+    await page.locator('[data-missing] a[data-documents-link]').click();
+    await onCredits(page);
+    const heading = page.locator('[data-documents] h3');
+    await expect.poll(() => heading.evaluate((element) => Math.round(element.getBoundingClientRect().top))).toBeLessThanOrEqual(40);
+    const arrived = await stands(page);
+    // Read on from there, leave and come back: the page is where the visitor read, and the heading is not
+    // taken to the top of the screen a second time.
+    await comesBack(
+      page,
+      '700 px below the heading the link led to',
+      arrived + 700,
+      async () => {
+        await page.goBack();
+        await onCards(page);
+      },
+      async () => {
+        await page.goForward();
+        await onCredits(page);
+        await expect(page).toHaveURL(new RegExp(`${basePath}credits/#documents$`));
+      },
+    );
+  });
+});
+
+/** Runs in the page: the site's own text against what is painted behind it. Below 4.5:1 is a failure. */
+function contrastFailures(): string[] {
+  const selectors = [
+    '.es-switch__name',
+    '.es-switch__count',
+    '.es-switch__hint',
+    '.es-with label > span',
+    '.es-with select',
+    '.es-with__showing',
+    '.es-with__showing a',
+    '.es-missing summary',
+    '.es-missing__body p',
+    '.es-missing__body a',
+    '.es-documents h3',
+    '.es-documents p',
+    '.es-documents strong',
+    '.es-documents dt',
+    '.es-documents dd',
+    '.es-documents li > p',
+    '.es-documents a',
+    '.es-documents code',
+    '.es-about p',
+    '.es-about a',
+    '.es-band__box',
+    '.es-colour',
+    '.es-linked',
+    '.es-sub',
+    '.es-aka',
+    '.es-foil',
+    '.es-facts dt',
+    '.es-facts dd',
+    '.es-links h3',
+    '.es-link',
+    '.es-links__all a',
+    '.es-note',
+    '.es-unknown',
+    '.es-source',
+    '.es-source a',
+  ];
+  type Rgba = [number, number, number, number];
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const parse = (color: string): Rgba => {
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    const [r, g, b, a] = context.getImageData(0, 0, 1, 1).data;
+    return [r!, g!, b!, a! / 255];
+  };
+  const over = (top: Rgba, under: Rgba): Rgba => {
+    const a = top[3] + under[3] * (1 - top[3]);
+    if (a === 0) return [0, 0, 0, 0];
+    const mix = (i: 0 | 1 | 2) => (top[i] * top[3] + under[i] * under[3] * (1 - top[3])) / a;
+    return [mix(0), mix(1), mix(2), a];
+  };
+  const luminance = ([r, g, b]: Rgba) => {
+    const channel = (value: number) => {
+      const s = value / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+  };
+  const ratio = (a: Rgba, b: Rgba) => {
+    const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+    return (high + 0.05) / (low + 0.05);
+  };
+  // The page's own ground: its colour, and the darkest or lightest stop of the band painted over its top.
+  const body = getComputedStyle(document.body);
+  const grounds: Rgba[] = [parse(body.backgroundColor)];
+  for (const stop of body.backgroundImage.match(/rgba?\([^)]+\)/g) ?? []) {
+    const colour = parse(stop);
+    if (colour[3] === 1) grounds.push(colour);
+  }
+  /** The colours behind an element: its nearest solid ground, or every ground of the page when there is none. */
+  const behind = (element: Element): Rgba[] => {
+    let colour: Rgba = [0, 0, 0, 0];
+    for (let node: Element | null = element; node; node = node.parentElement) {
+      colour = over(colour, parse(getComputedStyle(node).backgroundColor));
+      if (colour[3] >= 0.999) return [colour];
+    }
+    return grounds.map((ground) => over(colour, ground));
+  };
+  const failures: string[] = [];
+  let looked = 0;
+  for (const selector of selectors) {
+    for (const element of document.querySelectorAll<HTMLElement>(selector)) {
+      if (element.getClientRects().length === 0 || !element.textContent?.trim()) continue;
+      looked++;
+      const style = getComputedStyle(element);
+      for (const ground of behind(element)) {
+        const colour = over(parse(style.color), ground);
+        const found = ratio(colour, ground);
+        if (found < 4.5) failures.push(`${selector} "${element.textContent.trim().slice(0, 30)}": ${found.toFixed(2)}`);
+      }
+    }
+  }
+  if (looked === 0) failures.push('none of the site\'s own parts is on this page');
+  return [...new Set(failures)];
+}

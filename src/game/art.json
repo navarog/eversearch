@@ -1,0 +1,29 @@
+{
+  "note": "Written by src/game/import-art.mjs (npm run art:pull). The pictures that decorate the page, by their place. Shipped with the page: where each comes from is in data/art-pack.json and data/sources.json.",
+  "slots": {
+    "header": {
+      "file": "decor-reading-bird-160.webp",
+      "year": "1842"
+    },
+    "everdell": {
+      "file": "decor-old-oak-160.webp",
+      "year": "1895"
+    },
+    "duo": {
+      "file": "decor-tortoise-fable-160.webp",
+      "year": "1838"
+    },
+    "emerland": {
+      "file": "decor-bear-gardening-160.webp",
+      "year": "1905"
+    },
+    "missing": {
+      "file": "decor-writing-bird-160.webp",
+      "year": "1842"
+    },
+    "empty": {
+      "file": "decor-traveller-640.webp",
+      "year": "1842"
+    }
+  }
+}

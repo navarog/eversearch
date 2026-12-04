@@ -1,0 +1,130 @@
+# This file is the site's own: change it as the site needs. "npm run new-site" wrote it once,
+# from the kit's starting copy, and "npm run kit:update" leaves it alone.
+#
+# Every push to a branch and every pull request is built and tested. A pull request from a branch
+# of this repository gets two runs, and they are not the same: the push builds the branch as it
+# is, the pull request builds it merged with the branch it goes into, which may have moved on.
+# What is published is decided by "deploy" in src/game/config.ts:
+#
+#   deploy: { branch: 'main', onPush: true }
+#
+# The site is published from that branch only: on every push to it, and when this workflow is
+# run by hand on that branch (Actions, this workflow, "Run workflow"). With "onPush: false" a
+# push would publish nothing. The step "Decide whether this run publishes the site" says which
+# it is. The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, Source).
+name: Build, test and publish to GitHub Pages
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+  workflow_dispatch:
+
+# Pull requests (also from forks) only build and test, with a read-only token.
+# Only the deploy job gets the Pages permissions.
+permissions:
+  contents: read
+
+# One run per branch or pull request at a time. A newer push to a pull request cancels the
+# older, unfinished run; a run on a branch is never cancelled half-way.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every job has a time limit: GitHub's own is six hours, and a step that hangs would hold the
+# runs queued behind it that long. The limits are several times what a healthy run takes;
+# measure the first runs and bring them down.
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      publish: ${{ steps.publish.outputs.publish }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: npm ci
+
+      - name: Decide whether this run publishes the site
+        id: publish
+        run: node scripts/publish.mjs
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Data tests (config, cards, assets, kit files)
+        run: npm run test:data
+
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Build (type check, bundle, a page per card)
+        run: npm run build
+
+      - name: Read the Playwright version
+        id: playwright
+        run: echo "version=$(npx --no-install playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache the Playwright browser
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      # Only the headless shell, which is what the tests start, and no system packages: the
+      # libraries it needs come with GitHub's runner image. Installing them again through the
+      # system's package manager adds a step that waits on a package mirror on every run.
+      - name: Install the Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        timeout-minutes: 5
+        run: npx --no-install playwright install --only-shell chromium
+
+      # Fails within a minute, and says what to do, should the runner image ever lack a
+      # library the browser needs. Without this step the browser tests would fail one by one.
+      - name: Check that the browser starts
+        timeout-minutes: 2
+        run: |
+          if ! timeout 60 node -e "require('@playwright/test').chromium.launch().then((browser) => browser.close())"; then
+            echo "::error::The browser of the tests did not start. If the log above names a missing library, add a step before this one that runs 'npx --no-install playwright install-deps chromium', give it timeout-minutes, and say in a comment why it is needed."
+            exit 1
+          fi
+
+      - name: Browser tests against the production build
+        timeout-minutes: 15
+        run: npm run test:e2e
+
+      - name: Upload the site
+        if: steps.publish.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+  deploy:
+    if: needs.build.outputs.publish == 'true'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    # Sites are published one after another, and never cancelled half-way.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

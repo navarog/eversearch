@@ -1,0 +1,180 @@
+{
+  "note": "Where data/cards.json comes from. Written by src/game/import.mjs; do not edit. The card data repository (\"repository\") is not public: \"commit\", \"committed\" and \"files\" name a state of it for those who have it. What anyone can check is in \"documents\": the publisher's own documents that the data repository lists as its sources, each with its address, the day it was downloaded (\"fetched\"), its size and its SHA-256. An entry of data/cards.json names its document (\"doc\") and the page of the PDF (\"page\"): the entries name 4 of the 15 documents. Of the other 11, the data repository says what each was used for: 9 for counts of cards, for rules of the game and for checks, and 2 not for the data (\"bellfaire\", \"spirecrest\"), listed for reference. A document without pages is a web page: its SHA-256 is of the page as it was saved that day, and a later download is not the same bytes. \"documentsFetched\" is the earliest and the latest of those days: the note on the site says \"as the publisher's documents stood on\" that day. \"documentsWritten\" is the SHA-256 of the list as it was written (JSON.stringify of \"documents\"): a test computes it again, so an address, a size or a checksum changed by hand does not pass.",
+  "repository": "everdell-data",
+  "commit": "78c4397184fac4ad7fea6185cac0b2fc93e1b906",
+  "committed": "2026-12-04T04:28:01Z",
+  "uncommittedChanges": false,
+  "documentsFetched": {
+    "first": "2026-12-03",
+    "last": "2026-12-03"
+  },
+  "documents": [
+    {
+      "id": "archive",
+      "title": "The Everdell Archive (card reference for the Complete Collection)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/The_Everdell_Archive_web_res.pdf?v=1658928003",
+      "linkedFrom": "https://tycoongames.com/products/everdell-complete-collection",
+      "fetched": "2026-12-03",
+      "bytes": 5150202,
+      "sha256": "48fa6d9cc862e72684de2bbe26fcf6323388a79995efa55deb317c6ae542731d",
+      "pages": 40
+    },
+    {
+      "id": "gilded",
+      "title": "The Gilded Book (Complete Collection rulebook)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/The_Gilded_Book_web_res.pdf?v=1658928007",
+      "linkedFrom": "https://tycoongames.com/products/everdell-complete-collection",
+      "fetched": "2026-12-03",
+      "bytes": 10795193,
+      "sha256": "9ec351555cc1baa655c3a3310ed75b4fd62164a6fb9ead80a664188a71edcb1b",
+      "pages": 88
+    },
+    {
+      "id": "core",
+      "title": "Everdell core game rulebook (3rd edition)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Everdell_Core_Game_Rulebook-web_res.pdf?v=1647463603",
+      "linkedFrom": "https://tycoongames.com/products/everdell-standard-edition-3rd-edition",
+      "fetched": "2026-12-03",
+      "bytes": 1907652,
+      "sha256": "fa7e214956c073ba6a45e5055db487ef90b56bf650a802bcf9edb4d270945bca",
+      "pages": 24
+    },
+    {
+      "id": "pearlbrook",
+      "title": "Everdell Pearlbrook rulebook (2nd edition)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Everdell-Pearlbrook-2nd_Edition-Rulebook-Web_Res.pdf?v=1647611694",
+      "linkedFrom": "https://tycoongames.com/products/everdell-pearlbrook-2nd-edition",
+      "fetched": "2026-12-03",
+      "bytes": 656463,
+      "sha256": "cc2c7e89357fb75539e649c8c04c006656363c65b46810df52ea06c6051f43c3",
+      "pages": 8
+    },
+    {
+      "id": "bellfaire",
+      "title": "Everdell Bellfaire rulebook",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Everdell-Bellfaire-Rulebook-Web_Res.pdf?v=1647611694",
+      "linkedFrom": "https://tycoongames.com/products/everdell-bellfaire-expansion",
+      "fetched": "2026-12-03",
+      "bytes": 909138,
+      "sha256": "99f9aee85dac5984a9be034929b09e8fe95e81656ae23dd45cff22bc8ba79103",
+      "pages": 12
+    },
+    {
+      "id": "spirecrest",
+      "title": "Everdell Spirecrest rulebook (2nd edition)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Everdell-Spirecrest-2nd_Edition-Rulebook-Web_Res.pdf?v=1647611694",
+      "linkedFrom": "https://tycoongames.com/products/everdell-spirecrest-2nd-edition",
+      "fetched": "2026-12-03",
+      "bytes": 1404701,
+      "sha256": "f4be343d8aa124a6073ce736af98815aa913b5f8dc5bd6e46ba951d8629334a0",
+      "pages": 16
+    },
+    {
+      "id": "newleaf",
+      "title": "Everdell Newleaf rulebook",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Newleaf_rulebook_web_res.pdf?v=1658928338",
+      "linkedFrom": "https://tycoongames.com/products/everdell-newleaf",
+      "fetched": "2026-12-03",
+      "bytes": 2095875,
+      "sha256": "a0bab0a6cb8fe3cca7a1113b81d257940b136d92d7ba89c5e18a7a6d2747e89f",
+      "pages": 16
+    },
+    {
+      "id": "mistwood",
+      "title": "Everdell Mistwood rulebook",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Mistwood_Rulebook_web_res.pdf?v=1658928253",
+      "linkedFrom": "https://tycoongames.com/products/everdell-mistwood",
+      "fetched": "2026-12-03",
+      "bytes": 4434149,
+      "sha256": "856f699159c4b3daae6001526f2ba17f845309e7eef1da31885be50491273026",
+      "pages": 32
+    },
+    {
+      "id": "duo-index",
+      "title": "Everdell Duo complete card index (V05, 2025-05-27)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Duo-Complete_Card_Index-V05-20250527_Web.pdf?v=1748370122",
+      "linkedFrom": "https://tycoongames.com/pages/duo-index",
+      "fetched": "2026-12-03",
+      "bytes": 727629,
+      "sha256": "203a07c4f4b30e1252f241b7cc73f52035aa90f5c1368a8eb1d44cf37780723e",
+      "pages": 2
+    },
+    {
+      "id": "duo-rules",
+      "title": "Everdell Duo rulebook (V06)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Duo_Rulebook_V06_20240712-Web.pdf?v=1723217162",
+      "linkedFrom": "https://tycoongames.com/products/everdell-duo",
+      "fetched": "2026-12-03",
+      "bytes": 6083304,
+      "sha256": "74f1f5dd3ceaa307ead6488303cc385dba65f79d745c00f563bad9b8b1661fb0",
+      "pages": 16
+    },
+    {
+      "id": "emerland-index",
+      "title": "Everdell Emerland card index",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Emerland-Card_Index.pdf?v=1761663239",
+      "linkedFrom": "https://tycoongames.com/pages/emerland-digital-resources",
+      "fetched": "2026-12-03",
+      "bytes": 139359,
+      "sha256": "ad9d3fabbc1b61fa7fe7ed2bfb88ee8ae7503e3299f84203a9cdf8a92d34cef2",
+      "pages": 3
+    },
+    {
+      "id": "emerland-rules",
+      "title": "Everdell Emerland Collector's Edition rulebook",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Emerland-CE-Rulebook-WEB.pdf?v=1761663226",
+      "linkedFrom": "https://tycoongames.com/pages/emerland-digital-resources",
+      "fetched": "2026-12-03",
+      "bytes": 5368791,
+      "sha256": "2779181e9c58f40b25b08caeb211346c5cf0d536b97a270f80c3995b153b7f84",
+      "pages": 13
+    },
+    {
+      "id": "farshore-rules",
+      "title": "Everdell Farshore rulebook (Collector's Edition, V13.2)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Farshore_Rulebook_V13.2_WebQuality.pdf?v=1698844417",
+      "linkedFrom": "https://tycoongames.com/products/farshore",
+      "fetched": "2026-12-03",
+      "bytes": 5465155,
+      "sha256": "39b060c525b4f82e957327fa80be77bbab8437ac162075b63bb32c863d464efa",
+      "pages": 20
+    },
+    {
+      "id": "silverfrost-rules",
+      "title": "Everdell Silverfrost Collector's Edition rulebook (V04)",
+      "url": "https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Silverfrost_CE_1E__Rulebook_V04_20250113_TC_WEB.pdf?v=1737466115",
+      "linkedFrom": "https://tycoongames.com/products/everdell-silverfrost-collectors-edition",
+      "fetched": "2026-12-03",
+      "bytes": 8336366,
+      "sha256": "1b58b7463c94facb59db94a08566be0e0010a7b39d858d08e78c5a3fbfc08b94",
+      "pages": 24
+    },
+    {
+      "id": "promo-page",
+      "title": "Everdell Promo Compilation Pack (standard size), product page",
+      "url": "https://tycoongames.com/products/everdell-promo-compilation-pack-standard",
+      "fetched": "2026-12-03",
+      "bytes": 595108,
+      "sha256": "94e963bf711521309210f4d90e3c17d1aee233a1b231ff6510009b5357e635a8",
+      "pages": null
+    }
+  ],
+  "documentsWritten": "3b6ec5d62501e9c7267963d18011a31b2b955da7808d314367d87ca2d5d15f5e",
+  "files": {
+    "data/cards.json": "b65e97fbeb4b8aecc9c6fddd70c8d1be71cb60f7c5c9c8a8b281039d2b97b9ed",
+    "data/other.json": "943e2e21c80ab72a2802a5684ea47319441eae19beafc06d77ec41a300f8662e",
+    "sources.json": "9b9816d249642e474323a7ea0f600315a691852a7f4f54025e5b4b1e27b0f87f",
+    "test/expected-counts.json": "1a5a70eedf790e390faeeab740731d4650abb98ac7ef434862a446c3e30b8079"
+  },
+  "entries": {
+    "city": 270,
+    "other": 280,
+    "promos": 49,
+    "all": 599
+  },
+  "written": {
+    "data/cards.json": "4f7ac8da7a6392aeefe90ba22010c73447ed419ba8fe0bc86f87433ada37fa69",
+    "data/expected-counts.json": "81c0a79ff777dfe0ee0263bef1f6be4909846d91b740e374136f4e635c1e2e08",
+    "src/game/generated.ts": "c437af29e99e834de4ee9e50cac95744f68ec2a5e13e6ffc09f5ff7339a6bafc"
+  }
+}

@@ -1,0 +1,558 @@
+// What holds for a site that is public: the line that begins its notice on every page, that visits
+// are not counted, from where it is published, that nothing in it links a repository that is not
+// there or names a folder of somebody's machine, the record of the publisher's documents, and that
+// the README says how the site is taken down.
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
+import { DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
+import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
+import { DOCUMENTS } from '../src/game/generated.ts';
+import { othersUse } from '../src/game/used.ts';
+import { deployOf, publishes } from '../src/kit/core/deploy.ts';
+import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
+import { noticeParagraphs } from '../src/kit/core/text.ts';
+import { placeHref } from '../src/kit/core/url.ts';
+import { EMPTY_VIEW } from '../src/kit/core/view.ts';
+
+const game = await loadGame();
+const cards = loadCards();
+const sources = readJson('data/sources.json').assets;
+const provenance = readJson('data/everdell-data.json');
+const read = (file) => readFileSync(path.join(root, file), 'utf8');
+const count = (text, words) => text.split(words).length - 1;
+
+/** Every file below a folder of the repository, as paths from its root. */
+function walk(folder) {
+  const found = [];
+  for (const entry of readdirSync(path.join(root, folder), { withFileTypes: true })) {
+    const at = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) found.push(...walk(at));
+    else found.push(at);
+  }
+  return found;
+}
+
+// ------------------------------------------------------------------ the notice
+
+test('the notice begins with the line that the site is not official, as the owner\'s Wingsearch says it', () => {
+  // Wingsearch's footer: "This is not an official Stonemaier Games app and has no official connection to
+  // Wingspan". Here with this game and its publisher, whose name is the one its rulebooks print ("©
+  // 2018-2022 Tabletop Tycoon, Inc.", The Gilded Book, PDF page 85).
+  assert.equal(NOT_OFFICIAL, 'This is not an official Tabletop Tycoon site and has no official connection to Everdell.');
+  const paragraphs = noticeParagraphs(game.texts.en['footer.notice']);
+  assert.equal(paragraphs.length, 3, 'the line, whose game it is, where the texts come from');
+  assert.deepEqual(paragraphs[0], [{ text: NOT_OFFICIAL }], 'the first paragraph is the line, and nothing else');
+
+  // The longer notice follows it, and does not say the line a second time in other words.
+  const whose = paragraphs[1].map((piece) => piece.text).join('');
+  for (const words of ['fan site', 'not endorsed by', 'Tabletop Tycoon, Inc.', 'Tycoon Games', 'Starling Games', 'James A. Wilson', 'Clarissa A. Wilson', 'belong to the publisher']) {
+    assert.ok(whose.includes(words), `the notice says "${words}"`);
+  }
+  assert.doesNotMatch(whose, /unofficial|not affiliated|no official connection/i, 'said by the first line already');
+  // The designers, as the publisher's books credit them. The Gilded Book (PDF pages 82 to 85) has "Design:
+  // James A. Wilson" for Everdell and its expansions but one: "Mistwood: Nightweave's Lair", "Design &
+  // Development: Rob Bell, Chrissy Peske". The box is named as the book names it; "Mistwood" alone would
+  // take in the packs the book credits to James A. Wilson.
+  assert.equal(
+    DESIGNED_BY,
+    "Everdell was designed by James A. Wilson (Mistwood: Nightweave's Lair by Rob Bell and Chrissy Peske), Everdell Duo and Everdell Emerland by James and Clarissa A. Wilson.",
+  );
+  assert.equal(whose.split(DESIGNED_BY).length, 2, 'the notice says who designed the games, once');
+  assert.doesNotMatch(whose.replace(DESIGNED_BY, ''), /design/i, 'and in no second wording');
+  // The file NOTICE and the README say the same: the sentence, and the pages it was read on.
+  assert.ok(read('NOTICE').replace(/\s+/g, ' ').includes(DESIGNED_BY), 'NOTICE names the designers in the words of the notice');
+  const readme = read('README.md').replace(/\s+/g, ' ');
+  for (const words of ['PDF pages 82 to 85', '"Mistwood: Nightweave\'s Lair"', '"Design & Development: Rob Bell, Chrissy Peske"', '"Game Design: James and Clarissa A. Wilson"', '"Design: James & Clarissa A. Wilson"']) {
+    assert.ok(readme.includes(words), `README.md, where the designers' names were read: ${words}`);
+  }
+
+  // And the documents the names and texts come from, each as a link to the publisher's own address.
+  const links = paragraphs[2].filter((piece) => piece.href);
+  assert.deepEqual(links.map((piece) => piece.href), ['archive', 'duo-index', 'emerland-index', 'promo-page'].map((id) => DOCUMENTS[id].url));
+  assert.deepEqual([...new Set(cards.map((card) => card.doc))].sort(), ['archive', 'duo-index', 'emerland-index', 'promo-page'], 'the documents the entries cite');
+  for (const piece of links) assert.equal(piece.text, game.texts.en[`value.doc.${Object.keys(DOCUMENTS).find((id) => DOCUMENTS[id].url === piece.href)}`]);
+});
+
+test('every page written at build time ends with the whole notice, the line first, and says it once', () => {
+  // What a crawler, a link preview's reader and a visitor without scripts get. The kit writes the notice
+  // at the end of each of these pages, so no label, title or description of the site says it there again.
+  const notice = noticeHtml(game);
+  const first = `<footer class="kit-static kit-static--notice" data-notice><p>${escapeHtml(NOT_OFFICIAL)}</p><p>`;
+  assert.ok(notice.startsWith(first), 'the notice of a built page begins with the line');
+  const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
+  const pages = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
+  assert.equal(pages.length, cards.length + 2);
+  for (const [name, body] of pages) {
+    assert.ok(body.endsWith(`</main>${notice}`), `${name} ends with the notice`);
+    assert.equal(count(body, NOT_OFFICIAL), 1, `${name} has the line once`);
+    assert.equal(count(body, 'belong to the publisher'), 1, `${name} says once whose the game is`);
+    assert.doesNotMatch(body, /not affiliated with or endorsed by/i, `${name}: a second wording of the notice, beside the kit's`);
+  }
+  // The places where a second wording of it could stand: the label of an entry's first field, the
+  // description of the credits page, the title of the first credit, the text for a visitor without scripts.
+  assert.equal(game.texts.en['field.game'], 'Game');
+  assert.equal(game.texts.en['credits.description'], undefined, 'the kit\'s own description of the credits page');
+  assert.equal(sources[0].title, 'Site icon');
+  assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
+  // The description of the site is what a search engine shows for the front page: it says what this is.
+  assert.match(game.site.description, /An unofficial fan site\.$/);
+});
+
+// ------------------------------------------------------------- visit counting
+
+test('visits are not counted, and why that stays so for now', () => {
+  // The kit's visit counting (Google Analytics, after a yes) reads the address of the page. This site
+  // keeps the words of a search in the address as `q`, and Analytics takes a parameter of that name for
+  // a search term when "site search" is on in the property: what a visitor types would reach Google.
+  // The kit's guard against that is not in the version this site is on. Until it is, `analytics` stays
+  // null. Once the kit writes the search under another name, this test fails on its second half: decide then.
+  assert.equal(game.analytics, null, 'analytics in src/game/config.ts must stay null: see the comment there');
+  assert.equal(placeHref(game, { name: 'grid' }, { ...EMPTY_VIEW, q: 'fox' }), `${game.site.basePath}?q=fox`, 'the reason: the search is in the address as "q"');
+  // And nothing of the site's own loads a counter past the kit.
+  const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
+  for (const file of own) {
+    assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names a visit counter`);
+  }
+});
+
+test('every browser that the site\'s own tests start is cut off from the hosts of Google\'s counter', () => {
+  // The kit's fixtures do it for the page a test is given. A browser context that a test makes itself is
+  // not theirs. Nothing is counted today, and a local build of a site that counts would still send real
+  // hits, so the line that refuses those hosts is the first thing after every `newContext(…)`.
+  const kit = new Set(Object.keys(readJson('kit.json').files));
+  const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
+  assert.ok(specs.includes('e2e/everdell.spec.ts'));
+  let made = 0;
+  for (const file of specs) {
+    const lines = read(file).split('\n');
+    for (const [index, line] of lines.entries()) {
+      if (!line.includes('.newContext(')) continue;
+      made += 1;
+      assert.match(lines[index + 1] ?? '', /^\s*await context\.route\(ANALYTICS, \(route\) => route\.abort\(\)\);$/, `${file}:${index + 1}: a browser context without the line that refuses Google's hosts`);
+    }
+    if (made > 0) assert.match(read(file), /import \{[^}]*\bANALYTICS\b[^}]*\} from '\.\/fixtures\.ts';/, `${file}: ANALYTICS is the kit's list of those hosts`);
+  }
+  assert.ok(made >= 3, `only ${made} contexts found: the pattern does not fit the tests`);
+  // The kit's list names the three hosts.
+  const fixtures = read('e2e/fixtures.ts');
+  assert.match(fixtures, /export const ANALYTICS = \/google-analytics\\\.com\|googletagmanager\\\.com\|analytics\\\.google\\\.com\/;/);
+});
+
+// ----------------------------------------------------------------- publishing
+
+/**
+ * Whether a push to `main` publishes the site. It does. This is the one word to change here, together with
+ * `deploy.onPush` in src/game/config.ts, on the day the site has to stay down while its repository is
+ * still public (README.md, "How to take this site down", step 2): the test below then holds that a push
+ * publishes nothing, and the run of that commit is green.
+ */
+const ON_PUSH = true;
+
+test('the site is published from main: on a push to it or a run by hand there, and by nothing else', () => {
+  assert.deepEqual(game.deploy, { branch: 'main', onPush: ON_PUSH }, 'deploy in src/game/config.ts');
+  const deploy = deployOf(game);
+  const runs = [
+    ['push', 'refs/heads/main', ON_PUSH],
+    ['workflow_dispatch', 'refs/heads/main', true],
+    ['push', 'refs/heads/another-branch', false],
+    ['push', 'refs/heads/main-2', false],
+    ['push', 'refs/tags/main', false],
+    ['workflow_dispatch', 'refs/heads/another-branch', false],
+    ['pull_request', 'refs/pull/1/merge', false],
+    ['pull_request', 'refs/heads/main', false],
+    ['pull_request_target', 'refs/heads/main', false],
+    ['schedule', 'refs/heads/main', false],
+    ['', '', false],
+  ];
+  for (const [event, ref, publish] of runs) assert.equal(publishes(deploy, event, ref).publish, publish, `${event || 'no event'} on ${ref || 'no ref'}`);
+
+  // The script the workflow asks gives the same answers, with the run named as GitHub names it.
+  const ask = (event, ref) => execFileSync(process.execPath, ['scripts/publish.mjs'], { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_NAME: event, GITHUB_REF: ref, GITHUB_OUTPUT: '' } });
+  assert.match(ask('push', 'refs/heads/main'), ON_PUSH ? /^This run publishes the site: a push to main/ : /^This run does not publish the site: a push to main is built and tested/);
+  assert.match(ask('workflow_dispatch', 'refs/heads/main'), /^This run publishes the site: run by hand on main/);
+  assert.match(ask('push', 'refs/heads/another-branch'), /^This run does not publish the site: this is another-branch/);
+  assert.match(ask('pull_request', 'refs/pull/1/merge'), /^This run does not publish the site: a pull request/);
+
+  // The workflow is the site's own file, and no test of the kit reads it here. It may publish on the
+  // script's word alone: the step that hands the site over and the job that puts it out both wait for it.
+  const workflow = read('.github/workflows/site.yml');
+  assert.match(workflow, /\non:\n {2}push:\n {4}branches:\n {6}- "\*\*"\n {2}pull_request:\n {2}workflow_dispatch:\n/, 'every push and every pull request is built and tested');
+  assert.match(workflow, /\n {6}- name: [^\n]+\n {8}id: publish\n {8}run: node scripts\/publish\.mjs\n/, 'a step asks scripts/publish.mjs');
+  assert.match(workflow, /\n {4}outputs:\n {6}publish: \$\{\{ steps\.publish\.outputs\.publish \}\}\n/, 'the build job hands the answer on');
+  const uses = [...workflow.matchAll(/\n( +)(?:- )?uses: actions\/(upload-pages-artifact|deploy-pages)@/g)].map((match) => match[2]);
+  assert.deepEqual(uses, ['upload-pages-artifact', 'deploy-pages'], 'one step hands the site over, one puts it out');
+  assert.match(workflow, /\n {6}- name: Upload the site\n {8}if: steps\.publish\.outputs\.publish == 'true'\n {8}uses: actions\/upload-pages-artifact@/, 'the site is handed over only on a yes');
+  assert.match(workflow, /\n {2}deploy:\n {4}if: needs\.build\.outputs\.publish == 'true'\n {4}needs: build\n/, 'the job that puts the site out runs only on a yes');
+  const jobs = workflow.slice(workflow.indexOf('\njobs:\n')).split('\n').filter((line) => /^ {2}\S+:$/.test(line)).map((line) => line.trim());
+  assert.deepEqual(jobs, ['build:', 'deploy:'], 'two jobs: one builds and tests, one publishes');
+  // The tests come before the site is handed over: a run that fails one publishes nothing.
+  const order = ['Lint', 'Data tests', 'Unit tests', 'Build', 'Browser tests', 'Upload the site'].map((name) => workflow.indexOf(`\n      - name: ${name}`));
+  assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), 'lint, the tests and the build, then the upload');
+  // Only the job that publishes may write to Pages.
+  assert.match(workflow, /\npermissions:\n {2}contents: read\n/);
+  assert.equal(count(workflow, 'pages: write'), 1);
+});
+
+test('the addresses of the site are the ones it is published at', () => {
+  const { site } = game;
+  assert.equal(`${site.origin}${site.basePath}`, 'https://navarog.github.io/eversearch/');
+  assert.equal(site.sourceUrl, 'https://github.com/navarog/eversearch');
+  assert.equal(site.licence.url, `${site.sourceUrl}/blob/${deployOf(game).branch}/LICENSE`, 'the licence file on the branch the site is published from');
+  assert.ok(statSync(path.join(root, 'LICENSE')).isFile());
+});
+
+// ------------------------------------------------- repositories and machines
+
+/** The files of the site that are not the kit's: what a reader of the repository reads as this site's word. */
+function ownFiles() {
+  const kit = new Set(Object.keys(readJson('kit.json').files));
+  const files = ['README.md', 'CLAUDE.md', 'NOTICE', 'LICENSE', 'package.json', ...walk('.github'), ...walk('src/game'), ...walk('data'), ...walk('public'), ...walk('test'), ...walk('e2e')];
+  return files.filter((file) => !kit.has(file) && /\.(md|json|tsv|ts|tsx|mjs|css|svg|txt|yml)$|^(NOTICE|LICENSE)$/.test(file));
+}
+
+/**
+ * The repositories and sites on GitHub that this repository may name in an address, each with how it is
+ * known to be there. A test cannot ask GitHub: a new address is added here by someone who has looked.
+ */
+const ON_GITHUB = {
+  'navarog/eversearch': 'this site and its repository',
+  'navarog/wingsearch': 'the owner\'s card search for Wingspan',
+  'navarog/wyrmsearch': 'the owner\'s card search for Wyrmspan',
+  'navarog/finsearch': 'the owner\'s card search for Finspan',
+  'navarog/expeditions': 'the owner\'s card search for Expeditions',
+  'game-icons/icons': 'the icon set: data/icons/fetched.tsv has the fetch of each file',
+  'react/react': 'React, in the credits: the repository its package names (the older address, facebook/react, leads there)',
+  'googlefonts/atkinson-hyperlegible-next': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
+  'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
+};
+/** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
+const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data', 'everdell-art'];
+
+test('nothing links a repository that is not there, and the repositories that are not public are named without an address', () => {
+  // "docs.github.com/en/pages" is GitHub's documentation, not a repository: the host stands alone.
+  const address = /(?<![\w.-])(?:https?:\/\/)?(?:www\.)?(?:github\.com|raw\.githubusercontent\.com)\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)|https?:\/\/([a-z0-9-]+)\.github\.io\/([A-Za-z0-9_.-]+)/g;
+  const named = new Map();
+  for (const file of ownFiles()) {
+    // This file's own lists are words, not addresses; the lock file is npm's.
+    for (const found of read(file).matchAll(address)) {
+      const repository = `${found[1] ?? found[3]}/${(found[2] ?? found[4]).replace(/\.git$/, '')}`.toLowerCase();
+      if (!named.has(repository)) named.set(repository, file);
+    }
+    for (const line of read(file).split('\n')) {
+      for (const name of NOT_PUBLIC) {
+        if (file === 'test/publish.test.mjs') continue;
+        assert.doesNotMatch(line, new RegExp(`(https?:)?//[^\\s"'<>)]*${name}|\\]\\([^)]*${name}`), `${file}: ${name} is not public and has no address: name it without a link`);
+      }
+    }
+  }
+  for (const [repository, file] of named) assert.ok(ON_GITHUB[repository], `${file} names github.com/${repository}: is it there? Add it to ON_GITHUB with how you know`);
+  // The two the site itself points at: its repository, and the sister sites in the footer.
+  assert.ok(named.has('navarog/eversearch'));
+  for (const other of game.site.otherSites) assert.match(other.url, /^https:\/\/navarog\.github\.io\/(wingsearch|wyrmsearch|finsearch|expeditions)\/$/, other.name);
+  assert.ok(Object.keys(ON_GITHUB).every((repository) => named.has(repository)), 'ON_GITHUB lists a repository that no file names');
+});
+
+test('a file speaks of the pictures the site has, and no credit line says one was made for it', () => {
+  // The pictures of the site are icons of an open set and old book illustrations, each with its record
+  // (data/sources.json). Those are what a file speaks of. Words such as "the first …" or "the earlier …"
+  // before icons, drawings, symbols or pictures have nothing here to point at.
+  const others = /\b(first|earlier|former|previous) (icons|drawings|symbols|pictures)\b/i;
+  for (const file of ownFiles()) {
+    if (file === 'data/cards.json') continue; // the entries are the publisher's words
+    assert.doesNotMatch(read(file), others, `${file} speaks of pictures that are not in the repository`);
+  }
+  // A file says what the site has: "once had", after "the site" or "this site", has nothing here to point at.
+  const once = /\b(this|the) site once had\b/i;
+  for (const file of ownFiles()) assert.doesNotMatch(read(file), once, `${file} speaks of something that is not in the repository`);
+  // A credit line names who made a file, and no picture here is made for the site: no file holds a
+  // credit line that says so of the site by its name. (test/pictures.test.mjs holds the credit lines of
+  // public/ to the same rule; this one reads every file.)
+  const made = new RegExp(`\\b(drawn|made|created|generated) for ${game.site.name}\\b`);
+  for (const file of ownFiles()) assert.doesNotMatch(read(file), made, `${file} holds a credit line that says a picture is made for the site`);
+});
+
+test('no file names a folder of somebody\'s machine', () => {
+  // A path that begins at the root of a disk, in the places where one is written: after a space, a quote,
+  // a bracket or an equals sign. "/eversearch/" and "/card/…" are addresses of the site, not folders.
+  const machine = /(^|[\s"'`(=:])\/(home|fast|Users|tmp|mnt|var|local|root|opt|srv)\/[\w.-]/m;
+  for (const file of ownFiles()) {
+    if (file === 'data/cards.json') continue; // the entries: held by test/everdell.test.mjs
+    assert.doesNotMatch(read(file), machine, `${file} names a folder of a machine`);
+  }
+});
+
+// ------------------------------------------------- the publisher's documents
+
+test('the record names the publisher\'s fifteen documents, each with its address, day, size and SHA-256', () => {
+  // The card data repository is not public. What a reader can check in its place: the publisher's
+  // documents that it lists as its sources. Each is at the publisher's own address; the day is the day it
+  // was downloaded, and the note on the site ("as the publisher's documents stood on …") is made of those
+  // days.
+  const documents = provenance.documents;
+  assert.deepEqual(
+    documents.map((document) => document.id),
+    ['archive', 'gilded', 'core', 'pearlbrook', 'bellfaire', 'spirecrest', 'newleaf', 'mistwood', 'duo-index', 'duo-rules', 'emerland-index', 'emerland-rules', 'farshore-rules', 'silverfrost-rules', 'promo-page'],
+  );
+  for (const document of documents) {
+    const { id } = document;
+    assert.deepEqual(Object.keys(document).filter((key) => key !== 'linkedFrom'), ['id', 'title', 'url', 'fetched', 'bytes', 'sha256', 'pages'], id);
+    assert.match(document.url, /^https:\/\/(cdn\.shopify\.com\/s\/files\/1\/0559\/8245\/6947\/files\/[\w.-]+\.pdf\?v=\d+|tycoongames\.com\/products\/[\w-]+)$/, `${id}: the publisher's own address`);
+    if (document.linkedFrom !== undefined) assert.match(document.linkedFrom, /^https:\/\/tycoongames\.com\/(products|pages)\/[\w-]+$/, `${id}: the page of the publisher that links it`);
+    assert.match(document.fetched, /^20\d\d-\d\d-\d\d$/, `${id}: the day it was downloaded`);
+    assert.match(document.sha256, /^[0-9a-f]{64}$/, `${id}: its SHA-256`);
+    assert.ok(Number.isInteger(document.bytes) && document.bytes > 1000, `${id}: its size`);
+    // A PDF has its pages; the one web page has none.
+    assert.equal(document.pages === null, !document.url.includes('.pdf'), `${id}: pages`);
+    assert.ok(document.title.length > 10, id);
+  }
+  assert.equal(new Set(documents.map((document) => document.url)).size, documents.length, 'each document once');
+  assert.equal(new Set(documents.map((document) => document.sha256)).size, documents.length, 'no two documents are the same file');
+  // The list is the import's and not typed: its checksum as the import wrote it. Without the data
+  // repository this is what tells a changed address, size or SHA-256 from the one that was copied.
+  assert.equal(
+    createHash('sha256').update(JSON.stringify(documents)).digest('hex'),
+    provenance.documentsWritten,
+    'the list of documents is not what "npm run data:pull" wrote. Pull the data again; do not edit it.',
+  );
+  // The day on the site's note comes from these days and from nowhere else.
+  assert.deepEqual(provenance.documentsFetched, fetchedDays(documents));
+  // The documents the site links are among them, at the same address.
+  for (const [id, linked] of Object.entries(DOCUMENTS)) {
+    const recorded = documents.find((document) => document.id === id);
+    assert.ok(recorded, `${id}: linked by the site and not in the record`);
+    assert.deepEqual({ title: linked.title, url: linked.url, pages: linked.pages }, { title: recorded.title, url: recorded.url, pages: recorded.pages }, id);
+  }
+  for (const card of cards) assert.ok(documents.some((document) => document.id === card.doc), `${card.id}: "${card.doc}" is not in the record`);
+  // The record says to a reader without the data repository what there is to check.
+  assert.match(provenance.note, /is not public/);
+  assert.match(provenance.note, /"documents"/);
+});
+
+test('what is said of the fifteen documents holds for each: the entries cite four, the others are rulebooks', () => {
+  // The list is the data repository's list of sources, whole. An entry names the document it comes from
+  // (`doc`), and that is four of them. The data repository did not use every other one: a sentence that
+  // says all of them "were read for the card data" says of some what its record does not. So no text
+  // says it, and the numbers in the texts are counted from the entries and the list.
+  const documents = provenance.documents;
+  const cited = documents.filter((document) => cards.some((card) => card.doc === document.id));
+  const others = documents.filter((document) => !cited.includes(document));
+  assert.deepEqual(cited.map((document) => document.id), ['archive', 'duo-index', 'emerland-index', 'promo-page']);
+  // "The other {others} are rulebooks": each of them, by the title the record gives it.
+  for (const document of others) assert.match(document.title, /\brulebook\b/i, `${document.id}: the page calls it a rulebook`);
+  for (const document of cited) assert.doesNotMatch(document.title, /\brulebook\b/i, document.id);
+
+  const texts = game.texts.en;
+  const about = texts['es.documents.about'];
+  assert.ok(about.startsWith('{count} documents of the publisher, each with its address, the day it was downloaded, its size and its SHA-256 checksum. '), about);
+  assert.ok(about.includes(' The entries cite {cited} of them: {names}. The other {others} are rulebooks. '), about);
+  assert.ok(about.includes(' For the card data they were used for counts of cards, for rules of the game and for checks, or not at all: those are listed for reference. '), about);
+  // The sentence names the four itself, by their titles in the record, which are the titles of their rows.
+  // It points at no other part of the page for them: at the foot of every page the notice links those
+  // four, and above it "What goes together" links rulebooks that no entry cites, so "the ones linked at
+  // the foot of the page" would be more documents than the four.
+  const page = read('src/game/Site.tsx');
+  const underTheList = [...page.matchAll(/<Doc id="([^"]+)"/g)].map((found) => found[1]);
+  assert.deepEqual(underTheList, ['gilded', 'duo-rules', 'emerland-rules'], 'the documents that "What goes together" links');
+  for (const id of underTheList) assert.ok(others.some((document) => document.id === id), `${id}: linked under the list, and cited by no entry`);
+  assert.doesNotMatch(about, /\b(foot|footer|notice|below|above|under)\b/i, 'the sentence points at another part of the page for the documents the entries cite');
+  // The notice says where the names and the texts are taken from: it links the documents the entries cite, and no other.
+  const linked = noticeParagraphs(texts['footer.notice'])[2].filter((piece) => piece.href).map((piece) => piece.href);
+  assert.deepEqual(linked, cited.map((document) => document.url));
+  // The page counts the cited ones from the entries and takes their titles from the record.
+  assert.ok(page.includes('const cited = documents.filter((doc) => cards.some((card) => card.doc === doc.id));'), 'Site.tsx finds the documents the entries cite');
+  assert.ok(
+    page.includes("t('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => doc.title).join('; '), others: documents.length - cited.length })"),
+    'and hands their number and their titles to the sentence',
+  );
+  assert.match(about, /\{names\}/);
+  for (const document of cited) assert.doesNotMatch(document.title, /;/, `${document.id}: the titles stand in the sentence with "; " between them`);
+
+  // Nothing that a visitor or a reader of the repository is told says that all of them were read for the data.
+  const said = { 'the credits page': texts['credits.intro'], 'the list of documents': about, 'the link to the list': texts['es.missing.documents'], 'the record\'s note': provenance.note, 'README.md': read('README.md'), 'CLAUDE.md': read('CLAUDE.md'), NOTICE: read('NOTICE') };
+  const allRead = /(documents|fifteen)[^.]*\b(were|was) read (for|from)\b|read for the card data|the data was read from|entries were read from/i;
+  for (const [where, words] of Object.entries(said)) {
+    const found = allRead.exec(words.replace(/\s+/g, ' '));
+    assert.equal(found?.[0], undefined, `${where}: says that every document was read for the card data`);
+  }
+
+  // The record's note gives the same numbers, counted by the import, and names the documents that the
+  // data repository says it did not use.
+  assert.ok(provenance.note.includes(`the entries name ${cited.length} of the ${documents.length} documents. Of the other ${others.length}, `), provenance.note);
+  const unused = /and (\d+) not for the data \(([^)]*)\), listed for reference\./.exec(provenance.note);
+  assert.ok(unused, 'the note names the documents that were not used for the data');
+  const unusedIds = unused[2].split(', ').map((quoted) => quoted.replace(/^"|"$/g, ''));
+  assert.equal(unusedIds.length, Number(unused[1]));
+  for (const id of unusedIds) assert.ok(others.some((document) => document.id === id), `${id}: a document that no entry cites`);
+  assert.ok(provenance.note.includes(`${others.length - unusedIds.length} for counts of cards, for rules of the game and for checks, and ${unusedIds.length} not for the data`), provenance.note);
+  // The README names those documents by their titles' words, and gives the same numbers in words.
+  const readme = read('README.md').replace(/\s+/g, ' ');
+  assert.deepEqual(unusedIds, ['bellfaire', 'spirecrest'], 'README.md names the two: when the list changes, so do its words');
+  assert.ok(readme.includes('lists fifteen documents of the publisher (`documents`)'), 'README.md, "The data": the list');
+  assert.ok(readme.includes('The entries cite four of them (`doc`)'), 'README.md: the documents the entries cite');
+  assert.ok(readme.includes('The other eleven are rulebooks'), 'README.md: the others');
+  assert.ok(readme.includes('and two it did not use for the data and lists for reference (the Bellfaire and the Spirecrest rulebook)'), 'README.md: the two that were not used');
+  assert.ok(readme.includes('says that it used nine for counts of cards, for rules of the game and for checks, and two it did not use for the data'), 'README.md: the nine that were used');
+  assert.equal(documents.length, 15);
+  assert.equal(others.length, 11);
+  assert.equal(others.length - unusedIds.length, 9);
+  // CLAUDE.md gives the same four numbers in words.
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  assert.ok(notes.includes('The entries cite four (`doc`). The other eleven are rulebooks'), 'CLAUDE.md: the four and the eleven');
+  assert.ok(notes.includes('says that it used nine for counts of cards, for rules of the game and for checks, and two not for the data'), 'CLAUDE.md: the nine and the two');
+  // NOTICE says of the two files what holds for each: an entry names its document, and the list has
+  // those documents and, with them, rulebooks (every other document of the list, as held above).
+  const notice = read('NOTICE').replace(/\s+/g, ' ');
+  assert.ok(notice.includes('(data/cards.json names the document of each entry)'), 'NOTICE: where an entry names its document');
+  assert.ok(notice.includes('data/everdell-data.json lists the documents that the entries name, and with them the rulebooks in the record of the data\'s sources.'), 'NOTICE: what the list holds');
+});
+
+test('the page\'s words about the documents take the day and the count from the record', () => {
+  // The site says "as the publisher's documents stood on" a day in two places: the note on what is missing
+  // and the list of the documents on the credits page. Both get the day from "documentsFetched" and the
+  // count from the list (src/game/Site.tsx), so no day and no number is written into the words.
+  const texts = game.texts.en;
+  assert.equal(texts['es.documents.stood'], 'Card data as the publisher\'s documents stood {when}.');
+  assert.match(texts['es.missing.data'], /as the publisher's documents stood \{when\}\./);
+  for (const key of ['es.documents.title', 'es.documents.stood', 'es.documents.about', 'es.documents.webpage', 'es.missing.data', 'es.missing.documents']) {
+    assert.doesNotMatch(texts[key].replaceAll('SHA-256', ''), /\d|fifteen/i, `${key}: a day or a number written into the words`);
+  }
+  assert.match(texts['es.documents.about'], /\{count\}/);
+  assert.match(texts['es.missing.documents'], /\{count\}/);
+  // A day of the record as the page says it, and the two wordings of the sentence.
+  assert.equal(fetchedDay('2026-12-03'), '3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }), 'on 3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }), 'between 3 December 2026 and 10 January 2027');
+  // Nobody asked the publisher's addresses when the site was built, and both places say so.
+  assert.match(texts['es.missing.data'], /The links to those documents were not checked when the site was built\./);
+  assert.match(texts['es.documents.about'], /The links to them were not checked when the site was built\./);
+  // The page takes the list from the record, by name (e2e/everdell.spec.ts compares the rows of the built
+  // page with the record, value by value).
+  assert.match(read('src/game/Site.tsx'), /\nimport \{ documents, documentsFetched, entries \} from '\.\.\/\.\.\/data\/everdell-data\.json';\n/);
+});
+
+const dataFolder = process.env.EVERDELL_DATA;
+test('with the data repository at hand: the documents of the record are its list of sources at the recorded commit', { skip: dataFolder ? false : 'set EVERDELL_DATA to the folder of the data repository' }, () => {
+  const listed = JSON.parse(execFileSync('git', ['-C', dataFolder, 'show', `${provenance.commit}:sources.json`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).sources;
+  assert.equal(provenance.documents.length, listed.length);
+  for (const [index, source] of listed.entries()) {
+    const recorded = provenance.documents[index];
+    assert.deepEqual(
+      { ...recorded },
+      { id: source.id, title: source.title, url: source.url, ...(source.linkedFrom ? { linkedFrom: source.linkedFrom } : {}), fetched: source.fetched, bytes: source.bytes, sha256: source.sha256, pages: source.pages ?? null },
+      source.id,
+    );
+  }
+});
+
+test('the import counts what the other documents were used for, and stops at words it cannot count', () => {
+  // The note says of the documents that no entry names: so many "for counts of cards, for rules of the
+  // game and for checks", so many "not for the data". Both numbers are read from the data repository's
+  // own words about each source: a document was used when they name a count of cards.
+  const cited = new Set(['archive']);
+  const record = [
+    { id: 'archive', usedFor: 'Rules text of every card' },
+    { id: 'gilded', usedFor: 'Card counts of the Complete Collection (p. 5)' },
+    { id: 'core', usedFor: 'Base game component list (p. 5) and index names (pp. 18-21)' },
+    { id: 'mistwood', usedFor: 'Farm copies and the Corrin Evertail colour pairing rule (p. 4)' },
+    { id: 'bellfaire', usedFor: 'Not used for the data: its cards are in the Archive. Listed for reference.' },
+  ];
+  assert.deepEqual(othersUse(record, cited), { counts: ['gilded', 'core', 'mistwood'], notUsed: ['bellfaire'] });
+  // A document that gave the entries a text and that no entry names, or one without a word about its
+  // use: the note's sentence would be untrue of it, so nothing is written.
+  assert.throws(() => othersUse([...record, { id: 'faq', usedFor: 'Rules text of three cards' }], cited), /the source "faq" is named by no entry/);
+  assert.throws(() => othersUse([...record, { id: 'new' }], cited), /the source "new" is named by no entry/);
+  assert.doesNotThrow(() => othersUse([...record, { id: 'faq', usedFor: 'Rules text of three cards' }], new Set(['archive', 'faq'])));
+  assert.match(read('src/game/import.mjs'), /others = othersUse\(json\('sources\.json'\)\.sources, cited\);/);
+});
+
+/** What the data repository says each document that no entry cites was used for (`usedFor` in its sources.json). */
+const USED_FOR = {
+  gilded: 'Card counts of the Complete Collection (p. 5)',
+  core: 'Base game component list (p. 5) and index names (pp. 18-21), to check which cards are base game',
+  pearlbrook: 'Component list (p. 3) and index names (p. 8)',
+  bellfaire: 'Not used for the data: its cards are in the Archive and its counts in the Gilded Book p. 5. Listed for reference.',
+  spirecrest: 'Not used for the data: its cards are in the Archive and its counts in the Gilded Book p. 5. Listed for reference.',
+  newleaf: 'Component list (p. 3) and index names (pp. 12-15)',
+  mistwood: 'Farm copies and the Corrin Evertail colour pairing rule (p. 4)',
+  'duo-rules': 'Component list: 80 Critter & Construction cards (p. 2)',
+  'emerland-rules': 'Component list (p. 2); no Common/Unique, Harps (p. 3)',
+  'farshore-rules': 'Component list only (p. 3): 125 main deck cards; no card list exists',
+  'silverfrost-rules': 'Component list only (p. 3): 123 main deck and 27 big critter cards; no card list exists',
+};
+
+test('with the data repository at hand: what the site says the documents were used for is what its record says of each', { skip: dataFolder ? false : 'set EVERDELL_DATA to the folder of the data repository' }, () => {
+  // The site says of the documents that no entry cites: "used for counts of cards, for rules of the game
+  // and for checks, or not at all: those are listed for reference". The data repository says of every
+  // source what it was used for (`usedFor`); the note of the record has the numbers and the names as the
+  // import counted them.
+  const listed = JSON.parse(execFileSync('git', ['-C', dataFolder, 'show', `${provenance.commit}:sources.json`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })).sources;
+  for (const source of listed) assert.equal(typeof source.usedFor, 'string', `${source.id}: the data repository says what it was used for`);
+  const { counts, notUsed } = othersUse(listed, new Set(cards.map((card) => card.doc)));
+  assert.ok(
+    provenance.note.includes(`${counts.length} for counts of cards, for rules of the game and for checks, and ${notUsed.length} not for the data (${notUsed.map((id) => `"${id}"`).join(', ')}), listed for reference.`),
+    'the note has the numbers and the names of the record',
+  );
+  // The import looks for a count of cards and no further. What else a document was used for is in the
+  // words below, the data repository's about each document that no entry cites, and the sentence is
+  // written from them. A line that differs fails here until someone has read it and seen that the
+  // sentence still holds for that document.
+  const said = Object.fromEntries(listed.filter((source) => counts.includes(source.id) || notUsed.includes(source.id)).map((source) => [source.id, source.usedFor]));
+  assert.deepEqual(said, USED_FOR);
+  // Each use the sentence names is one the record names: a count for every document that was used, a
+  // rule of the game and a check for some of them.
+  for (const id of counts) assert.match(USED_FOR[id], /component list|card counts|copies/i, `${id}: a count of cards`);
+  assert.deepEqual(counts.filter((id) => /\brule\b|no Common\/Unique/.test(USED_FOR[id])), ['mistwood', 'emerland-rules'], 'a rule of the game');
+  assert.deepEqual(counts.filter((id) => /\bto check\b|index names/.test(USED_FOR[id])), ['core', 'pearlbrook', 'newleaf'], 'a check');
+});
+
+// ------------------------------------------------------------ taking it down
+
+test('the README says how the site is taken down, the pages first', () => {
+  const readme = read('README.md');
+  const from = readme.indexOf('\n## How to take this site down\n');
+  assert.ok(from > 0, 'the section "How to take this site down"');
+  const section = readme.slice(from, readme.indexOf('\n## ', from + 5));
+  // The order that takes the pages off the web first: unpublish, keep the workflow from publishing again,
+  // then the repository; and what none of that undoes.
+  const steps = ['Unpublish site', 'onPush: false', 'Change visibility', 'Delete this repository'].map((words) => section.indexOf(words));
+  assert.ok(steps.every((at, index) => at > 0 && (index === 0 || at > steps[index - 1])), 'unpublish, stop the workflow, then the repository private or deleted');
+  // The step that switches publishing off names the second line to change, the one in this file: without
+  // it the run of that commit fails here, on a day when a red run is one thing too many.
+  assert.ok(section.includes('`const ON_PUSH = true;`') && section.includes('test/publish.test.mjs'), 'the step names the line of this test that changes with deploy.onPush');
+  // The line is there to be changed, in the words the step uses; on that day it reads "false".
+  assert.match(read('test/publish.test.mjs'), /\nconst ON_PUSH = (true|false);\n/);
+  for (const words of ['forks', 'Wayback Machine', 'search engine', 'not checked']) assert.ok(section.includes(words), `what the steps do not undo: "${words}"`);
+  // Both notes are read by the public: neither speaks of a site that is still to be published.
+  for (const file of ['README.md', 'CLAUDE.md']) {
+    assert.doesNotMatch(read(file), /not published|until the owner says|## Before publishing|has not been asked yet|does not exist yet/i, `${file}: the notes of a site that is public`);
+  }
+});
+
+// ------------------------------------------------------- NOTICE and the credits
+
+test('NOTICE names whose work is in the repository, as the credits page does', () => {
+  // The credits page is written from data/sources.json, and the kit's tests hold that list to the files in
+  // public/. NOTICE is written by hand: it names every author of the list, each icon by its name in the
+  // set, and the licences.
+  const notice = read('NOTICE').replace(/\s+/g, ' ');
+  for (const asset of sources) {
+    assert.ok(notice.includes(asset.author), `NOTICE does not name ${asset.author} (${asset.file ?? asset.title})`);
+    if (asset.kind === 'icon') {
+      const name = /^Icon "([^"]+)" made by /.exec(asset.credit)?.[1];
+      assert.ok(name && notice.includes(name), `NOTICE does not name the icon "${name}" (${asset.file})`);
+    }
+  }
+  const named = { 'CC-BY-3.0': 'Creative Commons Attribution 3.0', 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
+  for (const licence of new Set(sources.map((asset) => asset.licence))) {
+    assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
+  }
+  // Nothing in it is shown with a permission: every file is open, and NOTICE says whose the games are.
+  assert.ok(sources.every((asset) => asset.permission === undefined));
+  assert.ok(notice.includes(NOT_OFFICIAL.replace('This is not', 'It is not').replace(/\.$/, '')), 'the line that the site is not official, in the words of the notice');
+  assert.match(notice, /belong to Tabletop Tycoon, Inc\./);
+});

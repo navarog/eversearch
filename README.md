@@ -1,0 +1,329 @@
+# Eversearch
+
+An unofficial fan site for the cards of **Everdell**, **Everdell Duo** and **Everdell Emerland**: look up what a
+card does and which other cards it works with. It is at <https://navarog.github.io/eversearch/>.
+
+This is not an official Tabletop Tycoon site and has no official connection to Everdell. It is not endorsed by
+Tabletop Tycoon, Inc. (Tycoon Games) or by Starling Games, its imprint. The games' names, card names, texts,
+rules, icons and art belong to the publisher.
+
+## What a player gets
+
+- **Three games that do not mix.** A switch at the top chooses Everdell (451 entries, its expansions as box
+  filters), Everdell Duo (80) or Everdell Emerland (68). The choice is in the address (`?game=duo`) and is
+  remembered. A first visit shows all three, each entry marked with its game (an entry of Everdell with its
+  box).
+- **Search** over names and all rules text, tolerant of typos.
+- **Works with.** For any card, kind of card or card colour: the entries whose text names it, the entries its
+  own text names, its pairing, and its other versions. From an entry it is one tap to each of them.
+- **A page per entry** with its own address, and a link to the page of the official document it comes from.
+- **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
+  base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry
+  names what is missing and shows nothing in its place, and a game gets no filter that would depend on a
+  field its list does not have. Everdell Farshore and Everdell Silverfrost are not here: there is no official
+  card list for them.
+
+## What it shows of the games, and what it does not
+
+Counted from `data/cards.json`:
+
+- **599 entries**: 451 of Everdell (402 from The Everdell Archive and the names of the 49 promo cards from the
+  product page of the Promo Compilation Pack), 80 of Everdell Duo and 68 of Everdell Emerland, from their card
+  indexes. The table under "The data" names the documents.
+- **Of each entry, what its document gives:** the name, the game and the box, the kind of card, and the rules
+  text, word for word (530 entries have a rules text; the promo cards and 20 Nightweave activity cards have
+  none in the documents, and so none here). With it come the text of a card's foil version (22 entries) and
+  the reminder a document prints for a whole group of cards (three reminders, on 62 entries): about 18,000
+  words of the publisher's text in all. Where a document gives them: the heading the card stands under,
+  the points (the 68 cards of Emerland, and one of Everdell), a cost that a text states (1), a pairing that
+  a text states (11), the card colour (the 68 cards of Emerland), and where a promo card was given out (49).
+- **The number of cards in the deck** for 185 entries, and not always from the entry's own document: for
+  the 68 cards of Emerland as its index prints it for each card; for the Farm of Everdell as the Mistwood
+  rulebook names it ("the 8 original Farm cards", PDF page 4); and for 116 entries one of each, which no
+  document prints for a card. For those 116 a rulebook counts as many cards as the list has entries: the
+  Everdell Duo rulebook for its 80 cards (PDF page 2), the Mistwood rulebook for the 5 of Corrin Evertail
+  (PDF page 4), and the list of contents in The Gilded Book for the 31 of Legends and More Legends, Rugwort
+  and Through Every Season (PDF page 5). Where the number is not from the entry's own document, the site
+  says so beside it ("Cards in the deck, by a rulebook's count"), and the note on what is missing names
+  the rulebook and the page.
+- **What the site adds of its own:** a few plain facts read from the rules text ("when played", "at game
+  end"), the links between entries whose texts name each other, and for each entry the link to its page in the
+  publisher's document.
+- **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
+  its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
+  and the page is decorated with six old book illustrations in the public domain ("The pictures" below).
+- **A notice on every page**, with and without scripts: that the site is not official (in the words that
+  begin the paragraph above), who designed the games, that their names, texts and art belong to the
+  publisher, and links to the publisher's documents.
+- The site is free, has no advertising and counts no visits. A link that leaves it tells the page it leads
+  to only the host a visitor came from, never what was searched here ("Publishing" below). Its code is under
+  the MIT licence; the publisher's names and texts are not (see `NOTICE`).
+
+The publisher was not asked before the site went up. Its owner writes to Tabletop Tycoon after the
+publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
+gone, the site is taken down the same day: "How to take this site down" below has the steps.
+
+## Development
+
+```sh
+npm ci
+npx playwright install chromium   # once, for the browser tests
+npm run dev                       # development server
+npm test                          # lint, data tests, unit tests, build, browser tests
+KIT_WORKERS=4 npm test            # the same, four browsers at a time: for a machine busy with other work
+```
+
+Node 22.18 or newer. The site is built on cardsearch-kit, a kit of the same author for card search sites.
+The kit has no public repository; its files are in this one under `src/kit/` (`kit.json` names its version
+and lists them), under the MIT licence. Everything about the game is in `src/game/`, `data/` and `public/`;
+the rest is the kit and is not edited here (`npm run kit:check`), but for the workflow in
+`.github/workflows/site.yml`, which is the site's own. `docs/KIT.md` explains the layout and how to add a
+field, a filter, an icon or a picture; `CLAUDE.md` has the notes about this site.
+
+## The data
+
+`data/cards.json` is not edited by hand. It is written from the card data repository (everdell-data), where
+the publisher's own documents, and nothing else, are read into entries, each against its document and page.
+That repository is not public. With it at hand:
+
+```sh
+npm run data:pull -- <path to everdell-data>
+```
+
+The script writes the entries, the link tokens and the list of source documents (`src/game/generated.ts`) and
+the counts the data repository's own tests use (`data/expected-counts.json`), and ends with the data check. It
+records in `data/everdell-data.json` the commit it copied from and the checksum of each file it wrote.
+`npm run test:data` holds the entries to those counts and the files to those checksums: an entry edited by
+hand fails it.
+
+**What a reader without the data repository can check.** `data/everdell-data.json` lists fifteen
+documents of the publisher (`documents`), the data repository's list of its sources: the address of each,
+the day it was downloaded, its size and its SHA-256. The entries cite four of them (`doc`). The other eleven
+are rulebooks: the data repository's record says that it used nine for counts of cards, for rules of the
+game and for checks, and two it did not use for the data and lists for reference (the Bellfaire and the
+Spirecrest rulebook). The note in that file gives the same numbers, counted by the import. The site shows
+that list to its visitors, and says over it which documents the entries cite, by their titles, and what
+the others are: the credits page has it
+under "The publisher's documents" (<https://navarog.github.io/eversearch/credits/#documents>), a row for
+each document with its title, its address, the day, the size and the SHA-256, whole, drawn from the record.
+The list is drawn by the site's script; the copy of the credits page written at build time, for a visitor
+without scripts, does not have it. Every entry of `data/cards.json` names its document (`doc`) and the
+page of the PDF (`page`), and the site links that page from the entry. The note on what is missing names the
+day the documents were downloaded ("as the publisher's documents stood on 3 December 2026"), and both days
+once they differ; it leads to the list, which says the same over its rows. With the data repository at hand,
+`EVERDELL_DATA=<path to everdell-data> npm run test:data` reads the record against it at the commit it names
+(without the folder those tests are skipped).
+
+The documents the entries, the notice and the note on what goes together link (the credits page links all
+fifteen; the links were not checked live when the site was built):
+
+| Document | Used for |
+|---|---|
+| [The Everdell Archive](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/The_Everdell_Archive_web_res.pdf?v=1658928003) | the 402 entries of Everdell that are not promo cards: name, box, rules text |
+| [Everdell Duo complete card index](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Duo-Complete_Card_Index-V05-20250527_Web.pdf?v=1748370122) | the 80 cards of Everdell Duo |
+| [Everdell Emerland card index](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Emerland-Card_Index.pdf?v=1761663239) | the 68 cards of Everdell Emerland |
+| [Promo Compilation Pack, product page](https://tycoongames.com/products/everdell-promo-compilation-pack-standard) | the names of the 49 promo cards |
+| [The Gilded Book](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/The_Gilded_Book_web_res.pdf?v=1658928007), the [Duo](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Duo_Rulebook_V06_20240712-Web.pdf?v=1723217162) and [Emerland](https://cdn.shopify.com/s/files/1/0559/8245/6947/files/Emerland-CE-Rulebook-WEB.pdf?v=1761663226) rulebooks | who designed the games, the publisher's name, which boxes go together |
+
+The publisher's name is written as its rulebooks print it: "© 2018-2022 Tabletop Tycoon, Inc." and "Starling
+Games is an imprint of Tabletop Tycoon, Inc." (The Gilded Book, PDF page 85), "©2024 by Tabletop Tycoon, Inc."
+(Everdell Duo rulebook, PDF page 15), "Copyright 2025 by Tycoon Games." (Everdell Emerland rulebook, PDF
+page 12).
+
+The designers are named as the same books credit them. The Gilded Book, PDF pages 82 to 85: "Design: James
+A. Wilson" for Everdell, Pearlbrook, Spirecrest, Bellfaire, and "Newleaf and Mistwood expansion packs: Corrin
+Evertail, Through Every Season, More Legends"; for "Mistwood: Nightweave's Lair" it has "Design &
+Development: Rob Bell, Chrissy Peske" and "Additional Development: James A. Wilson". Those four pages name
+no designer for The Complete Collection, and have no credits of their own for the first Legends pack,
+Extra! Extra!, the Rugwort pack or the promo cards. Everdell Duo rulebook, PDF page 15: "Game Design: James
+and Clarissa A. Wilson". Everdell Emerland rulebook, PDF page 12: "Design: James & Clarissa A. Wilson".
+
+Found a mistake in a text? Open an issue with the entry and the page of the official document. The text is
+then corrected in the data repository, against that document, and pulled in again. A way for players to send
+in what is printed on their own cards is planned and not built.
+
+## The pictures
+
+The site draws its own cards and shows none of the game's art, icons or logos. Every picture it serves is
+the work of a person, and the credits page says whose:
+
+- **The symbols in card text** (twig, resin, pebble, berry, card, point, open, four players or more,
+  Nightweave) are nine icons of the [game-icons.net](https://game-icons.net) set: Drop, Rock, Poker hand and
+  Hanging spider by Lorc; Wood stick, Raspberry, Round star, Open gate and Meeple group by Delapouite. The
+  set is under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They are not the game's symbols.
+- **The decoration** (the header, the three game tiles, the note on what is missing, the empty state) is six
+  old book illustrations in the public domain, by J. J. Grandville, Birket Foster and L. Leslie Brooke. They
+  are never shown as a card's picture, and the site is whole without them.
+- **The site icon and the link-preview picture** are made from the header's picture (Grandville's bird
+  reading a book): the icon holds that picture's file and shows a square part of it, the preview shows the
+  same picture in a larger size on a plain field of its paper colour.
+
+A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
+that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The symbols
+and the colour marks stand out 3:1 or more from the grounds they are on, in both themes; the same test
+holds that.
+
+**No picture on this site is AI-generated.** The sentence covers pictures: every picture file the site
+serves (the icons, the illustrations, the site icon, the link-preview picture) and everything a page could
+draw by itself, of which there is nothing (no inline SVG, no canvas, no shape built in the style sheet). It
+is a statement about pictures and about nothing else in this repository.
+
+`test/pictures.test.mjs` holds most of it. It fails for a file in `public/` without an author who is
+someone else, for a credit line that says a file was made for this site, and for a picture file anywhere
+else in the repository. For a drawing in the site's own code and style sheet it fails in the forms it
+knows: an inline SVG, a canvas, a picture as a data address; and in the style sheet a turned or slanted
+box, a cut-out or a mask, a border with a side left out or a side of its own colour, a box without a size,
+more than one shadow, a gradient other than the fade below the header, several backgrounds, unevenly
+rounded corners. The rule is wider than the test: a shape made in a way the test does not know is a
+drawing all the same, and is not to be written.
+
+```sh
+npm run icons:make                           # the symbols, from the fetched icons in data/icons/
+npm run art:pull -- <path to everdell-art>   # copies the pictures, writes their credits and their places
+npm run art:site -- <path to everdell-art>   # the site icon and the link-preview picture, after art:pull
+npm run art:pull -- --none                   # the site without pictures ...
+npm run art:site -- --none                   # ... and with an empty site icon and no link-preview picture
+```
+
+**The symbols.** The nine files are in `data/icons/game-icons/` as they came from the set's repository
+(`game-icons/icons` on GitHub), with the set's own `license.txt` beside them. The set gives every icon as a
+white shape on a black square and says how to give it other colours. `npm run icons:make` does that and
+nothing else: it leaves the square out and gives the shape one colour, so that it reads on the light and on
+the dark page; on the dark page a style rule makes every icon lighter. The shape is copied character for
+character, and no icon is drawn, traced or touched up here. The licence asks that a change is named: each
+credit line says "Recoloured by a script of this site; the shape is unchanged", and the same line is inside
+each file. `data/icons.json` names for each symbol the icon, its artist, the address, the time of the fetch
+and the SHA-256 of the fetched file and of the written one. A new symbol is an icon of an open set by a
+named artist, fetched and recorded the same way (the head of `src/game/import-icons.mjs` says how).
+
+**The illustrations.** The picture pack (everdell-art, a collection of the same author that is not public)
+has one picture for each card of Everdell; this site uses six of them as decoration. A file is named by what
+it shows, not by a card, and what the site ships does not say which card a picture was picked for (that is
+in `data/art-pack.json`, with the commit of the pack).
+`npm run art:site` reads the header picture's larger file from the pack at that commit, has a browser set
+it on the field and saves what it shows as `public/preview.jpg`; `data/art-site.json` records what both
+files were made from. The kit's `npm run preview:image` (a screenshot of the front page) is not used here.
+
+**Where the files come from.** Every picture file the site serves was downloaded with a tool that keeps a
+log of each download: the time, the address, the size and the SHA-256 of what came. The nine icons and the
+set's licence file were fetched that way on 4 December 2026; `data/icons/fetched.tsv` has their log lines,
+and `icons:make` refuses an icon that has no line or is not the file of its line. The six pictures are cut
+from four book files of the Internet Archive that were fetched that way on the same day. The picture pack
+keeps the log lines, and `data/art-pack.json` names for each picture the book file, the page, the time of the
+fetch and the size and SHA-256 of what was saved: that is what a reader without the pack can check, against
+the Internet Archive's own file. `npm run art:pull` refuses a picture of the pack that has no such fetch
+behind it. Those records are copies: `EVERDELL_ART=<path to everdell-art> npm run test:data` reads them
+against the pack at the commit they name (without the folder those tests are skipped).
+
+## Publishing
+
+The site is published to GitHub Pages by `.github/workflows/site.yml`, from the branch `main`:
+
+- Every push to a branch and every pull request is built and tested: lint, the data tests, the unit tests,
+  the build, the browser tests against the build.
+- A push to `main` is then published, and so is a run of the workflow started by hand on `main` (Actions,
+  the workflow, "Run workflow"). Nothing else is: the workflow asks `node scripts/publish.mjs`, which reads
+  `deploy: { branch: 'main', onPush: true }` in `src/game/config.ts`. A run that fails a test publishes
+  nothing.
+- The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, "Build and deployment",
+  "Source"): the workflow hands the built site to GitHub with `actions/upload-pages-artifact` and puts it out
+  with `actions/deploy-pages`.
+- Visits are not counted (`analytics: null`). The kit can count visits with Google Analytics after a yes, but
+  the site keeps the words of a search in the address (`?q=…`), where Analytics reads them; until the kit
+  keeps them from it, counting stays off, and `npm run test:data` fails when it is switched on.
+- A link that leaves the site names only the host. A browser tells the page a link leads to where the
+  visitor came from; to a page of the same host it gives the whole address, and here the address holds the
+  search, the game and the filters. The four other card searches in the footer are on this host, and they do
+  count visits. So every link that leads out of the site carries `referrerpolicy="origin"`
+  (`src/game/mount.ts`): the page it leads to learns `https://navarog.github.io/` and no more. A browser
+  test shows the build under its live name, follows such a link to a stand-in and reads what arrives. The
+  pages written at build time, which are what a visitor without scripts reads, have no link to those four
+  sites; a test reads them for one.
+- `robots.txt`: the site is a folder of a host, where no crawler reads the file. `npm run build` says so and
+  prints the sitemap line for the file of the host's own site (`navarog.github.io`).
+
+## How to take this site down
+
+For the day the publisher asks for it, or the owner decides it. The order takes the pages off the web first,
+then the repository, which holds the same names and texts in `data/cards.json`. The steps were read in
+GitHub's documentation on 4 December 2026; the address under each step is where.
+
+1. **Unpublish the site.** On GitHub, in the repository's Pages settings (Settings, then Pages in the
+   sidebar), next to the message "Your site is live at", open the menu and choose "Unpublish site". GitHub:
+   "your current deployment is removed and the site will no longer be available. Any existing repository
+   settings or content will not be affected." Who can: "People with admin or maintainer permissions for a
+   repository"; this repository belongs to one account, so that is its owner.
+   (docs.github.com/en/pages/getting-started-with-github-pages/unpublishing-a-github-pages-site)
+2. **Keep it down.** GitHub: "A successful workflow run in the repository for your site will create a new
+   deployment." Until step 3 is done, push nothing to `main` and do not run the workflow by hand. If the
+   repository has to stay public for a while, first push a commit that sets `deploy` to
+   `{ branch: 'main', onPush: false }` in `src/game/config.ts`: the run that this push starts reads the new
+   setting and publishes nothing. In the same commit change `const ON_PUSH = true;` to `false` in
+   `test/publish.test.mjs`: that test holds the setting, and without the second change the run fails at
+   its data tests, as does every run after it. A failed run publishes nothing either, so a red run on that
+   day is no harm, only noise. A run started by hand on `main` would still publish. (Same page; the rule
+   is `src/kit/core/deploy.ts`.)
+3. **Make the repository private, or delete it.** Either takes the names and texts in the repository off the
+   web. Who can: the owner of the account for a change of visibility (the page does not say it in so many
+   words for a repository of a personal account: not checked beyond that); for deleting, GitHub says "admin
+   permissions for the repository".
+   - Private: Settings, General, "Danger Zone", "Change visibility", "Make this repository private". GitHub
+     says that on its free plan "Any published GitHub Pages site will be automatically unpublished", which
+     makes step 1 hold. Which plan the owner's account has was not checked: on a paid plan a private
+     repository can publish Pages, so do step 1 in any case.
+     (docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility)
+   - Deleted: Settings, General, "Danger Zone", "Delete this repository". "Some deleted repositories can be
+     restored within 90 days of deletion."
+     (docs.github.com/en/repositories/creating-and-managing-repositories/deleting-a-repository)
+   Deleting the Pages site without touching the repository is a third way to make step 1 last: Settings,
+   Pages, "Source": "Deploy from a branch", branch "None", Save.
+   (docs.github.com/en/pages/getting-started-with-github-pages/deleting-a-github-pages-site)
+4. **Look.** Open <https://navarog.github.io/eversearch/> and a card's address in a private window: both
+   should answer "404". How long GitHub takes to stop serving an unpublished site is not in the pages read
+   here: not checked.
+
+What none of these steps undoes:
+
+- **Copies that others took**: a clone or a download of the repository, a saved page. They are on other
+  people's machines.
+- **The copy in a visitor's browser.** The site saves itself for use without a network (`offline: true`).
+  With a network a browser asks GitHub for the page and gets the "404"; without one it still opens the copy
+  it saved, until the visitor clears the site's storage. Nothing done on GitHub reaches into a browser.
+  (`scripts/lib/sw-template.js`)
+- **Public forks.** GitHub: "Deleting a public repository will not delete any forks of the repository", and
+  when a repository is made private, "Public forks are not made private": they "stay public in a separate
+  network". A fork is its owner's to delete. A copyright owner can name forks in a takedown notice to GitHub;
+  GitHub "will not automatically disable forks when disabling a parent repository".
+  (The pages on deleting a repository and on its visibility, above;
+  docs.github.com/en/pull-requests/reference/forks;
+  docs.github.com/en/site-policy/content-removal-policies/dmca-takedown-policy)
+- **Web archives.** The Internet Archive's Wayback Machine may have saved pages of the site. It takes
+  requests to exclude a site's archives at info@archive.org, with the addresses and the time span, and says:
+  "We do not make any guarantees beforehand about the outcome of a request."
+  (help.archive.org/help/how-do-i-request-to-remove-something-from-archive-org/) Other archives: not checked.
+- **What a search engine has stored.** Google names its "Removals tool" for taking "a page hosted on your
+  site" out of its results "within a day", for about six months, and says that the lasting way is to
+  "Remove or update the content on your page", which the steps above do. How the tool is used for a folder
+  of `navarog.github.io`, and how long Google shows a page that is gone, was not checked.
+  (developers.google.com/search/docs/crawling-indexing/remove-information) Other search engines: not checked.
+
+## A second language
+
+English only for now. A second language would take:
+
+1. the card texts in that language from the publisher's own translated material (none has been collected),
+   as `data/cards.<lang>.json`, registered in `src/game/data.ts`;
+2. the language in `languages` and its table in `texts` of `src/game/config.ts`, including the names of the
+   kinds and colours a text can name (`CLASS_NAMES` there would move into the table);
+3. the site's own parts (`src/game/Site.tsx`) to follow the language the kit has chosen: today they read the
+   first language's table, because the kit gives a game's components no access to its state.
+
+The links between entries are read from the English texts and would stay as they are.
+
+## Licence
+
+The code is MIT (see `LICENSE`). Everdell, its names, card names, texts, rules, icons and art belong to
+Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). Every picture, icon and font on
+the site is listed with its author, source and licence in `data/sources.json` and on the site's credits page.
+The icons are by Lorc and Delapouite (game-icons.net, CC BY 3.0) and are not covered by the MIT licence
+either; the fonts are under the SIL Open Font License; the illustrations are in the public domain.

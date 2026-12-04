@@ -1,0 +1,266 @@
+/**
+ * How an entry is drawn, from the kit's card parts. The grid shows the `grid`
+ * variant at a fixed height: kind, box, name, the start of the text. The
+ * details show `full`: everything the official documents give, the entries it
+ * works with as links, what no official list has, and where it comes from.
+ *
+ * Nothing here shows a field the data does not have. A printed field that is
+ * missing is named as missing, never guessed.
+ */
+import { useLayoutEffect, type ReactNode } from 'react';
+import type { CardFaceProps } from '../kit/app/context.tsx';
+import { useKit } from '../kit/app/context.tsx';
+import type { Route } from '../kit/core/url.ts';
+import { placeHref } from '../kit/core/url.ts';
+import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
+import { CardBand, CardFoot, CardFrame, CardText, CardTitle, CardTraits, Icon, IconText } from '../kit/ui/CardParts.tsx';
+import { PRINTS_COPIES, linkName, type Card } from './config.ts';
+import { DOCUMENTS } from './generated.ts';
+import { entryIndex } from './index.ts';
+import { cardToken } from './relations.ts';
+// The parts of the page that are this site's own start with the first card module: the kit loads no
+// other file of the game that may draw something.
+import { ensurePlaced } from './mount.ts';
+
+/** The colour family of the card's band: the card colour where it is known, else the kind. */
+function toneOf(card: Card): string {
+  if (card.colour && card.colour !== 'unknown') return card.colour;
+  if (card.kind.endsWith('-event')) return 'event';
+  if (card.kind.startsWith('nightweave-')) return 'nightweave';
+  return card.kind;
+}
+
+/** A card colour as a plain mark of that colour (theme.css gives it the colour): its name stands beside it. */
+function Swatch({ colour }: { colour: string }) {
+  return <span className="es-swatch" data-colour={colour} aria-hidden="true" />;
+}
+
+function Points({ card, label }: { card: Card; label: string }) {
+  if (card.points === undefined) return null;
+  const both = card.pointsUp !== undefined;
+  return (
+    <span className="kit-card__stat" role="group" aria-label={`${label}: ${both ? `${card.points}, ${card.pointsUp}` : card.points}`}>
+      <span aria-hidden="true">{both ? `${card.points} · ${card.pointsUp}` : card.points}</span>
+      <Icon token="point" />
+    </span>
+  );
+}
+
+export function CardFace({ card, variant }: CardFaceProps<Card>) {
+  const { t } = useKit();
+  // The first cards set the site's own parts into the page, before the kit puts the page back (mount.ts).
+  useLayoutEffect(ensurePlaced, []);
+  // Emerland's list does not tell critters from constructions: the band says what is known.
+  const kind = t(card.kind === 'city' ? 'card.kind.city' : `value.kind.${card.kind}`);
+  const box = card.game === 'everdell' ? t(`value.box.${card.box}`) : t(`value.game.${card.game}`);
+  const colour = card.colour && card.colour !== 'unknown' ? card.colour : undefined;
+  const text = card.text ?? (card.promo ? promoText(card, t) : card.unknown?.includes('text') ? t('card.unknown.why.text') : undefined);
+
+  if (variant === 'grid') {
+    const linked = card.with?.length ?? 0;
+    return (
+      <CardFrame tone={toneOf(card)} variant={variant}>
+        <CardBand label={kind}>
+          <span className="es-band__box">{box}</span>
+        </CardBand>
+        <CardTitle>
+          <span className="es-name" data-length={card.name.length > 27 ? 'longest' : card.name.length > 22 ? 'long' : undefined}>
+            {card.name}
+          </span>
+        </CardTitle>
+        <CardText text={text} />
+        <CardFoot>
+          {colour ? (
+            <span className="es-colour">
+              <Swatch colour={colour} />
+              {t(`value.colour.${colour}`)}
+            </span>
+          ) : null}
+          {linked > 0 ? <span className="es-linked">{t.plural('card.linked', linked)}</span> : null}
+          <Points card={card} label={t('card.points')} />
+        </CardFoot>
+      </CardFrame>
+    );
+  }
+
+  return (
+    <CardFrame tone={toneOf(card)} variant={variant}>
+      <CardBand label={kind}>
+        <span className="es-band__box">{box}</span>
+      </CardBand>
+      <CardTitle>{card.name}</CardTitle>
+      <p className="es-sub">
+        {[t(`value.game.${card.game}`), card.game === 'everdell' ? t(`value.box.${card.box}`) : '', card.group ?? ''].filter(Boolean).join(' · ')}
+      </p>
+      {card.aka ? <p className="es-aka">{t('card.aka', { names: card.aka })}</p> : null}
+      <CardText text={text} />
+      {card.foil ? (
+        <p className="kit-card__text es-foil">
+          <strong>{t('card.foil')}: </strong>
+          <IconText text={card.foil} />
+        </p>
+      ) : null}
+      <Facts card={card} />
+      {card.traits ? (
+        <div className="es-traits">
+          <CardTraits traits={card.traits.map((trait) => t(`value.traits.${trait}`))} label={t('field.traits')} />
+        </div>
+      ) : null}
+      <Links card={card} />
+      {card.note ? (
+        <p className="es-note">
+          <strong>{t('card.note')}: </strong>
+          <IconText text={card.note} />
+        </p>
+      ) : null}
+      <Unknown card={card} />
+      <Source card={card} />
+    </CardFrame>
+  );
+}
+
+type T = ReturnType<typeof useKit>['t'];
+
+function promoText(card: Card, t: T): string {
+  if (card.promo === 'version' && card.of) return t('card.promo.version', { name: linkName(card.of) });
+  return t(card.promo === 'art' ? 'card.promo.art' : 'card.promo.own');
+}
+
+/**
+ * The printed fields the official documents do give. The number of cards in the deck stands on its card
+ * only in a document of `PRINTS_COPIES`; for an entry of another document the label says that the number
+ * goes by a rulebook's count, because "Source" under it names the entry's own document.
+ */
+function Facts({ card }: { card: Card }) {
+  const { t } = useKit();
+  const rows: [string, ReactNode][] = [];
+  if (card.colour && card.colour !== 'unknown') {
+    rows.push([
+      t('card.colour'),
+      <span className="es-colour" key="colour">
+        <Swatch colour={card.colour} />
+        {t(`value.colour.${card.colour}`)}
+      </span>,
+    ]);
+  }
+  if (card.points !== undefined) {
+    rows.push([
+      t('card.points'),
+      card.pointsUp !== undefined ? t('card.pointsBoth', { basic: card.points, upgraded: card.pointsUp }) : String(card.points),
+    ]);
+  }
+  if (card.cost) rows.push([t('card.cost'), card.cost === 'nothing' ? t('card.cost.nothing') : card.cost]);
+  if (card.copies !== undefined) rows.push([t(PRINTS_COPIES.includes(card.doc) ? 'card.copies' : 'card.copies.counted'), String(card.copies)]);
+  if (card.origin) rows.push([t('card.origin'), card.origin]);
+  if (card.pair) {
+    // The label names the occupied token; no picture stands for it.
+    rows.push([t(card.kind === 'construction' ? 'card.pair.construction' : 'card.pair.critter'), card.pair]);
+  }
+  if (rows.length === 0) return null;
+  return (
+    <dl className="es-facts">
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** A link that stays in the app on a plain click, and is a real address for everything else. */
+function useGo() {
+  const { store, game } = useKit();
+  return (route: Route, view: ViewState, top: boolean) => ({
+    href: placeHref(game, route, view),
+    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      store.go(route, view);
+      if (top) window.scrollTo(0, 0);
+    },
+  });
+}
+
+/** The entries this one works with: one tap to each card, and to the list of all of them. */
+function Links({ card }: { card: Card }) {
+  const { t, cards, slugOf, store } = useKit();
+  const go = useGo();
+  const index = entryIndex(cards);
+  const own = cardToken(card.id);
+  const view = store.get().view;
+  const listOf = (token: string): ViewState => ({ ...EMPTY_VIEW, chips: { game: [card.game], with: [token] } });
+
+  const link = (token: string) => {
+    const other = index.byToken.get(token);
+    // A card opens in place, over the same list; a kind or a colour is a list of its own.
+    const target = other
+      ? go({ name: 'card', slug: slugOf.get(other.id)! }, view, false)
+      : go({ name: 'grid' }, listOf(token), true);
+    return (
+      <li key={token}>
+        <a className="es-link" data-link={token} {...target}>
+          {linkName(token)}
+        </a>
+      </li>
+    );
+  };
+  const row = (key: string, label: string, tokens: readonly string[]) =>
+    tokens.length > 0 ? (
+      <div className="es-links__row" data-links={key}>
+        <h3>{label}</h3>
+        <ul>{tokens.map(link)}</ul>
+      </div>
+    ) : null;
+
+  const names = card.names ?? [];
+  const namedBy = (index.namedBy.get(own) ?? []).map((other) => cardToken(other.id));
+  const versions = (index.versions.get(own) ?? []).map((other) => cardToken(other.id));
+  const count = index.worksWith.get(own)?.[card.game] ?? 0;
+  if (names.length + namedBy.length + versions.length === 0 && !card.of) return null;
+
+  return (
+    <section className="es-links" aria-label={t('field.with')}>
+      {card.of ? row('of', t('card.of'), [card.of]) : null}
+      {row('names', t('card.names'), names)}
+      {row('namedBy', t('card.namedBy'), namedBy)}
+      {row('versions', t('card.versions'), versions)}
+      {count > 1 ? (
+        <p className="es-links__all">
+          <a data-link-all={own} {...go({ name: 'grid' }, listOf(own), true)}>
+            {t.plural('card.all', count, { name: card.name })}
+          </a>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+/** The honest gap: what is printed on the card and in no official list. */
+function Unknown({ card }: { card: Card }) {
+  const { t } = useKit();
+  const printed = (card.unknown ?? []).filter((key) => key !== 'text');
+  if (printed.length === 0) return null;
+  return (
+    <p className="es-unknown" data-unknown>
+      {t('card.unknown', { fields: printed.map((key) => t(`value.unknown.${key}`)).join(', ') })} {t('card.unknown.why.printed')}
+    </p>
+  );
+}
+
+/** Where the entry comes from: the official document and the page of its PDF. */
+function Source({ card }: { card: Card }) {
+  const { t } = useKit();
+  const doc = DOCUMENTS[card.doc];
+  if (!doc) return null;
+  const title = t(`value.doc.${card.doc}`);
+  return (
+    <p className="es-source" data-source>
+      {t('card.source')}:{' '}
+      <a href={card.page !== undefined ? `${doc.url}#page=${card.page}` : doc.url} rel="noreferrer">
+        {card.page !== undefined ? t('card.source.page', { title, page: card.page }) : title}
+      </a>
+    </p>
+  );
+}

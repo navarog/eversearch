@@ -1,0 +1,445 @@
+/**
+ * Everything about Everdell that the site needs to know.
+ *
+ *  1. `site`: names, the publisher, where the site lives.
+ *  2. `fields`: what an entry has. The entries are written by `import.mjs`
+ *     from the card data repository; `transform.ts` says how.
+ *  3. `filters`, `sorts`, `icons`, `texts`: what the player can do with them.
+ *  4. `e2e`: a known card and the like, for the browser tests.
+ *
+ * Three games share the site and never mix: Everdell with its expansions,
+ * Everdell Duo, Everdell Emerland. `game` is a filter like any other for the
+ * kit; `Site.tsx` turns it into the switch at the top and remembers it.
+ *
+ * Nothing here may import a picture or a style sheet: Node reads this file
+ * as it is.
+ */
+import { defineGame, field, type CardOf } from '../kit/core/define.ts';
+import { PREVIEW_IMAGE } from './art-site.ts';
+import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
+import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
+
+export const fields = {
+  id: field.id(),
+  name: field.text({ search: 4 }),
+  game: field.oneOf(GAMES),
+  kind: field.oneOf(KINDS),
+  box: field.oneOf(BOXES),
+  /** Critters and constructions only. `unknown`: printed on the card, in no official list. */
+  colour: field.oneOf(COLOURS, { optional: true }),
+  /** The heading the card stands under in the reference: "Foothills", "Autumn". */
+  group: field.text({ optional: true, search: 1 }),
+  /** Other names the official text uses for the card. */
+  aka: field.text({ optional: true, search: 3 }),
+  text: field.text({ optional: true, search: 2, icons: true }),
+  /** Nightweave plans: the paragraph that foils the plan. */
+  foil: field.text({ optional: true, search: 1, icons: true }),
+  /** What the reference says about every card of this kind. */
+  note: field.text({ optional: true, icons: true }),
+  /** Base points; for Emerland the basic side. */
+  points: field.number({ optional: true, min: 0 }),
+  /** Emerland: the upgraded side. */
+  pointsUp: field.number({ optional: true, min: 0 }),
+  /** How many of the card are in the deck: printed for the card (`PRINTS_COPIES`), or by a rulebook's count. */
+  copies: field.number({ optional: true, min: 1 }),
+  /** Only where an official text states the cost. */
+  cost: field.text({ optional: true }),
+  /** The pairing as the official text states it: a card, or a class of cards. */
+  pair: field.text({ optional: true }),
+  /** Promo cards: where the card was given out. */
+  origin: field.text({ optional: true, search: 1 }),
+  promo: field.oneOf(PROMO, { optional: true }),
+  /** Plain facts read from the rules text and the icons beside the name; not printed fields. */
+  traits: field.manyOf(TRAITS, { optional: true }),
+  /** What the entry's text names: cards, kinds of card, card colours. */
+  names: field.manyOf(NAMES_TOKENS, { optional: true }),
+  /** Everything the entry works with: what it names, what names it, its pairing, its versions. */
+  with: field.manyOf(WITH_TOKENS, { optional: true }),
+  /** The card this one is a version of (seasonal Farms, promo cards). */
+  of: field.oneOf(OF_TOKENS, { optional: true }),
+  /** Printed fields that no official list gives. */
+  unknown: field.manyOf(UNKNOWN, { optional: true }),
+  /** The official document the entry comes from, and the page of its PDF. */
+  doc: field.oneOf(['archive', 'duo-index', 'emerland-index', 'promo-page']),
+  page: field.number({ optional: true, min: 1 }),
+};
+
+export type Card = CardOf<typeof fields>;
+export type GameId = (typeof GAMES)[number];
+
+/** What a link token is called when it stands for a kind or a colour, not for one card. */
+const CLASS_NAMES: Readonly<Record<string, string>> = {
+  'colour-traveler': 'Tan Traveler cards',
+  'colour-production': 'Green Production cards',
+  'colour-destination': 'Red Destination cards',
+  'colour-governance': 'Blue Governance cards',
+  'colour-prosperity': 'Purple Prosperity cards',
+  // Emerland prints no card types: its texts say "3 red cards".
+  'colour-tan': 'Tan cards',
+  'colour-green': 'Green cards',
+  'colour-red': 'Red cards',
+  'colour-blue': 'Blue cards',
+  'colour-purple': 'Purple cards',
+  'colour-orange': 'Orange cards',
+  'kind-critter': 'Critters',
+  'kind-construction': 'Constructions',
+  'kind-event': 'Events',
+  'kind-forest': 'Forest locations',
+};
+
+/** The words for a link token: a card's name, or the name of a kind or colour. */
+export function linkName(token: string): string {
+  return LINK_NAMES[token] ?? CLASS_NAMES[token] ?? token;
+}
+
+const linkTexts: Record<string, string> = {};
+for (const token of WITH_TOKENS) linkTexts[`value.with.${token}`] = linkName(token);
+for (const token of NAMES_TOKENS) linkTexts[`value.names.${token}`] = linkName(token);
+for (const token of OF_TOKENS) linkTexts[`value.of.${token}`] = linkName(token);
+
+/** What the site calls the publisher's documents its entries come from. */
+const DOC_NAMES = {
+  archive: 'The Everdell Archive',
+  'duo-index': 'Everdell Duo card index',
+  'emerland-index': 'Everdell Emerland card index',
+  'promo-page': 'Promo Compilation Pack, product page',
+} as const;
+/**
+ * The documents that print for each card how many of it are in the deck: the Emerland index has a column
+ * for it. An entry of another document that has a number has it from a rulebook's count of the cards (a
+ * list of contents with as many cards as the document has entries, or the Mistwood rulebook's "8 original
+ * Farm cards"). Its details say so beside the number, where the entry's own document is named as its
+ * source; the note on what is missing names the rulebooks and their pages.
+ */
+export const PRINTS_COPIES: readonly string[] = ['emerland-index'];
+
+/** A document as a link of the notice: `[words](https://address)`, which the kit draws as a link. */
+const docLink = (id: keyof typeof DOC_NAMES) => `[${DOC_NAMES[id]}](${DOCUMENTS[id]!.url})`;
+
+/**
+ * The first line of every footer, and of the notice at the end of every page written at build time. It is
+ * the line the owner's Wingsearch has in its footer ("This is not an official Stonemaier Games app and has
+ * no official connection to Wingspan"), with this game and its publisher. The publisher's name is the one
+ * its rulebooks print: "© 2018-2022 Tabletop Tycoon, Inc." (The Gilded Book, PDF page 85), "Starling Games
+ * is an imprint of Tabletop Tycoon" (Everdell Duo rulebook, PDF page 15).
+ */
+export const NOT_OFFICIAL = 'This is not an official Tabletop Tycoon site and has no official connection to Everdell.';
+
+/**
+ * Who designed the games, as the publisher's own books credit them (README.md, "The data", has the pages).
+ * The Gilded Book credits one box of Everdell to others than the game's designer: "Mistwood: Nightweave's
+ * Lair", "Design & Development: Rob Bell, Chrissy Peske". The words in the brackets are the book's name
+ * of that box: its other Mistwood packs are credited to James A. Wilson, so "Mistwood" alone says too much.
+ */
+export const DESIGNED_BY =
+  "Everdell was designed by James A. Wilson (Mistwood: Nightweave's Lair by Rob Bell and Chrissy Peske), Everdell Duo and Everdell Emerland by James and Clarissa A. Wilson.";
+
+/**
+ * The site's notice: an empty line begins a paragraph. The kit shows it in the footer and writes it, whole,
+ * at the end of every page it writes at build time (what a crawler, a link preview's reader and a visitor
+ * without scripts get), so nothing else of the site says it there a second time.
+ */
+const NOTICE = [
+  NOT_OFFICIAL,
+  `Eversearch is a fan site, not endorsed by the publisher, Tabletop Tycoon, Inc. (Tycoon Games), or by Starling Games, its imprint. ${DESIGNED_BY} The games' names, texts and art belong to the publisher.`,
+  `Card names and rules text are the publisher's own, taken from ${docLink('archive')}, the ${docLink('duo-index')}, the ${docLink('emerland-index')} and the ${docLink('promo-page')}.`,
+].join('\n\n');
+
+export const game = defineGame({
+  site: {
+    name: 'Eversearch',
+    game: 'Everdell',
+    publisher: 'Tycoon Games',
+    description:
+      'Look up the cards of Everdell, Everdell Duo and Everdell Emerland: search names and rules text, and see which cards work together. An unofficial fan site.',
+    origin: 'https://navarog.github.io',
+    basePath: '/eversearch/',
+    sourceUrl: 'https://github.com/navarog/eversearch',
+    licence: { name: 'MIT', url: 'https://github.com/navarog/eversearch/blob/main/LICENSE' },
+    otherSites: [
+      { name: 'Wingsearch', url: 'https://navarog.github.io/wingsearch/' },
+      { name: 'Wyrmsearch', url: 'https://navarog.github.io/wyrmsearch/' },
+      { name: 'Finsearch', url: 'https://navarog.github.io/finsearch/' },
+      { name: 'Expeditions', url: 'https://navarog.github.io/expeditions/' },
+    ],
+    // The header picture on a plain field, made by `npm run art:site`; none while the site has no pictures.
+    previewImage: PREVIEW_IMAGE,
+    // An entry's id is a key of the data file ("base:harvester"), printed on no card: the details do not show it.
+    idShown: false,
+    themeColor: { light: '#f4ecd9', dark: '#191c16' },
+    preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
+  },
+  languages: ['en'],
+  fields,
+  filters: [
+    { id: 'game', kind: 'chips', field: 'game', select: 'one' },
+    { id: 'box', kind: 'chips', field: 'box', select: 'many' },
+    { id: 'kind', kind: 'chips', field: 'kind', select: 'many' },
+    // A colour is a plain mark of that colour beside its name (theme.css), not a picture.
+    { id: 'colour', kind: 'chips', field: 'colour', select: 'many' },
+    { id: 'trait', kind: 'chips', field: 'traits', select: 'many', match: 'all' },
+    { id: 'with', kind: 'chips', field: 'with', select: 'one' },
+  ],
+  sorts: [
+    // The games never mix: in the one view that holds all three, each game's entries stand together.
+    // `doc` puts the promo cards (names like "(Blank) (Husband Art)", no text) after the cards of the reference.
+    { id: 'name', by: [{ field: 'game' }, { field: 'doc' }, { field: 'name' }] },
+    { id: 'kind', by: [{ field: 'game' }, { field: 'kind' }, { field: 'name' }] },
+    { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
+    { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
+  ],
+  // The symbols that stand in a text, and the star beside a card's points. Each is an icon of the
+  // game-icons.net set, made by the artist the credits name; `npm run icons:make` writes the files
+  // (src/game/import-icons.mjs has the list, and a test holds the two lists together).
+  icons: {
+    twig: { alt: 'twig' },
+    resin: { alt: 'resin' },
+    pebble: { alt: 'pebble' },
+    berry: { alt: 'berry' },
+    card: { alt: 'card' },
+    point: { alt: 'points' },
+    open: { alt: 'open sign' },
+    '4p': { alt: 'with 4 or more players' },
+    nightweave: { alt: 'Nightweave' },
+  },
+  // Every card in a view has one height, so the tallest decides it. The browser test
+  // "every card fits its place in the grid" fails when a card needs more than it gets.
+  // One height at every width: the name keeps to one line and the text to five (theme.css), so a narrow card needs no more.
+  grid: { minCardWidth: 264, cardHeight: 232 },
+  texts: {
+    en: {
+      // ---- the kit's own texts, reworded for this site
+      'site.skip': 'Skip to the entries',
+      'search.label': 'Search names and rules text',
+      // Short enough to stand whole beside the Filters button and its badge at 390 px. At 320 px it is cut
+      // ("Search names and te"); the label read aloud is whole at every width.
+      'search.placeholder.one': 'Search names and text',
+      'search.placeholder.other': 'Search names and text',
+      // The kit counts the game and "works with" among the filters; the badge shows the panel's own count
+      // (theme.css), so what is read aloud carries no number that could differ from the one shown.
+      'filters.on.one': 'some are on',
+      'filters.on.other': 'some are on',
+      'results.count.one': '{count} entry',
+      'results.count.other': '{count} entries',
+      'results.of': 'of {total} in the three games',
+      'results.list': 'Entries',
+      'empty.title': 'Nothing matches',
+      'empty.hint': 'Check the spelling, take a filter away, or look in another of the three games.',
+      'dialog.previous': 'Previous entry',
+      'dialog.next': 'Next entry',
+      'notFound.card': 'There is no entry at this address. It may have been renamed.',
+      'notFound.back': 'Show all entries',
+      'credits.back': 'Back to the entries',
+      'credits.intro':
+        'Everything on this site that was not written for it, and where it comes from. The pictures are old book illustrations in the public domain: they decorate the page and are not the game\'s art. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+      'footer.notice': NOTICE,
+      'page.noScript': 'The card search needs JavaScript. Each entry also has a page of its own, listed in the sitemap.',
+
+      // ---- filters and sort orders
+      'filter.game': 'Game',
+      'filter.box': 'Box',
+      'filter.box.hint': 'any of the chosen',
+      'filter.kind': 'Kind',
+      'filter.colour': 'Card colour',
+      'filter.colour.hint': 'critters and constructions',
+      'filter.trait': 'The text says',
+      'filter.trait.hint': 'read from the rules text, all of the chosen',
+      'filter.with': 'Works with',
+      'sort.name': 'Name',
+      'sort.kind': 'Kind',
+      'sort.box': 'Box',
+      'sort.points': 'Points, where known',
+
+      // ---- field labels. The kit uses them on the pages it writes at build time, and nowhere else: one line
+      // per field in the page's text, the first two also in its description (the link preview).
+      'field.game': 'Game',
+      'field.kind': 'Kind',
+      'field.box': 'Box',
+      'field.colour': 'Card colour',
+      'field.points': 'Points',
+      'field.pointsUp': 'Points, upgraded side',
+      // One label for every entry here, so it says for which games the number is no line of the entry's
+      // own document ("Source" stands under it on the same page).
+      'field.copies': 'Cards in the deck (Everdell and Everdell Duo: by a rulebook\'s count)',
+      'field.traits': 'The text says',
+      'field.names': 'Its text names',
+      'field.with': 'Works with',
+      'field.of': 'A version of',
+      'field.unknown': 'Not in any official list',
+      'field.doc': 'Source',
+      'field.page': 'PDF page',
+      'field.promo': 'Promo card',
+
+      'value.game.everdell': 'Everdell',
+      'value.game.duo': 'Everdell Duo',
+      'value.game.emerland': 'Everdell Emerland',
+
+      'value.box.base': 'Base game',
+      'value.box.pearlbrook': 'Pearlbrook',
+      'value.box.spirecrest': 'Spirecrest',
+      'value.box.bellfaire': 'Bellfaire',
+      'value.box.newleaf': 'Newleaf',
+      'value.box.mistwood': 'Mistwood',
+      'value.box.legends': 'Legends and More Legends',
+      'value.box.extra-extra': 'Extra! Extra!',
+      'value.box.rugwort': 'Rugwort',
+      'value.box.corrin-evertail': 'Corrin Evertail',
+      'value.box.through-every-season': 'Through Every Season',
+      'value.box.promo': 'Promo cards',
+      'value.box.duo': 'Everdell Duo',
+      'value.box.emerland': 'Everdell Emerland',
+
+      'value.kind.critter': 'Critter',
+      'value.kind.construction': 'Construction',
+      'value.kind.city': 'Critter or construction',
+      'value.kind.special-event': 'Special event',
+      'value.kind.basic-event': 'Basic event',
+      'value.kind.forest': 'Forest card',
+      'value.kind.player-power': 'Player power',
+      'value.kind.wonder': 'Wonder',
+      'value.kind.river-destination': 'River destination',
+      'value.kind.adornment': 'Adornment',
+      'value.kind.discovery': 'Discovery',
+      'value.kind.weather': 'Weather',
+      'value.kind.visitor': 'Visitor',
+      'value.kind.nightweave-personality': 'Nightweave personality',
+      'value.kind.nightweave-plan': 'Nightweave plan',
+      'value.kind.nightweave-plot': 'Nightweave plot',
+      'value.kind.nightweave-activity': 'Nightweave activity',
+      'value.kind.promo': 'Promo card',
+
+      'value.colour.tan': 'Tan',
+      'value.colour.green': 'Green',
+      'value.colour.red': 'Red',
+      'value.colour.blue': 'Blue',
+      'value.colour.purple': 'Purple',
+      'value.colour.orange': 'Orange',
+      'value.colour.unknown': 'Not listed',
+
+      'value.traits.open-destination': 'Open destination',
+      'value.traits.owner-gains-on-visit': 'Owner gains when visited',
+      'value.traits.worker-location': 'Place a worker here',
+      'value.traits.when-played': 'When played',
+      'value.traits.during-production': 'During Production',
+      'value.traits.end-game': 'At game end',
+      'value.traits.no-city-space': 'Takes no city space',
+      'value.traits.legendary': 'Legendary',
+      'value.traits.big-critter': 'Big Critter',
+
+      'value.unknown.colour': 'card colour',
+      'value.unknown.cost': 'cost',
+      'value.unknown.points': 'base points',
+      'value.unknown.rarity': 'Unique or Common',
+      'value.unknown.pairing': 'pairing',
+      'value.unknown.copies': 'cards in the deck',
+      'value.unknown.kind': 'critter or construction',
+      'value.unknown.text': 'rules text',
+
+      'value.promo.version': 'another version of a card',
+      'value.promo.art': 'art card',
+      'value.promo.own': 'card of its own',
+
+      'value.doc.archive': DOC_NAMES.archive,
+      'value.doc.duo-index': DOC_NAMES['duo-index'],
+      'value.doc.emerland-index': DOC_NAMES['emerland-index'],
+      'value.doc.promo-page': DOC_NAMES['promo-page'],
+
+      ...linkTexts,
+
+      // ---- the card
+      'card.kind.city': 'City card',
+      'card.aka': 'Also called {names} in the official text.',
+      'card.foil': 'Foil',
+      'card.note': 'For every card of this kind',
+      'card.points': 'Base points',
+      'card.pointsBoth': '{basic} on the basic side, {upgraded} upgraded',
+      'card.copies': 'Cards in the deck',
+      'card.copies.counted': 'Cards in the deck, by a rulebook\'s count',
+      'card.cost': 'Cost',
+      'card.cost.nothing': 'nothing: the text says it "does not cost anything to play into your city"',
+      'card.colour': 'Card colour',
+      'card.pair.critter': 'Played for free with an occupied token on',
+      'card.pair.construction': 'An occupied token here plays for free',
+      'card.origin': 'Given out with',
+      'card.promo.version': 'A promo version of {name}. The official reference says of promo cards: "Functionally they operate the same as the original cards."',
+      'card.promo.art': 'An art card of the promo pack. It has no rules text.',
+      'card.promo.own': 'A promo card listed under its own name. Its text is in no official list.',
+      'card.of': 'A version of',
+      'card.names': 'Its text names',
+      'card.namedBy': 'Named in the text of',
+      'card.versions': 'Other versions',
+      'card.all.one': 'Show the {count} entry that works with {name}',
+      'card.all.other': 'Show all {count} entries that work with {name}',
+      'card.unknown': 'Not in any official list: {fields}.',
+      'card.unknown.why.printed': 'These are printed on the card only.',
+      'card.unknown.why.text': 'The official reference pictures this card without its text.',
+      'card.source': 'Source',
+      'card.source.page': '{title}, PDF page {page}',
+      'card.linked.one': 'works with {count}',
+      'card.linked.other': 'works with {count}',
+
+      // ---- the parts of the page that are this site's own (src/game/Site.tsx)
+      'es.switch.label': 'Game',
+      'es.switch.all': 'All three games are shown. They are not played together: pick yours.',
+      'es.switch.count': '{count} entries',
+      'es.with.label': 'Works with',
+      'es.with.none': 'anything',
+      'es.with.group.colours': 'A card colour',
+      'es.with.group.kinds': 'A kind of card',
+      'es.with.group.cards': 'A card',
+      'es.with.showing': 'Showing what works with {name}: the entries that name it, the ones its text names, its pairing and its versions.',
+      'es.with.showing.class': 'Showing the entries whose text names {name}.',
+      'es.with.clear': 'Show everything again',
+      'es.missing.summary': 'What is missing here, and why',
+      'es.missing.everdell':
+        'The publisher\'s card reference, The Everdell Archive, gives every card\'s name, box and rules text. It says it leaves out "basic information printed on the cards such as building cost or basic end game point value". So for the {city} critters and constructions of Everdell this site has no card colour and no Unique or Common, no cost for {cost} of them, no base points for {points}, no pairing for {pairing}, and no number of cards in the deck for {copies}. The number that the other {counted} have is not printed in the Archive. For the Farm it is from the Mistwood rulebook, which names "the 8 original Farm cards" (PDF page 4). For the rest it is one of each, because a rulebook counts as many cards as the Archive has entries: of Corrin Evertail the Mistwood rulebook (PDF page 4), of Legends and More Legends, Rugwort and Through Every Season the list of contents in The Gilded Book (PDF page 5). The {text} Nightweave activity cards are pictured in the Archive without their text.',
+      'es.missing.duo':
+        'The Everdell Duo card index gives the name, critter or construction, and rules text of all {city} cards. Card colour, cost, base points, Unique or Common and pairing are printed on the cards only, so they are not here. The number of cards in the deck is not in the index: the Everdell Duo rulebook lists {cards} critter and construction cards (PDF page 2) and the index has {city} entries, so there is one of each.',
+      'es.missing.emerland':
+        'The Everdell Emerland card index gives the name, card colour, points and rules text of all {city} cards. It does not say which are critters and which are constructions, and it gives no costs.',
+      'es.missing.other':
+        'Everdell Farshore and Everdell Silverfrost are not here at all: the publisher has published no card list for them.',
+      'es.missing.help':
+        'What is missing is printed on the cards themselves. A way for players to send it in from their own cards is planned and not built yet.',
+      'es.missing.data':
+        'Card data: {entries} entries, as the publisher\'s documents stood {when}. The links to those documents were not checked when the site was built.',
+      'es.missing.documents': 'The {count} documents, each with its checksum',
+      'es.documents.title': 'The publisher\'s documents',
+      'es.documents.stood': 'Card data as the publisher\'s documents stood {when}.',
+      'es.documents.about':
+        '{count} documents of the publisher, each with its address, the day it was downloaded, its size and its SHA-256 checksum. The entries cite {cited} of them: {names}. The other {others} are rulebooks. For the card data they were used for counts of cards, for rules of the game and for checks, or not at all: those are listed for reference. A file with another checksum is another version of the document. The links to them were not checked when the site was built.',
+      'es.documents.address': 'Address',
+      'es.documents.day': 'Downloaded',
+      'es.documents.size': 'Size',
+      'es.documents.bytes': '{bytes} bytes',
+      'es.documents.sha256': 'SHA-256',
+      'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
+      'es.about.title': 'What goes together',
+      'es.about.combine':
+        'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
+      'es.ref.gilded': 'The Gilded Book, PDF page {page}',
+      'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
+      'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
+      'es.missing.pictures':
+        'The pictures that decorate this site are old book illustrations in the public domain ({from} to {to}). They are not the game\'s art; the credits page names each one.',
+      'es.missing.symbols':
+        'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
+    },
+  },
+  offline: true,
+  // Visits are not counted. The kit's visit counting reads the address of the page, and this site keeps the
+  // words of a search there (`?q=…`): with Analytics' "site search" on, they would reach Google as search
+  // terms. The kit's guard for that is a release away; until this site is on it, this stays null
+  // (test/publish.test.mjs holds it there).
+  analytics: null,
+  // The site is published from `main`, on every push to it, as the owner's other sites are; a pull request
+  // and a push to any other branch are built and tested, never published (scripts/publish.mjs).
+  deploy: { branch: 'main', onPush: true },
+  e2e: {
+    search: { query: 'glistendew', id: 'legends:amilla-glistendew' },
+    typo: { query: 'glistendw', id: 'legends:amilla-glistendew' },
+    nonsense: 'zzqxjv kwpfh',
+    filter: { id: 'kind', value: 'forest' },
+    iconCard: 'nightweave-plot:web-levy',
+  },
+});

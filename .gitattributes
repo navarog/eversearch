@@ -1,0 +1,9 @@
+# Text files have LF line endings in the repository and in the working tree, on
+# every system. Otherwise git on Windows turns them into CRLF, and tools that
+# compare files byte by byte see every one of them as changed.
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.webp binary
+*.avif binary

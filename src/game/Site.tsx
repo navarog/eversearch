@@ -1,0 +1,451 @@
+/**
+ * The parts of the page that are this site's own, drawn beside the kit's:
+ *
+ *   under the header   the game switch, "works with", the note on what is missing
+ *   above the footer   on the credits page the publisher's documents, each with its checksum;
+ *                      on every page what goes together, with the rulebook pages that say so
+ *
+ * They are not in the kit's tree (the kit has no place for them), so they
+ * read and change the view through the address: see bridge.ts.
+ *
+ * All of them are in the page on every page. Which of them shows is the style sheet's to say, by what
+ * the kit has drawn (theme.css, "which of the site's parts show"): the parts under the header where the
+ * kit has its search box, the documents where it has its credits. A part then comes and goes in the step
+ * in which the kit's page changes, and the kit notes a place, and puts the page back to it, on a page of
+ * one shape. Drawn or left out by the address, a part would change a moment before the kit does on Back
+ * and Forward (bridge.ts hears of them first), and the place the kit notes would be of a page that is
+ * already another.
+ */
+import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import cardData from '../../data/cards.json';
+// By name: the bundler then ships these three values (the documents, the days, the count) and not the
+// record around them (the commit the entries were copied from, the checksums of the files the import
+// writes), which is for a reader of the repository and for the tests.
+import { documents, documentsFetched, entries } from '../../data/everdell-data.json';
+import type { AnyCard } from '../kit/core/define.ts';
+import { makeTranslator } from '../kit/core/i18n.ts';
+import { placeHref } from '../kit/core/url.ts';
+import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
+import { en } from '../kit/i18n/en.ts';
+import art from './art.json';
+import { currentView, gameOf, getSnapshot, kitGame, navigate, subscribe } from './bridge.ts';
+import { game, linkName, type Card, type GameId } from './config.ts';
+import { fetchedDay, fetchedWhen } from './fetched.ts';
+import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
+import { entryIndex, isClassToken } from './index.ts';
+import { GAMES } from './transform.ts';
+
+const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
+const index = entryIndex(cards as unknown as readonly AnyCard[]);
+// English only for now: a second language would hand its table over here, as the kit does for its own texts.
+const t = makeTranslator(game.languages[0], [game.texts[game.languages[0]] ?? {}, en]);
+const base = game.site.basePath;
+
+interface Slot {
+  readonly file: string;
+  readonly year: string;
+}
+const slots: Readonly<Record<string, Slot | undefined>> = art.slots;
+const pictureYears = Object.values(slots).flatMap((slot) => (slot ? [Number(slot.year)] : []));
+/** When the publisher's documents were fetched, as the data repository records it: not the day of its last commit. */
+const readOn = fetchedWhen(documentsFetched);
+/**
+ * The record's documents that an entry names as the one it comes from (`doc`). The words over the list
+ * count them and name each by its title in the record, which is the title of its row. They point at no
+ * other part of the page for them: under the list `About` links rulebooks that no entry cites, so "the
+ * ones linked at the foot of the page" would be more documents than these.
+ */
+const cited = documents.filter((doc) => cards.some((card) => card.doc === doc.id));
+
+const perGame = (id: GameId) => cards.filter((card) => card.game === id);
+const TOTALS = Object.fromEntries(GAMES.map((id) => [id, perGame(id).length])) as Record<GameId, number>;
+
+/**
+ * A link that stays in the app on a plain click, and is a real address for
+ * everything else. The address is worked out again at the click: the search
+ * box may hold words the address does not have yet.
+ */
+function inApp(href: () => string, then?: () => void) {
+  return {
+    href: href(),
+    onClick(event: React.MouseEvent<HTMLAnchorElement>) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      navigate(href());
+      then?.();
+    },
+  };
+}
+
+const listHref = (view: ViewState) => placeHref(kitGame, { name: 'grid' }, view);
+/** The list of the publisher's documents: a part of the credits page, named in the address. */
+const DOCUMENTS_ID = 'documents';
+const documentsHref = () => `${placeHref(kitGame, { name: 'credits' }, EMPTY_VIEW)}#${DOCUMENTS_ID}`;
+
+/** A picture that cannot be loaded is left out: the page is whole without it. */
+function Picture({ slot, className }: { slot: string; className: string }) {
+  const picture = slots[slot];
+  if (!picture) return null;
+  return (
+    <img
+      className={className}
+      src={`${base}art/${picture.file}`}
+      alt=""
+      width={160}
+      height={160}
+      // Asked for when it is about to be seen: never on a phone, where the tiles show no picture, and for
+      // the note only once it is opened.
+      loading="lazy"
+      decoding="async"
+      onError={(event) => {
+        event.currentTarget.hidden = true;
+      }}
+    />
+  );
+}
+
+// ------------------------------------------------------------ the game switch
+
+function Switch({ chosen }: { chosen: GameId | null }) {
+  return (
+    <nav className="es-switch" aria-label={t('es.switch.label')} data-chosen={chosen ?? ''}>
+      <ul>
+        {GAMES.map((id) => {
+          // Another game is another list: the search words stay, the filters of the game that is left do not.
+          const view = (): ViewState => ({ ...EMPTY_VIEW, q: currentView().q, chips: { game: [id] } });
+          return (
+            <li key={id}>
+              <a
+                className="es-switch__game"
+                data-game={id}
+                aria-current={chosen === id ? 'true' : undefined}
+                {...inApp(() => listHref(view()), () => window.scrollTo(0, 0))}
+              >
+                <Picture slot={id} className="es-switch__picture" />
+                <span className="es-switch__name">{t(`value.game.${id}`)}</span>
+                <span className="es-switch__count">{t('es.switch.count', { count: TOTALS[id] })}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {chosen ? null : (
+        <p className="es-switch__hint" data-all-games>
+          {t('es.switch.all')}
+        </p>
+      )}
+    </nav>
+  );
+}
+
+// ---------------------------------------------------------------- works with
+
+/** The tokens a player of this game can pick: colours and kinds its texts name, and its linked cards. */
+function pickable(chosen: GameId) {
+  const used: readonly string[] = WITH_TOKENS.filter((token) => (index.worksWith.get(token)?.[chosen] ?? 0) > 0);
+  return {
+    colours: used.filter((token) => token.startsWith('colour-')),
+    kinds: used.filter((token) => token.startsWith('kind-')),
+    // Promo cards are found by their names; as a list of links they would only repeat their originals.
+    cards: used.filter((token) => {
+      const card = index.byToken.get(token);
+      return card !== undefined && card.game === chosen && card.kind !== 'promo';
+    }),
+  };
+}
+
+function WorksWith({ chosen, view }: { chosen: GameId | null; view: ViewState }) {
+  const current = view.chips.with?.[0] ?? '';
+  if (!chosen && !current) return null;
+  const withToken = (token: string): ViewState => {
+    const chips = { ...currentView().chips };
+    if (token) chips.with = [token];
+    else delete chips.with;
+    return { ...currentView(), chips };
+  };
+  const none: readonly string[] = [];
+  const options = chosen ? pickable(chosen) : { colours: none, kinds: none, cards: none };
+  const group = (label: string, tokens: readonly string[]) =>
+    tokens.length > 0 ? (
+      <optgroup label={label}>
+        {tokens.map((token) => (
+          <option key={token} value={token}>
+            {linkName(token)}
+          </option>
+        ))}
+      </optgroup>
+    ) : null;
+  const listed = [...options.colours, ...options.kinds, ...options.cards].includes(current);
+  return (
+    <div className="es-with" data-with={current}>
+      <label>
+        <span>{t('es.with.label')}</span>
+        <select
+          value={current}
+          onChange={(event) => {
+            navigate(listHref(withToken(event.target.value)));
+            window.scrollTo(0, 0);
+          }}
+        >
+          <option value="">{t('es.with.none')}</option>
+          {current && !listed ? <option value={current}>{linkName(current)}</option> : null}
+          {group(t('es.with.group.colours'), options.colours)}
+          {group(t('es.with.group.kinds'), options.kinds)}
+          {group(t('es.with.group.cards'), options.cards)}
+        </select>
+      </label>
+      {current ? (
+        <p className="es-with__showing" role="status">
+          {t(isClassToken(current) ? 'es.with.showing.class' : 'es.with.showing', { name: linkName(current) })}{' '}
+          <a {...inApp(() => listHref(withToken('')))}>{t('es.with.clear')}</a>
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------ what is missing
+
+function lacking(id: GameId) {
+  const own = perGame(id);
+  const count = (field: NonNullable<Card['unknown']>[number]) => own.filter((card) => card.unknown?.includes(field)).length;
+  return {
+    city: own.filter((card) => card.colour !== undefined).length,
+    cost: count('cost'),
+    points: count('points'),
+    pairing: count('pairing'),
+    copies: count('copies'),
+    // The entries that do have a number of cards in the deck, and the cards that makes: the note says
+    // where the number comes from when it is no line of the entry's own document.
+    counted: own.filter((card) => card.copies !== undefined).length,
+    cards: own.reduce((sum, card) => sum + (card.copies ?? 0), 0),
+    text: count('text'),
+  };
+}
+
+function Missing({ chosen }: { chosen: GameId | null }) {
+  return (
+    <details className="es-missing" data-missing>
+      <summary>
+        <span>{t('es.missing.summary')}</span>
+      </summary>
+      <div className="es-missing__body">
+        <Picture slot="missing" className="es-missing__picture" />
+        {GAMES.filter((id) => !chosen || id === chosen).map((id) => (
+          <p key={id} data-missing-game={id}>
+            {chosen ? null : <strong>{t(`value.game.${id}`)}: </strong>}
+            {t(`es.missing.${id}`, lacking(id))}
+          </p>
+        ))}
+        <p>{t('es.missing.other')}</p>
+        <p>{t('es.missing.help')}</p>
+        <p className="es-missing__data" data-read-on>
+          {t('es.missing.data', { entries: entries.all, when: readOn })}{' '}
+          <a data-documents-link {...inApp(documentsHref, showDocuments)}>
+            {t('es.missing.documents', { count: documents.length })}
+          </a>
+        </p>
+        {pictureYears.length > 0 ? (
+          <p className="es-missing__data" data-pictures>
+            {t('es.missing.pictures', { from: Math.min(...pictureYears), to: Math.max(...pictureYears) })}
+          </p>
+        ) : null}
+        <p className="es-missing__data" data-symbols>
+          {t('es.missing.symbols')}
+        </p>
+      </div>
+    </details>
+  );
+}
+
+// --------------------------------------------------- the publisher's documents
+
+/**
+ * Whether the list of documents is what the visitor asked for: by the link in the note on what is missing,
+ * or by arriving at the address that names it (`…/credits/#documents`). A browser goes to the part an
+ * address names by itself when the part is shown as the page arrives; this one is shown a moment later,
+ * with the kit's credits. A reload, Back and Forward are not such an arrival: the kit puts the page where
+ * the visitor left it.
+ */
+let shown =
+  location.pathname + location.hash === documentsHref() &&
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
+
+function showDocuments(): void {
+  shown = true;
+}
+
+/**
+ * Calls `then` once the list is shown under the kit's credits and the fonts are in: it is then where it
+ * stays. Looks once a frame, for two seconds of frames at the most (a tab that is out of sight has no
+ * frames, and goes on looking when it is seen).
+ */
+function onceInPlace(heading: () => HTMLElement | null, then: (heading: HTMLElement) => void): () => void {
+  let frames = 0;
+  let gone = false;
+  const look = () => {
+    if (gone) return;
+    const at = heading();
+    if (at?.isConnected && at.getClientRects().length > 0 && document.querySelector('[data-credits]')) {
+      void document.fonts.ready.then(() =>
+        requestAnimationFrame(() => {
+          if (!gone && at.isConnected) then(at);
+        }),
+      );
+    } else if (++frames < 120) requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+  return () => {
+    gone = true;
+  };
+}
+
+/**
+ * The documents of the publisher that the data repository lists as its sources, on the credits page: one
+ * row for each with its title, its address, the day it was downloaded, its size and its SHA-256, as the
+ * record has them (`documents` in data/everdell-data.json). Nothing here is typed, and nothing is left
+ * out or cut short: a visitor can select a checksum and compare it. The record's other values of a
+ * document (the page of the publisher that links it, the number of its pages) come along in the script and
+ * are not shown.
+ *
+ * Not every document of the list gave the entries something. The words over the rows say how many the
+ * entries cite and which, counted and named here from the entries, and what the others are: rulebooks,
+ * which the data repository used for counts, rules of the game and checks or lists without having used
+ * them (its record says which).
+ *
+ * `on` says that the address is the credits page's. The list is in the page either way; the step that
+ * goes to its heading for a visitor who asked begins when the credits page does.
+ */
+function Documents({ on }: { on: boolean }) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!on || !shown) return undefined;
+    const stop = onceInPlace(
+      () => title.current,
+      (heading) => {
+        shown = false;
+        heading.scrollIntoView();
+        // The keyboard goes on from the list: the next Tab is its first address.
+        heading.focus({ preventScroll: true });
+      },
+    );
+    return () => {
+      shown = false;
+      stop();
+    };
+  }, [on]);
+  return (
+    <section className="es-documents" id={DOCUMENTS_ID} aria-labelledby="es-documents-title" data-documents data-on={on ? '' : undefined}>
+      <h3 id="es-documents-title" tabIndex={-1} ref={title}>
+        {t('es.documents.title')}
+      </h3>
+      <p data-documents-stood>{t('es.documents.stood', { when: readOn })}</p>
+      <p data-documents-about>{t('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => doc.title).join('; '), others: documents.length - cited.length })}</p>
+      <ol className="es-documents__list">
+        {documents.map((doc) => (
+          <li key={doc.id} data-documents-row={doc.id}>
+            <strong data-documents-name>{doc.title}</strong>
+            <dl>
+              <div>
+                <dt>{t('es.documents.address')}</dt>
+                <dd>
+                  <a href={doc.url} rel="noreferrer" data-documents-address>
+                    {doc.url}
+                  </a>
+                </dd>
+              </div>
+              <div>
+                <dt>{t('es.documents.day')}</dt>
+                <dd data-documents-day>{fetchedDay(doc.fetched)}</dd>
+              </div>
+              <div>
+                <dt>{t('es.documents.size')}</dt>
+                <dd data-documents-size>{t('es.documents.bytes', { bytes: doc.bytes.toLocaleString('en-GB') })}</dd>
+              </div>
+              <div>
+                <dt>{t('es.documents.sha256')}</dt>
+                <dd>
+                  <code data-documents-sha256>{doc.sha256}</code>
+                </dd>
+              </div>
+            </dl>
+            {/* A document without pages is a web page, and no two downloads of one are the same bytes. */}
+            {doc.pages === null ? <p data-documents-webpage>{t('es.documents.webpage')}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------- about
+
+/** A sentence of the text table with links in the places it names: "from {archive} and {duo}". */
+function rich(text: string, parts: Readonly<Record<string, ReactNode>>): ReactNode[] {
+  return text.split(/\{(\w+)\}/).map((piece, at) => (at % 2 === 1 ? <span key={at}>{parts[piece] ?? `{${piece}}`}</span> : piece));
+}
+
+/** A link to one of the publisher's documents, to a page of it where one is named. */
+function Doc({ id, label, page }: { id: string; label: string; page?: number }) {
+  const doc = DOCUMENTS[id];
+  if (!doc) return <>{label}</>;
+  return (
+    <a href={page ? `${doc.url}#page=${page}` : doc.url} rel="noreferrer" data-document={id}>
+      {label}
+    </a>
+  );
+}
+
+/**
+ * Under the list, on every page: which boxes go together. Whose game it is and the documents the
+ * texts come from are in the footer's notice, which the kit also writes into every page at build time.
+ */
+function About() {
+  return (
+    <section className="es-about" aria-label={t('es.about.title')} data-about>
+      <p data-combine>
+        {rich(t('es.about.combine'), {
+          gilded: <Doc id="gilded" label={t('es.ref.gilded', { page: 14 })} page={14} />,
+          duo: <Doc id="duo-rules" label={t('es.ref.duo', { page: 16 })} page={16} />,
+          emerland: <Doc id="emerland-rules" label={t('es.ref.emerland', { page: 3 })} page={3} />,
+        })}
+      </p>
+    </section>
+  );
+}
+
+// ------------------------------------------------------------------ the page
+
+function portal(node: ReactNode, host: HTMLElement) {
+  return createPortal(node, host);
+}
+
+export function Site({ top, about }: { top: HTMLElement; about: HTMLElement }) {
+  const { place, list } = useSyncExternalStore(subscribe, getSnapshot);
+  const onCards = place.route.name === 'grid' || place.route.name === 'card';
+  const chosen = gameOf(list);
+  // `data-on` is the site's own word for "this part belongs to the address": the style sheet goes by it
+  // only in a browser that cannot ask what the kit has drawn.
+  return (
+    <>
+      {portal(
+        <div className="es-top" data-on={onCards ? '' : undefined}>
+          <Switch chosen={chosen} />
+          <div className="es-tools">
+            <WorksWith chosen={chosen} view={list} />
+            <Missing chosen={chosen} />
+          </div>
+        </div>,
+        top,
+      )}
+      {portal(
+        <>
+          <Documents on={place.route.name === 'credits'} />
+          <About />
+        </>,
+        about,
+      )}
+    </>
+  );
+}

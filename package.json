@@ -1,0 +1,48 @@
+{
+  "name": "eversearch",
+  "version": "0.1.0",
+  "description": "Eversearch: an unofficial fan site for the cards of Everdell.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/build-pages.mjs",
+    "preview": "node scripts/serve.mjs",
+    "lint": "oxlint",
+    "test": "npm run lint && npm run test:data && npm run test:unit && npm run build && npm run test:e2e",
+    "test:data": "node --test \"test/**/*.test.mjs\"",
+    "test:unit": "node --test \"src/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "visual:diff": "node scripts/visual-diff.mjs",
+    "data:check": "node scripts/data.mjs check",
+    "data:schema": "node scripts/data.mjs schema",
+    "data:accept": "node scripts/data.mjs accept",
+    "data:import": "node scripts/import-csv.mjs",
+    "data:pull": "node src/game/import.mjs",
+    "art:pull": "node src/game/import-art.mjs",
+    "art:site": "node src/game/import-art-site.mjs",
+    "icons:make": "node src/game/import-icons.mjs",
+    "preview:image": "node scripts/preview-image.mjs",
+    "measure": "node scripts/measure.mjs",
+    "kit:check": "node scripts/kit.mjs check",
+    "kit:update": "node scripts/kit.mjs update"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "~1.65.2",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.96.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.1"
+  }
+}

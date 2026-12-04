@@ -1,0 +1,54 @@
+Eversearch
+Copyright (c) 2026 Matej Cief
+
+The code of this repository is licensed under the MIT License (see LICENSE).
+
+Eversearch is an unofficial fan site. It is not an official Tabletop Tycoon
+site and has no official connection to Everdell. It is not endorsed by
+Tabletop Tycoon, Inc. (Tycoon Games) or by Starling Games, its imprint.
+
+The MIT License covers the code only. Everdell, Everdell Duo and Everdell
+Emerland, their names, their card names and texts, their rules, their icons
+and their art belong to Tabletop Tycoon, Inc. They are not covered by the MIT
+License. Everdell was designed by James A. Wilson (Mistwood: Nightweave's Lair
+by Rob Bell and Chrissy Peske), Everdell Duo and Everdell Emerland by James
+and Clarissa A. Wilson.
+
+The site shows card names and rules text, as the publisher's own documents
+give them (data/cards.json names the document of each entry), in a layout
+of its own. It shows none of the games' art, card faces, icons or logos.
+data/everdell-data.json lists the documents that the entries name, and with
+them the rulebooks in the record of the data's sources.
+
+The symbols in card text are icons of the game-icons.net set
+(https://game-icons.net), licensed under the Creative Commons Attribution
+3.0 licence (https://creativecommons.org/licenses/by/3.0/):
+
+  Icons made by Lorc: Drop, Rock, Poker hand, Hanging spider.
+  Icons made by Delapouite: Wood stick, Raspberry, Round star, Open gate,
+  Meeple group.
+
+They are not the games' symbols. They were changed in one way: a script of
+this site (src/game/import-icons.mjs) left out the black square the set puts
+behind each icon and gave the shape one colour. The shapes are unchanged.
+The files as they came from the set, and the set's own licence file, are in
+data/icons/game-icons/. The MIT License does not cover them.
+
+The pictures that decorate the page are old book illustrations in the public
+domain, by J. J. Grandville, Birket Foster and L. Leslie Brooke; they are
+not the game's art. The site icon and the link-preview picture are made from
+one of them (src/game/import-art-site.mjs): nothing in them is redrawn.
+
+The fonts are Atkinson Hyperlegible Next (Copyright 2020-2024 The Atkinson
+Hyperlegible Next Project Authors) and Fraunces (Copyright 2020 The Fraunces
+Project Authors), both under the SIL Open Font License 1.1. The licence
+texts are beside the font files in public/fonts/. The MIT License of this
+repository does not cover them.
+
+Every file in public/ is listed with its source, author and licence in
+data/sources.json; the site's credits page is generated from that list.
+
+The site ships React (Copyright (c) Meta Platforms, Inc. and affiliates,
+MIT License). It is built with cardsearch-kit (MIT License, Copyright (c)
+2026 Matej Cief), whose files are in this repository: src/kit/ and what
+else kit.json lists.

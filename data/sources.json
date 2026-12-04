@@ -1,0 +1,236 @@
+{
+  "assets": [
+    {
+      "file": "public/favicon.svg",
+      "kind": "site",
+      "title": "Site icon",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/AE120/page/n265",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. A part of the picture \"A bird in a coat reading a book among the rocks\", shown through a square window. Nothing is redrawn. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/preview.jpg",
+      "kind": "site",
+      "title": "Link preview picture",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/AE120/page/n265",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. The picture \"A bird in a coat reading a book among the rocks\" on a plain field of its paper colour. Nothing is redrawn. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/icons/twig.svg",
+      "kind": "icon",
+      "title": "Twig",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/wood-stick.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Wood stick\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/resin.svg",
+      "kind": "icon",
+      "title": "Resin",
+      "author": "Lorc",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/drop.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Drop\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/pebble.svg",
+      "kind": "icon",
+      "title": "Pebble",
+      "author": "Lorc",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/rock.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Rock\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/berry.svg",
+      "kind": "icon",
+      "title": "Berry",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/raspberry.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Raspberry\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/card.svg",
+      "kind": "icon",
+      "title": "Card",
+      "author": "Lorc",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/poker-hand.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Poker hand\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/point.svg",
+      "kind": "icon",
+      "title": "Point",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/round-star.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Round star\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/open.svg",
+      "kind": "icon",
+      "title": "Open",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/open-gate.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Open gate\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/4p.svg",
+      "kind": "icon",
+      "title": "Four players or more",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/meeple-group.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Meeple group\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/icons/nightweave.svg",
+      "kind": "icon",
+      "title": "Nightweave",
+      "author": "Lorc",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/hanging-spider.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Hanging spider\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
+    },
+    {
+      "file": "public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
+      "kind": "font",
+      "title": "Atkinson Hyperlegible Next (Latin)",
+      "author": "The Atkinson Hyperlegible Next Project Authors",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/atkinson-hyperlegible-next/v/5.3.0",
+      "licence": "OFL-1.1",
+      "licenceUrl": "https://openfontlicense.org",
+      "licenceFile": "public/fonts/OFL-AtkinsonHyperlegibleNext.txt",
+      "credit": "Atkinson Hyperlegible Next, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next), SIL Open Font License 1.1. File from the npm package @fontsource-variable/atkinson-hyperlegible-next 5.3.0."
+    },
+    {
+      "file": "public/fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2",
+      "kind": "font",
+      "title": "Atkinson Hyperlegible Next (Latin Extended)",
+      "author": "The Atkinson Hyperlegible Next Project Authors",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/atkinson-hyperlegible-next/v/5.3.0",
+      "licence": "OFL-1.1",
+      "licenceUrl": "https://openfontlicense.org",
+      "licenceFile": "public/fonts/OFL-AtkinsonHyperlegibleNext.txt",
+      "credit": "Atkinson Hyperlegible Next, Copyright 2020-2024 The Atkinson Hyperlegible Next Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next), SIL Open Font License 1.1. File from the npm package @fontsource-variable/atkinson-hyperlegible-next 5.3.0."
+    },
+    {
+      "file": "public/fonts/fraunces-latin-wght-normal.woff2",
+      "kind": "font",
+      "title": "Fraunces (Latin)",
+      "author": "The Fraunces Project Authors",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/fraunces/v/5.3.0",
+      "licence": "OFL-1.1",
+      "licenceUrl": "https://openfontlicense.org",
+      "licenceFile": "public/fonts/OFL-Fraunces.txt",
+      "credit": "Fraunces, Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces), SIL Open Font License 1.1. File from the npm package @fontsource-variable/fraunces 5.3.0."
+    },
+    {
+      "file": "public/fonts/fraunces-latin-ext-wght-normal.woff2",
+      "kind": "font",
+      "title": "Fraunces (Latin Extended)",
+      "author": "The Fraunces Project Authors",
+      "source": "https://www.npmjs.com/package/@fontsource-variable/fraunces/v/5.3.0",
+      "licence": "OFL-1.1",
+      "licenceUrl": "https://openfontlicense.org",
+      "licenceFile": "public/fonts/OFL-Fraunces.txt",
+      "credit": "Fraunces, Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces), SIL Open Font License 1.1. File from the npm package @fontsource-variable/fraunces 5.3.0."
+    },
+    {
+      "file": "public/art/decor-reading-bird-160.webp",
+      "kind": "art",
+      "title": "A bird in a coat reading a book among the rocks",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/AE120/page/n265",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/art/decor-old-oak-160.webp",
+      "kind": "art",
+      "title": "A great old oak spreading over a village inn",
+      "author": "Birket Foster",
+      "source": "https://archive.org/details/picturesofrustic00fostrich/page/n198",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "Birket Foster, Pictures of Rustic Landscape (1895). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/art/decor-tortoise-fable-160.webp",
+      "kind": "art",
+      "title": "The hare and the tortoise racing (La Fontaine)",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/fablesdelafonta01lafo/page/n377",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Fables de La Fontaine (1838). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/art/decor-bear-gardening-160.webp",
+      "kind": "art",
+      "title": "A bear watering the flowers in a cottage garden",
+      "author": "L. Leslie Brooke",
+      "source": "https://archive.org/details/goldengoosebookb00broo/page/n34",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "L. Leslie Brooke, The Golden Goose Book (1905). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/art/decor-writing-bird-160.webp",
+      "kind": "art",
+      "title": "A bird in a robe writing at a desk by candlelight",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/AE120/page/n478",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "file": "public/art/decor-traveller-640.webp",
+      "kind": "art",
+      "title": "A ragged traveller with a tall hat and a staff, walking away",
+      "author": "J. J. Grandville",
+      "source": "https://archive.org/details/AE120/page/n123",
+      "licence": "Public-Domain",
+      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
+    },
+    {
+      "kind": "software",
+      "title": "React",
+      "author": "Meta Platforms, Inc. and affiliates",
+      "source": "https://github.com/react/react",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/react/react/blob/main/LICENSE",
+      "credit": "React, Copyright (c) Meta Platforms, Inc. and affiliates, MIT License"
+    },
+    {
+      "kind": "software",
+      "title": "cardsearch-kit",
+      "author": "Matej Cief",
+      "source": "original",
+      "licence": "MIT",
+      "licenceUrl": "https://spdx.org/licenses/MIT.html",
+      "credit": "cardsearch-kit, Copyright (c) 2026 Matej Cief, MIT License. Its files are in this repository under src/kit/"
+    }
+  ]
+}

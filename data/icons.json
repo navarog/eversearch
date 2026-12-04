@@ -1,0 +1,111 @@
+{
+  "note": "Written by src/game/import-icons.mjs (npm run icons:make). Which icon of the set each symbol is, who made it, the fetch that brought its file (\"fetched\", \"bytes\" and \"sha256\", as data/icons/fetched.tsv has them), the colour it was given, and the SHA-256 of the file that was written. Not shipped.",
+  "set": {
+    "name": "game-icons.net",
+    "site": "https://game-icons.net",
+    "licence": "CC-BY-3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "licenceFile": "data/icons/game-icons/license.txt"
+  },
+  "icons": {
+    "twig": {
+      "file": "public/icons/twig.svg",
+      "from": "data/icons/game-icons/delapouite/wood-stick.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/wood-stick.svg",
+      "artist": "Delapouite",
+      "fetched": "2026-12-04T09:17:12Z",
+      "bytes": 889,
+      "sha256": "ed66b4a9a8bc9f87fab25cb664300872364da1e8f12aec78a9c8510bdd9df51d",
+      "colour": "#7d5126",
+      "written": "6e994c4b957d47e9d02cfa0e8cf4597c8a9ee90d572058622d5f6f1a37f01865"
+    },
+    "resin": {
+      "file": "public/icons/resin.svg",
+      "from": "data/icons/game-icons/lorc/drop.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/drop.svg",
+      "artist": "Lorc",
+      "fetched": "2026-12-04T09:17:18Z",
+      "bytes": 433,
+      "sha256": "b2872e2c054993bfd8e06dd042ae73d0dbb8daccc6a2f7569706b96f15b542d6",
+      "colour": "#a8660a",
+      "written": "0884ab7eb69d2e3285cbe5513864aa666f982cbe2a60e4c9d6130a353989d235"
+    },
+    "pebble": {
+      "file": "public/icons/pebble.svg",
+      "from": "data/icons/game-icons/lorc/rock.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/rock.svg",
+      "artist": "Lorc",
+      "fetched": "2026-12-04T09:17:30Z",
+      "bytes": 573,
+      "sha256": "f77e1f7cc008f7d9f6bc03c4446c24cc6fd4c114075672eee30853c5adab3a6e",
+      "colour": "#69737d",
+      "written": "bee0128cdb3370d8c665855ec9cb887e68f4acecc559a22a13e969c97fdeaed1"
+    },
+    "berry": {
+      "file": "public/icons/berry.svg",
+      "from": "data/icons/game-icons/delapouite/raspberry.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/raspberry.svg",
+      "artist": "Delapouite",
+      "fetched": "2026-12-04T09:17:43Z",
+      "bytes": 3777,
+      "sha256": "bc8da23fb891813a08308ada29d49685c6963a25040ef052ce7660abf142193c",
+      "colour": "#8e44a6",
+      "written": "1feb4803f29db1ce3c2bbebfaec2b21f829d056545478bf379e2438800dd0d09"
+    },
+    "card": {
+      "file": "public/icons/card.svg",
+      "from": "data/icons/game-icons/lorc/poker-hand.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/poker-hand.svg",
+      "artist": "Lorc",
+      "fetched": "2026-12-04T09:17:49Z",
+      "bytes": 1626,
+      "sha256": "33ba9478ba19b81126c5c21d9940bac8d383c21abfcfd7097056c3a691060c14",
+      "colour": "#7d6a3a",
+      "written": "43f74d50f3efe8bfdb7ab84950a6c55cf42dce5414f078f96409a2d5d75e0b6d"
+    },
+    "point": {
+      "file": "public/icons/point.svg",
+      "from": "data/icons/game-icons/delapouite/round-star.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/round-star.svg",
+      "artist": "Delapouite",
+      "fetched": "2026-12-04T09:18:01Z",
+      "bytes": 529,
+      "sha256": "2bdaea5b81b0dd8c87728490b0b8f71df0213327e2d29669a54bfa6941a9bb28",
+      "colour": "#9a7410",
+      "written": "9fd2b626c8115d98f48a9a238413551df1d0425c21c5f21ef19e546e36e22d2b"
+    },
+    "open": {
+      "file": "public/icons/open.svg",
+      "from": "data/icons/game-icons/delapouite/open-gate.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/open-gate.svg",
+      "artist": "Delapouite",
+      "fetched": "2026-12-04T09:18:17Z",
+      "bytes": 625,
+      "sha256": "c989bd8b50a5b2e974fd0400c265f03e39dd33dd0948664e7b9ec041ed42bbfb",
+      "colour": "#35793b",
+      "written": "68a898f8cdfd2b1f8d99cf8fdc202bb840b96e664afb56988220c24c117ebfa9"
+    },
+    "4p": {
+      "file": "public/icons/4p.svg",
+      "from": "data/icons/game-icons/delapouite/meeple-group.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/meeple-group.svg",
+      "artist": "Delapouite",
+      "fetched": "2026-12-04T09:18:41Z",
+      "bytes": 5885,
+      "sha256": "6a96ca0ba8b0571e6ad802dc2799348530d2357f156eef6d5ba7bd838a89482e",
+      "colour": "#3f7399",
+      "written": "fa8a6b0b9f2f6276f43a8dd0043f6bec5253a3f696264febb441c1dd8cd1ada0"
+    },
+    "nightweave": {
+      "file": "public/icons/nightweave.svg",
+      "from": "data/icons/game-icons/lorc/hanging-spider.svg",
+      "url": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/hanging-spider.svg",
+      "artist": "Lorc",
+      "fetched": "2026-12-04T09:18:32Z",
+      "bytes": 2358,
+      "sha256": "feaa54ba9bf2e2610757749b2f180916d1e81188a66e812d2e473d7c6387c3a6",
+      "colour": "#7a56a8",
+      "written": "c251cd087c84484de4a17a6b38531a1cc54f380e1057172361fe47760c3a1fe1"
+    }
+  }
+}
