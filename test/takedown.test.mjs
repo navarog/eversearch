@@ -47,7 +47,9 @@ test('the line is a part in the kit\'s place in the footer, the pages written at
   // The kit's script draws a part of the site's own. The pages written at build time have no place for
   // one: they end with the notice. README.md and CLAUDE.md say that those pages do not have the line,
   // and a reader of them must not be told otherwise.
-  assert.match(read('src/game/parts.tsx'), /\nexport const parts: Parts = \{ footer: Foot \};\n/, 'src/game/parts.tsx gives the kit the footer\'s part');
+  const parts = read('src/game/parts.tsx');
+  assert.match(parts, /\nexport const parts: Parts = \{[^}]*\bfooter: Foot\b[^}]*\};\n/, 'src/game/parts.tsx gives the kit the footer\'s part');
+  assert.match(parts, /<FootLine name="take-down" text=\{t\('es\.foot\.takedown'\)\} \/>/, 'and the footer\'s part draws the line');
   const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
   const written = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
   assert.equal(written.length, cards.length + 2);

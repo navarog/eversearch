@@ -682,8 +682,10 @@ test.describe('the line for the publisher in the footer', () => {
             return [...tops.values()].sort((a, b) => a.top - b.top);
           };
           const own = linesOf(element);
-          const above = linesOf(sisters).at(-1)!;
-          const below = linesOf(row)[0]!;
+          // What stands right above the line and right below it: another line of the site's in the same
+          // place, or the row above the place and the row below it.
+          const above = linesOf(element.previousElementSibling ?? sisters).at(-1)!;
+          const below = linesOf(element.nextElementSibling ?? row)[0]!;
           const follows = (later: Element, earlier: Element) => Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
           const box = element.getBoundingClientRect();
           return {
@@ -699,7 +701,7 @@ test.describe('the line for the publisher in the footer', () => {
             otherLink: [getComputedStyle(other).color, getComputedStyle(other).textDecorationLine].join(' '),
             marks: ['target', 'rel', 'referrerpolicy', 'tabindex'].filter((attribute) => anchor.hasAttribute(attribute)),
             lines: own.length,
-            // Clear room between the words of the row above and the line, and between the line and the row below.
+            // Clear room between the words above and the line, and between the line and the words below.
             roomAbove: Math.round(own[0]!.top - above.bottom),
             roomBelow: Math.round(below.top - own.at(-1)!.bottom),
             // What stands between the footer's other lines: the last two paragraphs of the notice.
@@ -728,10 +730,20 @@ test.describe('the line for the publisher in the footer', () => {
     for (const path of [`${basePath}?game=duo`, `${basePath}credits/`]) {
       await page.goto(path);
       await expect(takeDown(page), path).toHaveCount(1);
-      await page.locator('.kit-footer nav a').last().focus();
+      // Everything in the footer that the keyboard stops at, in the order of the page. The stop before
+      // "say so" is the last of the other card searches and the stop after it the first of the row of
+      // links, or a link of another line of the site's in the same place.
+      const stops = page.locator('.kit-footer :is(a[href], button, select, input)');
+      const at = await stops.evaluateAll((all) => all.findIndex((stop) => stop.matches('[data-foot="take-down"] a')));
+      expect(at, `${path}: "say so" among the footer's stops`).toBeGreaterThan(0);
+      const [before, after] = [stops.nth(at - 1), stops.nth(at + 1)];
+      const within = (stop: Locator, places: string) => stop.evaluate((element, selector) => Boolean(element.closest(selector)), places);
+      expect(await within(before, '.kit-footer nav, .kit-footer .kit-part[data-part="footer"]'), `${path}: before it, the other card searches`).toBe(true);
+      expect(await within(after, '.kit-footer .kit-part[data-part="footer"], .kit-footer__links'), `${path}: after it, the row of links`).toBe(true);
+      await before.focus();
       await page.keyboard.press('Tab');
       const link = takeDown(page).locator('a');
-      await expect(link, `${path}: one press of Tab after the last of the other card searches`).toBeFocused();
+      await expect(link, `${path}: one press of Tab after the stop before it`).toBeFocused();
       const ring = await link.evaluate((element) => {
         const style = getComputedStyle(element);
         const box = element.getBoundingClientRect();
@@ -740,7 +752,7 @@ test.describe('the line for the publisher in the footer', () => {
       expect(ring.seen && ring.style !== 'none' && ring.width >= 2, `${path}: the focus is drawn around the link`).toBe(true);
       expect(ring.onScreen, `${path}: the page went to the link`).toBe(true);
       await page.keyboard.press('Tab');
-      await expect(page.locator('.kit-footer__links a').first(), `${path}: the next press goes on to the row of links`).toBeFocused();
+      await expect(after, `${path}: the next press goes on to the stop after it`).toBeFocused();
       await page.keyboard.press('Shift+Tab');
       await expect(link, `${path}: and back`).toBeFocused();
     }
