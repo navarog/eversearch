@@ -146,7 +146,7 @@ test('"clear all" keeps the section, and a section alone is nothing to clear', (
 test('the address names the section, but for the default one', () => {
   assert.equal(viewQuery(sectionedGame, EMPTY_VIEW), '');
   assert.equal(viewQuery(sectionedGame, { ...EMPTY_VIEW, section: 'toy' }), '', 'the default section, named or not, is the plain address');
-  assert.equal(viewQuery(sectionedGame, { ...EMPTY_VIEW, section: 'tool', q: 'ball', chips: { tag: ['loud'] } }), '?shelf=tool&q=ball&tag=loud');
+  assert.equal(viewQuery(sectionedGame, { ...EMPTY_VIEW, section: 'tool', q: 'ball', chips: { tag: ['loud'] } }), '?shelf=tool&find=ball&tag=loud');
   assert.equal(placeHref(sectionedGame, { name: 'card', slug: 'hammer' }, { ...EMPTY_VIEW, section: 'tool' }), '/fixture/card/hammer/?shelf=tool');
   // The default order of a section needs no saying; another one does.
   assert.equal(viewQuery(sectionedGame, { ...EMPTY_VIEW, section: 'treat', sort: 'size' }), '?shelf=treat');
@@ -160,20 +160,20 @@ test('a game that remembers the section names the default section in a list\'s a
   const remembering: AnyGame = { ...sectionedGame, sections: { ...sectionedGame.sections!, remember: true } };
   const inToy: ViewState = { ...EMPTY_VIEW, section: 'toy' };
   assert.equal(viewQuery(remembering, inToy), '?shelf=toy');
-  assert.equal(viewQuery(remembering, { ...inToy, q: 'ball', sort: 'name' }), '?shelf=toy&q=ball&sort=name');
+  assert.equal(viewQuery(remembering, { ...inToy, q: 'ball', sort: 'name' }), '?shelf=toy&find=ball&sort=name');
   assert.equal(placeHref(remembering, { name: 'grid' }, inToy), '/fixture/?shelf=toy');
   assert.equal(viewQuery(remembering, { ...EMPTY_VIEW, section: 'tool' }), '?shelf=tool');
   // A view that names no section is the site's own address: the door, which the store opens.
   assert.equal(viewQuery(remembering, EMPTY_VIEW), '');
   assert.equal(placeHref(remembering, { name: 'grid' }), '/fixture/');
-  assert.equal(viewQuery(remembering, { ...EMPTY_VIEW, q: 'ball' }), '?q=ball');
+  assert.equal(viewQuery(remembering, { ...EMPTY_VIEW, q: 'ball' }), '?find=ball');
   // Read back, the address is the view it was written from.
   for (const view of [inToy, { ...inToy, q: 'ball', chips: { tag: ['red'] } }, { ...EMPTY_VIEW, section: 'treat', sort: 'name' }]) {
     assert.deepEqual(parseView(remembering, viewQuery(remembering, view), known), view);
   }
   // A card says which section it is in: its own address is as it is in every game.
   assert.equal(placeHref(remembering, { name: 'card', slug: 'drum' }, inToy), '/fixture/card/drum/');
-  assert.equal(placeHref(remembering, { name: 'card', slug: 'drum' }, { ...inToy, q: 'ball' }), '/fixture/card/drum/?q=ball');
+  assert.equal(placeHref(remembering, { name: 'card', slug: 'drum' }, { ...inToy, q: 'ball' }), '/fixture/card/drum/?find=ball');
   assert.equal(placeHref(remembering, { name: 'card', slug: 'hammer' }, { ...EMPTY_VIEW, section: 'tool' }), '/fixture/card/hammer/?shelf=tool');
   assert.equal(placeHref(remembering, { name: 'credits' }), '/fixture/credits/');
 });
@@ -183,7 +183,7 @@ test('what the address says is read in its section: unknown sections, filters an
   assert.equal(parseSection(sectionedGame, '?shelf=nonsense'), undefined);
   assert.equal(parseSection(fixtureGame, '?shelf=tool'), undefined);
   assert.deepEqual(parseView(sectionedGame, '', known), { ...EMPTY_VIEW, section: 'toy' });
-  assert.deepEqual(parseView(sectionedGame, '?shelf=nonsense&q=ball', known), { ...EMPTY_VIEW, q: 'ball', section: 'toy' });
+  assert.deepEqual(parseView(sectionedGame, '?shelf=nonsense&find=ball', known), { ...EMPTY_VIEW, q: 'ball', section: 'toy' });
   assert.deepEqual(parseView(sectionedGame, '?shelf=tool&tag=red,loud&rare=1&only=toy&size=1..99&sort=kind', known), {
     q: '',
     sort: 'kind',
@@ -219,7 +219,8 @@ test('a config with sections is checked', () => {
   const withSections = (sections: unknown): string => checkGame({ ...sectionedGame, sections } as AnyGame).join('\n');
   assert.match(withSections({ id: 'kind', field: 'kind' }), /sections\.id "kind" is also the id of a filter/);
   assert.match(withSections({ id: 'sort', field: 'kind' }), /sections\.id "sort": this name is taken by the kit/);
-  for (const id of ['s', 'search', 'query', 'keyword']) {
+  assert.match(withSections({ id: 'find', field: 'kind' }), /sections\.id "find": this name is taken by the kit/);
+  for (const id of ['q', 's', 'search', 'query', 'keyword']) {
     assert.match(withSections({ id, field: 'kind' }), new RegExp(`sections\\.id "${id}": visit counting reads a parameter of this name as a search term`));
   }
   assert.match(withSections({ id: 'My Shelf', field: 'kind' }), /sections\.id is "My Shelf": lower-case letters and digits/);

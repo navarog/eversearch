@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fixtureGame } from './fixture.ts';
-import { parsePlace, parseRoute, parseView, placeHref, viewQuery } from './url.ts';
+import type { AnyGame } from './define.ts';
+import { fixtureGame, sectionedGame } from './fixture.ts';
+import { addressWithoutView, currentQuery, holdsView, parsePlace, parseRoute, parseView, placeHref, viewParams, viewQuery, withoutView } from './url.ts';
 import { EMPTY_VIEW, type ViewState } from './view.ts';
 
 const full: ViewState = {
@@ -30,7 +31,7 @@ test('routes', () => {
 
 test('a view survives the trip through the address', () => {
   const query = viewQuery(fixtureGame, full);
-  assert.equal(query, '?q=red+ball+%26+co&kind=tool,toy&tag=round&only=treat&size=2..5&rare=1&sort=size');
+  assert.equal(query, '?find=red+ball+%26+co&kind=tool,toy&tag=round&only=treat&size=2..5&rare=1&sort=size');
   assert.deepEqual(parseView(fixtureGame, query), full);
 });
 
@@ -47,7 +48,7 @@ test('equal views have equal addresses, whatever the order they were built in', 
 
 test('the default sort order is left out, unless a search is on', () => {
   assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, sort: 'name' }), '');
-  assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, q: 'x', sort: 'name' }), '?q=x&sort=name');
+  assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, q: 'x', sort: 'name' }), '?find=x&sort=name');
 });
 
 test('what the address says and the game does not know is dropped', () => {
@@ -83,4 +84,63 @@ test('placeHref joins the route and the view', () => {
     route: { name: 'card', slug: 'creme-brulee' },
     view: { ...EMPTY_VIEW, toggles: { rare: true } },
   });
+});
+
+test('the search text is called `find`; an address from before, with `q`, opens the same view', () => {
+  assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, q: 'ball' }), '?find=ball');
+  assert.equal(placeHref(fixtureGame, { name: 'card', slug: 'drum' }, { ...EMPTY_VIEW, q: 'ball' }), '/fixture/card/drum/?find=ball');
+  const now = parseView(fixtureGame, '?find=red+ball&kind=toy&sort=size');
+  assert.deepEqual(parseView(fixtureGame, '?q=red+ball&kind=toy&sort=size'), now);
+  assert.equal(now.q, 'red ball');
+  // With both, the present name is the one that is read.
+  assert.equal(parseView(fixtureGame, '?q=old&find=new').q, 'new');
+  assert.equal(parseView(fixtureGame, '?find=&q=old').q, '', 'also when it says nothing');
+  // No view the kit writes holds the old name, whatever was asked.
+  for (const q of ['q', 'q=1', 'a&q=b', '?q']) assert.doesNotMatch(viewQuery(fixtureGame, { ...EMPTY_VIEW, q }), /[?&]q=/);
+});
+
+test('an old address as it is written now: the search text renamed, the rest letter for letter', () => {
+  assert.equal(currentQuery('?q=ball'), '?find=ball');
+  assert.equal(currentQuery('?from=news%20letter&q=red+ball&kind=toy,tool&x'), '?from=news%20letter&find=red+ball&kind=toy,tool&x');
+  assert.equal(currentQuery('?kind=toy&q=a%26b#'), '?kind=toy&find=a%26b#', 'what follows is not looked at');
+  assert.equal(currentQuery('?q'), '?find');
+  assert.equal(currentQuery('?%71=ball'), '?find=ball', 'the name is read as the browser reads it');
+  // Under both names: the present one stays as it is and the old one goes. Twice the old one: the first is read.
+  assert.equal(currentQuery('?q=old&find=new&kind=toy'), '?find=new&kind=toy');
+  assert.equal(currentQuery('?find=new&q=old'), '?find=new');
+  assert.equal(currentQuery('?q=first&q=second'), '?find=first');
+  assert.equal(parseView(fixtureGame, currentQuery('?q=first&q=second')!).q, parseView(fixtureGame, '?q=first&q=second').q);
+  // Nothing to change: no new address.
+  for (const search of ['', '?', '?find=ball', '?kind=toy&faq=1', '?iq=3&seq=q']) assert.equal(currentQuery(search), null, search);
+});
+
+test("the kit's parameters, and an address without them", () => {
+  assert.deepEqual(viewParams(fixtureGame), ['q', 'find', 'sort', 'lang', 'kind', 'tag', 'only', 'size', 'rare']);
+  assert.deepEqual(viewParams(sectionedGame).slice(0, 2), ['shelf', 'q']);
+  assert.equal(withoutView(fixtureGame, '?find=ball&kind=toy&size=2..5&rare=1&sort=size&lang=cs'), '');
+  assert.equal(withoutView(fixtureGame, '?q=ball'), '', 'the old name of the search text is the view as well');
+  assert.equal(withoutView(fixtureGame, ''), '');
+  // What is not the kit's stays as it came, in its order, letter for letter.
+  assert.equal(withoutView(fixtureGame, '?utm_source=news%20letter&find=ball&gclid=A+b&kind=toy&keyword=x'), 'utm_source=news%20letter&gclid=A+b&keyword=x');
+  assert.equal(withoutView(fixtureGame, '?f%69nd=ball&x'), 'x', 'a name is read as the browser reads it');
+  // The section is the kit's in a game that has sections, and anybody's parameter in one that has none.
+  assert.equal(withoutView(sectionedGame, '?shelf=tool&from=a'), 'from=a');
+  assert.equal(withoutView(fixtureGame, '?shelf=tool&from=a'), 'shelf=tool&from=a');
+
+  // A filter the site draws itself (`hidden`) is a parameter of the view like any other.
+  const drawn: AnyGame = { ...fixtureGame, filters: fixtureGame.filters.map((filter) => (filter.id === 'rare' ? { ...filter, hidden: true } : filter)) };
+  assert.deepEqual(viewParams(drawn), viewParams(fixtureGame));
+  assert.equal(withoutView(drawn, '?rare=1&from=a'), 'from=a');
+  assert.equal(holdsView(drawn, '?rare=1'), true);
+
+  assert.equal(holdsView(fixtureGame, '?utm_source=a&rare=1'), true);
+  assert.equal(holdsView(fixtureGame, '?q=ball'), true);
+  assert.equal(holdsView(sectionedGame, '?shelf=toy'), true);
+  for (const search of ['', '?', '?utm_source=a', '?shelf=toy', '?finder=1&kinds=2']) assert.equal(holdsView(fixtureGame, search), false, search);
+});
+
+test('the address visit counting is told: scheme, host name and path, and what is not the view', () => {
+  const at = { protocol: 'https:', hostname: 'example.org', port: '8443', pathname: '/fixture/card/drum/', search: '?find=ball', hash: '#cards' };
+  assert.equal(addressWithoutView(at, ''), 'https://example.org/fixture/card/drum/');
+  assert.equal(addressWithoutView(at, withoutView(fixtureGame, '?utm_source=a&find=ball&kind=toy')), 'https://example.org/fixture/card/drum/?utm_source=a');
 });

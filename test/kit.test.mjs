@@ -97,6 +97,25 @@ test('KIT_WORKERS sets how many browsers run the tests side by side', async () =
   }
 });
 
+test("every browser context the kit's browser tests open themselves has Google's hosts cut off", () => {
+  // Rule 10 of docs/KIT.md, held for the kit's own spec: `prepareContext` on the context, or (the one
+  // context that shows what the helper is for) the cut-off written out.
+  const lines = readFileSync(path.join(root, 'e2e/site.spec.ts'), 'utf8').split('\n');
+  const opened = lines.flatMap((line, at) => {
+    const name = /const (\w+) = await browser\.newContext\(/.exec(line)?.[1];
+    return name ? [{ name, at }] : [];
+  });
+  assert.ok(opened.length > 0, 'the contexts are found');
+  assert.equal(opened.length, lines.filter((line) => line.includes('.newContext(')).length, 'every context is one this test can read');
+  for (const { name, at } of opened) {
+    const next = lines.slice(at + 1, at + 3).join('\n');
+    assert.ok(
+      next.includes(`prepareContext(${name}`) || next.includes(`${name}.route(ANALYTICS, (route) => route.abort())`),
+      `e2e/site.spec.ts:${at + 1}: the context "${name}" is opened and Google's hosts are not cut off in it`,
+    );
+  }
+});
+
 test("a site's package.json and its links to the kit", () => {
   const kit = { name: 'cardsearch-kit', version: '9.9.9', scripts: { test: 'npm run lint && npm run test:new-site', 'new-site': 'x' } };
   // A kit that is not public has no address, and nothing links to it.

@@ -18,6 +18,7 @@ import { game as config } from '../game/config.ts';
 import { translations } from '../game/data.ts';
 import { App } from './app/App.tsx';
 import { KitContext, type AssetSource, type CardFaceProps, type Kit, type Parts } from './app/context.tsx';
+import { referrerGuard } from './app/leaving.ts';
 import { createStore } from './app/store.ts';
 import type { AnyCard, AnyGame } from './core/define.ts';
 import { makeTranslator, pickLanguage, translateCards, type CardTranslations } from './core/i18n.ts';
@@ -53,6 +54,8 @@ const store = createStore(
   window,
   (section) => known[section],
   (slug) => sectionBySlug.get(slug),
+  // Whatever the visitor goes on to from a view is told where the site is, not what was asked of it.
+  referrerGuard(game),
 );
 
 function firstLanguage(): string {

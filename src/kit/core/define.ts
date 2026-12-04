@@ -434,12 +434,12 @@ export function defineGame<const Fs extends Fields>(config: GameConfig<Fs>): Gam
 }
 
 /** URL parameters the kit uses itself; a filter may not take one of these as its id. */
-export const RESERVED_PARAMS: readonly string[] = ['q', 'sort', 'lang'];
+export const RESERVED_PARAMS: readonly string[] = ['find', 'sort', 'lang'];
 
 /**
  * Names no filter and no section may take. Visit counting (Google's tag, with "Site search" on in
  * the property) reads a parameter of one of these names from the address by itself and reports its
  * value as words the visitor typed into a search box: a filter called so would be counted as a search.
- * (`q` is read the same way, and is the kit's search text.)
+ * (`q` was the kit's own name for the search text up to 0.4.0, which is why it is `find` now.)
  */
-export const SEARCH_TERM_PARAMS: readonly string[] = ['s', 'search', 'query', 'keyword'];
+export const SEARCH_TERM_PARAMS: readonly string[] = ['q', 's', 'search', 'query', 'keyword'];

@@ -14,11 +14,24 @@
  * of the page: what stands above the list may be taller or shorter when the
  * visitor returns (a web font that has not arrived yet, something the site
  * puts there after the first draw, the question about visit counting), and
- * the visitor was looking at cards, not at a number of pixels.
+ * the visitor was looking at cards, not at a number of pixels. A place above
+ * the list is a distance from the top of the page. Either is kept for a
+ * moment after the return, while the page still changes (see `hold`).
+ *
+ * In a game that counts visits (`analytics` in the config) the store also keeps
+ * the view from the counting. Google's tag learns of an address in more ways
+ * than by being told one: it wraps `history.pushState` and `replaceState`, it
+ * listens for `popstate` and `hashchange`, and it looks at the address bar when
+ * the browser shows a page again from its back/forward cache. So the store
+ * changes the address through the browser's own methods, taken here before the
+ * tag is on the page; Back and Forward stop at the store's listener; and a page
+ * shown again has the address without the view for as long as the tag looks.
+ * The tag is told one address, `counted()`, when it starts (app/consent.ts).
+ * A game that counts nothing gets none of this: its history is called as ever.
  */
 import type { AnyGame } from '../core/define.ts';
 import { siteKey } from '../core/storage.ts';
-import { parsePlace, parseSection, placeHref, viewQuery, type Known, type Place, type Route } from '../core/url.ts';
+import { addressWithoutView, currentQuery, parsePlace, parseSection, placeHref, viewQuery, withoutView, type Known, type Place, type Route } from '../core/url.ts';
 import { defaultSection, isEmptyView, sectionValues, type ViewState } from '../core/view.ts';
 
 const TYPING_PAUSE = 300;
@@ -36,6 +49,11 @@ export interface PlaceStore {
   closeCard(): void;
   /** How the visitor got to this place: by something done on the page, or by Back, Forward or a reload. */
   cameBy(): 'here' | 'history';
+  /**
+   * The page's address as visit counting is told it: without the view. What else the address held
+   * when the visitor arrived (a mark of where they came from) is passed on as it came.
+   */
+  counted(): string;
   /**
    * To be called once the page shows the current place. After Back, Forward or
    * a reload it puts the page where the visitor left it, and says so by returning true.
@@ -109,8 +127,40 @@ export function createStore(
   win: Window = window,
   known?: Known,
   cardSection?: (slug: string) => string | undefined,
+  /** Called whenever the address may have changed: at the start, after each write of the store's, after Back and Forward. */
+  addressed?: () => void,
 ): PlaceStore {
   const read = (): Place => parsePlace(game, win.location.pathname, win.location.search, known, cardSection);
+  // What the address holds on arrival that is not the kit's. Read before the store changes anything.
+  const arrivedWith = withoutView(game, win.location.search);
+  // A game that counts visits: the browser's own methods, as they are before the tag is on the page.
+  // (A game that counts nothing calls the history as before: a site may have wrapped its methods.)
+  const guarded = Boolean(game.analytics);
+  const own = guarded ? { pushState: win.history.pushState, replaceState: win.history.replaceState } : null;
+  const pushState = (state: KitHistoryState, href: string) => {
+    if (own) own.pushState.call(win.history, state, '', href);
+    else win.history.pushState(state, '', href);
+    addressed?.();
+  };
+  const replaceState = (state: unknown, href?: string) => {
+    if (own) own.replaceState.call(win.history, state, '', href);
+    else win.history.replaceState(state, '', href);
+    addressed?.();
+  };
+  // An address from before kit 0.5.0 calls the search text `q`. It is read as ever, and the address
+  // bar says `find` from the start: before anything else looks there (visit counting takes a `q` in
+  // the address bar for words typed into a search box, see core/url.ts).
+  const rename = () => {
+    const now = currentQuery(win.location.search);
+    if (now === null) return;
+    try {
+      replaceState(win.history.state, win.location.pathname + now + (win.location.hash ?? ''));
+    } catch {
+      // Refused (Safari allows a hundred changes in thirty seconds): the address says `q` a while
+      // longer, and is read all the same.
+    }
+  };
+  rename();
   let place = read();
   // A game that remembers the section: the site's own address (the list, no section named, nothing
   // asked) is its door, and leads to the section the visitor chose last, else to the default one.
@@ -129,13 +179,16 @@ export function createStore(
   };
   // A new arrival at an address that names no section: the address names it from then on, so that
   // what the visitor copies from it leads to the list they saw. (An entry the store has seen
-  // before, on Back, Forward or a reload, is what its address says.)
+  // before, on Back, Forward or a reload, is what its address says. Every list's address names its
+  // section, so that only decides for an entry from before the site remembered: it showed the
+  // default section, and its place in the list is a place in that list.)
   if (remembers && place.route.name === 'grid' && !(win.history.state as KitHistoryState | null)?.kitEntry) {
     if (parseSection(game, win.location.search) === undefined) {
       place = { route: place.route, view: { ...place.view, section: sectionFor(place.view) } };
-      win.history.replaceState(win.history.state, '', placeHref(game, place.route, place.view) + (win.location.hash ?? ''));
+      replaceState(win.history.state, placeHref(game, place.route, place.view) + (win.location.hash ?? ''));
     }
   }
+  addressed?.();
   let timer: number | undefined;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((listener) => listener());
@@ -156,7 +209,7 @@ export function createStore(
   const newEntry = () => `${Date.now().toString(36)}-${++entries}`;
   /** An entry the store did not make gets a name as well: the one the visitor arrived in, a link to a place in the page. */
   const named = () => {
-    if (entry() === '') win.history.replaceState({ ...(win.history.state as KitHistoryState | null), kitEntry: newEntry() }, '');
+    if (entry() === '') replaceState({ ...(win.history.state as KitHistoryState | null), kitEntry: newEntry() });
     return entry();
   };
   let current = named();
@@ -168,7 +221,41 @@ export function createStore(
     const list = win.document.getElementById(LIST_ID);
     return list ? list.getBoundingClientRect().top + win.scrollY : null;
   };
-  /** The watch that keeps the page with the list after a return (see `hold`); undefined when none is on. */
+  /** How far down the page can stand at the most; without an end where the window does not say. */
+  const pageEnd = (): number => {
+    const height: unknown = win.document.documentElement?.scrollHeight;
+    return typeof height === 'number' && typeof win.innerHeight === 'number' ? height - win.innerHeight : Infinity;
+  };
+  /** Whether the visitor points with a finger, as the browser says at this moment. */
+  const pointer = (win as unknown as { matchMedia?: (query: string) => { readonly matches: boolean } }).matchMedia?.('(pointer: coarse)');
+  const fingers = () => pointer?.matches === true;
+  interface Look {
+    readonly y: number;
+    readonly top: number;
+    readonly fingers: boolean;
+  }
+  /**
+   * Where the page and the list stood when they were last looked at with the page whole (after a
+   * scroll, and when the page changed its height), and what the pointer answered then. See `leave`.
+   */
+  let whole: Look | undefined;
+  /**
+   * The last look before the browser changed its answer about the pointer, kept while the page stands
+   * where it stood then and the answer is not taken back: however often the page is looked at after
+   * that change, the place is the one the visitor chose before it. See `leave`.
+   */
+  let before: Look | undefined;
+  const look = () => {
+    const top = listTop();
+    const now = top === null ? undefined : { y: win.scrollY, top, fingers: fingers() };
+    if (whole && now && whole.fingers !== now.fingers) before = before ? undefined : whole;
+    if (!now || (before && Math.abs(before.y - now.y) > 1)) before = undefined;
+    whole = now;
+  };
+  win.addEventListener('scroll', look, { passive: true });
+  const Observer = (win as unknown as { ResizeObserver?: typeof ResizeObserver }).ResizeObserver;
+  if (Observer && win.document.body) new Observer(look).observe(win.document.body);
+  /** The watch that keeps the page at its place after a return (see `hold`); undefined when none is on. */
   let held: object | undefined;
   /**
    * Notes where the page stands, for the entry that is being left. Read at
@@ -176,51 +263,87 @@ export function createStore(
    * Back right after a scroll would return to an older place. An entry left
    * before the page got to its place (Back twice in a row) keeps the place it had.
    */
-  const leave = () => {
+  const leave = (page = false) => {
     held = undefined;
     if (pending !== undefined) return;
     const y = win.scrollY;
-    const top = listTop();
+    let top = listTop();
+    // The page itself is being left (`page`): what stands above the list may no longer be as the
+    // visitor saw it. The phone of the browser tests stops answering "pointer: coarse" at that
+    // moment, the kit's chips are lower without it, and the list begins further up; a browser that
+    // does not keep what is on screen in place leaves the page where it was, and the distance into
+    // the list would be noted too long by that much. So where the pointer's answer is another than
+    // at the last look, and the page has not been scrolled since, the list is taken to begin where
+    // it began at that look. The browser may still tell of the page's new height before it tells
+    // that the page is left, once or more often: such a look has the new answer already, and the
+    // look before it counts (`before`). A browser whose answer never changes notes the list as it
+    // is at this moment, as ever.
+    // The price: a visitor whose pointer really changes (a mouse plugged into a tablet), in a
+    // browser that leaves the page where it is, who then leaves without a scroll, returns to the
+    // cards that were on screen before the change.
+    const seen = before ?? whole;
+    if (page && seen && top !== null && seen.fingers !== fingers() && Math.abs(seen.y - y) <= 1) top = seen.top;
     positions.delete(current); // the entry in use is the last to be dropped from the list
     positions.set(current, top !== null && y > top ? { y, into: y - top } : { y });
   };
   /**
-   * After the page is back at a place in the list, the list may still move: a
-   * web font arrives and what stands above the list wraps anew, or the site
-   * puts something of its own there. A browser that keeps what is on screen
-   * in place has moved the page with the list by then; where it has not, the
-   * page is moved here. The list is looked at frame by frame until the page
-   * has loaded, its fonts are in and nothing has moved for a while after that
-   * (a part of the site that waits for the fonts grows when they are in). The watch
-   * ends at once when the page stands anywhere else: the visitor has
-   * scrolled, and the place is theirs.
+   * After the page is back at its place, the page may still change: a web font
+   * arrives and what stands above the list wraps anew, the site puts something
+   * of its own into the page, the grid finds its columns and the list gets
+   * shorter. `want` is where the page belongs. A place in the list (`inList`)
+   * goes with the list: a browser that keeps what is on screen in place has
+   * moved the page along by then; where it has not, the page is moved here. A
+   * place above the list is a distance from the top of the page and stays one:
+   * a browser that moved the page along with what went in above it is put back.
+   * And a page that became shorter than the place for a moment stands at its
+   * end, where the browser cut it off, and is put back when it is long enough.
+   *
+   * The list is looked at frame by frame until the page has loaded, its fonts
+   * are in and nothing has moved for a while after that (a part of the site
+   * that waits for the fonts grows when they are in). The watch ends at once
+   * when the page stands anywhere else: the visitor has scrolled, and the
+   * place is theirs.
    */
-  const hold = (top: number) => {
+  const hold = (top: number, want: number, inList: boolean) => {
     const mine = {};
     held = mine;
     let at = win.scrollY;
     let quiet = 0;
     let frames = 0;
+    let looked = false;
     const loaded = () => win.document.readyState === 'complete' && win.document.fonts?.status !== 'loading';
     const watch = () => {
       if (held !== mine) return;
       const now = listTop();
       const y = win.scrollY;
       if (now === null) held = undefined;
-      else if (Math.abs(now - top) > 0.01) {
-        const next = at + now - top;
-        if (Math.abs(y - next) > 1 && Math.abs(y - at) > 1) held = undefined;
+      else {
+        const moved = now - top;
+        // Where the page belongs now: a place in the list has gone with the list.
+        const belongs = inList ? want + moved : want;
+        // Short of its place at the end of the page: the browser cut it off there. At the first look
+        // the page may be long enough again already: it was put at its place while the list was
+        // still drawn for one column, taller than it will be; the grid found its columns, the page
+        // was shorter than a place at its foot, and what the site sets under the list came after.
+        // What the site sets above the list may have come in the same frame, and a browser that
+        // keeps what is on screen in place has moved the page along from where it was cut off: so
+        // the page is measured against where the place is now, not where it was.
+        const cut = y < belongs - 1 && (!looked || y >= pageEnd() - 1);
+        looked = true;
+        // Not where it was left, not moved along with the list, not cut off: the visitor's doing.
+        if (Math.abs(y - at) > 1 && Math.abs(y - (at + moved)) > 1 && !cut) held = undefined;
         else {
-          if (Math.abs(y - next) > 1) win.scrollTo(0, next);
-          at = win.scrollY;
+          want = belongs;
           top = now;
-          quiet = 0;
+          if (Math.abs(y - want) > 1) win.scrollTo(0, want);
+          const still = Math.abs(moved) <= 0.01 && Math.abs(win.scrollY - at) <= 1;
+          at = win.scrollY;
+          // The quiet that ends the watch is counted from when the page has loaded and its fonts are in.
+          // A part that waits for the fonts shows the rest of itself a frame or two after they came; frames
+          // that were quiet while the fonts were still on their way say nothing about that.
+          quiet = still && loaded() ? quiet + 1 : 0;
         }
-      } else if (Math.abs(y - at) > 1) held = undefined;
-      // The quiet that ends the watch is counted from when the page has loaded and its fonts are in.
-      // A part that waits for the fonts shows the rest of itself a frame or two after they came; frames
-      // that were quiet while the fonts were still on their way say nothing about that.
-      else quiet = loaded() ? quiet + 1 : 0;
+      }
       if (++frames >= HOLD_FRAMES || quiet >= QUIET_FRAMES) held = undefined;
       if (held === mine) win.requestAnimationFrame(watch);
     };
@@ -228,7 +351,7 @@ export function createStore(
   };
   const push = (state: KitHistoryState, href: string) => {
     leave();
-    win.history.pushState({ ...state, kitEntry: newEntry() }, '', href);
+    pushState({ ...state, kitEntry: newEntry() }, href);
     current = entry();
     pending = undefined;
   };
@@ -237,16 +360,22 @@ export function createStore(
     if (timer === undefined) return;
     win.clearTimeout(timer);
     timer = undefined;
-    win.history.replaceState(win.history.state, '', placeHref(game, place.route, place.view));
+    replaceState(win.history.state, placeHref(game, place.route, place.view));
   };
 
-  win.addEventListener('popstate', () => {
+  const stepped = (event: Event) => {
+    // Back and Forward stop here in a game that counts visits: the tag, which listens after the
+    // store, would report the address bar as a page view.
+    if (guarded) event.stopImmediatePropagation();
     if (timer !== undefined) {
       win.clearTimeout(timer);
       timer = undefined;
     }
     // Nothing has moved the page since the visitor left off: this is where the entry behind us stood.
     leave();
+    // An entry from before the site was on this kit may still say `q`.
+    rename();
+    addressed?.();
     const next = read();
     // The same question keeps the same object, so nothing is worked out again
     // (closing a card must not search, sort and redraw the list).
@@ -256,12 +385,49 @@ export function createStore(
     pending = positions.get(current);
     cause = 'history';
     emit();
-  });
+  };
+  win.addEventListener('popstate', stepped, guarded);
+  if (guarded) {
+    // A link to a place in the page (the one that skips to the cards) is reported the same way.
+    win.addEventListener('hashchange', (event) => event.stopImmediatePropagation(), true);
+    // A page shown again from the back/forward cache: the tag looks at the address bar. For as long as
+    // it looks, the address is without the view, and has it again right after. Where the browser will
+    // not change the address (Safari allows a hundred changes in thirty seconds), the tag is not shown
+    // the return at all.
+    win.addEventListener(
+      'pageshow',
+      (event) => {
+        if (!event.persisted) return;
+        const { pathname, search } = win.location;
+        const hash = win.location.hash ?? '';
+        const rest = withoutView(game, search);
+        const plain = rest ? `?${rest}` : '';
+        if (plain === search) return;
+        try {
+          replaceState(win.history.state, pathname + plain + hash);
+        } catch {
+          // refused: seen below
+        }
+        if (win.location.search !== plain) {
+          event.stopImmediatePropagation();
+          return;
+        }
+        win.setTimeout(() => {
+          try {
+            replaceState(win.history.state, pathname + search + hash);
+          } catch {
+            // The address stays without the view until the visitor's next step writes it.
+          }
+        }, 0);
+      },
+      true,
+    );
+  }
   const away = () => {
     // Leaving or reloading the page mid-word still keeps the word,
     flush();
     // and coming back, or the reload, finds the place.
-    leave();
+    leave(true);
     try {
       const rows = [...positions].slice(-SCROLL_KEPT).map(([name, kept]) => (kept.into === undefined ? [name, kept.y] : [name, kept.y, kept.into]));
       win.sessionStorage.setItem(scrollKey, JSON.stringify(rows));
@@ -287,7 +453,7 @@ export function createStore(
       // where the door leads from outside: one address, one list, however it is opened.
       const view = remembers && route.name === 'grid' && to.section === undefined ? { ...to, section: sectionFor(to) } : to;
       const href = placeHref(game, route, view);
-      if (mode === 'replace') win.history.replaceState(win.history.state, '', href);
+      if (mode === 'replace') replaceState(win.history.state, href);
       else if (href !== win.location.pathname + win.location.search) push({}, href);
       place = { route, view };
       cause = 'here';
@@ -316,6 +482,7 @@ export function createStore(
       else store.go({ name: 'grid' }, place.view, 'replace');
     },
     cameBy: () => cause,
+    counted: () => addressWithoutView(win.location, arrivedWith),
     settle() {
       if (pending === undefined) return false;
       const kept = pending;
@@ -323,8 +490,8 @@ export function createStore(
       const attempt = () => {
         if (pending !== kept) return; // the visitor has moved on
         // A place in the list: as far into the list as it was, wherever the list begins now.
-        const top = kept.into === undefined ? null : listTop();
-        const target = top === null ? kept.y : top + kept.into!;
+        const top = listTop();
+        const target = top === null || kept.into === undefined ? kept.y : top + kept.into;
         win.scrollTo(0, target);
         // The list may still be laid out: try again while the page is too short.
         if (Math.abs(win.scrollY - target) > 1 && ++frames < SETTLE_FRAMES) {
@@ -332,7 +499,7 @@ export function createStore(
           return;
         }
         pending = undefined;
-        if (top !== null) hold(top);
+        if (top !== null) hold(top, target, kept.into !== undefined);
       };
       attempt();
       return true;

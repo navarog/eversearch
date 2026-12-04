@@ -5,14 +5,24 @@
  *   <base>card/<slug>/           the grid with one card's details open
  *   <base>credits/               the credits page
  *
- * and, on any of them, `?<section>=…&q=…&<filter>=…&sort=…`:
+ * and, on any of them, `?<section>=…&find=…&<filter>=…&sort=…`:
  *   section  set=gale             (a game with sections; the default section is not named)
+ *   search   find=lantern         (`q=lantern` in an address from before kit 0.5.0 is read the same)
  *   chips    type=vessel,crew
  *   range    renown=2..4
  *   toggle   starter=1
  */
-import type { AnyGame } from './define.ts';
+import { RESERVED_PARAMS, type AnyGame } from './define.ts';
 import { EMPTY_VIEW, defaultSection, fitView, sectionOf, sectionSorts, sectionValues, type SectionFacts, type ViewState } from './view.ts';
+
+/**
+ * The search text in the address. Not `q`: visit counting (Google's tag, with "Site search" on in the
+ * property) looks in the address bar by itself for `q`, `s`, `search`, `query` and `keyword` and reports
+ * what it finds there as words typed into a search box, whatever address the page gives it.
+ */
+export const SEARCH_PARAM = 'find';
+/** What the search text was called up to kit 0.4.0. Still read, for good; never written. */
+export const OLD_SEARCH_PARAM = 'q';
 
 export type Route =
   | { readonly name: 'grid' }
@@ -112,7 +122,7 @@ export function parseView(game: AnyGame, query: string, known?: Known, section?:
 
   const sort = params.get('sort');
   const view: ViewState = {
-    q: params.get('q') ?? '',
+    q: params.get(SEARCH_PARAM) ?? params.get(OLD_SEARCH_PARAM) ?? '',
     sort: sort !== null && sectionSorts(game, inSection).some((s) => s.id === sort) ? sort : null,
     chips,
     ranges,
@@ -160,7 +170,7 @@ function queryOf(game: AnyGame, view: ViewState, nameDefault: boolean): string {
   // The section first: it says which list the rest is about.
   const section = sectionOf(game, view);
   if (game.sections && (nameDefault || section !== defaultSection(game))) add(game.sections.id, section);
-  if (view.q.trim() !== '') add('q', view.q);
+  if (view.q.trim() !== '') add(SEARCH_PARAM, view.q);
   for (const filter of game.filters) {
     if (filter.kind === 'chips') {
       const chosen = view.chips[filter.id];
@@ -192,4 +202,68 @@ export function routePath(basePath: string, route: Route): string {
 export function placeHref(game: AnyGame, route: Route, view: ViewState = EMPTY_VIEW): string {
   // A card says which section it is in: its own address never has to name the default one.
   return routePath(game.site.basePath, route) + (route.name === 'card' ? queryOf(game, view, false) : viewQuery(game, view));
+}
+
+/** The name of one `name=value` part of a query string, read the way `URLSearchParams` reads it (`f%69nd` is `find`). */
+function paramName(part: string): string {
+  // The "&" in front keeps a leading "?" from being dropped.
+  return [...new URLSearchParams(`&${part}`).keys()][0] ?? '';
+}
+
+/**
+ * A query string from before kit 0.5.0 as it is written now: the search text under its present name,
+ * everything else letter for letter. When the address has the text under both names the present one is
+ * what the kit reads, and the old one goes. Null for a query string that needs no change.
+ */
+export function currentQuery(search: string): string | null {
+  const parts = search.replace(/^\?/, '').split('&');
+  const names = parts.map(paramName);
+  if (!names.includes(OLD_SEARCH_PARAM)) return null;
+  let named = names.includes(SEARCH_PARAM);
+  const kept = parts.flatMap((part, at) => {
+    if (names[at] !== OLD_SEARCH_PARAM) return [part];
+    if (named) return [];
+    named = true;
+    const value = part.indexOf('=');
+    return [SEARCH_PARAM + (value === -1 ? '' : part.slice(value))];
+  });
+  return kept.length > 0 ? `?${kept.join('&')}` : '';
+}
+
+/**
+ * The parameters that are the kit's: the section, the search text (under both of its names), the
+ * filters, the sort order, the language. Any other parameter of an address (a mark of where the
+ * visitor came from) is not the view.
+ */
+export function viewParams(game: AnyGame): string[] {
+  return [...(game.sections ? [game.sections.id] : []), OLD_SEARCH_PARAM, ...RESERVED_PARAMS, ...game.filters.map((filter) => filter.id)];
+}
+
+/** `search` without the kit's parameters, no "?" in front; the rest letter for letter. */
+export function withoutView(game: AnyGame, search: string): string {
+  const own = viewParams(game);
+  return search
+    .replace(/^\?/, '')
+    .split('&')
+    .filter((part) => part !== '' && !own.includes(paramName(part)))
+    .join('&');
+}
+
+/** Does the query string hold one of the kit's parameters: is there a view in the address? */
+export function holdsView(game: AnyGame, search: string): boolean {
+  const own = viewParams(game);
+  return search
+    .replace(/^\?/, '')
+    .split('&')
+    .some((part) => part !== '' && own.includes(paramName(part)));
+}
+
+/**
+ * The address of a page as visit counting is told it: scheme, host name and path, put together the
+ * way Google's tag does when it is told nothing (no port and no fragment), and `rest`, what the
+ * address holds that is not the kit's. A card's own path stays: it says which page this is, not what
+ * the visitor asked for.
+ */
+export function addressWithoutView(at: { readonly protocol: string; readonly hostname: string; readonly pathname: string }, rest: string): string {
+  return `${at.protocol}//${at.hostname}${at.pathname}${rest ? `?${rest}` : ''}`;
 }

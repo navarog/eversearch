@@ -82,7 +82,8 @@ kit.json        the kit's version and the hash of each of its files
 8. **Game data comes from the publisher's own material** (rulebooks, official lists, FAQ) and nowhere else.
 9. **`src/game/config.ts` and `src/kit/core/` are read by Node as they are:** only erasable TypeScript, imports
    with the `.ts` extension, no imports of styles or pictures.
-10. **Browser tests never send analytics**: the fixtures cut off Google's hosts in every context.
+10. **Browser tests never send analytics**: the fixtures cut off Google's hosts in the context every test is
+    given. A spec that opens a context of its own (`browser.newContext()`) calls `prepareContext` on it.
 
 ## How to …
 
@@ -105,10 +106,13 @@ Add an entry to `filters`; the `field` must be of the right kind, or `tsc` fails
 { id: 'cost', kind: 'range', field: 'cost' }                                  // lowest … highest
 { id: 'promo', kind: 'toggle', field: 'promo' }                               // only cards with the flag
 ```
-The `id` is the URL parameter (lower-case letters and digits; `q`, `sort` and `lang` are taken, and `s`,
-`search`, `query` and `keyword` are refused: visit counting reads a parameter of such a name as words typed
-into a search box). Add the labels to `texts`: `'filter.<id>'`, and `'value.<field>.<value>'` for every value
-of a chips filter. `icons: true` on a chips filter shows the icon `[<value>]` on each chip.
+The `id` is the URL parameter (lower-case letters and digits; `find`, `sort` and `lang` are taken, and `q`,
+`s`, `search`, `query` and `keyword` are refused: visit counting reads a parameter of such a name as words
+typed into a search box). The search text itself is `find` in the address for that reason. An address from
+before kit 0.5.0, which says `q`, opens the same view for good, and the kit rewrites it to `find` in its
+history entry as the page starts; with both in one address `find` is read and `q` goes. Add the labels to
+`texts`: `'filter.<id>'`, and `'value.<field>.<value>'` for every value of a chips filter. `icons: true` on a
+chips filter shows the icon `[<value>]` on each chip.
 
 `hidden: true` on a filter keeps it out of the panel: the kit still reads it from the address, applies it and
 clears it with "Clear all", and does not count it on the "Filters" button. The site draws the control in one
@@ -236,6 +240,29 @@ which opens the question again as a small dialog. Esc or a click beside it leave
 click on the dialog's own edge or between its parts does nothing. A yes after a no counts from that moment,
 without a reload; a no after a yes stops the counting at once.
 
+What the visitor looks for is not counted. The view (the section, the search text, the filters, the sort
+order) is in the address, and Google's tag learns of an address in more ways than by being told one. So in
+a site that counts visits:
+
+- the tag is told the page's address without the view, once, as it starts: `…/` for the list, `…/card/<slug>/`
+  for a card opened by its own address. What else the address held when the visitor arrived (a campaign
+  mark such as `utm_source`) is passed on as it came. Whatever the tag sends later in that page load names
+  that address: after a card opened by its own address is closed, a scroll of the list is still reported
+  under the card's;
+- the search text is `find` in the address and not `q`, which the tag would read from the address bar as
+  words typed into a search box (see "add a filter");
+- the kit changes the address through the browser's own History methods, taken before the tag is on the
+  page, and Back, Forward and a link to a place in the page stop at the kit's listener: the tag reports no
+  page view for a search, a filter, a change of section or a card opened from the list. One page load is one
+  page view;
+- when the browser shows the page again from its back/forward cache, the address is without the view for the
+  moment the tag looks at it, and has the view again right after.
+
+For the site's own code this means, with `analytics` set: a `popstate` or `hashchange` listener on `window`
+is not called (one added in the capturing phase before the kit starts still is), and a wrap put around
+`history.pushState` or `history.replaceState` after the kit has started does not hear the kit's changes. A
+part is given the view and needs neither. A site that counts nothing is not touched by this paragraph.
+
 The answer is kept for this site alone: sites on one host (`<account>.github.io/<repo>/`) share the
 browser's storage, so the names it is kept under carry the base path (`kit:<base path>:consent`, and the
 day of the answer in `…:consent-date`), and each site asks for itself. Two settings may be added:
@@ -281,6 +308,18 @@ The site is published from that branch only. While `onPush` is `false` a push pu
 site goes out when its owner runs the workflow by hand on that branch (Actions, the workflow, "Run
 workflow"). With `onPush: true` every push to the branch publishes. A config without `deploy` is read as
 the line above. Every job has `timeout-minutes`; nothing is installed through the system's package manager.
+
+Whatever the site makes of its workflow, one thing is held by a test that runs in the site (`test:data`):
+every step that uses `upload-pages-artifact` or `deploy-pages`, in any file of `.github/workflows/`, waits
+for the answer of the step that runs `node scripts/publish.mjs`. In the job that asks:
+`if: steps.<id>.outputs.publish == 'true'` on a step after it. In another job: the answer handed on as an
+output of the first (`<output>: ${{ steps.<id>.outputs.publish }}`), `needs: <job>` and
+`if: needs.<job>.outputs.<output> == 'true'` on the job or the step. More may be asked with `&&`; with `||`
+the test fails, and so does a use it cannot read as a step of a job. A site without a workflow passes. The
+test does not see a site that is published some other way (another action, a push to a branch). And it
+holds the wiring, not the step that asks: a step that only names the script and writes `publish=true`
+itself passes, and so does one that runs the script with a branch or an event of its own (`GITHUB_REF`,
+`GITHUB_EVENT_NAME` set by `env`). It catches a slip, not an intent.
 
 ### keep crawlers out
 `robots: { disallow: ['ExampleBot', 'AnotherBot'] }` in the config asks the crawlers of those names to stay
@@ -329,12 +368,49 @@ data-part="<place>">`) and keeps it there; a part brings its own styles in `them
 
 A part may come after the first draw and may change height later. The kit keeps the visitor's place as a
 distance into the list, so after Back, Forward or a reload the same cards are on screen wherever the list
-begins; and for a moment after it has put the page back (until the page has loaded, its fonts are in and
-nothing has moved for a few frames) it keeps the page with the list while the list still moves. A part needs
-no code for this, and must have none: do not scroll the page, do not look for the part's place in the page,
-and do not give the part a `tabindex` to have somewhere to put the focus (every click inside it would then
-move the focus there). What changes height long after the page has loaded is left to the browser, and Safari
+begins; a place above the list's start is kept as a distance from the top of the page. For a moment after
+it has put the page back (until the page has loaded, its fonts are in and nothing has moved for a few frames)
+it keeps the page at its place while the page still changes: with the list when the list moves, where it
+was when something goes in above a place before the list, and at the foot of the page when the page was
+shorter than that for a moment (the list is drawn first for one column, and what stands under it may come
+late). The place is noted as the visitor saw it: where the browser answers `pointer: coarse` otherwise at
+the moment the page is left than it did before (the phone of the browser tests stops answering it then, and
+the chips above the list are lower without it), the list is taken to begin where it was last seen. A part
+needs no code for this, and must have none: do not scroll the page, do not look for the part's place in the
+page, and do not give the part a `tabindex` to have somewhere to put the focus (every click inside it would
+then move the focus there). What changes height long after the page has loaded is left to the browser, and Safari
 does not keep the place then.
+
+### know what a link tells the next page
+A browser tells the page a link leads to where the visitor came from: to another host the site alone, to a
+page of the same host the whole address. The sites of one account are folders of one host, and so is a card
+of this site opened in a new tab. While the address holds a view (the section, a search, a filter, a sort
+order), the page names the site alone to whatever the visitor goes on to: the kit keeps a
+`<meta name="referrer" content="origin">` of its own in the page (marked `data-kit-referrer`). It speaks for
+the whole page: for the kit's links, the links in the notice and the links a part draws, however they are
+used (a click, a middle click, a finger held on a link, the menu that offers a new tab), and for a page the
+site's own code opens (`window.open`, `location.assign`). On an address without a view the next page is told
+what it always was: the kit's element then says `strict-origin-when-cross-origin`, which is what a browser
+takes when a page says nothing, and a page whose address never held a view has no such element. A link that
+has a `referrerpolicy` of its own keeps it.
+
+That last sentence is for a link the site draws itself. The site's code gives the kit's links none (a
+watcher that marks every link that leaves the site, as a site may have had before the kit kept its word):
+the kit's word already covers them. The browser tests follow the kit's links to hold both halves of it. From
+a view, each kind of link the kit draws tells the next page the site alone. From an address without a view
+(the credits), the first link of the footer's row that leads away tells the whole address, and a link the
+site has marked tells less there: the test fails, and it is a kit file (rule 2). So such marks go out when a
+site takes this kit. A site that wants more (the site alone from every address) has that built in
+cardsearch-kit, as rule 2 says; it does not mark the kit's links.
+
+Three things to know. A script cannot read what the host says (a `Referrer-Policy` header), so from the
+first view of a page load on, the kit's word stands in its place; GitHub Pages sends no such header. The
+word is put in by the kit's script, before its first draw. A page as the build wrote it says nothing: a
+visitor without scripts who arrives on an address with a view and follows a link at the end of the built
+page (the notice's links, `site.links`, the link to the credits) tells a page of the same host the whole
+address, and so does any visitor in the moment before the script has run. To another host a browser names
+the site alone by itself. And the browser tests follow a link, open one in a new tab and open a page from a
+script, in Chromium: no test can open a browser's own menu, so a tab opened from it was not seen.
 
 ### word the notice and add links
 The notice is the text `footer.notice` (`{publisher}` and `{game}` are filled in). An empty line begins a new
@@ -394,34 +470,48 @@ flags as `true`/`yes`/`1`), and writes `data/cards.json`. For anything else, wri
   is on record, never both; `NOTICE` speaks of the files that are not open; every icon and picture resolves;
   SVGs carry no scripts.
 - `test/kit.test.mjs`: no kit file edited (line endings aside); the lock file takes every package from the
-  public npm registry; `KIT_WORKERS` is read.
+  public npm registry; `KIT_WORKERS` is read; every browser context the kit's own browser tests open has
+  Google's hosts cut off (rule 10).
+- `test/workflow.test.mjs`: every workflow of the site hands the site over and puts it out only on the answer
+  of `scripts/publish.mjs`; a site with no workflow passes.
 - `test/docs.test.mjs`: "port an existing card face" above names what `kit.css` hands down to a card.
 - `test/texts.test.mjs`: every text the kit shows is in its table, and every text of the table is shown.
 - `src/kit/**/*.test.ts`: search (typos, accents, ranking, whole names, numbers, two words typed as one),
   filters and counts, groups of filters (open as the visitor left them, else as the config says), sections
   (their filters, values, sorts and counts, the address, the section a visitor is remembered in and the address
   that still leads to every list), the names a parameter may not have, sorting, URL round trips (a range from
-  the address is cut to what the cards hold), the history behaviour of the store and the place it keeps per
-  history entry (also over a reload, as a distance into the list, and while the list still moves), the grid's
-  columns, page generation (the notice and the site's links on every page, what is not open apart on the credits
-  page), `robots.txt`, the rules for an entry of `data/sources.json`, the consent rule (a yes after a no, the
-  cookies deleted after a no, asking again after some days, an answer kept under an older name), whether a run
-  of the workflow publishes, and that an answer and the places in the list are one site's (two sites on one
-  host). A site's own `src/game/*.test.ts` run with them.
+  the address is cut to what the cards hold; the search text as `find`, and an address that still says `q`),
+  the history behaviour of the store and the place it keeps per history entry (also over a reload, as a
+  distance into the list, above the list's start, at the foot of the page, as the visitor saw it, and while
+  the list still moves), what a counting site's tag is told and never hears (the address without the view,
+  the browser's own History methods, Back and Forward, a return from the back/forward cache), what the next
+  page is told while the address holds a view, the grid's columns, page generation (the notice and the
+  site's links on every page, what is not open apart on the credits page), `robots.txt`, the rules for an
+  entry of
+  `data/sources.json`, the consent rule (a yes after a no, the cookies deleted after a no, asking again after
+  some days, an answer kept under an older name), whether a run of the workflow publishes and whether a
+  workflow waits for that answer wherever it publishes, and that an answer and the places in the list are one
+  site's (two sites on one host). A site's own `src/game/*.test.ts` run with them.
 - `e2e/site.spec.ts`: what a player does, in a real browser, on the production build: search, filters, card
   details, the place in the list after closing a card, on Back and Forward and after a reload (also when
-  something is put above the list after the first draw, when a font comes late, and in a browser that does not
-  keep what is on screen in place), the grid (only the rows near the screen are in the page; every card fits its
-  height), addresses, `robots.txt`, credits (every credit line; a picture that does not load leaves an empty
-  place; what is not open stands apart, and a site whose files are all open says nothing of it), the notice at
-  the end of every built page and in the footer, both themes, offline use, the names of what the site keeps in
-  the browser (under its base path, but for the theme). The tests for what a site sets run when it is set: a
-  second language, `analytics`, `sections` (every list is walked; the choice, the address, the filters and
-  counts of each section; with `remember`, the address that still leads to each list), a filter with `hidden`
+  something is put above the list, under it or both after the first draw, at a place above the list's start
+  and at the foot of the page, with the filters open, when a font comes late, and in a browser that does not
+  keep what is on screen in place), the grid (only the rows near the screen are in the page, also after the list has
+  moved without a scroll; every card fits its height), addresses (an old one that says `q` as well), what the
+  next page is told while the address holds a view, `robots.txt`, credits (every credit line; a picture that does not
+  load leaves an empty place; what is not open stands apart, and a site whose files are all open says nothing
+  of it), the notice at the end of every built page and in the footer, both themes, offline use, the names of
+  what the site keeps in the browser (under its base path, but for the theme). The tests for what a site sets
+  run when it is set: a second language, `analytics` (the question; and a stand-in for Google's tag, which
+  reports every address it is given or shown and must learn nothing of the view), `sections` (every list is
+  walked; the choice, the address, the filters and counts of each section; with `remember`, the address that
+  still leads to each list), a filter with `hidden`
   (read from the address, cleared, not in the panel, not counted), `filterGroups` (also a group the config opens
   or closes), parts of the site's own (each in its place, once; a part above the list that grows after the fonts
   are in, and a reload), `site.links`. It also fails on any console error, failed request (one cut short by
   leaving the page aside), HTTP error or request to another host. For a site's own specs, `e2e/fixtures.ts` has
   `walkList` (to see every card), `openFilters` (the panel and every folded group, opened), `listed`, `filters`
-  and `sorts` (the cards, filters and sort orders of the default section) and `lists` (the address of each
-  section).
+  and `sorts` (the cards, filters and sort orders of the default section), `lists` (the address of each
+  section) and `prepareContext` (for a browser context the spec opens itself: Google's hosts cut off and, in
+  a site that counts visits, the question answered "no" ahead of time, so the page does not ask it; a
+  browser test opens such a context with and without it).

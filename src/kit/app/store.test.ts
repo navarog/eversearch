@@ -7,6 +7,12 @@ import { EMPTY_VIEW, sectionFacts } from '../core/view.ts';
 import { consentState, readConsent, storeConsent } from './consent.ts';
 import { createStore, rememberSection } from './store.ts';
 
+/** An event as the fake window sends it: what the store asks of one. */
+interface FakeEvent {
+  persisted?: boolean;
+  stopImmediatePropagation(): void;
+}
+
 /** What a tab keeps over a reload: its history and its session storage; and what the browser keeps for every tab. */
 interface FakeTab {
   entries: { url: string; state: unknown }[];
@@ -23,20 +29,45 @@ interface FakeTab {
 function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, state: null }], at: 0, storage: new Map() }) {
   const entries = tab.entries;
   let at = tab.at;
-  const listeners: Record<string, (() => void)[]> = {};
+  const listeners: Record<string, { listener: (event: FakeEvent) => void; capture: boolean }[]> = {};
+  /** Tells everyone who listens, in the browser's order: the capturing listeners first, each kind in the order it was added. */
+  const fire = (type: string, more: object = {}) => {
+    let stopped = false;
+    const event: FakeEvent = { ...more, stopImmediatePropagation: () => void (stopped = true) };
+    const all = listeners[type] ?? [];
+    for (const { listener } of [...all.filter((one) => one.capture), ...all.filter((one) => !one.capture)]) {
+      if (stopped) break;
+      listener(event);
+    }
+  };
+  /** The browser will not change the address: it throws, as Safari does past its limit, or says nothing. */
+  let refusing: 'throws' | 'drops' | null = null;
+  /** How far down the page can stand; null for a page that is as long as anyone asks. */
+  let pageEnd: number | null = null;
+  /** Who looks at the size of the page (a ResizeObserver). */
+  const observers: (() => void)[] = [];
   const timers = new Map<number, () => void>();
   let nextTimer = 1;
   /** What waits for the next frame. */
   let waiting: (() => void)[] = [];
   /** Where the list begins, from the top of the page; null on a page without it. */
   let listTop: number | null = null;
+  /** Whether the browser says that the visitor points with a finger. */
+  let coarse = false;
   const location = {
+    protocol: 'https:',
+    hostname: 'example.org',
+    port: '8443',
     get pathname() {
-      return entries[at]!.url.split('?')[0]!;
+      return entries[at]!.url.split('#')[0]!.split('?')[0]!;
     },
     get search() {
-      const query = entries[at]!.url.split('?')[1];
+      const query = entries[at]!.url.split('#')[0]!.split('?')[1];
       return query ? `?${query}` : '';
+    },
+    get hash() {
+      const place = entries[at]!.url.split('#')[1];
+      return place ? `#${place}` : '';
     },
   };
   const history = {
@@ -44,28 +75,38 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
       return entries[at]!.state;
     },
     pushState(state: unknown, _title: string, url: string) {
+      if (refusing === 'throws') throw new Error('SecurityError');
+      if (refusing === 'drops') return;
       entries.splice(at + 1);
       entries.push({ url, state });
       at++;
     },
     replaceState(state: unknown, _title: string, url?: string) {
+      if (refusing === 'throws') throw new Error('SecurityError');
+      if (refusing === 'drops') return;
       entries[at] = { url: url ?? entries[at]!.url, state };
     },
     back() {
       if (at > 0) at--;
-      listeners.popstate?.forEach((listener) => listener());
+      fire('popstate');
     },
     forward() {
       if (at < entries.length - 1) at++;
-      listeners.popstate?.forEach((listener) => listener());
+      fire('popstate');
     },
   };
   const document = {
     visibilityState: 'visible',
     readyState: 'complete',
     fonts: { status: 'loaded' },
+    body: {},
+    documentElement: {
+      get scrollHeight() {
+        return pageEnd === null ? undefined : pageEnd + 800;
+      },
+    },
     addEventListener(type: string, listener: () => void) {
-      (listeners[`document ${type}`] ??= []).push(listener);
+      (listeners[`document ${type}`] ??= []).push({ listener, capture: false });
     },
     getElementById(id: string) {
       if (id !== 'cards' || listTop === null) return null;
@@ -87,15 +128,32 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
       return { getItem: (key: string) => local.get(key) ?? null, setItem: (key: string, value: string) => void local.set(key, value) };
     },
     scrollY: 0,
+    innerHeight: 800,
     scrollTo(_x: number, y: number) {
-      win.scrollY = y;
+      win.scrollY = pageEnd === null ? y : Math.min(y, pageEnd);
+    },
+    matchMedia(query: string) {
+      return {
+        get matches() {
+          return query === '(pointer: coarse)' && coarse;
+        },
+      };
+    },
+    ResizeObserver: class {
+      private readonly callback: () => void;
+      constructor(callback: () => void) {
+        this.callback = callback;
+      }
+      observe() {
+        observers.push(this.callback);
+      }
     },
     requestAnimationFrame(callback: () => void) {
       waiting.push(callback);
       return 0;
     },
-    addEventListener(type: string, listener: () => void) {
-      (listeners[type] ??= []).push(listener);
+    addEventListener(type: string, listener: (event: FakeEvent) => void, capture = false) {
+      (listeners[type] ??= []).push({ listener, capture });
     },
     setTimeout(callback: () => void) {
       timers.set(nextTimer, callback);
@@ -115,8 +173,8 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     scroll(y: number) {
       win.scrollY = y;
     },
-    /** The page shows the list, beginning this far down from its top. */
-    list(top: number) {
+    /** The page shows the list, beginning this far down from its top; null for a page without it. */
+    list(top: number | null) {
       listTop = top;
     },
     /**
@@ -126,6 +184,23 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     moveList(by: number, browser: 'kept' | 'left' = 'left') {
       listTop = listTop! + by;
       if (browser === 'kept') win.scrollY += by;
+    },
+    /** What the browser answers to "pointer: coarse" from now on. */
+    pointer(answer: 'coarse' | 'fine') {
+      coarse = answer === 'coarse';
+    },
+    /** The browser says that the page was scrolled (a frame after it was). */
+    scrolled() {
+      fire('scroll');
+    },
+    /** The browser says that the page changed its height. */
+    resized() {
+      observers.forEach((callback) => callback());
+    },
+    /** The page can stand this far down and no further (null: as far as anyone asks). A page that stood further down is cut off there. */
+    end(max: number | null) {
+      pageEnd = max;
+      if (max !== null && win.scrollY > max) win.scrollY = max;
     },
     /** The fonts of the page are on their way, or in. */
     fonts(status: 'loading' | 'loaded') {
@@ -143,23 +218,38 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     busy: () => waiting.length > 0,
     /** The visitor reloads the page: the same tab, a new window at the top of the page. */
     reload() {
-      listeners.pagehide?.forEach((listener) => listener());
+      fire('pagehide');
       return fakeWindow(start, { entries, at, storage: tab.storage, local: tab.local });
     },
     /** The visitor follows a link to a place in this page: the browser adds an entry, says so, then moves the page. */
     followFragment(y: number) {
-      history.pushState(null, '', entries[at]!.url);
-      listeners.popstate?.forEach((listener) => listener());
+      entries.splice(at + 1);
+      entries.push({ url: entries[at]!.url, state: null });
+      at++;
+      fire('popstate');
+      fire('hashchange');
       win.scrollY = y;
     },
     /** The visitor goes on to another page in this tab (another site, say): this one is told that it is left. */
     leavePage() {
-      listeners.pagehide?.forEach((listener) => listener());
+      fire('pagehide');
+    },
+    /** The visitor comes back to the page, and the browser shows it as it was kept in its back/forward cache. */
+    comeBack() {
+      fire('pageshow', { persisted: true });
+    },
+    /** The page is shown for the first time: every load says so, too. */
+    show() {
+      fire('pageshow', { persisted: false });
+    },
+    /** From now on the browser will not change the address ('throws' or 'drops'), or will again (null). */
+    refuse(how: 'throws' | 'drops' | null) {
+      refusing = how;
     },
     /** The visitor switches to another tab or app. */
     hide() {
       document.visibilityState = 'hidden';
-      listeners['document visibilitychange']?.forEach((listener) => listener());
+      fire('document visibilitychange');
     },
     /** The browser drops the hidden tab from memory, and loads it again when the visitor returns. */
     dropAndReturn() {
@@ -179,6 +269,57 @@ test('the store reads the place from the address', () => {
   assert.deepEqual(store.get().route, { name: 'card', slug: 'hammer' });
   assert.deepEqual(store.get().view.chips, { kind: ['toy'] });
 });
+
+test('an address that calls the search text `q` is read as before, and rewritten in its entry before anything else', () => {
+  const fake = fakeWindow('/fixture/?from=a%20friend&q=ham&kind=tool');
+  const store = createStore(fixtureGame, fake.win);
+  assert.equal(store.get().view.q, 'ham');
+  assert.deepEqual(store.get().view.chips, { kind: ['tool'] });
+  assert.equal(fake.url(), '/fixture/?from=a%20friend&find=ham&kind=tool', 'only the name changes');
+  assert.equal(fake.length(), 1, 'no entry is added: Back leaves the site as it did');
+  // A card's own address, the same.
+  const card = fakeWindow('/fixture/card/hammer/?q=ham');
+  assert.equal(createStore(fixtureGame, card.win).get().view.q, 'ham');
+  assert.equal(card.url(), '/fixture/card/hammer/?find=ham');
+  // An entry of the tab's history that still says `q` (the site moved onto this kit meanwhile) is
+  // rewritten when the visitor steps back into it.
+  store.go({ name: 'grid' }, EMPTY_VIEW);
+  fake.win.history.replaceState(null, '', '/fixture/?q=drum');
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  fake.win.history.back();
+  assert.equal(store.get().view.q, 'drum');
+  assert.equal(fake.url(), '/fixture/?find=drum');
+  assert.equal(fake.length(), 3);
+  // An address that says `find` is left as it came, whatever else it holds.
+  const now = fakeWindow('/fixture/?find=ham&x=%7E&kind=nothing');
+  createStore(fixtureGame, now.win);
+  assert.equal(now.url(), '/fixture/?find=ham&x=%7E&kind=nothing');
+  // A place in the page that the address names stays in it.
+  const place = fakeWindow('/fixture/?q=ham#cards');
+  assert.equal(createStore(fixtureGame, place.win).get().view.q, 'ham');
+  assert.equal(place.url(), '/fixture/?find=ham#cards');
+});
+
+for (const how of ['throws', 'drops'] as const) {
+  test(`Back into an entry that still says \`q\` while the browser refuses to change the address: the view is read all the same (${how})`, () => {
+    const fake = fakeWindow('/fixture/');
+    const store = createStore(fixtureGame, fake.win);
+    store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+    // The entry as a kit before 0.5.0 left it: named by the store, the search text under its old name.
+    fake.win.history.replaceState(fake.win.history.state, '', '/fixture/?q=drum&kind=toy');
+    store.go({ name: 'grid' }, EMPTY_VIEW);
+    fake.refuse(how);
+    fake.win.history.back();
+    assert.equal(store.get().view.q, 'drum');
+    assert.deepEqual(store.get().view.chips, { kind: ['toy'] });
+    assert.equal(fake.url(), '/fixture/?q=drum&kind=toy', 'the address is as the browser left it');
+    // Once the browser allows it again, the next step back into the entry rewrites it.
+    fake.refuse(null);
+    fake.win.history.forward();
+    fake.win.history.back();
+    assert.equal(fake.url(), '/fixture/?find=drum&kind=toy');
+  });
+}
 
 test('a filter change adds a history entry, and Back undoes it', () => {
   const fake = fakeWindow('/fixture/');
@@ -202,7 +343,7 @@ test('typing shows at once, rewrites the address after a pause and adds no entri
   assert.equal(store.get().view.q, 'ham');
   assert.equal(fake.url(), '/fixture/', 'the address waits');
   fake.runTimers();
-  assert.equal(fake.url(), '/fixture/?q=ham');
+  assert.equal(fake.url(), '/fixture/?find=ham');
   assert.equal(fake.length(), 1);
 });
 
@@ -211,9 +352,9 @@ test('a pending word is written before the next history entry', () => {
   const store = createStore(fixtureGame, fake.win);
   store.type({ ...EMPTY_VIEW, q: 'ham' });
   store.openCard('hammer');
-  assert.equal(fake.url(), '/fixture/card/hammer/?q=ham');
+  assert.equal(fake.url(), '/fixture/card/hammer/?find=ham');
   fake.win.history.back();
-  assert.equal(fake.url(), '/fixture/?q=ham', 'Back returns to the search, not to an empty box');
+  assert.equal(fake.url(), '/fixture/?find=ham', 'Back returns to the search, not to an empty box');
   assert.equal(store.get().view.q, 'ham');
 });
 
@@ -247,6 +388,42 @@ test('stepping between cards rewrites the entry, so one Back still closes', () =
   assert.equal(fake.length(), 2);
   store.closeCard();
   assert.equal(fake.url(), '/fixture/');
+});
+
+test('the store says when the address may have changed: at the start, after each of its writes, after Back and Forward', () => {
+  // An entry the store has named before (a reload): nothing is written at the start.
+  const fake = fakeWindow('/fixture/?find=ham', { entries: [{ url: '/fixture/?find=ham', state: { kitEntry: 'e1' } }], at: 0, storage: new Map() });
+  const seen: string[] = [];
+  /** The addresses the listener was called at since the last look, each once. */
+  const heard = () => [...new Set(seen.splice(0))];
+  const store = createStore(fixtureGame, fake.win, undefined, undefined, () => seen.push(fake.url()));
+  assert.deepEqual(heard(), ['/fixture/?find=ham'], 'the address the visitor arrived at');
+  // Typing: the address waits, and the listener hears of it when it is written.
+  store.type({ ...EMPTY_VIEW, q: '' });
+  assert.deepEqual(heard(), []);
+  fake.runTimers();
+  assert.deepEqual(heard(), ['/fixture/']);
+  // A new entry, a card inside it, the next card in its place, Back, Forward.
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  assert.deepEqual(heard(), ['/fixture/?kind=toy']);
+  store.openCard('hammer');
+  assert.deepEqual(heard(), ['/fixture/card/hammer/?kind=toy']);
+  store.go({ name: 'card', slug: 'drum' }, EMPTY_VIEW, 'replace');
+  assert.deepEqual(heard(), ['/fixture/card/drum/']);
+  fake.win.history.back();
+  assert.deepEqual(heard(), ['/fixture/?kind=toy']);
+  fake.win.history.back();
+  assert.deepEqual(heard(), ['/fixture/']);
+  fake.win.history.forward();
+  assert.deepEqual(heard(), ['/fixture/?kind=toy']);
+
+  // An address that still says `q`: heard of once it says `find`.
+  const old = fakeWindow('/fixture/?q=ham', { entries: [{ url: '/fixture/?q=ham', state: { kitEntry: 'e1' } }], at: 0, storage: new Map() });
+  const then: string[] = [];
+  createStore(fixtureGame, old.win, undefined, undefined, () => then.push(old.url()));
+  assert.equal(then.at(-1), '/fixture/?find=ham');
+  // A store that is given no listener is as it was.
+  createStore(fixtureGame, fakeWindow('/fixture/?find=ham').win).go({ name: 'grid' }, EMPTY_VIEW);
 });
 
 test('Back to the same question keeps the same view: nothing is worked out again', () => {
@@ -578,6 +755,300 @@ test('the place is the visitor\'s again as soon as they scroll, or go on', () =>
   assert.equal(back.win.scrollY, 2410);
 });
 
+test('a place above the list stays a distance from the top of the page while things go in above it', () => {
+  const left = () => {
+    const first = fakeWindow('/fixture/');
+    first.list(400);
+    createStore(fixtureGame, first.win);
+    first.scroll(100);
+    const again = first.reload();
+    again.list(329); // the site's note is not in the page yet
+    return again;
+  };
+  // A browser that keeps what is on screen in place moves the page along with the note that goes in
+  // above it. The place was 100 px from the top, and is again.
+  const kept = left();
+  const store = createStore(fixtureGame, kept.win);
+  assert.equal(store.settle(), true);
+  assert.equal(kept.win.scrollY, 100);
+  kept.moveList(71, 'kept');
+  assert.equal(kept.win.scrollY, 171);
+  kept.frame();
+  assert.equal(kept.win.scrollY, 100, 'the page is put back');
+  // Something that goes in below where the page stands moves the list and not the page: nothing to do.
+  kept.moveList(20);
+  kept.frame();
+  assert.equal(kept.win.scrollY, 100);
+  // The watch ends as the one over a place in the list does: after twelve quiet frames with the fonts in,
+  kept.frame(11);
+  assert.equal(kept.busy(), true);
+  kept.frame();
+  assert.equal(kept.busy(), false);
+  kept.moveList(50, 'kept');
+  kept.frame();
+  assert.equal(kept.win.scrollY, 150, 'and what changes later is left to the browser');
+
+  // A browser that leaves the page where it is: the page never moved.
+  const safari = left();
+  createStore(fixtureGame, safari.win).settle();
+  safari.moveList(71);
+  safari.frame();
+  assert.equal(safari.win.scrollY, 100);
+  // The visitor scrolls: the place is theirs, also when the list moves in the same frame.
+  safari.scroll(300);
+  safari.moveList(-10, 'kept');
+  safari.frame();
+  assert.equal(safari.win.scrollY, 290);
+  assert.equal(safari.busy(), false);
+});
+
+test('a place at the foot of the page is found again when the page was shorter than it for a moment', () => {
+  // The page is put at its place while the list is still drawn for one column, taller than it will be.
+  // Then the grid finds its columns and the page ends 71 px above the place: the browser cuts it off
+  // there. What the site sets under the list comes right after, and the page is as long as it was.
+  const again = reloadedInTheList();
+  again.list(400);
+  const store = createStore(fixtureGame, again.win);
+  assert.equal(store.settle(), true);
+  assert.equal(again.win.scrollY, 2400);
+  again.end(2329);
+  assert.equal(again.win.scrollY, 2329);
+  again.end(2400);
+  again.frame();
+  assert.equal(again.win.scrollY, 2400, 'at the first look the page is put back: nobody scrolls within a frame of a reload');
+
+  // Later in the watch the same, seen while the page is still short: it stands at its end, cut off,
+  again.frame(3);
+  again.end(2329);
+  again.frame(2);
+  assert.equal(again.win.scrollY, 2329);
+  assert.equal(again.busy(), true, 'which is not the visitor scrolling');
+  // and goes back to its place once the page is long enough,
+  again.end(2400);
+  again.frame();
+  assert.equal(again.win.scrollY, 2400);
+  // with the list followed all the while (what moves the list down makes the page as much longer).
+  again.end(2430);
+  again.moveList(30);
+  again.frame();
+  assert.equal(again.win.scrollY, 2430);
+
+  // A page that stays too short ends the watch like any other quiet page, where it stands.
+  again.end(2100);
+  again.frame(13);
+  assert.equal(again.win.scrollY, 2100);
+  assert.equal(again.busy(), false);
+
+  // What the site sets above the list may come in the same frame as all that. A browser that keeps
+  // what is on screen in place then moves the page along from where it was cut off: it stands neither
+  // where it was put, nor there plus what the list moved by, and still short of where the place now is.
+  const both = reloadedInTheList();
+  both.list(400);
+  createStore(fixtureGame, both.win).settle();
+  both.end(2329);
+  both.moveList(77, 'kept');
+  both.end(2477);
+  assert.equal(both.win.scrollY, 2406);
+  both.frame();
+  assert.equal(both.win.scrollY, 2477, 'at the first look');
+  assert.equal(both.busy(), true);
+  // The same later in the watch, seen while the page is still short: at its end, cut off and moved along.
+  both.frame(3);
+  both.end(2406);
+  both.moveList(77, 'kept');
+  both.end(2483);
+  both.frame();
+  assert.equal(both.win.scrollY, 2483);
+  assert.equal(both.busy(), true, 'which is not the visitor scrolling either');
+  both.end(2554);
+  both.frame();
+  assert.equal(both.win.scrollY, 2554, 'and the page goes to its place when it is long enough');
+
+  // After the first look, a page that stands above its place and not at its end was scrolled there.
+  const scrolled = reloadedInTheList();
+  scrolled.list(400);
+  createStore(fixtureGame, scrolled.win).settle();
+  scrolled.end(5000);
+  scrolled.frame();
+  scrolled.scroll(2329);
+  scrolled.frame();
+  assert.equal(scrolled.win.scrollY, 2329);
+  assert.equal(scrolled.busy(), false);
+});
+
+test('the place is noted as the visitor saw it, also when the list begins elsewhere at the moment the page is left', () => {
+  const into = (fake: ReturnType<typeof fakeWindow>) => (JSON.parse(fake.win.sessionStorage.getItem('kit:/fixture/:scroll')!) as number[][])[0]!.slice(1);
+  // The phone of the browser tests: as the page is left it stops answering "pointer: coarse", the
+  // chips above the list are lower without it, and the list begins 176 px further up. A browser that
+  // leaves the page where it is: the page did not move, and the list is where it was last seen.
+  const first = fakeWindow('/fixture/');
+  first.pointer('coarse');
+  first.list(1601);
+  createStore(fixtureGame, first.win);
+  first.scroll(4001);
+  first.scrolled();
+  first.pointer('fine');
+  first.moveList(-176);
+  first.leavePage();
+  assert.deepEqual(into(first), [4001, 2400]);
+  // A browser that keeps what is on screen in place has moved the page with the list: as read now.
+  const kept = fakeWindow('/fixture/');
+  kept.pointer('coarse');
+  kept.list(1601);
+  createStore(fixtureGame, kept.win);
+  kept.scroll(4001);
+  kept.scrolled();
+  kept.pointer('fine');
+  kept.moveList(-176, 'kept');
+  kept.leavePage();
+  assert.deepEqual(into(kept), [3825, 2400]);
+
+  // The browser may tell of the page's new height before it tells that the page is left, once or more
+  // often: the place is still the one from before the pointer's answer changed.
+  for (const looks of [1, 2, 3]) {
+    const told = fakeWindow('/fixture/');
+    told.pointer('coarse');
+    told.list(1601);
+    createStore(fixtureGame, told.win);
+    told.scroll(4001);
+    told.scrolled();
+    told.pointer('fine');
+    told.moveList(-176);
+    for (let i = 0; i < looks; i++) told.resized();
+    told.leavePage();
+    assert.deepEqual(into(told), [4001, 2400], `${looks} looks after the pointer's answer changed`);
+  }
+  // And where the browser keeps what is on screen in place and says so: as read now.
+  const keptTold = fakeWindow('/fixture/');
+  keptTold.pointer('coarse');
+  keptTold.list(1601);
+  createStore(fixtureGame, keptTold.win);
+  keptTold.scroll(4001);
+  keptTold.scrolled();
+  keptTold.pointer('fine');
+  keptTold.moveList(-176, 'kept');
+  keptTold.resized();
+  keptTold.scrolled();
+  keptTold.leavePage();
+  assert.deepEqual(into(keptTold), [3825, 2400]);
+  // A visitor whose pointer really changed, and who scrolled after that (away, and back to the same
+  // place), chose the place with the page as it is now.
+  const changed = fakeWindow('/fixture/');
+  changed.pointer('coarse');
+  changed.list(1601);
+  createStore(fixtureGame, changed.win);
+  changed.scroll(4001);
+  changed.scrolled();
+  changed.pointer('fine');
+  changed.moveList(-176);
+  changed.resized();
+  changed.scroll(4100);
+  changed.scrolled();
+  changed.scroll(4001);
+  changed.scrolled();
+  changed.leavePage();
+  assert.deepEqual(into(changed), [4001, 2576]);
+  // So did one who looked at a page without the list in between (the credits) and came back to it.
+  const away = fakeWindow('/fixture/');
+  away.pointer('coarse');
+  away.list(1601);
+  createStore(fixtureGame, away.win);
+  away.scroll(4001);
+  away.scrolled();
+  away.pointer('fine');
+  away.moveList(-176);
+  away.resized();
+  away.list(null);
+  away.resized();
+  away.list(1725);
+  away.resized();
+  away.leavePage();
+  assert.deepEqual(into(away), [4001, 2276]);
+  // An answer that is taken back is no change: the last look counts, as ever.
+  const back = fakeWindow('/fixture/');
+  back.pointer('coarse');
+  back.list(1601);
+  createStore(fixtureGame, back.win);
+  back.scroll(4001);
+  back.scrolled();
+  back.pointer('fine');
+  back.moveList(-176);
+  back.resized();
+  back.pointer('coarse');
+  back.moveList(176);
+  back.resized();
+  back.moveList(300);
+  back.resized();
+  back.leavePage();
+  assert.deepEqual(into(back), [4001, 2100]);
+  // After an answer that was taken back, the next change counts from the look before it, not from the
+  // look before the first one.
+  const thrice = fakeWindow('/fixture/');
+  thrice.pointer('coarse');
+  thrice.list(1601);
+  createStore(fixtureGame, thrice.win);
+  thrice.scroll(4001);
+  thrice.scrolled();
+  thrice.pointer('fine');
+  thrice.moveList(-176);
+  thrice.resized();
+  thrice.pointer('coarse');
+  thrice.moveList(176);
+  thrice.resized();
+  thrice.moveList(300);
+  thrice.resized();
+  thrice.pointer('fine');
+  thrice.moveList(-176);
+  thrice.resized();
+  thrice.leavePage();
+  assert.deepEqual(into(thrice), [4001, 2100]);
+
+  // A browser whose answer about the pointer never changes notes the list as it is when the page is
+  // left, as it always did: whatever moved the list since the last look, the visitor has seen it.
+  const plain = fakeWindow('/fixture/');
+  plain.list(1601);
+  createStore(fixtureGame, plain.win);
+  plain.scroll(4001);
+  plain.scrolled();
+  plain.moveList(-176);
+  plain.leavePage();
+  assert.deepEqual(into(plain), [4001, 2576]);
+
+  // What moved the list while the page was whole counts: the visitor opened the filters above the
+  // list and saw other cards from then on. The page changed its height, and was looked at again.
+  const opened = fakeWindow('/fixture/');
+  opened.list(400);
+  createStore(fixtureGame, opened.win);
+  opened.scroll(2400);
+  opened.scrolled();
+  opened.moveList(300);
+  opened.resized();
+  opened.leavePage();
+  assert.deepEqual(into(opened), [2400, 1700]);
+  // A scroll the browser has not told of yet (it tells a frame late) is read at the moment the page is left.
+  const late = fakeWindow('/fixture/');
+  late.list(400);
+  createStore(fixtureGame, late.win);
+  late.scroll(2400);
+  late.scrolled();
+  late.scroll(3000);
+  late.moveList(-50);
+  late.leavePage();
+  assert.deepEqual(into(late), [3000, 2650]);
+  // Only as the page is left: Back within the page reads the page as it is.
+  const within = fakeWindow('/fixture/');
+  within.pointer('coarse');
+  within.list(400);
+  const store = createStore(fixtureGame, within.win);
+  within.scroll(2400);
+  within.scrolled();
+  within.pointer('fine');
+  within.moveList(100);
+  store.openCard('hammer');
+  within.leavePage();
+  assert.deepEqual(JSON.parse(within.win.sessionStorage.getItem('kit:/fixture/:scroll')!)[0].slice(1), [2400, 1900]);
+});
+
 test('a range in the address is cut to what the cards hold', () => {
   const bounds = { size: [1, 9] as const };
   const read = (query: string) => createStore(fixtureGame, fakeWindow(`/fixture/${query}`).win, bounds).get().view.ranges;
@@ -671,6 +1142,26 @@ test('a remembered section does not move an entry the visitor has been in: a rel
   assert.equal(sectioned(arrive('/fixture/', local).win, remembering).get().view.section, 'toy');
 });
 
+test('an entry from before the site remembered sections is no new arrival: a reload there shows the list it showed', () => {
+  const local = new Map<string, string>();
+  // A tab open on the plain address while the site did not remember: the store of then gave the entry its name.
+  const fake = arrive('/fixture/', local);
+  const then = sectioned(fake.win);
+  assert.equal(then.get().view.section, 'toy');
+  assert.equal(fake.url(), '/fixture/');
+  assert.ok((fake.win.history.state as { kitEntry?: string }).kitEntry, 'the entry has its name');
+  // The site remembers now, and this visitor's last choice somewhere else was the tools.
+  rememberSection(remembering, 'tool', fake.win);
+  const again = fake.reload();
+  assert.equal(sectioned(again.win, remembering).get().view.section, 'toy', 'the entry showed the default section, and its place in the list is that list\'s');
+  assert.equal(again.url(), '/fixture/', 'and its address is left as it is');
+  assert.equal(again.length(), 1);
+  // The same address in a new tab is an arrival, and leads to the section chosen last.
+  const tab = arrive('/fixture/', local);
+  assert.equal(sectioned(tab.win, remembering).get().view.section, 'tool');
+  assert.equal(tab.url(), '/fixture/?shelf=tool');
+});
+
 test('with another section remembered, the default section\'s own address leads to the default section, and a link with search words keeps its list', () => {
   const local = new Map<string, string>();
   rememberSection(remembering, 'tool', arrive('/fixture/', local).win);
@@ -688,7 +1179,8 @@ test('with another section remembered, the default section\'s own address leads 
   // A link from before the site remembered (or had sections) names none. What it asks was asked of
   // the default list: words, a filter or an order, each keeps it there, and the address says so.
   for (const [old, now] of [
-    ['/fixture/?q=ball&rare=1', '/fixture/?shelf=toy&q=ball&rare=1'],
+    ['/fixture/?find=ball&rare=1', '/fixture/?shelf=toy&find=ball&rare=1'],
+    ['/fixture/?q=ball&rare=1', '/fixture/?shelf=toy&find=ball&rare=1'],
     ['/fixture/?tag=red', '/fixture/?shelf=toy&tag=red'],
     ['/fixture/?sort=size', '/fixture/?shelf=toy&sort=size'],
   ] as const) {
@@ -710,7 +1202,7 @@ test('with another section remembered, the default section\'s own address leads 
   // A part of the site that asks something and names no section asks the default list, as in every game.
   store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'ball' });
   assert.equal(store.get().view.section, 'toy');
-  assert.equal(link.url(), '/fixture/?shelf=toy&q=ball');
+  assert.equal(link.url(), '/fixture/?shelf=toy&find=ball');
   rememberSection(remembering, 'toy', link.win);
   store.go({ name: 'grid' }, EMPTY_VIEW);
   assert.equal(store.get().view.section, 'toy');
@@ -784,3 +1276,174 @@ test('visit counting: without storage the answer is asked for again, and nothing
   storeConsent(fixtureGame, 'granted', null);
   assert.equal(readConsent(fixtureGame, null), null);
 });
+
+// ---- what visit counting may learn of an address
+
+const counting: AnyGame = { ...fixtureGame, analytics: { provider: 'ga4', id: 'G-TEST123' } };
+
+/**
+ * What Google's tag does on a page to learn of every address, played after the store has started:
+ * it wraps the two methods that change the address, and listens for Back, Forward, a link to a place
+ * in the page and a page shown again. `seen` is every address it was shown.
+ */
+function listening(fake: ReturnType<typeof fakeWindow>) {
+  const seen: string[] = [];
+  const history = fake.win.history as unknown as Record<string, (...args: unknown[]) => void>;
+  for (const name of ['pushState', 'replaceState']) {
+    const original = history[name]!;
+    history[name] = function (this: unknown, ...args: unknown[]) {
+      original.apply(this, args);
+      seen.push(`${name} ${fake.url()}`);
+    };
+  }
+  for (const name of ['popstate', 'hashchange', 'pageshow']) fake.win.addEventListener(name, () => seen.push(`${name} ${fake.url()}`));
+  return seen;
+}
+
+test('visit counting is told the address without the view; what else the address held on arrival is passed on', () => {
+  const fake = fakeWindow('/fixture/card/hammer/?utm_source=a%20b&find=ham&kind=tool&sort=size');
+  const store = createStore(counting, fake.win);
+  // Scheme, host name and path, as the tag puts an address together itself: no port.
+  assert.equal(store.counted(), 'https://example.org/fixture/card/hammer/?utm_source=a%20b');
+  // The store writes its own addresses without the mark; the counting still learns where the visit came from.
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum' });
+  assert.equal(fake.url(), '/fixture/?find=drum');
+  assert.equal(store.counted(), 'https://example.org/fixture/?utm_source=a%20b');
+  // The old name of the search text is the view as well, and so is the section of a game that has them.
+  assert.equal(createStore(counting, fakeWindow('/fixture/?q=ham').win).counted(), 'https://example.org/fixture/');
+  // A game that remembers the section rewrites the address of its door: the mark is gone from the
+  // address bar, as before, and is told to the counting all the same.
+  const door = arrive('/fixture/?from=newsletter');
+  const remembered = sectioned(door.win, { ...remembering, analytics: counting.analytics });
+  assert.equal(door.url(), '/fixture/?shelf=toy');
+  assert.equal(remembered.counted(), 'https://example.org/fixture/?from=newsletter');
+  assert.equal(sectioned(arrive('/fixture/?shelf=tool&tag=loud').win, { ...sectionedGame, analytics: counting.analytics }).counted(), 'https://example.org/fixture/');
+});
+
+test("in a game that counts visits the address changes by the browser's own methods: what wraps them afterwards hears nothing", () => {
+  const fake = fakeWindow('/fixture/');
+  const store = createStore(counting, fake.win);
+  const seen = listening(fake);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  store.type({ ...store.get().view, q: 'ball' });
+  fake.runTimers();
+  store.openCard('rubber-ball');
+  store.go({ name: 'card', slug: 'drum' }, store.get().view, 'replace');
+  assert.equal(fake.url(), '/fixture/card/drum/?find=ball&kind=toy');
+  assert.equal(fake.length(), 3, 'the entries are the same as ever');
+  assert.deepEqual(seen, []);
+  // What is in `history.state` is as before: the name of the entry, and that a card was opened from the list.
+  assert.equal(typeof (fake.win.history.state as { kitEntry?: string }).kitEntry, 'string');
+  assert.equal((fake.win.history.state as { kitOpened?: boolean }).kitOpened, true);
+  // The wrap does hear a change that goes through it.
+  fake.win.history.replaceState(fake.win.history.state, '', '/fixture/?seen=yes');
+  assert.deepEqual(seen, ['replaceState /fixture/?seen=yes']);
+});
+
+test('a game that counts nothing calls the history as before: a wrap of the site hears every change', () => {
+  const fake = fakeWindow('/fixture/');
+  const store = createStore(fixtureGame, fake.win);
+  const seen = listening(fake);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  store.type({ ...store.get().view, q: 'ball' });
+  fake.runTimers();
+  fake.win.history.back();
+  fake.followFragment(40);
+  fake.comeBack();
+  fake.runTimers();
+  assert.deepEqual(seen, [
+    'pushState /fixture/?kind=toy',
+    'replaceState /fixture/?find=ball&kind=toy',
+    'popstate /fixture/',
+    // A link to a place in the page: the browser adds the entry, and the store, which hears of it first, gives it its name.
+    'replaceState /fixture/',
+    'popstate /fixture/',
+    'hashchange /fixture/',
+    'pageshow /fixture/',
+  ]);
+});
+
+test('in a game that counts visits Back, Forward and a link to a place in the page stop at the store', () => {
+  const fake = fakeWindow('/fixture/');
+  const store = createStore(counting, fake.win);
+  const seen = listening(fake);
+  let calls = 0;
+  store.subscribe(() => calls++);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  fake.scroll(300);
+  fake.win.history.back();
+  assert.deepEqual(store.get().view, EMPTY_VIEW, 'the store follows as ever');
+  fake.win.history.forward();
+  assert.deepEqual(store.get().view.chips, { kind: ['toy'] });
+  assert.equal(calls, 3);
+  assert.equal(store.settle(), true, 'and the place on the page is found');
+  assert.equal(fake.win.scrollY, 300);
+  fake.followFragment(40);
+  assert.equal(fake.length(), 3);
+  assert.deepEqual(seen, []);
+  // A script that listens in the capturing phase hears no more than one that does not: the store's
+  // own listeners are of that phase, and were there first.
+  const early: string[] = [];
+  for (const name of ['popstate', 'hashchange']) fake.win.addEventListener(name, () => early.push(name), true);
+  fake.win.history.back();
+  fake.followFragment(40);
+  assert.deepEqual(early, []);
+  assert.deepEqual(seen, []);
+});
+
+test('a page shown again from the back/forward cache has the address without the view while the counting looks, and the view right after', () => {
+  const fake = fakeWindow('/fixture/?from=a&find=ham&kind=tool');
+  const store = createStore(counting, fake.win);
+  const seen = listening(fake);
+  // A script that looks in the capturing phase is shown the same: the store's listener is of that phase, and was there first.
+  const early: string[] = [];
+  fake.win.addEventListener('pageshow', () => early.push(fake.url()), true);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum', chips: { kind: ['toy'] } });
+  const state = fake.win.history.state;
+  fake.comeBack();
+  // The event is shown, not stopped: the counting reports the return, with an address that says nothing.
+  assert.deepEqual(seen, ['pageshow /fixture/']);
+  assert.deepEqual(early, ['/fixture/']);
+  assert.equal(fake.url(), '/fixture/');
+  fake.runTimers();
+  assert.equal(fake.url(), '/fixture/?find=drum&kind=toy', 'the view is back in the address');
+  assert.equal(fake.win.history.state, state, 'in the same entry, with what it held');
+  assert.equal(fake.length(), 2);
+  assert.deepEqual(store.get().view.chips, { kind: ['toy'] }, 'the store was never told otherwise');
+  // What is not the kit's stays through it, letter for letter.
+  fake.win.history.back();
+  fake.comeBack();
+  assert.equal(fake.url(), '/fixture/?from=a');
+  fake.runTimers();
+  assert.equal(fake.url(), '/fixture/?from=a&find=ham&kind=tool');
+  // The first showing of a page is no return, and an address without a view needs no change.
+  fake.show();
+  assert.equal(fake.url(), '/fixture/?from=a&find=ham&kind=tool');
+  store.go({ name: 'grid' }, EMPTY_VIEW);
+  const quiet = seen.length;
+  fake.comeBack();
+  fake.runTimers();
+  assert.equal(fake.url(), '/fixture/');
+  assert.deepEqual(seen.slice(quiet), ['pageshow /fixture/']);
+});
+
+for (const how of ['throws', 'drops'] as const) {
+  test(`a page shown again while the browser refuses to change the address is not shown to the counting (${how})`, () => {
+    const fake = fakeWindow('/fixture/?kind=tool');
+    createStore(counting, fake.win);
+    const seen = listening(fake);
+    fake.refuse(how);
+    fake.comeBack();
+    fake.runTimers();
+    assert.deepEqual(seen, []);
+    assert.equal(fake.url(), '/fixture/?kind=tool');
+    // Once the browser allows it again, a return is shown as above.
+    fake.refuse(null);
+    fake.comeBack();
+    assert.deepEqual(seen, ['pageshow /fixture/']);
+    // And when it refuses to put the view back, nothing breaks: the next step writes it.
+    fake.refuse(how);
+    fake.runTimers();
+    assert.equal(fake.url(), '/fixture/');
+  });
+}

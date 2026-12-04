@@ -8,7 +8,7 @@
  * Google Analytics are always cut off, so no test ever sends a real hit.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { game as config } from '../src/game/config.ts';
 import type { AnyCard, AnyGame } from '../src/kit/core/define.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
@@ -58,6 +58,25 @@ export function cardTranslations(language: string): Record<string, { name?: stri
 
 export const ANALYTICS = /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/;
 
+/**
+ * For a spec that opens a browser context of its own (`browser.newContext()`): what the context of every
+ * other test gets from these fixtures. Google's hosts are cut off, and a site that counts visits finds the
+ * question answered "no" ahead of time, so the page does not ask it and nothing stands above the search box
+ * that the other tests do not have there. With `'ask'` the question is left to the test. Returns the
+ * requests to Google that were cut off, as they come.
+ */
+export async function prepareContext(context: BrowserContext, consent: 'denied' | 'ask' = 'denied'): Promise<string[]> {
+  const analytics: string[] = [];
+  await context.route(ANALYTICS, (route) => {
+    analytics.push(route.request().url());
+    return route.abort();
+  });
+  if (game.analytics && consent === 'denied') {
+    await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
+  }
+  return analytics;
+}
+
 export interface Watch {
   /** Everything that went wrong on the page. */
   readonly problems: string[];
@@ -73,17 +92,9 @@ export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask' }>({
   watch: [
     async ({ context, page, baseURL, consent }, use) => {
       const problems: string[] = [];
-      const analytics: string[] = [];
       const allowed: RegExp[] = [];
       const origin = new URL(baseURL!).origin;
-
-      await context.route(ANALYTICS, (route) => {
-        analytics.push(route.request().url());
-        return route.abort();
-      });
-      if (game.analytics && consent === 'denied') {
-        await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
-      }
+      const analytics = await prepareContext(context, consent);
       page.on('console', (message) => {
         if (message.type() !== 'error') return;
         // The analytics request cut off above shows up as a resource that failed to load.

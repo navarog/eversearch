@@ -91,11 +91,12 @@ test('a broken config is reported', () => {
   assert.match(broken({ site: { ...fixtureGame.site, basePath: 'fixture' } })[0]!, /basePath/);
   assert.match(broken({ site: { ...fixtureGame.site, origin: 'https://example.org/' } })[0]!, /origin/);
   assert.match(
-    broken({ filters: [{ id: 'q', kind: 'toggle', field: 'rare' }] }).join('\n'),
-    /filter "q": this id is taken by the kit/,
+    broken({ filters: [{ id: 'find', kind: 'toggle', field: 'rare' }] }).join('\n'),
+    /filter "find": this id is taken by the kit/,
   );
-  // Names that visit counting reads from the address as words typed into a search box.
-  for (const id of ['s', 'search', 'query', 'keyword']) {
+  // Names that visit counting reads from the address as words typed into a search box. `q` is one of
+  // them, and was the kit's own name for the search text: an address from then is still read.
+  for (const id of ['q', 's', 'search', 'query', 'keyword']) {
     assert.match(
       broken({ filters: [{ id, kind: 'toggle', field: 'rare' }] }).join('\n'),
       new RegExp(`filter "${id}": visit counting reads a parameter of this name as a search term`),
