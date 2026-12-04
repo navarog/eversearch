@@ -306,11 +306,18 @@ then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fa
   shape. The repository's Pages source is "GitHub Actions".
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
-- Visit counting is off (`analytics: null`) and stays off for now. The kit keeps the words of a search in
-  the address (`?q=…`), and Google Analytics reads a parameter of that name as words typed into a search
-  box (the reason the kit refuses `s`, `search`, `query` and `keyword` as a filter's name), so with counting
-  on, what a visitor looks for would be sent to Google. Kit 0.4.0 has no guard for its own search address.
-  `test/publish.test.mjs` fails when `analytics` is set, and says this: the kit changes first.
+- Visit counting is off (`analytics: null`), and `README.md` says that the site counts no visits. Whether
+  it is switched on is the owner's to decide, and no setting to change alone: `test/publish.test.mjs`
+  fails when `analytics` is set, and the README's sentence and that test change with it. The kit keeps
+  what a visitor looks for out of the counting (`docs/KIT.md`, "switch visit counting on"): the search
+  text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and `keyword`
+  there as words typed into a search box, and a site that counts tells the counter the page's address
+  without the view. One thing in that section is about this site's own code. With `analytics` set the
+  kit stops Back and Forward at its own listener, and a `popstate` listener that the site added before
+  the kit started is called in every browser only when it is of the capturing phase. The one in
+  `bridge.ts`, by which the site's parts follow Back and Forward, is not: it gets `true` as its third
+  argument before `analytics` is set. The test browser calls it either way, so no test here fails
+  without that.
 - What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
   sites in the footer are on this host and count visits, and a browser gives a page of the same host the
   whole address a visitor came from: here the search, the game, the filters. While the address holds a

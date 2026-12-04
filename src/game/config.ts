@@ -427,10 +427,8 @@ export const game = defineGame({
     },
   },
   offline: true,
-  // Visits are not counted. The kit's visit counting reads the address of the page, and this site keeps the
-  // words of a search there (`?q=…`): with Analytics' "site search" on, they would reach Google as search
-  // terms. The kit's guard for that is a release away; until this site is on it, this stays null
-  // (test/publish.test.mjs holds it there).
+  // Visits are not counted, and README.md says so to a reader. Whether they ever are is the owner's to
+  // decide: test/publish.test.mjs holds this at null, and CLAUDE.md ("Publishing") has what changes with it.
   analytics: null,
   // The site is published from `main`, on every push to it, as the owner's other sites are; a pull request
   // and a push to any other branch are built and tested, never published (scripts/publish.mjs).

@@ -229,9 +229,10 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, "Build and deployment",
   "Source"): the workflow hands the built site to GitHub with `actions/upload-pages-artifact` and puts it out
   with `actions/deploy-pages`.
-- Visits are not counted (`analytics: null`). The kit can count visits with Google Analytics after a yes, but
-  the site keeps the words of a search in the address (`?q=…`), where Analytics reads them; until the kit
-  keeps them from it, counting stays off, and `npm run test:data` fails when it is switched on.
+- Visits are not counted (`analytics: null`), and `npm run test:data` fails when that is switched on. The
+  kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of what
+  is counted (`docs/KIT.md`, "switch visit counting on"). Whether this site ever counts is its owner's
+  decision, and the sentence above that it counts no visits changes with it.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
   to where the visitor came from; to a page of the same host it gives the whole address, and here the
   address holds the search, the game, the filters and the sort order. The four other card searches in

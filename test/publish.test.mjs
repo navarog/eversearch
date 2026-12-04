@@ -16,8 +16,6 @@ import { othersUse } from '../src/game/used.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
-import { placeHref } from '../src/kit/core/url.ts';
-import { EMPTY_VIEW } from '../src/kit/core/view.ts';
 
 const game = await loadGame();
 const cards = loadCards();
@@ -105,14 +103,14 @@ test('every page written at build time ends with the whole notice, the line firs
 
 // ------------------------------------------------------------- visit counting
 
-test('visits are not counted, and why that stays so for now', () => {
-  // The kit's visit counting (Google Analytics, after a yes) reads the address of the page. This site
-  // keeps the words of a search in the address as `q`, and Analytics takes a parameter of that name for
-  // a search term when "site search" is on in the property: what a visitor types would reach Google.
-  // The kit's guard against that is not in the version this site is on. Until it is, `analytics` stays
-  // null. Once the kit writes the search under another name, this test fails on its second half: decide then.
-  assert.equal(game.analytics, null, 'analytics in src/game/config.ts must stay null: see the comment there');
-  assert.equal(placeHref(game, { name: 'grid' }, { ...EMPTY_VIEW, q: 'fox' }), `${game.site.basePath}?q=fox`, 'the reason: the search is in the address as "q"');
+test('visits are not counted, and the site says so', () => {
+  // The README tells a reader that the site counts no visits. The kit can count them (Google Analytics,
+  // after a yes), and keeps what a visitor looked for out of that counting (docs/KIT.md, "switch visit
+  // counting on"). Whether this site counts is its owner's to decide, and not a setting to change alone:
+  // the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names the listener
+  // of the site's own that has to change first.
+  assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that the site counts no visits: CLAUDE.md, "Publishing", has what changes with it');
+  assert.ok(read('README.md').replace(/\s+/g, ' ').includes('The site is free, has no advertising and counts no visits.'), 'README.md, "What it shows of the games, and what it does not": the sentence that the site counts no visits');
   // And nothing of the site's own loads a counter past the kit.
   const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
   for (const file of own) {
