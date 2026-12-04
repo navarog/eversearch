@@ -1221,8 +1221,9 @@ test.describe('the look', () => {
   test('what stands above the list on a phone does not follow the pointer', async ({ page, browser }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'the phone is where the test browser plays a finger');
     // A browser that plays a phone says "pointer: coarse", and stops saying so at the moment a page is left.
-    // A rule for fingers on anything above the list then moves the page just as the kit notes the place to
-    // return to: its reload test then comes back 4 px off. So the list stands where it stands, finger or mouse.
+    // A rule for fingers on anything above the list then moves the list at that moment, by 4 px for the
+    // site's two controls there. So their height goes by the width of the screen (theme.css), and the list
+    // stands where it stands, finger or mouse.
     const top = async (target: Page, query: string) => {
       await target.goto(`${basePath}${query}`);
       await expect(target.locator('.kit-grid__item').first()).toBeVisible();
@@ -1482,12 +1483,11 @@ test.describe('what the page a visitor goes on to is told', () => {
 });
 
 test.describe('the place on the page after a reload', () => {
-  // The kit holds a place in the list while the page above it still changes, and its tests reload from
-  // there. Two places it does not hold: one above the first card, which it keeps as a distance from the
-  // top of the page, and the foot of the page on a wide screen, where it puts the page back while the
-  // list is still one column wide. Both come out right only when the site's own parts are in the page
-  // by then (`ensurePlaced` in src/game/mount.ts). Put in a moment later, they push the page as far off
-  // as they are tall.
+  // The kit puts the page back where it was left and holds the place while the page settles (docs/KIT.md,
+  // "put parts of the site's own into the page"). Its own tests reload with something of the test's put
+  // in above the list and under it. These reload with what this site puts there, beside the kit's page
+  // (src/game/mount.ts), from the two places such parts could move: one above the first card, and the
+  // foot of the page.
   for (const browser of ['keeps what is on screen in place', 'leaves the page where it is'] as const) {
     test(`a reload returns to the place above the first card and to the foot of the page (a browser that ${browser})`, async ({ page }) => {
       if (browser === 'leaves the page where it is') {

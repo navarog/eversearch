@@ -33,16 +33,14 @@ function place(): boolean {
  * Called by the first cards as they enter the page (a layout effect of
  * CardFace), which is the one moment this site's code runs inside the kit's
  * drawing: the places are then set before the kit puts the page back where
- * the visitor left it. The kit holds a place in the list while the page above
- * it still changes. It does not hold a place above the first card, which it
- * keeps as a distance from the top of the page, nor the foot of the page on a
- * wide screen, where it puts the page back while the list is still one column
- * wide. With the parts set a moment later, by the watcher below, a reload
- * from such a place comes back 116 to 240 px off: about as far as the parts
- * above the list are tall. e2e/everdell.spec.ts reloads from both places.
- * Nothing here puts the page back; that would work against the kit. Without
- * cards on the page (the credits, an empty answer) the watcher sets the
- * places a moment later.
+ * the visitor left it, and the page it puts back has its parts above the
+ * list and under it. What still changes after that is the kit's to deal
+ * with: it holds a place in the list, a place above the first card and the
+ * foot of the page while the page settles (docs/KIT.md, "put parts of the
+ * site's own into the page"). e2e/everdell.spec.ts reloads from above the
+ * first card and from the foot. Nothing here puts the page back; that would
+ * work against the kit. Without cards on the page (the credits, an empty
+ * answer) the watcher sets the places a moment later.
  */
 export function ensurePlaced(): void {
   if (!top.isConnected || !about.isConnected) place();

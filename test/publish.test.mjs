@@ -176,8 +176,10 @@ test('the site is published from main: on a push to it or a run by hand there, a
   assert.match(ask('push', 'refs/heads/another-branch'), /^This run does not publish the site: this is another-branch/);
   assert.match(ask('pull_request', 'refs/pull/1/merge'), /^This run does not publish the site: a pull request/);
 
-  // The workflow is the site's own file, and no test of the kit reads it here. It may publish on the
-  // script's word alone: the step that hands the site over and the job that puts it out both wait for it.
+  // The workflow is the site's own file. It may publish on the script's word alone: the step that hands
+  // the site over and the job that puts it out both wait for it. The kit's test/workflow.test.mjs holds
+  // that for every workflow of the repository; this one holds the shape of the site's: what starts a
+  // run, the two jobs, the tests before the upload, and who may write to Pages.
   const workflow = read('.github/workflows/site.yml');
   assert.match(workflow, /\non:\n {2}push:\n {4}branches:\n {6}- "\*\*"\n {2}pull_request:\n {2}workflow_dispatch:\n/, 'every push and every pull request is built and tested');
   assert.match(workflow, /\n {6}- name: [^\n]+\n {8}id: publish\n {8}run: node scripts\/publish\.mjs\n/, 'a step asks scripts/publish.mjs');

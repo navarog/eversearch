@@ -189,14 +189,14 @@ filter, and its own parts stand beside the kit's page. What follows is how that 
 - `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
   `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
   the credits page are this site's own (`src/game/Site.tsx`).
-- `src/game/mount.ts` puts them beside the kit's header and footer. They must be in the page before the
-  kit puts it back after a reload, so the first card's layout effect places them (`ensurePlaced`, called
-  from `CardFace.tsx`). The kit keeps a place in the list as a distance into the list and holds it while
-  the page above still changes (`docs/KIT.md`, "put parts of the site's own into the page"), so a
-  late font is the kit's to deal with there. It does not hold a place above the first card, nor the foot
-  of the page on a wide screen: with the parts put in a moment later a reload from there comes back 116 to
-  240 px off. `e2e/everdell.spec.ts` reloads from both. Never put the page back from the site's code:
-  that works against the kit, and its reload tests fail.
+- `src/game/mount.ts` puts them beside the kit's header and footer. The first card's layout effect
+  places them (`ensurePlaced`, called from `CardFace.tsx`), so they are in the page when the kit puts it
+  back after a reload. What still changes after that is the kit's to deal with, a late font for one: it
+  keeps a place in the list as a distance into the list, a place above the first card as a distance
+  from the top of the page and the foot of the page as the foot, and holds each while the page settles
+  (`docs/KIT.md`, "put parts of the site's own into the page"). `e2e/everdell.spec.ts` reloads from above
+  the first card and from the foot. Never put the page back from the site's code: that works against
+  the kit, and its reload tests fail.
 - All of these parts are in the page on every page, and the style sheet shows each by what the kit has
   drawn (`theme.css`, "which of the site's parts show"): the parts under the header where the kit has its
   search box, the list of documents where it has its credits. The reason is Back and Forward. `bridge.ts`
@@ -251,13 +251,13 @@ filter, and its own parts stand beside the kit's page. What follows is how that 
   screen with 5 px to spare: one more row of chips there pushes it off, and `e2e/everdell.spec.ts` fails.
   A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
   reasons).
-- Nothing above the list may follow the pointer (`@media (pointer: …)`) on a narrow screen. The test browser
-  that plays a phone stops saying "coarse" as a page is left, and a rule for fingers above the list changes
-  the page's height at that moment, just as the kit notes the place. Where the browser keeps what is on
-  screen in place the kit still notes the right distance into the list; where it does not (the inherited
-  tests "… a browser that leaves the page where it is") the place comes out a few pixels off and both
-  tests fail on the phone. Use the width. `e2e/everdell.spec.ts` holds the list in one place for finger
-  and mouse.
+- Nothing above the list follows the pointer (`@media (pointer: …)`) on a narrow screen: the height of
+  the site's controls there goes by the width, so the list begins at one place for finger and mouse, and
+  `e2e/everdell.spec.ts` holds it there. The test browser that plays a phone stops saying "coarse" as a
+  page is left, and a rule for fingers above the list changes the page's height at that moment (4 px for
+  the site's two controls). The kit notes the place as the visitor saw it either way (`docs/KIT.md`, "put
+  parts of the site's own into the page"), and its reload tests pass with such a rule; the site's test of
+  the list's place fails.
 
 ## The pictures
 
