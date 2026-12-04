@@ -332,6 +332,11 @@ then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fa
     before the kit started is called in every browser only when it is of the capturing phase. This one
     is not: it gets `true` as its third argument. The test browser calls it either way, so no browser
     test here fails without that.
+
+  `bridge.ts` writes the address in one more place, the game that an address without one is given on
+  arrival, and that place stays as it is: it is written before the kit starts, when no tag is in the
+  page. On a build with `analytics` set, a stand-in for the tag heard nothing of it, and the kit told it
+  the address without the view.
 - What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
   sites in the footer are on this host and count visits, and a browser gives a page of the same host the
   whole address a visitor came from: here the search, the game, the filters. While the address holds a
