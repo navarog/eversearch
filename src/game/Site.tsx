@@ -5,8 +5,9 @@
  *   above the footer   on the credits page the publisher's documents, each with its checksum;
  *                      on every page what goes together, with the rulebook pages that say so
  *
- * They are not in the kit's tree (the kit has no place for them), so they
- * read and change the view through the address: see bridge.ts.
+ * They are not in the kit's tree: the kit has places for a site's parts, and
+ * this site uses none of them (CLAUDE.md, "Three games in the kit's one
+ * list"). So they read and change the view through the address: see bridge.ts.
  *
  * All of them are in the page on every page. Which of them shows is the style sheet's to say, by what
  * the kit has drawn (theme.css, "which of the site's parts show"): the parts under the header where the

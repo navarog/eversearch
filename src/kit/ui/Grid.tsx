@@ -61,6 +61,10 @@ export function Grid({ cards, view }: { cards: readonly AnyCard[]; view: ViewSta
     window.addEventListener('resize', onScroll);
     const observer = new ResizeObserver(onScroll);
     if (list.current) observer.observe(list.current);
+    // The list also moves when something above it changes its height (a part of the site that opens or
+    // closes, a block the site put there): no scroll, no resize, and the list is as large as it was. The
+    // page is not, so it says when to look again.
+    observer.observe(document.body);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);

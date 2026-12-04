@@ -189,14 +189,14 @@ filter, and its own parts stand beside the kit's page. What follows is how that 
 - `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
   `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
   the credits page are this site's own (`src/game/Site.tsx`).
-- `src/game/mount.ts` puts them beside the kit's header and footer. They must be in the page before the
-  kit puts it back after a reload, so the first card's layout effect places them (`ensurePlaced`, called
-  from `CardFace.tsx`). The kit keeps a place in the list as a distance into the list and holds it while
-  the page above still changes (`docs/KIT.md`, "put parts of the site's own into the page"), so a
-  late font is the kit's to deal with there. It does not hold a place above the first card, nor the foot
-  of the page on a wide screen: with the parts put in a moment later a reload from there comes back 116 to
-  240 px off. `e2e/everdell.spec.ts` reloads from both. Never put the page back from the site's code:
-  that works against the kit, and its reload tests fail.
+- `src/game/mount.ts` puts them beside the kit's header and footer. The first card's layout effect
+  places them (`ensurePlaced`, called from `CardFace.tsx`), so they are in the page when the kit puts it
+  back after a reload. What still changes after that is the kit's to deal with, a late font for one: it
+  keeps a place in the list as a distance into the list, a place above the first card as a distance
+  from the top of the page and the foot of the page as the foot, and holds each while the page settles
+  (`docs/KIT.md`, "put parts of the site's own into the page"). `e2e/everdell.spec.ts` reloads from above
+  the first card and from the foot. Never put the page back from the site's code: that works against
+  the kit, and its reload tests fail.
 - All of these parts are in the page on every page, and the style sheet shows each by what the kit has
   drawn (`theme.css`, "which of the site's parts show"): the parts under the header where the kit has its
   search box, the list of documents where it has its credits. The reason is Back and Forward. `bridge.ts`
@@ -251,13 +251,13 @@ filter, and its own parts stand beside the kit's page. What follows is how that 
   screen with 5 px to spare: one more row of chips there pushes it off, and `e2e/everdell.spec.ts` fails.
   A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
   reasons).
-- Nothing above the list may follow the pointer (`@media (pointer: …)`) on a narrow screen. The test browser
-  that plays a phone stops saying "coarse" as a page is left, and a rule for fingers above the list changes
-  the page's height at that moment, just as the kit notes the place. Where the browser keeps what is on
-  screen in place the kit still notes the right distance into the list; where it does not (the inherited
-  tests "… a browser that leaves the page where it is") the place comes out a few pixels off and both
-  tests fail on the phone. Use the width. `e2e/everdell.spec.ts` holds the list in one place for finger
-  and mouse.
+- Nothing above the list follows the pointer (`@media (pointer: …)`) on a narrow screen: the height of
+  the site's controls there goes by the width, so the list begins at one place for finger and mouse, and
+  `e2e/everdell.spec.ts` holds it there. The test browser that plays a phone stops saying "coarse" as a
+  page is left, and a rule for fingers above the list changes the page's height at that moment (4 px for
+  the site's two controls). The kit notes the place as the visitor saw it either way (`docs/KIT.md`, "put
+  parts of the site's own into the page"), and its reload tests pass with such a rule; the site's test of
+  the list's place fails.
 
 ## The pictures
 
@@ -306,21 +306,57 @@ then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fa
   shape. The repository's Pages source is "GitHub Actions".
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
-- Visit counting is off (`analytics: null`) and stays off for now. The kit keeps the words of a search in
-  the address (`?q=…`), and Google Analytics reads a parameter of that name as words typed into a search
-  box (the reason the kit refuses `s`, `search`, `query` and `keyword` as a filter's name), so with counting
-  on, what a visitor looks for would be sent to Google. Kit 0.4.0 has no guard for its own search address.
-  `test/publish.test.mjs` fails when `analytics` is set, and says this: the kit changes first.
-- A link that leaves the site names only the host: `src/game/mount.ts` gives every link whose address is
-  outside `/eversearch/` the attribute `referrerpolicy="origin"`. The sister sites in the footer are on
-  this host and count visits, and a browser gives a page of the same host the whole address a visitor came
-  from: here the search, the game, the filters. The kit draws those links plain and gives a site no say,
-  so they are marked as they enter the page (a watcher, for what the kit draws later). A link the site
-  draws itself gets the attribute, or `rel="noreferrer"`, in its markup. `e2e/everdell.spec.ts` plays a
-  sister site with a stand-in, reads what it is told from a search, a filtered game and the credits, and
-  ends by taking the mark off one link to see the search arrive. The mark needs the script: the pages
-  written at build time, which a visitor without scripts reads, have no link to a sister site, and the
-  same spec reads them all for one. Whoever puts something new into the address has this to keep.
+- Visit counting is off (`analytics: null`), and `README.md` says that the site counts no visits. Whether
+  it is switched on is the owner's to decide, and no setting to change alone: `test/publish.test.mjs`
+  fails when `analytics` is set, and the README's sentence and that test change with it. The kit keeps
+  what a visitor looks for out of the counting (`docs/KIT.md`, "switch visit counting on"): the search
+  text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and `keyword`
+  there as words typed into a search box, and a site that counts tells the counter the page's address
+  without the view. The kit does that for the changes of the address it makes itself, and this site
+  makes changes of its own: with the kit's guards in, the site's code is not ready for a counter. Two
+  things in `bridge.ts` change before `analytics` is set, and `test/publish.test.mjs` keeps `analytics`
+  at `null` while either stands as it is (and wants its sentence here gone once it is changed):
+  - `navigate`, which writes the address for the switch between the games, for "works with", for the
+    link to the list of documents and for the game that a list without one is given. It calls
+    `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a change
+    of the address by a wrap it puts around those two once it is loaded, and the kit's own changes go
+    past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`, "switch visit
+    counting on", which says nothing of a site's code that writes the address). The site's do not go
+    past it. On a build with `analytics` set and a wrap put on after the page had started, the wrap
+    heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
+    game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
+    them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to
+    call the two that `bridge.ts` kept, with a browser test that puts such a wrap on;
+  - the `popstate` listener, by which the site's parts follow Back and Forward. With `analytics` set
+    the kit stops Back and Forward at its own listener, and a `popstate` listener that the site added
+    before the kit started is called in every browser only when it is of the capturing phase. This one
+    is not: it gets `true` as its third argument. The test browser calls it either way, so no browser
+    test here fails without that.
+
+  `bridge.ts` writes the address in one more place, the game that an address without one is given on
+  arrival, and that place stays as it is: it is written before the kit starts, when no tag is in the
+  page. On a build with `analytics` set, a stand-in for the tag heard nothing of it, and the kit told it
+  the address without the view.
+- What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
+  sites in the footer are on this host and count visits, and a browser gives a page of the same host the
+  whole address a visitor came from: here the search, the game, the filters. While the address holds a
+  view (the game, a search, a filter, "works with", a sort order), the kit keeps
+  `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
+  `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
+  an address without a view (the credits, the list of all three as a first visit shows it, an entry's own
+  address while no game is remembered) a page of this host is told that address, a sister site as well
+  as an entry opened in a new tab, and another host the host alone, which is the browser's own rule. No
+  code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own word, and the
+  kit's inherited test, which follows a link of the footer from the credits, fails then. A link the site
+  draws itself may say less: its links to the publisher's documents have `rel="noreferrer"` and tell the
+  publisher nothing. `e2e/everdell.spec.ts` shows the build under its live name, plays the next page with
+  a stand-in, reads what it is told from a search, from a game chosen with the site's own switch, from a
+  filtered game and from the credits, and ends by giving one link the word `unsafe-url` to see the search
+  arrive. The kit's word needs its script: the pages written at build time, which a visitor without
+  scripts reads, have no link to a sister site, and the same spec reads them all for one. Whoever puts
+  something new into the address has this to keep: the kit takes for a view what the config declares
+  (`game` and `with` are filters), and a parameter it does not know is told to the next page with the
+  rest of the address.
 - No file links a repository that is not public. `test/publish.test.mjs` lists the repositories on GitHub
   that a file may link (`ON_GITHUB`); a new one goes onto the list after someone has seen that it is public.
   cardsearch-kit is not: its name is written without a link. No file holds a path of someone's machine.

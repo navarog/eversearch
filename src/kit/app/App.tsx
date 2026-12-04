@@ -62,8 +62,8 @@ export function App() {
   // there under the dialog: taken out, the page behind the dialog would move up, and down again on Esc.
   const [askedAgain, setAskedAgain] = useState(false);
   useEffect(() => {
-    if (consent === 'granted' && game.analytics) loadAnalytics(game.analytics);
-  }, [consent, game.analytics]);
+    if (consent === 'granted' && game.analytics) loadAnalytics(game.analytics, window, store.counted());
+  }, [consent, game.analytics, store]);
   const goOn = useRef<'keyboard' | 'pointer' | null>(null);
   const answer = (agreed: boolean, byKeyboard: boolean) => {
     storeConsent(game, agreed ? 'granted' : 'denied');

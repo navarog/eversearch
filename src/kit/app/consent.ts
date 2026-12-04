@@ -106,8 +106,15 @@ const offSwitch = (analytics: AnalyticsConfig) => `ga-disable-${analytics.id}`;
 
 const loadedIn = new WeakSet<object>();
 
-/** Loads Google Analytics. Called only after the visitor agreed. */
-export function loadAnalytics(analytics: AnalyticsConfig, win: Window = window): void {
+/**
+ * Loads Google Analytics. Called only after the visitor agreed.
+ *
+ * `address` is the page's address without the view (`counted()` of the store). Told nothing, the tag
+ * reads the address bar for every hit it sends, and with it what the visitor searched for and
+ * filtered by. Given an address with `config`, once, before it starts, it uses that one for every hit
+ * that names none of its own.
+ */
+export function loadAnalytics(analytics: AnalyticsConfig, win: Window = window, address?: string): void {
   // A "no" earlier in this visit set the switch (stopAnalytics). A "yes" takes it off again:
   // left standing, nothing would be counted until the next page.
   (win as unknown as Record<string, boolean>)[offSwitch(analytics)] = false;
@@ -121,7 +128,8 @@ export function loadAnalytics(analytics: AnalyticsConfig, win: Window = window):
     w.dataLayer.push(arguments);
   }
   gtag('js', new Date());
-  gtag('config', analytics.id);
+  if (address === undefined) gtag('config', analytics.id);
+  else gtag('config', analytics.id, { page_location: address });
   const script = win.document.createElement('script');
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analytics.id)}`;

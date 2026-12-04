@@ -77,6 +77,7 @@ try {
 
   const { e2e } = game;
   const slug = core.cardSlugs(loadCards()).get(e2e.search.id);
+  // The search text under its old name, `q`: every kit reads it, and a build from before 0.5.0 knows no other.
   const views = [
     { name: 'grid', path: '' },
     { name: 'search', path: `?q=${encodeURIComponent(e2e.search.query)}` },

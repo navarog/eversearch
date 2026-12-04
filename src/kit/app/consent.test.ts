@@ -90,6 +90,23 @@ test('a yes after a no in the same visit counts from then on: the switch a no se
   assert.equal(scripts.length, 1, 'the tag is not loaded a second time');
 });
 
+test('the tag is told the address of the page with its first command, before its script is asked for', () => {
+  const { win, flags, scripts } = fakeWindow();
+  loadAnalytics(analytics, win, 'https://example.org/fixture/?utm_source=a');
+  const commands = (flags.dataLayer as ArrayLike<unknown>[]).map((args) => Array.from(args));
+  assert.equal(commands[0]![0], 'js');
+  assert.deepEqual(commands.slice(1), [['config', 'G-TEST123', { page_location: 'https://example.org/fixture/?utm_source=a' }]]);
+  assert.equal(scripts.length, 1);
+  assert.equal(scripts[0]!.src, 'https://www.googletagmanager.com/gtag/js?id=G-TEST123', 'the request for the tag names the id and nothing else');
+  // Told no address, the tag is configured as before and reads the address bar itself.
+  const bare = fakeWindow();
+  loadAnalytics(analytics, bare.win);
+  assert.deepEqual(
+    (bare.flags.dataLayer as ArrayLike<unknown>[]).map((args) => Array.from(args)).slice(1),
+    [['config', 'G-TEST123']],
+  );
+});
+
 test('the day of the answer is kept beside it, under the base path', () => {
   const storage = hostStorage();
   storeConsent(fixtureGame, 'denied', storage, NOW);

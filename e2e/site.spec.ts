@@ -34,6 +34,7 @@ import {
   openGrid,
   permitted,
   pictureField,
+  prepareContext,
   resultCount,
   sectionField,
   sectionQuery,
@@ -166,6 +167,42 @@ test.describe('the grid', () => {
   });
 });
 
+test.describe('the grid when the list moves', () => {
+  test('cards that come onto the screen because something above the list got lower are drawn without a scroll', async ({ page }) => {
+    // A block of the site's own before the list, taller than the screen, put in once the list is in the
+    // page: the list begins below the screen.
+    await page.addInitScript(() => {
+      const block = document.createElement('div');
+      block.dataset.testBlock = '';
+      block.style.height = '1200px';
+      new MutationObserver(() => {
+        const list = document.getElementById('cards');
+        if (list && !block.isConnected) list.before(block);
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto(basePath);
+    await expect(page.locator('#cards')).toBeAttached();
+    await expect(page.locator('[data-test-block]')).toHaveCount(1);
+    // The grid has seen where the list stands now: so far below the screen that few of its rows, or none, are in the page.
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
+    const total = await resultCount(page);
+    const inPage = () => page.locator('.kit-grid__item').count();
+    test.skip((await inPage()) >= total, 'the whole list is in the page as it is');
+    // The block goes away (the visitor closed it). The page was never scrolled: it stands at its top.
+    await page.evaluate(() => (document.querySelector<HTMLElement>('[data-test-block]')!.style.height = '0'));
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // Every place on the screen that the list covers has its card: the cards in the page reach the
+    // foot of the screen, or the end of the list.
+    const covered = () =>
+      page.evaluate(() => {
+        const list = document.getElementById('cards')!.getBoundingClientRect();
+        const reach = Math.max(...[...document.querySelectorAll('.kit-grid__item')].map((item) => item.getBoundingClientRect().bottom));
+        return Math.round(Math.min(window.innerHeight, list.bottom) - reach);
+      });
+    await expect.poll(covered, { message: 'how far the cards in the page end above the foot of the screen, in px' }).toBeLessThanOrEqual(1);
+  });
+});
+
 test.describe('search', () => {
   test('a search finds a known card', async ({ page }) => {
     await openGrid(page);
@@ -173,7 +210,7 @@ test.describe('search', () => {
     await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
     expect(await resultCount(page)).toBeLessThan(listed.length);
     // The address follows, a moment after the last key.
-    await expect(page).toHaveURL(new RegExp(`[?&]q=${encodeURIComponent(e2e.search.query).replace(/%20/g, '\\+')}`));
+    await expect(page).toHaveURL(new RegExp(`[?&]find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '\\+')}`));
   });
 
   test('a misspelt search still finds it', async ({ page }) => {
@@ -214,7 +251,7 @@ test.describe('filters', () => {
   });
 
   test('a filtered view can be shared: the address restores it', async ({ page }) => {
-    const query = `?q=${encodeURIComponent(e2e.search.query)}&${e2e.filter.id}=${e2e.filter.value}`;
+    const query = `?find=${encodeURIComponent(e2e.search.query)}&${e2e.filter.id}=${e2e.filter.value}`;
     await page.goto(basePath + query);
     await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
     await openFilters(page);
@@ -223,6 +260,37 @@ test.describe('filters', () => {
       'true',
     );
     await expect(page.locator('.kit-badge')).toHaveText('1');
+  });
+
+  test('a link from before the search text was called "find" opens the same view, and the address says "find"', async ({ page }) => {
+    // The address of the first list, as the site writes it, with the search under each name.
+    const list = sectionQuery(firstSection);
+    const asked = (name: string) => `${basePath}${list ? `${list}&` : '?'}${name}=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`;
+    const shown = () => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId));
+    const ends = (address: string) => new RegExp(`${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+
+    await page.goto(asked('find'));
+    await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
+    const now = await shown();
+    await expect(page).toHaveURL(ends(asked('find')));
+
+    // The old name: the same list, the same words in the box, and the address is rewritten in its
+    // entry (Back leads where it led). What is not the kit's stays as it came.
+    await page.goto(`${asked('q')}&from=a+friend`);
+    await expect(page).toHaveURL(ends(`${asked('find')}&from=a+friend`));
+    await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
+    expect(await shown()).toEqual(now);
+    // Under both names, the present one is read and the old one goes.
+    await page.goto(`${asked('find')}&q=${e2e.nonsense}`);
+    await expect(page).toHaveURL(ends(asked('find')));
+    await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
+    expect(await shown()).toEqual(now);
+    await page.goBack();
+    await expect(page).toHaveURL(ends(`${asked('find')}&from=a+friend`));
+    // And nothing the visitor does brings the old name back.
+    await page.fill('#kit-search', e2e.typo.query);
+    await expect(page).toHaveURL(new RegExp(`[?&]find=${encodeURIComponent(e2e.typo.query).replace(/%20/g, '\\+')}`));
+    expect(new URL(page.url()).searchParams.has('q')).toBe(false);
   });
 
   test('"clear all" removes every filter', async ({ page }) => {
@@ -541,7 +609,7 @@ test.describe('sections', () => {
       await expect(choice(page, section).locator('.kit-sections__count')).toHaveText(String(promised[section]));
     }
     await choice(page, other).click();
-    await expect(page).toHaveURL(new RegExp(`[?&]q=${encodeURIComponent(e2e.search.query).replace(/%20/g, '\\+')}`));
+    await expect(page).toHaveURL(new RegExp(`[?&]find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '\\+')}`));
     await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
     await expect.poll(() => resultCount(page)).toBe(promised[other]);
     await expect(choice(page, other)).toHaveAttribute('aria-current', 'true');
@@ -1097,6 +1165,103 @@ test.describe('the place in the list', () => {
       expect(Math.abs((await scrollY(page)) - (y + 300)), 'after scrolling on by 300 px').toBeLessThanOrEqual(1);
     });
 
+    /** A note of the site's own, 71 px tall or as told, that goes into the page once the list is in it: under the header, or before the footer. */
+    const noteOfTheSite = (page: Page, where: 'under the header' | 'before the footer', height = 71) =>
+      page.addInitScript(
+        ([place, tall]) => {
+          const note = document.createElement('p');
+          note.dataset.testNote = '';
+          note.textContent = 'A note of the site.';
+          note.style.cssText = `height: ${tall}px; margin: 0;`;
+          new MutationObserver(() => {
+            if (!document.getElementById('cards') || note.isConnected) return;
+            if (place === 'under the header') document.querySelector('.kit-page > .kit-header')?.after(note);
+            else document.querySelector('.kit-page > .kit-footer')?.before(note);
+          }).observe(document, { childList: true, subtree: true });
+        },
+        [where, height] as const,
+      );
+
+    test(`a reload returns to a place above the list when the site puts something in above it after the first draw (a browser that ${browser})`, async ({ page }) => {
+      await asBrowser(page);
+      await noteOfTheSite(page, 'under the header');
+      await openGrid(page);
+      await expect(page.locator('[data-test-note]')).toHaveCount(1);
+      await drawn(page);
+      // A place where the list has not begun yet, below where the note went in.
+      const listAt = () => page.evaluate(() => document.getElementById('cards')!.getBoundingClientRect().top);
+      const target = Math.min(100, Math.floor(await listAt()) - 20);
+      test.skip(target < 40, 'the list begins at the top of the page');
+      const room = () => page.evaluate(() => Math.floor(document.documentElement.scrollHeight - window.innerHeight));
+      test.skip((await room()) < target, 'the page is no longer than the screen: a game of a few cards');
+      await page.evaluate((y) => window.scrollTo(0, y), target);
+      await expect.poll(() => scrollY(page)).toBe(target);
+      const before = await listAt();
+
+      await page.reload();
+      await expect(page.locator('[data-test-note]')).toHaveCount(1);
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await expect.poll(() => scrollY(page), { message: 'the page, against where it stood' }).toBe(target);
+      await page.waitForTimeout(300);
+      expect(await scrollY(page), 'the same, a moment later').toBe(target);
+      expect(Math.abs((await listAt()) - before), 'the list, against where it stood on the screen').toBeLessThanOrEqual(1);
+      // From here the place is the visitor's: a scroll is not taken back. (As far as the page goes: a
+      // game of a few cards has less than 300 px under this place.)
+      const on = Math.min(300, (await room()) - target);
+      await page.evaluate((by) => window.scrollBy(0, by), on);
+      await page.waitForTimeout(200);
+      expect(await scrollY(page), `after scrolling on by ${on} px`).toBe(target + on);
+    });
+
+    // What the site puts in above the list may come in the same frame as what it puts in under it: the
+    // page is then cut off at its end and moved along with the list at once. The note above is the
+    // taller one, so that the page ends up below where it was put and still short of its place.
+    for (const where of ['under the list', 'above the list and under it'] as const) {
+      test(`a reload at the foot of the page returns to the foot when the site puts something in ${where} after the first draw (a browser that ${browser})`, async ({ page }) => {
+        await asBrowser(page);
+        const notes = where === 'under the list' ? 1 : 2;
+        if (notes === 2) await noteOfTheSite(page, 'under the header', 96);
+        await noteOfTheSite(page, 'before the footer');
+        await openGrid(page);
+        await expect(page.locator('[data-test-note]')).toHaveCount(notes);
+        await drawn(page);
+        const room = () => page.evaluate(() => Math.round(document.documentElement.scrollHeight - window.innerHeight));
+        test.skip((await room()) < 800, 'the whole list fits on about one screen');
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const foot = await room();
+        await expect.poll(() => scrollY(page)).toBe(foot);
+        await drawn(page);
+
+        await page.reload();
+        await expect(page.locator('[data-test-note]')).toHaveCount(notes);
+        await expect.poll(() => scrollY(page), { message: 'the page, against the foot it stood at' }).toBe(foot);
+        await page.waitForTimeout(300);
+        expect(await scrollY(page), 'the same, a moment later').toBe(foot);
+        expect(await room(), 'the page is as long as it was').toBe(foot);
+        // From here the place is the visitor's: a scroll is not taken back.
+        await page.evaluate(() => window.scrollBy(0, -300));
+        await page.waitForTimeout(200);
+        expect(await scrollY(page), 'after scrolling up by 300 px').toBe(foot - 300);
+      });
+    }
+
+    test(`a reload with the filters open returns to the same cards, also where what stands above the list is taller for a finger (a browser that ${browser})`, async ({ page }) => {
+      await asBrowser(page);
+      await scrollIntoList(page);
+      // On a phone the filters open above the list, and the kit's chips are taller there for a finger
+      // (a rule under "pointer: coarse"). The phone of the tests stops answering "coarse" as the page is left.
+      await openFilterPanel(page);
+      await drawn(page);
+      const before = (await cardAtTop(page))!;
+
+      await page.reload();
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      const off = async () => Math.round(Math.abs((await topOf(page, before.id)) - before.top));
+      await expect.poll(off, { message: `how far ${cardById(before.id).name} stands from where it stood, in px` }).toBeLessThanOrEqual(1);
+      await page.waitForTimeout(300);
+      expect(await off(), 'the same, a moment later').toBeLessThanOrEqual(1);
+    });
+
     test(`a reload returns to the same cards when a font comes late and what stands above the list gets lower (a browser that ${browser})`, async ({ page }) => {
       await asBrowser(page);
       // Until the fonts are in, the header is 42 px taller: what a stand-in font does when it needs one line more.
@@ -1405,7 +1570,7 @@ test.describe("the site's own parts and its notice", () => {
     }
     // A visitor without scripts reads it under the card.
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     const plain = await context.newPage();
     await plain.goto(cardPath(known.id));
     await expect(plain.locator('[data-notice] p:not([data-permission-notice])')).toHaveCount(notice.length);
@@ -1513,13 +1678,13 @@ test.describe("the site's own parts and its notice", () => {
   test('a part can ask the list something else: the address and Back follow', async ({ page }) => {
     // What a part does is the site's; this looks at the one the kit's demo has when its settings are
     // switched on, a suggestion under "No card matches".
-    await page.goto(`${basePath}?q=${e2e.nonsense}`);
+    await page.goto(`${basePath}?find=${e2e.nonsense}`);
     await expect(page.locator('[data-empty]')).toBeVisible();
     const suggestion = page.locator('[data-part="empty"] [data-demo-suggestion]');
     test.skip((await suggestion.count()) === 0, 'for the demo of the kit with its settings on');
     await suggestion.click();
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-    await expect(page).toHaveURL(/[?&]q=lantern/);
+    await expect(page).toHaveURL(/[?&]find=lantern/);
     await expect(page.locator('#kit-search')).toHaveValue('lantern');
     await page.goBack();
     await expect(page.locator('[data-empty]')).toBeVisible();
@@ -1672,7 +1837,7 @@ test.describe('files shown with permission, not open', () => {
     await expect(said).toBeVisible();
     // Without scripts the sentence leads to the credits, where the files are named.
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     const plain = await context.newPage();
     await plain.goto(cardPath(known.id));
     await plain.locator('[data-notice] [data-permission-notice] a').click();
@@ -1763,7 +1928,7 @@ test.describe('offline and privacy', () => {
   test('the site works offline after the first visit', async ({ browser, contextOptions, baseURL }) => {
     test.skip(!game.offline, 'the game switched offline support off');
     const context = await browser.newContext({ ...contextOptions, baseURL, serviceWorkers: 'allow' });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     const page = await context.newPage();
     await page.goto(basePath);
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
@@ -1806,6 +1971,42 @@ test.describe('offline and privacy', () => {
     await context.close();
   });
 
+  test('a spec that opens a browser context of its own is not asked the question, with the helper of the fixtures', async ({ browser, contextOptions, baseURL }) => {
+    test.skip(!game.analytics, 'the game does not count visits');
+    // The control: a context as it comes is asked. (Google's hosts are cut off there too: no test sends a hit.)
+    const bare = await browser.newContext({ ...contextOptions, baseURL });
+    await bare.route(ANALYTICS, (route) => route.abort());
+    const asked = await bare.newPage();
+    await asked.goto(basePath);
+    await expect(asked.locator('[data-consent="page"]')).toBeVisible();
+    const lower = (await asked.locator('#kit-search').boundingBox())!.y;
+    await bare.close();
+
+    const context = await browser.newContext({ ...contextOptions, baseURL });
+    const cutOff = await prepareContext(context);
+    const page = await context.newPage();
+    await page.goto(basePath);
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await expect(page.locator('[data-consent]')).toHaveCount(0);
+    expect((await page.locator('#kit-search').boundingBox())!.y, 'the search box stands where it does without the question').toBeLessThan(lower);
+    await page.waitForTimeout(300);
+    expect(cutOff, 'requests to Google after the "no" given ahead').toEqual([]);
+    // The answer is the visitor's to change, and what a yes then asks of Google is cut off and on the list.
+    await page.locator('.kit-footer [data-consent-again]').click();
+    await page.locator('dialog[data-consent] [data-consent-answer="yes"]').click();
+    await expect.poll(() => cutOff.length).toBeGreaterThan(0);
+    expect(cutOff[0]).toContain(game.analytics!.id);
+    await context.close();
+
+    // With "ask" the question is left to the spec.
+    const open = await browser.newContext({ ...contextOptions, baseURL });
+    await prepareContext(open, 'ask');
+    const unanswered = await open.newPage();
+    await unanswered.goto(basePath);
+    await expect(unanswered.locator('[data-consent="page"]')).toBeVisible();
+    await open.close();
+  });
+
   test('what the site keeps in the browser is kept under its base path', async ({ page }) => {
     // Storage belongs to the host, and GitHub Pages serves every site of an account from one host: a name
     // without the base path is shared with every other site there. The theme is, on purpose, and nothing else.
@@ -1828,6 +2029,144 @@ test.describe('offline and privacy', () => {
     expect(names).toContain('kit:theme');
     expect(names).toContain(siteKey(game, 'scroll'));
     if (other) expect(names).toContain(siteKey(game, 'language'));
+  });
+
+  test('what the visitor goes on to while the address holds a view is told only the site', async ({ page, context, baseURL }) => {
+    // What the browser tells the next page is looked at on a file of this build: it is on the same host,
+    // as a sister site is on the live one, and a page of the same host is told the whole address
+    // unless the page it comes from says otherwise.
+    const origin = new URL(baseURL!).origin;
+    const target = `${origin}${basePath}robots.txt`;
+    const follow = async (selector: string) => {
+      const link = page.locator(selector).first();
+      await link.evaluate((a, href) => ((a as HTMLAnchorElement).href = href), target);
+      const asked = page.waitForRequest(target);
+      await link.click();
+      const told = (await asked).headers().referer;
+      await page.waitForURL(target);
+      return told;
+    };
+    // The links the kit draws that lead away: the source, the licence, the sister sites, the site's own
+    // links, the links in the notice. And one the kit did not draw, as a part of the site might have.
+    const source = '.kit-footer__links a[href^="http"]';
+    const drawn = [source, '.kit-footer nav a[href^="http"]', '.kit-footer [data-site-link] a', '.kit-footer__notice a[href^="http"]', '[data-test-link]'];
+    const withOwnLink = (policy?: string) =>
+      page.evaluate((own) => {
+        const link = document.createElement('a');
+        link.href = 'https://example.org/';
+        link.textContent = 'A link of the site';
+        link.dataset.testLink = '';
+        if (own) link.referrerPolicy = own;
+        document.querySelector('.kit-footer')!.append(link);
+      }, policy);
+    const view = `?find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`;
+    const searched = /[?&]find=/;
+
+    let followed = 0;
+    for (const selector of drawn) {
+      await openGrid(page, view);
+      await withOwnLink();
+      if ((await page.locator(selector).count()) === 0) continue;
+      expect(await follow(selector), `the referrer of ${selector}, followed from a view`).toBe(`${origin}/`);
+      followed++;
+    }
+    expect(followed).toBeGreaterThanOrEqual(2);
+    // The same from a card's own address with a view.
+    await page.goto(`${cardPath(e2e.search.id)}${view}`);
+    await expect(page.locator('dialog.kit-dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    expect(await follow(source)).toBe(`${origin}/`);
+    // A link that says for itself what it tells keeps its word.
+    await openGrid(page, view);
+    await withOwnLink('no-referrer');
+    expect(await follow('[data-test-link]')).toBeUndefined();
+
+    // A card opened in a new tab is a page of this site, loaded anew: it is told the site and no more
+    // (and a site that counts visits has nothing of the view to report from there).
+    const inNewTab = async (open: () => Promise<unknown>) => {
+      const opened = context.waitForEvent('page');
+      await open();
+      const tab = await opened;
+      await tab.waitForLoadState('domcontentloaded');
+      expect(new URL(tab.url()).pathname).toBe(cardPath(e2e.search.id));
+      const told = await tab.evaluate(() => document.referrer);
+      await tab.close();
+      return told;
+    };
+    await openGrid(page, view);
+    expect(await inNewTab(() => page.locator('.kit-grid__item .kit-card__title a').first().click({ button: 'middle' }))).toBe(`${origin}/`);
+    // Nothing has to be done to a link first: the page says it for whatever comes next, also for a
+    // page that a script of the site opens, in a new tab or in this one.
+    expect(await inNewTab(() => page.evaluate((href) => void window.open(href), cardPath(e2e.search.id)))).toBe(`${origin}/`);
+    const assigned = page.waitForRequest(target);
+    await page.evaluate((href) => location.assign(href), target);
+    expect((await assigned).headers().referer).toBe(`${origin}/`);
+    await page.waitForURL(target);
+
+    // A view the visitor typed, not one they arrived with: from the moment the address holds it.
+    await openGrid(page);
+    await page.fill('#kit-search', e2e.search.query);
+    await expect(page).toHaveURL(searched);
+    expect(await follow(source)).toBe(`${origin}/`);
+    // And a view the page was reloaded on: the kit writes nothing into such an entry as it starts.
+    await openGrid(page, view);
+    await page.reload();
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    expect(await follow(source)).toBe(`${origin}/`);
+
+    // On an address without a view the next page is told the page the visitor came from, as it always
+    // was: also when the address held a view before. A link of the kit's that the site's own code has
+    // given a `referrerpolicy` tells less, and fails here: docs/KIT.md says why such marks go.
+    const unmarked =
+      "what a link of the kit's tells the next page from an address without a view: the whole address. " +
+      'Less, when code of the site has given that link a referrerpolicy of its own ' +
+      '(docs/KIT.md, "know what a link tells the next page")';
+    await openGrid(page, view);
+    await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    const credits = page.url();
+    expect(new URL(credits).search).toBe('');
+    expect(await follow(source), unmarked).toBe(credits);
+    // The same after the search box is emptied. (In a game that names its section in every list's
+    // address, the list's address still holds that.)
+    await openGrid(page, view);
+    await page.fill('#kit-search', '');
+    await expect(page).not.toHaveURL(searched);
+    const list = page.url();
+    expect(await follow(source), unmarked).toBe(new URL(list).search === '' ? list : `${origin}/`);
+    // And Back to the view is a view again.
+    await openGrid(page, view);
+    await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(searched);
+    expect(await follow(source)).toBe(`${origin}/`);
+  });
+
+  test("Back stops at the kit in a game that counts visits; in one that counts nothing the site's own listeners hear it as before", async ({ page }) => {
+    // Three listeners as a site's own code might add them: before the kit starts, capturing and not, and after.
+    type Heard = { first: number; plain: number; late: number };
+    await page.addInitScript(() => {
+      const heard = { first: 0, plain: 0, late: 0 };
+      (window as unknown as { heard: Heard }).heard = heard;
+      window.addEventListener('popstate', () => heard.first++, true);
+      window.addEventListener('popstate', () => heard.plain++);
+    });
+    await openGrid(page);
+    await page.evaluate(() => window.addEventListener('popstate', () => (window as unknown as { heard: Heard }).heard.late++, true));
+    await openFilters(page);
+    const chosen = new RegExp(`[?&]${e2e.filter.id}=${e2e.filter.value}(&|$)`);
+    await page.locator(`[data-filter="${e2e.filter.id}"] [data-value="${e2e.filter.value}"]`).click();
+    await expect(page).toHaveURL(chosen);
+    await page.goBack();
+    await expect(page).not.toHaveURL(chosen);
+    await expect.poll(() => resultCount(page)).toBe(listed.length);
+    const heard = await page.evaluate(() => (window as unknown as { heard: Heard }).heard);
+    if (!game.analytics) expect(heard).toEqual({ first: 1, plain: 1, late: 1 });
+    // Counting visits: what listens after the kit is not told, and what listened before it in the
+    // capturing phase is (docs/KIT.md). A listener from before the kit that is not capturing is told
+    // in some browsers and not in others, by the order in which they call the listeners of a window.
+    else expect({ ...heard, plain: 0 }).toEqual({ first: 1, plain: 0, late: 0 });
   });
 
   test.describe('when the game counts visits', () => {
@@ -1878,6 +2217,361 @@ test.describe('offline and privacy', () => {
       await expect.poll(() => watch.analytics.length).toBeGreaterThan(0);
       expect(watch.analytics[0]).toContain(game.analytics!.id);
       await expect(page.locator('[data-consent]')).toHaveCount(0);
+    });
+
+    // In place of Google's tag, which a test must not load: a script that reports every address it is
+    // given or shown, in each of the ways Google's tag was seen to learn of one.
+    // - It takes the address given with "config" for its hits, and reads the address bar when it was
+    //   given none.
+    // - When it starts it looks in the address bar, whatever it was given, for the names Google's "Site
+    //   search" reads, and reports what it finds as a search.
+    // - It wraps history.pushState and history.replaceState and listens for popstate and hashchange,
+    //   and reports each as a page view of the address bar.
+    // - It reports a page shown again from the back/forward cache as a page view of the address bar.
+    // - It reports every click, with the address it was given.
+    // - It reads where the visitor came from (document.referrer) and sends that along with every hit.
+    // Its hits go to Google's address for hits and are answered here. It counts them in the page.
+    const STAND_IN = `(() => {
+      let told = null;
+      window.standInHits = 0;
+      const hit = (event, address, term) =>
+        fetch("https://www.google-analytics.com/g/collect?n=" + ++window.standInHits + "&en=" + event + "&dl=" + encodeURIComponent(address) + (document.referrer ? "&dr=" + encodeURIComponent(document.referrer) : "") + (term === undefined ? "" : "&ep.search_term=" + encodeURIComponent(term)), { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {});
+      const run = (args) => {
+        if (args[0] !== "config") return;
+        told = (args[2] && args[2].page_location) || null;
+        hit("page_view", told || location.href);
+      };
+      [...window.dataLayer].forEach(run);
+      const push = window.dataLayer.push;
+      window.dataLayer.push = function (...list) {
+        list.forEach(run);
+        return push.apply(this, list);
+      };
+      const inAddressBar = new URLSearchParams(location.search);
+      const name = ["q", "s", "search", "query", "keyword"].find((name) => inAddressBar.has(name));
+      if (name) hit("view_search_results", told || location.href, inAddressBar.get(name));
+      for (const name of ["pushState", "replaceState"]) {
+        const original = history[name];
+        history[name] = function (...args) {
+          const result = original.apply(this, args);
+          hit("page_view", location.href);
+          return result;
+        };
+      }
+      for (const name of ["popstate", "hashchange"]) addEventListener(name, () => hit("page_view", location.href));
+      addEventListener("pageshow", (event) => event.persisted && hit("page_view", location.href));
+      addEventListener("click", () => hit("click", told || location.href), true);
+    })();`;
+
+    type Hit = [event: string, address: string, term?: string];
+    /** Answers every request to an analytics host here, the one for the tag with the stand-in, and keeps them all. */
+    async function standIn(page: Page) {
+      const sent: { url: string; referer: string | undefined; load: number; n: number; hit: Hit | null; cameFrom: string | null }[] = [];
+      const tag = {
+        sent,
+        /** How often the tag was asked for: once for every page load after a yes. */
+        loads: 0,
+        /** The hits of this page load, in the order the stand-in sent them. */
+        hits: (): Hit[] =>
+          sent
+            .filter((request) => request.hit && request.load === tag.loads)
+            .toSorted((a, b) => a.n - b.n)
+            .map((request) => request.hit!),
+      };
+      await page.route(ANALYTICS, (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const isTag = url.pathname === '/gtag/js';
+        if (isTag) tag.loads++;
+        const term = url.searchParams.get('ep.search_term');
+        const reported: [string, string] = [url.searchParams.get('en') ?? '', url.searchParams.get('dl') ?? ''];
+        const hit: Hit | null = !url.searchParams.has('en') ? null : term === null ? reported : [...reported, term];
+        sent.push({ url: request.url(), referer: request.headers().referer, load: tag.loads, n: Number(url.searchParams.get('n')), hit, cameFrom: url.searchParams.get('dr') });
+        if (isTag) return route.fulfill({ contentType: 'text/javascript', body: STAND_IN });
+        return route.fulfill({ status: 204, body: '' });
+      });
+      return tag;
+    }
+    /**
+     * Waits until every hit the stand-in sent on this page has arrived, and until those that are no
+     * click are `expected`. The clicks in between must name the address the tag was told.
+     */
+    async function expectHits(page: Page, tag: Awaited<ReturnType<typeof standIn>>, told: string, expected: Hit[]) {
+      await expect
+        .poll(
+          async () => {
+            const counted = await page.evaluate(() => (window as unknown as { standInHits?: number }).standInHits ?? 0);
+            const hits = tag.hits();
+            return hits.length === counted ? hits.filter(([event]) => event !== 'click') : `${hits.length} of ${counted} hits have arrived`;
+          },
+          { message: 'what the stand-in for the tag reported, clicks aside' },
+        )
+        .toEqual(expected);
+      for (const [, address] of tag.hits().filter(([event]) => event === 'click')) expect(address, 'the address a click was reported with').toBe(told);
+    }
+    /**
+     * What the browser reports when it shows a page again from its back/forward cache. Played: the headless
+     * shell these tests run in keeps no page there. (The full Chromium does when it is let, and a real return
+     * there went the same way: docs/DESIGN.md. It is no test here, because the workflow of a site installs the
+     * shell alone, and a browser of the test's own would stand beside the ones `KIT_WORKERS` counts.)
+     */
+    const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+
+    test('a tag that reports every address it is given or shown learns nothing of the view', async ({ page }) => {
+      test.skip(!game.analytics, 'the game does not count visits');
+      const tag = await standIn(page);
+      const word = encodeURIComponent(e2e.search.query).replace(/%20/g, '+');
+      const searched = new RegExp(`[?&]find=${word.replace(/\+/g, '\\+')}(&|$)`);
+      await openGrid(page);
+      // The address the tag is told for the list: scheme, host name and path, as the tag puts one together itself.
+      const { protocol, hostname, origin } = new URL(page.url());
+      const plain = `${protocol}//${hostname}${basePath}`;
+      const view = () => new URL(page.url()).search;
+      const loaded = (times: number) => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(times);
+      /** Where the visitor came from, as the stand-in read it for each hit of this page load. */
+      const cameFrom = () => tag.sent.filter((request) => request.load === tag.loads && request.hit).map((request) => request.cameFrom);
+      const dialog = page.locator('dialog.kit-dialog');
+
+      // Accepted on a view with a search: one page view, of the plain address, and no search.
+      await page.fill('#kit-search', e2e.search.query);
+      await expect(page).toHaveURL(searched);
+      await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
+      await loaded(1);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+      expect(await page.evaluate(() => (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === 'config'))).toEqual([
+        ['config', game.analytics!.id, { page_location: plain }],
+      ]);
+
+      // A card opened from the list has an address of its own, and Esc goes Back: the tag hears of neither.
+      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
+      await page.locator('.kit-grid__item .kit-card__title a').first().click();
+      await expect(dialog).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(cardPath(e2e.search.id));
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(searched);
+      // Another sort order, in a game that has more than one: it is in the address from then on.
+      const sorted = sorts.length > 1 ? new RegExp(`[?&]sort=${sorts[1]!.id}(&|$)`) : null;
+      if (sorted) {
+        await page.locator('.kit-results__sort select').selectOption(sorts[1]!.id);
+        await expect(page).toHaveURL(sorted);
+      }
+      // The link that skips to the cards: an entry the browser makes, with a place in the page.
+      await page.locator('.kit-skip').focus();
+      await page.keyboard.press('Enter');
+      await expect(page).toHaveURL(/#cards$/);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+
+      // The page is shown again from the back/forward cache: the tag reports the address bar, which is
+      // without the view for that moment and holds it again right after.
+      const held = page.url();
+      await comeBack(page);
+      const shownAgain: Hit[] = [['page_view', plain], ['page_view', `${origin}${basePath}#cards`]];
+      await expectHits(page, tag, plain, shownAgain);
+      await expect(page).toHaveURL(held);
+      expect((await page.evaluate(() => history.state as { kitEntry?: string } | null))?.kitEntry, 'the entry keeps what the kit put into it').toBeTruthy();
+
+      // The search cleared, a filter: an entry more in the history, Back and Forward step through it.
+      await page.fill('#kit-search', '');
+      await expect(page).not.toHaveURL(/[?&]find=/);
+      await openFilters(page);
+      const chosen = new RegExp(`[?&]${e2e.filter.id}=${e2e.filter.value}(&|$)`);
+      await page.locator(`[data-filter="${e2e.filter.id}"] [data-value="${e2e.filter.value}"]`).click();
+      await expect(page).toHaveURL(chosen);
+      await page.goBack();
+      await expect(page).not.toHaveURL(chosen);
+      await page.goForward();
+      await expect(page).toHaveURL(chosen);
+      // Another list, in a game that has several.
+      const other = Object.keys(sections).find((section) => section !== firstSection && sections[section]!.total > 0);
+      if (other) {
+        const there = new RegExp(`[?&]${game.sections!.id}=${other}(&|$)`);
+        await page.locator(`[data-section="${other}"]`).click();
+        await expect(page).toHaveURL(there);
+        await page.goBack();
+        await expect(page).not.toHaveURL(there);
+      }
+      await expectHits(page, tag, plain, shownAgain);
+
+      // A reload of the address with the filter (and the sort order), the answer stored: again one page
+      // view of the plain address.
+      const filtered = page.url();
+      if (sorted) expect(filtered).toMatch(sorted);
+      await page.reload();
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await loaded(2);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+      await expect(page).toHaveURL(filtered);
+      // A card of that list, and the next card in its place where the list has one: the kit writes the
+      // card's address over the entry, and Esc goes Back.
+      const first = (await firstCardId(page))!;
+      const several = (await resultCount(page)) > 1;
+      await page.locator(`.kit-grid__item[data-card-id="${first}"] .kit-card__title a`).click();
+      await expect(dialog).toHaveAttribute('data-card-id', first);
+      if (several) {
+        await dialog.press('ArrowRight');
+        await expect(dialog).not.toHaveAttribute('data-card-id', first);
+        expect(new URL(page.url()).pathname).not.toBe(cardPath(first));
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await expect(page).toHaveURL(filtered);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+
+      // A link from before the search text was called "find": the address bar says "find" before the
+      // tag starts, so the tag finds no search in it.
+      const list = sectionQuery(firstSection);
+      const asked = (query: string) => `${basePath}${list ? `${list}&` : '?'}${query}`;
+      await page.goto(asked(`q=${word}`));
+      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
+      await loaded(3);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+      await expect(page).toHaveURL(searched);
+      // What an address holds that is not the kit's (a mark of where the visitor came from) is passed on as it came.
+      await page.goto(`${basePath}?utm_source=a+letter&find=${word}`);
+      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
+      await loaded(4);
+      await expectHits(page, tag, `${plain}?utm_source=a+letter`, [['page_view', `${plain}?utm_source=a+letter`]]);
+
+      // Everything a view can put into an address, at once: the section, the search, a filter, each
+      // filter the site draws itself, a sort order, and the name the kit keeps for a language.
+      const facts = sections[firstSection]!;
+      const drawnBySite = facts.filters.filter((filter) => filter.hidden);
+      const fullest =
+        viewQuery(game, {
+          ...EMPTY_VIEW,
+          ...(game.sections ? { section: firstSection } : {}),
+          q: e2e.search.query,
+          sort: sorts.length > 1 ? sorts[1]!.id : null,
+          chips: Object.fromEntries([
+            [e2e.filter.id, [e2e.filter.value]],
+            ...drawnBySite.filter((filter) => filter.kind === 'chips').map((filter) => [filter.id, (facts.values[filter.id] ?? []).slice(0, 1)]),
+          ]),
+          toggles: Object.fromEntries(drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => [filter.id, true as const])),
+          ranges: Object.fromEntries(
+            drawnBySite.flatMap((filter) => {
+              const lowest = facts.bounds[filter.id]?.[0];
+              return filter.kind === 'range' && lowest !== undefined ? [[filter.id, [lowest, lowest] as const]] : [];
+            }),
+          ),
+        }) + `&lang=${game.languages.at(-1)}`;
+      const inFullest = [...new URLSearchParams(fullest).keys()];
+      expect(inFullest).toEqual(expect.arrayContaining(['find', e2e.filter.id, 'lang', ...(sorts.length > 1 ? ['sort'] : []), ...drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => filter.id)]));
+      // The list asked with all of it, and shown again from the cache.
+      await page.goto(`${basePath}${fullest}`);
+      await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
+      await loaded(5);
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+      const full = page.url();
+      await comeBack(page);
+      await expectHits(page, tag, plain, [['page_view', plain], ['page_view', `${origin}${basePath}`]]);
+      await expect(page).toHaveURL(full);
+      // A card's own address with all of it: the card's page, without the view. Closed, it is the list
+      // in the same entry, and the tag hears nothing.
+      await page.goto(`${cardPath(e2e.search.id)}${fullest}`);
+      await expect(dialog).toBeVisible();
+      await loaded(6);
+      const card = `${protocol}//${hostname}${cardPath(e2e.search.id)}`;
+      await expectHits(page, tag, card, [['page_view', card]]);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      expect(new URL(page.url()).pathname).toBe(basePath);
+      await expect(page).toHaveURL(searched);
+      await expectHits(page, tag, card, [['page_view', card]]);
+      // A page of this site loaded from that view by a link the kit did not draw (as a part of the site
+      // might have, or a card opened in a new tab): the tag there reads where the visitor came from,
+      // and is shown the site alone.
+      await page.evaluate((href) => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = 'A link of the site';
+        link.dataset.testLink = '';
+        document.querySelector('.kit-footer')!.append(link);
+      }, cardPath(e2e.search.id));
+      await page.locator('[data-test-link]').click();
+      await expect(dialog).toBeVisible();
+      await loaded(7);
+      await expectHits(page, tag, card, [['page_view', card]]);
+      expect(cameFrom()).toEqual([`${origin}/`]);
+
+      // Nothing the browser sent to an analytics host holds a parameter of the view or the words of the
+      // search: not in the address a hit is about, not in the address the visitor came from. The names
+      // are the config's: the section, every filter, and the kit's own four.
+      const names = [...(game.sections ? [game.sections.id] : []), ...game.filters.map((filter) => filter.id), 'find', 'q', 'sort', 'lang'];
+      expect(tag.sent.length).toBeGreaterThanOrEqual(7 + 9);
+      for (const request of tag.sent) {
+        const url = new URL(request.url);
+        const queries = ['dl', 'dr'].flatMap((key) => {
+          const address = url.searchParams.get(key);
+          if (!address) return [];
+          expect([...new URL(address).searchParams.keys()].filter((name) => names.includes(name)), `parameters of the view in ${key}=${address}`).toEqual([]);
+          url.searchParams.delete(key);
+          return [new URL(address).search];
+        });
+        expect(decodeURIComponent(`${url.search} ${queries.join(' ')}`).toLowerCase()).not.toContain(e2e.search.query.toLowerCase());
+        // (To another host a browser names the site alone as it is. Kept as a record of what was sent.)
+        expect(request.referer).toBe(`${origin}/`);
+      }
+
+      // The stand-in does report what it is shown. A change of the address through the method it wrapped:
+      await page.evaluate(() => window.history.pushState(history.state, '', '?seen=yes'));
+      await expectHits(page, tag, card, [['page_view', card], ['page_view', page.url()]]);
+      expect(page.url()).toContain('?seen=yes');
+      // And a search in the address bar under a name that is not the kit's, one of those Google reads:
+      // the parameter stays where it is, the list is the whole one, and the tag reports a search.
+      await page.goto(asked(`keyword=${word}`));
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await expect(page.locator('#kit-search')).toHaveValue('');
+      await loaded(8);
+      await expectHits(page, tag, `${plain}?keyword=${word}`, [
+        ['page_view', `${plain}?keyword=${word}`],
+        ['view_search_results', `${plain}?keyword=${word}`, e2e.search.query],
+      ]);
+      expect(view()).toBe(asked(`keyword=${word}`).slice(basePath.length));
+
+      // Last, the stand-in alone, on a page of this host that the kit is not in: every way it has of
+      // learning an address speaks there. (Above they were silent. A stand-in with a broken line would
+      // be silent too, and pass for a guard that works.)
+      const alone = `${origin}${basePath}the-stand-in-alone/`;
+      await page.route(
+        (url) => url.pathname === new URL(alone).pathname,
+        (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The stand-in alone</title><link rel="icon" href="data:,"></head><body>
+              <a href="#here">A place in this page</a>
+              <script>window.dataLayer = [["config", "G-ALONE"]];</script>
+              <script src="https://www.googletagmanager.com/gtag/js?id=G-ALONE"></script></body></html>`,
+          }),
+      );
+      // It is given no address, so it reads the address bar; it finds a search there; it reads where
+      // the visitor came from.
+      const from = `${origin}${basePath}?find=${word}`;
+      const arrived = `${alone}?q=${word}`;
+      await page.goto(arrived, { referer: from });
+      await loaded(9);
+      const spoken: Hit[] = [['page_view', arrived], ['view_search_results', arrived, e2e.search.query]];
+      await expectHits(page, tag, arrived, spoken);
+      expect(cameFrom()).toEqual([from, from]);
+      // The two History methods it wrapped, Back, a link to a place in the page, a return from the cache.
+      await page.evaluate(() => {
+        history.pushState(null, '', '?step=1');
+        history.replaceState(null, '', '?step=2');
+      });
+      spoken.push(['page_view', `${alone}?step=1`], ['page_view', `${alone}?step=2`]);
+      await expectHits(page, tag, arrived, spoken);
+      await page.goBack();
+      spoken.push(['page_view', arrived]);
+      await expectHits(page, tag, arrived, spoken);
+      // (A link to a place in the page is reported twice: the browser tells of it as a step in the
+      // history and as a change of the place.)
+      await page.locator('a[href="#here"]').click();
+      spoken.push(['page_view', `${arrived}#here`], ['page_view', `${arrived}#here`]);
+      await expectHits(page, tag, arrived, spoken);
+      expect(tag.hits().filter(([event]) => event === 'click'), 'the click it reported').toEqual([['click', arrived]]);
+      await comeBack(page);
+      spoken.push(['page_view', `${arrived}#here`]);
+      await expectHits(page, tag, arrived, spoken);
     });
 
     test('on a first visit the question stands in the page before the list, and covers nothing', async ({ page }) => {

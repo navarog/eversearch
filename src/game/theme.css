@@ -969,11 +969,11 @@ body {
 }
 
 /* The same height for a finger on the controls above the list. By the width of the screen and not by the
-   pointer: a browser that plays a phone stops saying "coarse" as a page is left, and the page above the
-   list loses 4 px at that moment. The kit notes the place as a distance into the list just then; in a
-   browser that does not keep what is on screen in place that distance comes out 4 px too long, and two
-   inherited tests fail ("a reload returns to the same cards …, a browser that leaves the page where it
-   is"). Nothing above the list may follow the pointer on a narrow screen. */
+   pointer: a browser that plays a phone stops saying "coarse" as a page is left, and under a rule for
+   the pointer the page above the list loses 4 px at that moment. The kit notes the place as the visitor
+   saw it either way (docs/KIT.md, "put parts of the site's own into the page"). By the width nothing
+   moves: the list begins at one place for finger and mouse, and e2e/everdell.spec.ts holds it there.
+   Nothing above the list follows the pointer on a narrow screen. */
 @media (max-width: 759px) {
   .es-with select,
   .es-missing summary {
