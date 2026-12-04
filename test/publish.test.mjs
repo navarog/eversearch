@@ -107,14 +107,53 @@ test('visits are not counted, and the site says so', () => {
   // The README tells a reader that the site counts no visits. The kit can count them (Google Analytics,
   // after a yes), and keeps what a visitor looked for out of that counting (docs/KIT.md, "switch visit
   // counting on"). Whether this site counts is its owner's to decide, and not a setting to change alone:
-  // the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names the listener
-  // of the site's own that has to change first.
+  // the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names the two things
+  // in the site's own code that have to change first. The next test holds those.
   assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that the site counts no visits: CLAUDE.md, "Publishing", has what changes with it');
   assert.ok(read('README.md').replace(/\s+/g, ' ').includes('The site is free, has no advertising and counts no visits.'), 'README.md, "What it shows of the games, and what it does not": the sentence that the site counts no visits');
   // And nothing of the site's own loads a counter past the kit.
   const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
   for (const file of own) {
     assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names a visit counter`);
+  }
+});
+
+test('while the site\'s own code would tell a counter what a visitor looked for, visits are not counted and CLAUDE.md says what changes', () => {
+  // The kit keeps its own changes of the address from a counter's tag: it calls the History methods it
+  // took when it started, and stops Back and Forward at its own listener (docs/KIT.md, "switch visit
+  // counting on"). Two things in src/game/bridge.ts go round that. `navigate` writes the address for the
+  // game switch and "works with" through `history`, where a wrap put on later hears it, with the search
+  // and the game in the address. The `popstate` listener is not of the capturing phase, and the kit's
+  // stops the event before it. While either is so, `analytics` is null, whatever the test above is made
+  // to say, and CLAUDE.md ("Publishing") names it. Once one is changed, its sentence there goes.
+  // This reads the letters of the code: it catches the setting switched on over them, not a new way of
+  // writing the address past the kit.
+  const bridge = read('src/game/bridge.ts');
+  const from = bridge.indexOf('export function navigate(');
+  assert.ok(from >= 0, 'navigate in src/game/bridge.ts');
+  const navigate = bridge.slice(from, bridge.indexOf('\n}\n', from));
+  const listener = bridge.match(/window\.addEventListener\('popstate',[\s\S]*?\n\}(.*)\);\n/);
+  assert.ok(listener, 'the popstate listener in src/game/bridge.ts');
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  const open = [
+    {
+      what: '`navigate` in src/game/bridge.ts calls history.pushState or history.replaceState as they are at that moment: a counter\'s tag, which wraps both, would hear the game, the search and "works with" with every change the site makes itself',
+      stands: /\bhistory\.(pushState|replaceState)\(/.test(navigate),
+      named: notes.includes('So `navigate` has to call the two that `bridge.ts` kept'),
+    },
+    {
+      what: 'the `popstate` listener in src/game/bridge.ts is not of the capturing phase: a kit that counts visits stops Back and Forward before it, and the site\'s parts do not follow them in every browser',
+      stands: !/^,\s*(true|\{[^}]*\bcapture:\s*true\b[^}]*\})$/.test(listener[1].trim()),
+      named: notes.includes('This one is not: it gets `true` as its third argument.'),
+    },
+  ];
+  for (const { what, stands, named } of open) {
+    if (stands) {
+      assert.equal(game.analytics, null, `analytics is set, and ${what}`);
+      assert.ok(named, `CLAUDE.md, "Publishing", does not say what changes before analytics is set: ${what}`);
+    } else {
+      assert.ok(!named, `CLAUDE.md, "Publishing", says of something that is changed that it has to change. It said: ${what}`);
+    }
   }
 });
 

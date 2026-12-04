@@ -182,6 +182,7 @@ for (const method of ['pushState', 'replaceState'] as const) {
     later();
   };
 }
+// Not of the capturing phase, which a site that counts visits needs here (CLAUDE.md, "Publishing").
 window.addEventListener('popstate', (event) => {
   // The browser's own event is Back or Forward; the one `navigate` sends below is not.
   if (event.isTrusted) traversal = true;
@@ -197,7 +198,11 @@ export function subscribe(listener: () => void): () => void {
 
 export const getSnapshot = (): Snapshot => snapshot;
 
-/** Goes to an address of the site and lets the kit know. */
+/**
+ * Goes to an address of the site and lets the kit know. The two History methods are called as they are
+ * at this moment: whatever was put around them after this file hears the address. Nothing is while the
+ * site counts no visits; a counter's tag would be, and has to hear nothing (CLAUDE.md, "Publishing").
+ */
 export function navigate(href: string, mode: 'push' | 'replace' = 'push'): void {
   if (mode === 'push') history.pushState(null, '', href);
   else history.replaceState(history.state, '', href);

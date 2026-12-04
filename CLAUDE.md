@@ -312,12 +312,26 @@ then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fa
   what a visitor looks for out of the counting (`docs/KIT.md`, "switch visit counting on"): the search
   text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and `keyword`
   there as words typed into a search box, and a site that counts tells the counter the page's address
-  without the view. One thing in that section is about this site's own code. With `analytics` set the
-  kit stops Back and Forward at its own listener, and a `popstate` listener that the site added before
-  the kit started is called in every browser only when it is of the capturing phase. The one in
-  `bridge.ts`, by which the site's parts follow Back and Forward, is not: it gets `true` as its third
-  argument before `analytics` is set. The test browser calls it either way, so no test here fails
-  without that.
+  without the view. The kit does that for the changes of the address it makes itself, and this site
+  makes changes of its own: with the kit's guards in, the site's code is not ready for a counter. Two
+  things in `bridge.ts` change before `analytics` is set, and `test/publish.test.mjs` keeps `analytics`
+  at `null` while either stands as it is (and wants its sentence here gone once it is changed):
+  - `navigate`, which writes the address for the switch between the games, for "works with", for the
+    link to the list of documents and for the game that a list without one is given. It calls
+    `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a change
+    of the address by a wrap it puts around those two once it is loaded, and the kit's own changes go
+    past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`, "switch visit
+    counting on", which says nothing of a site's code that writes the address). The site's do not go
+    past it. On a build with `analytics` set and a wrap put on after the page had started, the wrap
+    heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
+    game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
+    them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to
+    call the two that `bridge.ts` kept, with a browser test that puts such a wrap on;
+  - the `popstate` listener, by which the site's parts follow Back and Forward. With `analytics` set
+    the kit stops Back and Forward at its own listener, and a `popstate` listener that the site added
+    before the kit started is called in every browser only when it is of the capturing phase. This one
+    is not: it gets `true` as its third argument. The test browser calls it either way, so no browser
+    test here fails without that.
 - What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
   sites in the footer are on this host and count visits, and a browser gives a page of the same host the
   whole address a visitor came from: here the search, the game, the filters. While the address holds a
