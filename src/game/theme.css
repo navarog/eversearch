@@ -765,6 +765,25 @@ body {
   text-decoration: none;
 }
 
+/* The site's lines in the footer stand in the kit's place for them (parts.tsx), between the row of the
+   other card searches and the row of links: paragraphs in the footer's own type and ink, as wide as the
+   notice's. The row above them ends without room under it, so the place brings the 10 px that stand
+   between the footer's other lines. */
+.kit-footer .kit-part[data-part='footer'] {
+  margin-top: 10px;
+}
+
+.kit-footer p.es-foot {
+  max-width: 96ch;
+}
+
+/* "say so" stays on one row. A link whose words end one row and begin the next is two boxes: its focus
+   ring is in two pieces, and the middle of the box around both lies between the rows, where a press
+   meets no link. The rule is for this line's two short words; a long link of another line has to break. */
+.kit-footer p.es-foot[data-foot='take-down'] a {
+  white-space: nowrap;
+}
+
 .es-missing__data {
   color: var(--kit-ink-soft);
 }

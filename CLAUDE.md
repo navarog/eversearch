@@ -12,7 +12,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## This site
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `everdell.spec.ts`),
+  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
+  `everdell.spec.ts`),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
@@ -23,7 +24,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
   reader of the repository can look up. Say the rule, and what would go wrong without it.
-  `test/publish.test.mjs` holds two wordings of that; the rule is wider than the test.
+  `test/publish.test.mjs` holds two wordings of that, and `test/takedown.test.mjs` others for the files
+  that speak of the line for the publisher; the rule is wider than the tests.
 
 ## What may be shown (the owner's rule for this site)
 
@@ -56,6 +58,24 @@ changed or removed is changed or removed, and the site is taken down the same da
 - `test/publish.test.mjs` and `e2e/everdell.spec.ts` hold all three. `game` stays the first field: the
   description of an entry's page then begins with its game ("Game: Everdell Duo. Kind: …"), which tells
   apart the names that two games share.
+- The promise above is said to the publisher on every page, in one line of the footer (`TAKE_DOWN` in
+  `src/game/config.ts`): "Tabletop Tycoon: if you want anything here changed or removed, or the site taken
+  down, say so and it is done the same day." "say so" leads to the repository's page for a new issue
+  (`SAY_SO`). The line publishes nothing of the owner's: an e-mail address or a name goes into it only on
+  the owner's word. It is no paragraph of the notice, which stays three, and says nothing of whose the game
+  is. It is a part in the kit's `footer` place (`src/game/parts.tsx`; "Three games in the kit's one list"
+  below), so it stands where the kit has that place: under the row "More card searches" and above the row
+  of links, with that row between it and the notice. To stand right under the notice it would have to be
+  moved by the style sheet, and the keyboard would then reach it out of the order a visitor sees; the kit
+  would have to draw the place there. The kit's script draws the part: the pages written at build time
+  have no place for one, and there the line is missing until the kit has such a place. Its link is a plain
+  link, as the kit's own are: no `rel`, no `referrerpolicy`, so the kit's word decides what GitHub is told
+  ("Publishing" below), which is what the link "Source code" tells it. Its two words stay on one row
+  (`theme.css`): a link that ends one row and begins the next is two boxes, and a press at the middle of
+  the box around both meets no link. `test/takedown.test.mjs` holds the words, the address and what
+  `README.md` and this file say of the line; `e2e/everdell.spec.ts` holds it on a list, on an opened
+  entry, on the credits and on the page "not found", in both themes, the way to it by keyboard, the link
+  on one row at every width of the line and what the page it leads to is told.
 - No picture here is made by a model, and a drawing written in code is such a picture: an SVG, a canvas, a
   shape built in a style sheet out of gradients, clip paths or turned borders. Write none, and never trace,
   redraw or touch up one. A symbol is an icon that a person made, from an open set, fetched and recorded;
@@ -183,8 +203,11 @@ changed or removed is changed or removed, and the site is taken down the same da
 ## Three games in the kit's one list
 
 The kit has lists that are never looked through together (`sections`) and places for a site's own parts
-(both in `docs/KIT.md`). This site uses neither: its three games are one list of the kit, kept apart by a
-filter, and its own parts stand beside the kit's page. What follows is how that works:
+(both in `docs/KIT.md`). This site has no sections, and one part in a place: the line for the publisher in
+the kit's `footer` place (`src/game/parts.tsx`). The kit draws that part with its page, on every page, so
+it needs none of what follows: no code places it, shows it by the address or listens for the address, and
+it changes with the kit's page on Back and Forward. The three games are one list of the kit, kept apart by
+a filter, and the site's other parts stand beside the kit's page. What follows is how that works:
 
 - `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
   `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
