@@ -48,8 +48,8 @@ const TALL_FOR_WIDE = Object.fromEntries(
  * both sides of every width at which a style sheet changes the page (`@media` in kit.css and
  * theme.css; below 1000 and 1100 px the drawings stop getting smaller with the window).
  * `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920:
- * that takes about ten minutes of a processor's time and is run when a drawing, a palette or the top
- * of the page changes.
+ * that is the long run (four browsers side by side need about twenty minutes on a busy machine), for
+ * when a drawing, a palette or the top of the page changes.
  */
 const EDGES = [359, 360, 390, 399, 400, 479, 480, 560, 561, 599, 600, 759, 760, 999, 1000, 1099, 1100, 1199, 1200, 1279, 1280];
 const EVERY_WIDTH = process.env.THEME_WIDTHS === 'all';
@@ -684,7 +684,9 @@ test.describe('what a model made is said on the page', () => {
   for (const [from, to] of [[320, 599], [600, 1920]] as const) {
     test(`the round button lies on no other control above the list, with the note closed and open, ${from} to ${to} px`, async ({ page }, testInfo) => {
       test.skip(testInfo.project.name !== 'desktop', 'the widths are gone through in the wide screen\'s project');
-      test.setTimeout(EVERY_WIDTH ? 900_000 : 180_000);
+      // Every width from 600 px on is the longest test of the long run: five lists, the note closed
+      // and open, at each of 1,321 widths.
+      test.setTimeout(EVERY_WIDTH ? 2_400_000 : 180_000);
       // A control is hit at its middle while another lies on its end: so the boxes are compared, and
       // not only what is at the middle. Under 600 px, where the button stands in a row of the page's
       // own, at every third width and on both sides of every width at which a style sheet changes the
@@ -901,7 +903,7 @@ const LISTS: Record<string, { path: string; narrow: Steps; wide: Steps }> = {
 };
 
 test('the first card stands no lower than its limit, at every width and in every list', async ({ page }, testInfo) => {
-  test.setTimeout(EVERY_WIDTH ? 900_000 : 180_000);
+  test.setTimeout(EVERY_WIDTH ? 1_800_000 : 180_000);
   // The phone's project goes through the narrow widths and the wide screen's through the wide ones.
   const narrow = testInfo.project.name !== 'desktop';
   const [first, last] = narrow ? [320, 759] : [760, 1920];
