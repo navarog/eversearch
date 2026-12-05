@@ -182,7 +182,7 @@ export const game = defineGame({
     previewImage: PREVIEW_IMAGE,
     // An entry's id is a key of the data file ("base:harvester"), printed on no card: the details do not show it.
     idShown: false,
-    themeColor: { light: '#f4ecd9', dark: '#191c16' },
+    themeColor: { light: '#efe2c0', dark: '#16221a' },
     preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
   },
   languages: ['en'],
@@ -247,7 +247,9 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Everything on this site that was not written for it, and where it comes from. The pictures are old book illustrations in the public domain: they decorate the page and are not the game\'s art. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The small pictures are old book illustrations in the public domain: they decorate the page and are not the game\'s art. The background and the ornaments are AI-made for this site and are not the game\'s art either: they are written as code and stand under “Software”. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+      // An entry's author stands after its title. "AI-made" is no name, and "by AI-made" would read as one.
+      'credits.by': '({author})',
       'footer.notice': NOTICE,
       'page.noScript': 'The card search needs JavaScript. Each entry also has a page of its own, listed in the sitemap.',
 
@@ -430,6 +432,8 @@ export const game = defineGame({
       'es.documents.bytes': '{bytes} bytes',
       'es.documents.sha256': 'SHA-256',
       'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
+      'es.info.title': 'About the pictures',
+      'es.info.sentence': 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.',
       'es.about.title': 'What goes together',
       'es.about.combine':
         'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
@@ -437,7 +441,8 @@ export const game = defineGame({
       'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
       'es.missing.pictures':
-        'The pictures that decorate this site are old book illustrations in the public domain ({from} to {to}). They are not the game\'s art; the credits page names each one.',
+        'The small pictures on this site are old book illustrations in the public domain ({from} to {to}). They are not the game\'s art; the credits page names each one.',
+      'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art either; the credits page names them.',
       'es.missing.symbols':
         'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
 

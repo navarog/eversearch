@@ -1,0 +1,115 @@
+{
+  "note": "Written by src/game/make-drawn.mjs (npm run drawn:make). The drawings and the ornaments of the page, each AI-made: a model wrote them as code for this site, and none is the game's art. A drawing has its file, its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. Part of the site's source, under the licence of the code (MIT). Not shipped.",
+  "author": "AI-made",
+  "licence": "MIT",
+  "drawings": {
+    "backdrop-light.svg": {
+      "file": "src/game/drawn/backdrop-light.svg",
+      "title": "The trees behind the top of the page, on the light page",
+      "author": "AI-made",
+      "theme": "light",
+      "seed": 23,
+      "colours": {
+        "page": "#efe2c0",
+        "skyTop": "#f6ecd2",
+        "far": "#d9d9b4",
+        "mid": "#c3cc9f",
+        "near": "#a9b886",
+        "trunk": "#b9ac86",
+        "leaf": "#a6b480",
+        "leafWarm": "#d0a862",
+        "leafOpacity": 0.75
+      },
+      "words": [
+        "page",
+        "skyTop",
+        "far",
+        "mid",
+        "near",
+        "trunk",
+        "leaf",
+        "leafWarm"
+      ],
+      "bytes": 25177,
+      "sha256": "f39b1d45ed97c101a98b097701ac5405933912cb2e39d9944cb0bf25d1396f8f"
+    },
+    "backdrop-dark.svg": {
+      "file": "src/game/drawn/backdrop-dark.svg",
+      "title": "The trees behind the top of the page, on the dark page",
+      "author": "AI-made",
+      "theme": "dark",
+      "seed": 11,
+      "colours": {
+        "page": "#16221a",
+        "skyTop": "#36533a",
+        "far": "#2a4631",
+        "mid": "#1d3324",
+        "near": "#101a13",
+        "light": "#f0c96c",
+        "lightOpacity": 0.2
+      },
+      "words": [
+        "page",
+        "skyTop",
+        "far",
+        "mid",
+        "near"
+      ],
+      "over": {
+        "colour": "light",
+        "opacity": "lightOpacity",
+        "on": "skyTop"
+      },
+      "bytes": 19844,
+      "sha256": "4bc5fb8fd467b08568361d1a22b86f44106f38736ca79c1c1351680c8a972480"
+    },
+    "sprig-light.svg": {
+      "file": "src/game/drawn/sprig-light.svg",
+      "title": "The sprig beside the name, on the light page",
+      "author": "AI-made",
+      "theme": "light",
+      "colours": {
+        "leaves": [
+          "#3f6a3a",
+          "#5d8a4a",
+          "#8a6a2c"
+        ],
+        "stalk": "#2b2014"
+      },
+      "words": [],
+      "bytes": 871,
+      "sha256": "873ed904351ab8ba8cd52decb7e33209110134c11d85cc2dd55e2294ff613422"
+    },
+    "sprig-dark.svg": {
+      "file": "src/game/drawn/sprig-dark.svg",
+      "title": "The sprig beside the name, on the dark page",
+      "author": "AI-made",
+      "theme": "dark",
+      "colours": {
+        "leaves": [
+          "#7fa56a",
+          "#a9c58a",
+          "#e9c26a"
+        ],
+        "stalk": "#f0e7cd"
+      },
+      "words": [],
+      "bytes": 871,
+      "sha256": "0b8aea7025b52d5decb480feb453136b03e6555db22a015bfd545bbc979381d6"
+    }
+  },
+  "ornaments": [
+    {
+      "selector": ".kit-searchbar::before",
+      "property": "box-shadow",
+      "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it",
+      "author": "AI-made"
+    },
+    {
+      "selector": ":root[data-es-ai-said] body",
+      "property": "background-image",
+      "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle",
+      "author": "AI-made"
+    }
+  ]
+}

@@ -26,6 +26,7 @@
     "art:pull": "node src/game/import-art.mjs",
     "art:site": "node src/game/import-art-site.mjs",
     "icons:make": "node src/game/import-icons.mjs",
+    "drawn:make": "node src/game/make-drawn.mjs",
     "preview:image": "node scripts/preview-image.mjs",
     "measure": "node scripts/measure.mjs",
     "kit:check": "node scripts/kit.mjs check",

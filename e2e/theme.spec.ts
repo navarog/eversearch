@@ -1,0 +1,1051 @@
+/**
+ * The look of the two pages, in a browser, on the production build.
+ *
+ * Behind the top of a page that the kit's script has drawn stand trees: a drawing for the light page
+ * and one for the dark page (src/game/drawn/, written by `npm run drawn:make`), and words stand on
+ * them. test/theme.test.mjs works out the colours as they are written. This spec reads the page as it
+ * is painted:
+ *   - the pixels under every word that stands on the drawing, against the word's ink: 4.5:1 or more,
+ *     in a window of any width (wider than 1920 px the drawing stops growing);
+ *   - the round button that says what a model made: with the keyboard, with a pointer on a first visit,
+ *     its box against every control above the list, and its sentence word for word in the footer;
+ *   - that a drawing shows only where the footer's line says what it is: a page read without scripts
+ *     has neither;
+ *   - the pictures a page asks for: each a file of public/ with its entry, or a drawing on the record
+ *     as AI-made;
+ *   - what stands above the list: the first card is no lower than its limit.
+ */
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import type { Browser, BrowserContext, Page } from '@playwright/test';
+import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources, test } from './fixtures.ts';
+
+const text = (key: string) => game.texts.en![key]!;
+/** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
+const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
+const drawn = JSON.parse(readFileSync(new URL('../data/drawn.json', import.meta.url), 'utf8')) as {
+  author: string;
+  drawings: Record<string, { file: string; author: string; theme: 'light' | 'dark'; sha256: string; words: string[] }>;
+};
+const THEMES = ['light', 'dark'] as const;
+type Theme = (typeof THEMES)[number];
+/** How tall the drawing behind each page is for its width, as its file says (`viewBox`). */
+const TALL_FOR_WIDE = Object.fromEntries(
+  THEMES.map((theme) => {
+    const behind = Object.values(drawn.drawings).filter((drawing) => drawing.theme === theme && drawing.words.length > 0);
+    if (behind.length !== 1) throw new Error(`data/drawn.json: one drawing stands behind the ${theme} page, not ${behind.length}`);
+    const box = /viewBox="0 0 (\d+) (\d+)"/.exec(readFileSync(new URL(`../${behind[0]!.file}`, import.meta.url), 'utf8'));
+    if (!box) throw new Error(`${behind[0]!.file} names no size`);
+    return [theme, Number(box[2]) / Number(box[1])];
+  }),
+) as Record<Theme, number>;
+
+// ------------------------------------------------------------------ the pixels under the words
+
+/**
+ * The widths the words are read at. Every sixteenth from 320 to 1920 px, the two test screens, and
+ * both sides of every width at which a style sheet changes the page (`@media` in kit.css and
+ * theme.css; below 1000 and 1100 px the drawings stop getting smaller with the window).
+ * `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920, in
+ * each of the three kinds of window (`withoutStrip` below): that is the long run (four browsers side
+ * by side need about three quarters of an hour on a busy machine), for when a drawing, a palette or
+ * the top of the page changes.
+ */
+const EDGES = [359, 360, 390, 399, 400, 479, 480, 560, 561, 599, 600, 759, 760, 999, 1000, 1099, 1100, 1199, 1200, 1279, 1280];
+const EVERY_WIDTH = process.env.THEME_WIDTHS === 'all';
+const WIDTHS = [...new Set([...Array.from({ length: EVERY_WIDTH ? 1601 : 101 }, (_, at) => 320 + at * (EVERY_WIDTH ? 1 : 16)), ...EDGES])].sort((a, b) => a - b);
+/** The same in four parts, so that four browsers read side by side. */
+const BANDS: readonly (readonly [from: number, to: number])[] = [[320, 719], [720, 1119], [1120, 1519], [1520, 1920]];
+/** A few widths for the views that are read less closely: a small phone, the two test screens, a tablet, and the widest. */
+const SOME_WIDTHS = [320, 390, 600, 768, 1000, 1280, 1600, 1920];
+/**
+ * Windows wider than the drawing ever is (`--es-backdrop-most` in theme.css, 1920 px). There it stands
+ * in the middle of the window and the page, 1240 px at the most, in the middle of it: the words stand
+ * on the same part of the drawing in every such window. The first of these is the narrowest window
+ * whose page, without the room a browser keeps for its scrollbar, is wider than the drawing.
+ */
+const WIDER = [1936, 2048, 2560, 3840];
+/** The height of the window while the words are read: the taller drawing (the dark page's at 1920 px) ends above it. */
+const TALL = 900;
+
+interface Picture {
+  readonly width: number;
+  readonly height: number;
+  readonly channels: number;
+  readonly data: Buffer;
+}
+
+/** A PNG as its pixels: eight bits a channel, with or without transparency, not interlaced, as a browser saves a screenshot. */
+function pixelsOf(file: Buffer): Picture {
+  let width = 0;
+  let height = 0;
+  let channels = 0;
+  const packed: Buffer[] = [];
+  for (let at = 8; at < file.length; ) {
+    const length = file.readUInt32BE(at);
+    const name = file.toString('latin1', at + 4, at + 8);
+    const body = file.subarray(at + 8, at + 8 + length);
+    if (name === 'IHDR') {
+      width = body.readUInt32BE(0);
+      height = body.readUInt32BE(4);
+      channels = body[9] === 6 ? 4 : body[9] === 2 ? 3 : 0;
+      if (body[8] !== 8 || channels === 0 || body[12] !== 0) throw new Error(`a PNG of a kind this test does not read: depth ${body[8]}, colour type ${body[9]}, interlace ${body[12]}`);
+    } else if (name === 'IDAT') packed.push(body);
+    at += 12 + length;
+  }
+  const raw = inflateSync(Buffer.concat(packed));
+  const stride = width * channels;
+  const data = Buffer.alloc(stride * height);
+  for (let row = 0; row < height; row += 1) {
+    const filter = raw[row * (stride + 1)]!;
+    const from = row * (stride + 1) + 1;
+    const to = row * stride;
+    for (let at = 0; at < stride; at += 1) {
+      const left = at >= channels ? data[to + at - channels]! : 0;
+      const up = row > 0 ? data[to + at - stride]! : 0;
+      const upLeft = row > 0 && at >= channels ? data[to + at - stride - channels]! : 0;
+      let value = raw[from + at]!;
+      if (filter === 1) value += left;
+      else if (filter === 2) value += up;
+      else if (filter === 3) value += (left + up) >> 1;
+      else if (filter === 4) {
+        const guess = left + up - upLeft;
+        const [byLeft, byUp, byUpLeft] = [Math.abs(guess - left), Math.abs(guess - up), Math.abs(guess - upLeft)];
+        value += byLeft <= byUp && byLeft <= byUpLeft ? left : byUp <= byUpLeft ? up : upLeft;
+      }
+      data[to + at] = value & 255;
+    }
+  }
+  return { width, height, channels, data };
+}
+
+type Rgb = readonly [number, number, number];
+const lightnessOf = ([red, green, blue]: Rgb) => {
+  const channel = (value: number) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue);
+};
+const contrastOf = (one: number, other: number) => (Math.max(one, other) + 0.05) / (Math.min(one, other) + 0.05);
+const hex = (colour: Rgb) => `#${colour.map((value) => Math.round(value).toString(16).padStart(2, '0')).join('')}`;
+
+interface Words {
+  readonly text: string;
+  readonly ink: Rgb;
+  /** How much of the ink is there: 1, or less for words that let their ground through. */
+  readonly alpha: number;
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  /** No ground of its own between the words and the page. */
+  readonly onPage: boolean;
+}
+
+/**
+ * Runs in the page: each line of words that begins above `limit` px, with its ink and its place.
+ * Words are the text a visitor sees: not what is hidden, clipped away (a text for screen readers
+ * only) or covered. A control that writes its own words (the search box, a list to choose from)
+ * is left out: each stands on a ground of its own, which the tests of the colours hold.
+ */
+function wordsAbove(limit: number): Words[] {
+  window.scrollTo(0, 0);
+  // What is at a point is asked below, and a part that lets the pointer through would not be found there.
+  const reach = document.createElement('style');
+  reach.textContent = '* { pointer-events: auto !important; }';
+  document.head.append(reach);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext('2d', { willReadFrequently: true })!;
+  const parse = (colour: string): [number, number, number, number] => {
+    context.clearRect(0, 0, 1, 1);
+    context.fillStyle = colour;
+    context.fillRect(0, 0, 1, 1);
+    const [red, green, blue, alpha] = context.getImageData(0, 0, 1, 1).data;
+    return [red!, green!, blue!, alpha! / 255];
+  };
+  const painted = (style: CSSStyleDeclaration) => parse(style.backgroundColor)[3] > 0 || style.backgroundImage !== 'none';
+  const found: Words[] = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    const words = node.textContent?.replace(/\s+/g, ' ').trim();
+    if (!parent || !words || parent.closest('select, option, textarea, script, style, noscript')) continue;
+    if (!parent.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const style = getComputedStyle(parent);
+    const [red, green, blue, alpha] = parse(style.color);
+    let opacity = alpha;
+    let onPage = true;
+    const clips: DOMRect[] = [];
+    for (let up: Element | null = parent; up && up !== document.documentElement; up = up.parentElement) {
+      const its = getComputedStyle(up);
+      opacity *= Number(its.opacity);
+      if (its.overflowX !== 'visible' || its.overflowY !== 'visible') clips.push(up.getBoundingClientRect());
+      if (up === document.body) continue;
+      const before = getComputedStyle(up, '::before');
+      if (painted(its) || (before.content !== 'none' && before.position === 'absolute' && painted(before))) onPage = false;
+    }
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    for (const rect of range.getClientRects()) {
+      let { left, top, right, bottom } = rect;
+      for (const clip of clips) {
+        left = Math.max(left, clip.left);
+        top = Math.max(top, clip.top);
+        right = Math.min(right, clip.right);
+        bottom = Math.min(bottom, clip.bottom);
+      }
+      if (right - left < 2 || bottom - top < 2 || top >= limit) continue;
+      // Covered, wholly or in part (a sheet that is open over the page): asked along the line at three heights.
+      let covered = false;
+      for (const y of [top + 1, (top + bottom) / 2, bottom - 1]) {
+        for (let x = left + 1; x < right && !covered; x += x + 6 < right - 1 || x >= right - 1 ? 6 : right - 1 - x) {
+          const hit = document.elementFromPoint(x, y);
+          covered = hit !== null && hit !== parent && !parent.contains(hit) && !hit.contains(parent);
+        }
+      }
+      if (covered) continue;
+      found.push({ text: words.slice(0, 40), ink: [red!, green!, blue!], alpha: opacity, left, top, right, bottom, onPage });
+    }
+  }
+  reach.remove();
+  return found;
+}
+
+/** Runs in the page: how far down the drawing behind the page reaches, in px, and the page's own colour. */
+function drawingBehind(tallForWide: number): { ends: number; page: string; drawing: boolean } {
+  // The drawing is as wide as the page between two widths of its own: narrower than the first it stops
+  // getting smaller, wider than the second it stops growing (theme.css, `body`). It is behind a page
+  // whose root the footer's line has marked, and behind no other.
+  const root = getComputedStyle(document.documentElement);
+  const least = Number.parseFloat(root.getPropertyValue('--es-backdrop-width'));
+  const most = Number.parseFloat(root.getPropertyValue('--es-backdrop-most'));
+  const wide = Math.min(Math.max(document.documentElement.clientWidth, least), most);
+  return { ends: Math.ceil(wide * tallForWide), page: getComputedStyle(document.body).backgroundColor, drawing: document.documentElement.hasAttribute('data-es-ai-said') };
+}
+
+/** Takes the words off the page for a picture of what is under them. */
+const NO_WORDS = `*, *::before, *::after, *::marker, *::placeholder {
+  color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important;
+  caret-color: transparent !important; transition: none !important; animation: none !important;
+}`;
+
+/** The page as it is painted with its words taken off: what is under them. (A page without scripts takes a style this way too.) */
+async function withoutWords(page: Page): Promise<Picture> {
+  await page.evaluate((rules) => {
+    const style = document.createElement('style');
+    style.dataset.noWords = '';
+    style.textContent = rules;
+    document.head.append(style);
+  }, NO_WORDS);
+  const picture = pixelsOf(await page.screenshot({ scale: 'css', animations: 'disabled', caret: 'hide' }));
+  await page.evaluate(() => document.querySelector('style[data-no-words]')?.remove());
+  return picture;
+}
+
+interface Read {
+  /** The lines of words that were read. */
+  lines: number;
+  /** Those of them that stand on the drawing itself: no ground of their own, and under them a colour that is not the page's. */
+  onDrawing: number;
+  /** The lowest contrast found, and where. */
+  least: number;
+  faint: string[];
+}
+
+const lightnessAt = new Map<number, number>();
+
+/** Reads the page as it stands: the pixels under every line of words that begins above `ends` px, against the ink of the words. */
+async function read(page: Page, where: string, behind: { ends: number; page: string; drawing: boolean }): Promise<Read> {
+  expect(behind.ends, `${where}: the window is taller than the drawing`).toBeLessThanOrEqual(TALL);
+  const words = await page.evaluate(wordsAbove, behind.ends);
+  const pageColour = (behind.page.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+  let picture = await withoutWords(page);
+  if (behind.drawing) {
+    // The drawing is in the picture: its sky, at the middle of the top edge, is not the colour of the page.
+    // (The drawing stands in the middle of the window, and in a window wider than it the corners are the
+    // page's.) A busy browser paints the page's colour first and the drawing a moment later; a picture
+    // taken in between would have every word on a plain ground, and nothing would have been read.
+    const sky = () => pageColour.some((value, channel) => picture.data[(picture.width + (picture.width >> 1)) * picture.channels + channel] !== value);
+    for (let tries = 0; tries < 40 && !sky(); tries += 1) {
+      await page.waitForTimeout(100);
+      picture = await withoutWords(page);
+    }
+    expect(sky(), `${where}: the drawing is in the picture of the page`).toBe(true);
+  }
+  const result: Read = { lines: 0, onDrawing: 0, least: 21, faint: [] };
+  for (const line of words) {
+    const [left, top, right, bottom] = [Math.max(0, Math.ceil(line.left)), Math.max(0, Math.ceil(line.top)), Math.min(picture.width, Math.floor(line.right)), Math.min(picture.height, Math.floor(line.bottom))];
+    if (right <= left || bottom <= top) continue;
+    result.lines += 1;
+    const inkLightness = lightnessOf(line.ink);
+    let least = 21;
+    let at = '';
+    let offPage = false;
+    for (let y = top; y < bottom; y += 1) {
+      for (let x = left; x < right; x += 1) {
+        const from = (y * picture.width + x) * picture.channels;
+        const ground: Rgb = [picture.data[from]!, picture.data[from + 1]!, picture.data[from + 2]!];
+        if (ground[0] !== pageColour[0] || ground[1] !== pageColour[1] || ground[2] !== pageColour[2]) offPage = true;
+        const key = (ground[0] << 16) | (ground[1] << 8) | ground[2];
+        let under = lightnessAt.get(key);
+        if (under === undefined) {
+          under = lightnessOf(ground);
+          lightnessAt.set(key, under);
+        }
+        // Words that let their ground through have the colour a browser mixes for them.
+        const ink = line.alpha >= 0.999 ? inkLightness : lightnessOf([0, 1, 2].map((channel) => line.ink[channel]! * line.alpha + ground[channel]! * (1 - line.alpha)) as unknown as Rgb);
+        const ratio = contrastOf(ink, under);
+        if (ratio < least) {
+          least = ratio;
+          at = `${hex(line.ink)} on ${hex(ground)} at ${x},${y}`;
+        }
+      }
+    }
+    if (line.onPage && offPage) result.onDrawing += 1;
+    if (least < result.least) result.least = least;
+    if (least < 4.5) result.faint.push(`${where}: "${line.text}" ${at} is ${least.toFixed(2)}:1`);
+  }
+  return result;
+}
+
+/**
+ * Reads one view at each of the widths, in the window as it is resized: the page is loaded once.
+ * `behindIt` says whether the drawing is behind the page: it is behind every page that the kit's script
+ * has drawn, and behind no page as the build wrote it.
+ */
+async function readAt(page: Page, theme: Theme, widths: readonly number[], where: string, behindIt = true): Promise<void> {
+  const faint: string[] = [];
+  const none: number[] = [];
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: TALL });
+    const behind = await page.evaluate(drawingBehind, TALL_FOR_WIDE[theme]);
+    expect(behind.drawing, `${where} at ${width} px: the drawing behind the page`).toBe(behindIt);
+    const found = await read(page, `${where} at ${width} px`, behind);
+    faint.push(...found.faint);
+    if (found.lines === 0 || (found.onDrawing > 0) !== behindIt) none.push(width);
+  }
+  // Both go on after a fault: a test that reads a second window or view names what is wrong in each.
+  expect.soft(faint.slice(0, 12), `${where}: words that do not read on what is under them (${faint.length})`).toEqual([]);
+  // The test reads something: at every width words stand on the drawing itself. On a page without the
+  // drawing, every word without a ground of its own stands on the page's colour.
+  expect.soft(none, `${where}: widths at which ${behindIt ? 'no words were found on the drawing' : 'no words were found, or words stand on something that is not the page\'s colour'}`).toEqual([]);
+}
+
+/** The colour of the light page, as a browser names it (`--kit-bg` of theme.css, which is `themeColor.light` of the config). */
+const LIGHT_PAGE = `rgb(${[1, 3, 5].map((at) => Number.parseInt(game.site.themeColor.light.slice(at, at + 2), 16)).join(', ')})`;
+
+/** A page as a visitor without scripts gets it: what the build wrote, with the style sheet. */
+async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
+  const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 1280, height: TALL }, serviceWorkers: 'block' });
+  await context.route(ANALYTICS, (route) => route.abort());
+  const page = await context.newPage();
+  const elsewhere: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).hostname !== '127.0.0.1') elsewhere.push(request.url());
+  });
+  return { context, page, elsewhere };
+}
+
+/**
+ * A window that keeps no strip for a scrollbar and has a mouse: a desktop whose scrollbars lie over
+ * the page. Neither project is one (the wide screen's keeps 15 px for its scrollbar, the phone's has a
+ * finger), so the wide screen's project opens it beside its own.
+ */
+async function withoutStrip(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<Page> {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
+  await context.route(ANALYTICS, (route) => route.abort());
+  // In a site that counts visits the question about it stands above the search box and moves the list:
+  // it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
+  await prepareContext(context);
+  return context.newPage();
+}
+
+test.describe('the words on the trees', () => {
+  // The window is resized through the widths in one browser, in three kinds of window. A row wraps by
+  // the width of the page, and a style sheet changes the page by the width of the window: the wide
+  // screen's window keeps 15 px for its scrollbar and the phone's keeps none, so under each width at
+  // which a style sheet changes the page a window without the strip has a page 15 px wider with the
+  // same rules, and other words over the same part of the drawing. The phone's project reads such a
+  // window with a finger, under which the chips of the open filters are taller; the wide screen's
+  // project reads its own and then one without the strip, with a mouse.
+  for (const theme of THEMES) {
+    for (const [from, to] of BANDS) {
+      const widths = WIDTHS.filter((width) => width >= from && width <= to);
+
+      test(`a list with everything above it open reads at 4.5:1 on the ${theme} page, from the pixels under the words, ${from} to ${to} px`, async ({ page, browser, baseURL }, testInfo) => {
+        test.setTimeout(EVERY_WIDTH ? 1_800_000 : 240_000);
+        const windows: [shown: Page, kind: string][] = [[page, '']];
+        if (testInfo.project.name === 'desktop') windows.push([await withoutStrip(browser, baseURL, theme), ', in a window without a strip for its scrollbar']);
+        for (const [shown, kind] of windows) {
+          await shown.emulateMedia({ colorScheme: theme });
+          // Loaded on a wide screen in every kind of window: there the filters stand open above the list.
+          await shown.setViewportSize({ width: 1280, height: 800 });
+          // Everdell has the most above its list, and the open note pushes the rest down over the trees.
+          await openGrid(shown, '?game=everdell&with=base-farm');
+          await shown.locator('[data-missing] summary').click();
+          await shown.evaluate(() => document.fonts.ready);
+          await readAt(shown, theme, widths, `Everdell, the note open${kind}`);
+          if (shown !== page) await shown.context().close();
+        }
+      });
+    }
+
+    test(`every other view reads at 4.5:1 on the ${theme} page, from the pixels under the words`, async ({ page, watch }, testInfo) => {
+      test.setTimeout(240_000);
+      const widths = testInfo.project.name === 'desktop' ? SOME_WIDTHS : [page.viewportSize()!.width];
+      await page.emulateMedia({ colorScheme: theme });
+      await openGrid(page);
+      await page.evaluate(() => document.fonts.ready);
+      await readAt(page, theme, widths, 'all three games');
+      await page.locator('[data-info] button').click();
+      await expect(page.locator('[data-info-about]')).toBeVisible();
+      await readAt(page, theme, widths, 'all three games, the round button open');
+      await openGrid(page, '?game=emerland');
+      await readAt(page, theme, widths, 'Emerland');
+      await page.goto(`${basePath}?game=duo&find=zzzzqq`);
+      await expect(page.locator('.kit-empty')).toBeVisible();
+      await readAt(page, theme, widths, 'a search that finds nothing');
+      await page.goto(`${basePath}credits/`);
+      await expect(page.locator('[data-credits]')).toBeVisible();
+      await readAt(page, theme, widths, 'the credits');
+      watch.allow(/404/);
+      await page.goto(`${basePath}no-such-page/`);
+      await expect(page.locator('[data-about]')).toBeVisible();
+      await readAt(page, theme, widths, 'the page "not found"');
+    });
+
+    test(`wider than 1920 px the trees stop growing, and the words on the ${theme} page read at 4.5:1 in a window of any width`, async ({ page, watch }, testInfo) => {
+      test.skip(testInfo.project.name !== 'desktop', 'a window wider than 1920 px is no phone\'s');
+      test.setTimeout(240_000);
+      await page.emulateMedia({ colorScheme: theme });
+      await openGrid(page);
+      await page.evaluate(() => document.fonts.ready);
+      // Where the drawing is: its sky is at the middle of the top edge, and 8 px beside its ends is the page.
+      for (const width of [1920, ...WIDER]) {
+        await page.setViewportSize({ width, height: TALL });
+        const { page: ground, drawing } = await page.evaluate(drawingBehind, TALL_FOR_WIDE[theme]);
+        expect(drawing, `${width} px`).toBe(true);
+        const colour = (ground.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+        const inside = await page.evaluate(() => document.documentElement.clientWidth);
+        let picture = await withoutWords(page);
+        const at = (x: number) => [0, 1, 2].map((channel) => picture.data[(picture.width + Math.round(x)) * picture.channels + channel]!);
+        for (let tries = 0; tries < 40 && String(at(inside / 2)) === String(colour); tries += 1) {
+          await page.waitForTimeout(100);
+          picture = await withoutWords(page);
+        }
+        expect(String(at(inside / 2)), `${width} px: the sky at the middle of the top edge`).not.toBe(String(colour));
+        if (inside <= 1920 + 16) continue;
+        for (const beside of [(inside - 1920) / 2 - 8, (inside + 1920) / 2 + 8]) {
+          expect(String(at(beside)), `${width} px: the page's colour at ${Math.round(beside)} px, beside the drawing`).toBe(String(colour));
+        }
+      }
+      await readAt(page, theme, WIDER, 'all three games');
+      await openGrid(page, '?game=everdell&with=base-farm');
+      await page.locator('[data-missing] summary').click();
+      await readAt(page, theme, WIDER, 'Everdell, the note open');
+      await page.goto(`${basePath}?game=duo&find=zzzzqq`);
+      await expect(page.locator('.kit-empty')).toBeVisible();
+      await readAt(page, theme, WIDER, 'a search that finds nothing');
+      await page.goto(`${basePath}credits/`);
+      await expect(page.locator('[data-credits]')).toBeVisible();
+      await readAt(page, theme, WIDER, 'the credits');
+      watch.allow(/404/);
+      await page.goto(`${basePath}no-such-page/`);
+      await expect(page.locator('[data-about]')).toBeVisible();
+      await readAt(page, theme, WIDER, 'the page "not found"');
+    });
+  }
+
+  test('a page read without scripts shows no drawing and asks for none: nothing on it says what a model made', async ({ page: own, browser, baseURL }, testInfo) => {
+    test.setTimeout(240_000);
+    // The sentence about what a model made is a line of the footer, which the kit's script draws, and
+    // the style sheet names the drawings for a page that has that line. A page as the build wrote it
+    // has neither: its heading, its text, its links and the notice stand on the page's plain colour.
+    // The kit's script chooses the dark page as well: without it a visitor who asks for the dark page
+    // gets the light one.
+    const widths = testInfo.project.name === 'desktop' ? SOME_WIDTHS : [own.viewportSize()!.width];
+    const drawings = new RegExp(`/(${Object.keys(drawn.drawings).map((name) => name.replace(/\.svg$/, '')).join('|')})[-.]`);
+    const pages = [
+      [basePath, 'the front page'],
+      [cardPath('nightweave-plot:web-levy'), 'an entry\'s page'],
+      [`${basePath}credits/`, 'the credits'],
+      [`${basePath}no-such-page/`, 'the page "not found"'],
+    ] as const;
+    for (const theme of THEMES) {
+      const { context, page, elsewhere } = await withoutScripts(browser, theme);
+      const asked: string[] = [];
+      page.on('request', (request) => {
+        if (drawings.test(new URL(request.url()).pathname)) asked.push(request.url());
+      });
+      for (const [path, name] of pages) {
+        const where = `${name} without scripts, for a visitor who asks for the ${theme} page`;
+        await page.goto(`${baseURL}${path}`);
+        await page.evaluate(() => document.fonts.ready);
+        const seen = await page.evaluate(() => ({
+          ground: getComputedStyle(document.body).backgroundColor,
+          behind: getComputedStyle(document.body).backgroundImage,
+          marked: document.documentElement.hasAttribute('data-es-ai-said'),
+          sentence: document.body.innerText.includes('are AI-made for this site'),
+          named: document.body.innerText.includes('AI-made'),
+        }));
+        expect(seen.ground, `${where}: the light page`).toBe(LIGHT_PAGE);
+        expect(seen.behind, `${where}: what is behind the page`).toBe('none');
+        expect(seen.marked, `${where}: the mark of a page that has the footer's line`).toBe(false);
+        expect(seen.sentence, `${where}: the sentence`).toBe(false);
+        // The credits list the drawings among the software, as the record has them; no other page written at build time names them.
+        expect(seen.named, `${where}: "AI-made" on the page`).toBe(name === 'the credits');
+        await readAt(page, 'light', widths, where, false);
+      }
+      expect(asked, `a page without scripts asked for a drawing (${theme})`).toEqual([]);
+      expect(elsewhere, 'requests to another host').toEqual([]);
+      await context.close();
+    }
+  });
+
+  test('the reading itself: a PNG is read pixel by pixel, and words too faint for their ground are found', async ({ page }) => {
+    // A page of this test's own: four grounds, and on each a word in an ink that reads there or does not.
+    await page.goto(`${basePath}credits/`);
+    await page.setViewportSize({ width: 400, height: TALL });
+    await page.evaluate(() => {
+      document.body.innerHTML = `<div style="position: absolute; inset: 0; background: #ffffff; font: 20px/30px sans-serif">
+        <p style="margin: 0; background: #ffffff; color: #767676">reads</p>
+        <p style="margin: 0; background: #ffffff; color: #777777">faint</p>
+        <p style="margin: 0; background: linear-gradient(90deg, #ffffff 12px, #808080 12px); color: #595959">half</p>
+        <p style="margin: 0; background: #000000; color: #ffffff"><span style="opacity: 0.4">thin</span></p>
+        <p style="margin: 0; height: 1px; width: 1px; overflow: hidden; color: #ffffff">unseen</p>
+      </div>`;
+    });
+    const words = await page.evaluate(wordsAbove, TALL);
+    expect(words.map((line) => line.text)).toEqual(['reads', 'faint', 'half', 'thin']);
+    const picture = await withoutWords(page);
+    expect([picture.width, picture.height]).toEqual([400, TALL]);
+    const pixel = (x: number, y: number) => hex([0, 1, 2].map((channel) => picture.data[(y * picture.width + x) * picture.channels + channel]!) as unknown as Rgb);
+    // The words are off the picture: under "reads" stands its ground and no ink.
+    expect([pixel(3, 15), pixel(3, 75), pixel(300, 75), pixel(3, 105)]).toEqual(['#ffffff', '#ffffff', '#808080', '#000000']);
+    const found = await read(page, 'here', { ends: TALL, page: 'rgb(255, 255, 255)', drawing: false });
+    expect(found.lines).toBe(4);
+    expect(found.faint.map((line) => line.replace(/ at \d+,\d+/, ''))).toEqual([
+      'here: "faint" #777777 on #ffffff is 4.48:1',
+      // The part of the word that stands on grey: a word is read against every pixel under it.
+      'here: "half" #595959 on #808080 is 1.77:1',
+      // White at four parts in ten on black is #666666.
+      'here: "thin" #ffffff on #000000 is 3.66:1',
+    ]);
+  });
+});
+
+// ------------------------------------------------------------------ the round button and its sentence
+
+test.describe('what a model made is said on the page', () => {
+  const button = (page: Page) => page.locator('[data-info] button');
+  const about = (page: Page) => page.locator('[data-info-about]');
+  const footerLine = (page: Page) => page.locator('.kit-footer [data-part="footer"] [data-ai-made]');
+
+  test('the round button opens and closes with the keyboard, and the focus returns to it', async ({ page }) => {
+    await openGrid(page);
+    expect(text('es.info.sentence')).toBe(SENTENCE);
+    await expect(button(page)).toHaveCount(1);
+    await expect(button(page)).toHaveAccessibleName(text('es.info.title'));
+    await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(about(page)).toBeHidden();
+
+    // The keyboard gets to it from the top of the page, before the search box.
+    const reached: string[] = [];
+    for (let presses = 0; presses < 30; presses += 1) {
+      await page.keyboard.press('Tab');
+      const at = await page.evaluate(() => (document.activeElement?.matches('[data-info] button') ? 'button' : document.activeElement?.matches('.kit-search__input, input[type="search"]') ? 'search' : 'other'));
+      reached.push(at);
+      if (at !== 'other') break;
+    }
+    expect(reached.at(-1), `after ${reached.length} presses of Tab`).toBe('button');
+
+    // Enter opens it: the sentence, and the way to the credits.
+    await page.keyboard.press('Enter');
+    await expect(about(page)).toBeVisible();
+    await expect(button(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(button(page)).toHaveAttribute('aria-controls', (await about(page).getAttribute('id'))!);
+    await expect(about(page).locator('[data-ai-made]')).toHaveText(SENTENCE);
+    await expect(button(page)).toBeFocused();
+    // Tab goes into what it opened; Esc closes it from there, and the focus is on the button again.
+    await page.keyboard.press('Tab');
+    await expect(about(page).locator('a')).toBeFocused();
+    await expect(about(page).locator('a')).toHaveText(text('footer.credits') ?? 'Credits');
+    await page.keyboard.press('Escape');
+    await expect(about(page)).toBeHidden();
+    await expect(button(page)).toBeFocused();
+    await expect(button(page)).toHaveAttribute('aria-expanded', 'false');
+
+    // Space opens it as well, and a second press closes it.
+    await page.keyboard.press('Space');
+    await expect(about(page)).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(about(page)).toBeHidden();
+    await expect(button(page)).toBeFocused();
+
+    // The focus going on past it closes it, and stays where the visitor took it.
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(about(page)).toBeHidden();
+    await expect(button(page)).not.toBeFocused();
+    expect(await page.evaluate(() => document.activeElement !== document.body && !document.activeElement?.closest('[data-info]'))).toBe(true);
+
+    // Its link leads to the credits, where the record of the drawings is named.
+    await button(page).focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new RegExp(`${basePath}credits/$`));
+    await expect(page.locator('[data-credits]')).toBeVisible();
+  });
+
+  test('the footer of every page has the same sentence, word for word, once', async ({ page, watch }) => {
+    await openGrid(page);
+    await button(page).click();
+    const above = await about(page).locator('[data-ai-made]').innerText();
+    expect(above).toBe(SENTENCE);
+    watch.allow(/404/);
+    for (const [path, name] of [['', 'the list'], ['?game=duo', 'a game'], [cardPath('base:farm').slice(basePath.length), 'an entry'], ['credits/', 'the credits'], ['no-such-page/', 'the page "not found"']] as const) {
+      await page.goto(basePath + path);
+      await expect(footerLine(page), name).toHaveCount(1);
+      await expect(footerLine(page), name).toBeVisible();
+      expect(await footerLine(page).innerText(), name).toBe(above);
+      // "AI-made" as the page shows it: once, in the footer's line. (The note on what is missing has a
+      // sentence of its own about the background, and is closed here: what is folded away is not counted.)
+      // The credits have it four times: in their intro, as the author of the entry, in its credit line and
+      // in the footer.
+      const said = await page.locator('body').evaluate((body) => (body as HTMLElement).innerText.split('AI-made').length - 1);
+      expect(said, `${name}: "AI-made" on the page`).toBe(path === 'credits/' ? 4 : 1);
+    }
+    // The footer's line stands above the footer's row of links, in the foot's ink, and is not smaller than the notice's paragraphs.
+    const sizes = await page.locator('.kit-footer').evaluate((footer) => {
+      const line = footer.querySelector('[data-ai-made]')!;
+      const notice = footer.querySelectorAll('.kit-footer__notice')[1]!;
+      return { line: getComputedStyle(line).fontSize, notice: getComputedStyle(notice).fontSize, ink: getComputedStyle(line).color, foot: getComputedStyle(footer).color, order: line.compareDocumentPosition(footer.querySelector('.kit-footer__links')!) & Node.DOCUMENT_POSITION_FOLLOWING };
+    });
+    expect(sizes.line).toBe(sizes.notice);
+    expect(sizes.ink).toBe(sizes.foot);
+    expect(sizes.order).toBeTruthy();
+  });
+
+  test('on a first visit the round button, the games and the theme are each hit at their middle', async ({ page }, testInfo) => {
+    // A first visit: nothing is kept in the browser, and the site asks nothing (it counts no visits).
+    const sizes = testInfo.project.name === 'desktop' ? [{ width: 1280, height: 800 }, { width: 1000, height: 800 }, { width: 1920, height: 1080 }, { width: 540, height: 800 }] : [page.viewportSize()!];
+    for (const size of sizes) {
+      const where = `${size.width}×${size.height}`;
+      await page.setViewportSize(size);
+      await page.evaluate(() => localStorage.clear()).catch(() => undefined);
+      await openGrid(page);
+      await page.evaluate(() => document.fonts.ready);
+      expect(await page.evaluate(() => localStorage.length), `${where}: a first visit`).toBe(0);
+      /** What is at the middle of each of these, by a name: itself or a part of it, else what covers it. */
+      const hits = (selector: string) =>
+        page.locator(selector).evaluateAll((elements) =>
+          elements.map((element) => {
+            const box = element.getBoundingClientRect();
+            const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+            return hit !== null && (hit === element || element.contains(hit)) ? 'itself' : `${hit?.tagName.toLowerCase()}.${hit?.className}`;
+          }),
+        );
+      expect(await hits('[data-info] button'), `${where}: the round button`).toEqual(['itself']);
+      expect(await hits('.kit-theme__choice'), `${where}: the choices of the theme`).toEqual(['itself', 'itself', 'itself']);
+      expect(await hits('.es-switch__game'), `${where}: the games`).toEqual(['itself', 'itself', 'itself']);
+      expect(await hits('.kit-header__name a'), `${where}: the name`).toEqual(['itself']);
+      expect(await hits('.es-missing summary'), `${where}: the note`).toEqual(['itself']);
+
+      // A press at the middle of the round button opens it, whole on the screen, and a second press closes it.
+      const middle = await button(page).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width, height: box.height };
+      });
+      expect(Math.min(middle.width, middle.height), `${where}: the button's size`).toBeGreaterThanOrEqual(size.width < 600 ? 44 : 36);
+      await page.mouse.click(middle.x, middle.y);
+      await expect(about(page), where).toBeVisible();
+      const sheet = await about(page).evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const link = element.querySelector('a')!.getBoundingClientRect();
+        const hit = document.elementFromPoint(link.left + link.width / 2, link.top + link.height / 2);
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom, link: hit === element.querySelector('a') };
+      });
+      expect(sheet.left, `${where}: the sheet's left edge`).toBeGreaterThanOrEqual(0);
+      expect(sheet.right, `${where}: the sheet's right edge`).toBeLessThanOrEqual(size.width);
+      expect(sheet.top, `${where}: the sheet under its button`).toBeGreaterThanOrEqual(middle.y + middle.height / 2);
+      expect(sheet.bottom, `${where}: the sheet on the first screen`).toBeLessThanOrEqual(size.height);
+      expect(sheet.link, `${where}: the link in the sheet is on top`).toBe(true);
+      await page.mouse.click(middle.x, middle.y);
+      await expect(about(page), where).toBeHidden();
+      // A press beside it closes it too.
+      await page.mouse.click(middle.x, middle.y);
+      await expect(about(page), where).toBeVisible();
+      await page.mouse.click(4, size.height - 4);
+      await expect(about(page), where).toBeHidden();
+
+      // A press at the middle of a game chooses it.
+      const duo = await page.locator('.es-switch__game[data-game="duo"]').evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+      });
+      await page.mouse.click(duo.x, duo.y);
+      await expect(page, where).toHaveURL(/[?&]game=duo/);
+      await expect(page.locator('.es-switch__game[data-game="duo"]'), where).toHaveAttribute('aria-current', 'true');
+    }
+  });
+
+  /** Runs in the page: every control above the list that the round button's box lies on, and whether the button is whole on the screen. */
+  function underTheButton(): string[] {
+    const round = document.querySelector('[data-info] button')!.getBoundingClientRect();
+    const found: string[] = [];
+    if (round.left < 0 || round.right > document.documentElement.clientWidth) found.push('the button is not whole on the screen');
+    const others = ['.kit-header__name a', '.kit-theme', '.es-switch__game', '.es-switch__hint', '.es-with label', '.es-with select', '.es-with__showing', '.es-missing summary', '.es-missing__body', '.kit-searchbar input', '.kit-searchbar button'];
+    for (const selector of others) {
+      for (const element of document.querySelectorAll(selector)) {
+        const box = element.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0) continue;
+        const [across, down] = [Math.min(round.right, box.right) - Math.max(round.left, box.left), Math.min(round.bottom, box.bottom) - Math.max(round.top, box.top)];
+        if (across > 0.5 && down > 0.5) found.push(`${selector} by ${Math.round(across)}×${Math.round(down)} px`);
+      }
+    }
+    return found;
+  }
+
+  for (const [from, to] of [[320, 599], [600, 1920]] as const) {
+    test(`the round button lies on no other control above the list, with the note closed and open, ${from} to ${to} px`, async ({ page }) => {
+      // Both projects go through the widths: a row wraps by the width of the page, and the wide screen's
+      // window keeps 15 px of it for a scrollbar where the phone's keeps none. The third kind of window,
+      // no strip and a mouse, has no run of its own here: nothing that the button stands beside goes by
+      // the pointer, so its boxes there are the phone's.
+      // Every width from 600 px on is the longest test of the long run: five lists, the note closed
+      // and open, at each of 1,321 widths.
+      test.setTimeout(EVERY_WIDTH ? 2_400_000 : 240_000);
+      // A control is hit at its middle while another lies on its end: so the boxes are compared, and
+      // not only what is at the middle. Under 600 px, where the button stands in a row of the page's
+      // own, at every third width and on both sides of every width at which a style sheet changes the
+      // page (`THEME_WIDTHS=all`: at every width); from 600 px, where it stands in the header's row, at
+      // the widths the words are read at.
+      const widths = from < 600 && !EVERY_WIDTH ? [...new Set([...Array.from({ length: Math.floor((to - from) / 3) + 1 }, (_, at) => from + at * 3), ...EDGES.filter((width) => width >= from && width <= to), to])].sort((a, b) => a - b) : WIDTHS.filter((width) => width >= from && width <= to);
+      const crossed: string[] = [];
+      for (const [list, path] of [['all three', ''], ['Everdell', '?game=everdell'], ['Duo', '?game=duo'], ['Emerland', '?game=emerland'], ['Everdell with "works with" on', '?game=everdell&with=base-farm']] as const) {
+        await page.setViewportSize({ width: from, height: 800 });
+        if (!path) await page.evaluate(() => localStorage.clear()).catch(() => undefined);
+        await openGrid(page, path);
+        await page.evaluate(() => document.fonts.ready);
+        for (const open of [false, true]) {
+          await page.locator('.es-missing').evaluate((note, state) => {
+            (note as HTMLDetailsElement).open = state;
+          }, open);
+          for (const width of widths) {
+            await page.setViewportSize({ width, height: 800 });
+            const found = await page.evaluate(underTheButton);
+            if (found.length > 0) crossed.push(`${list}${open ? ', the note open' : ''}, at ${width} px: ${found.join('; ')}`);
+          }
+        }
+      }
+      expect(crossed.slice(0, 20), `the round button lies on another control (${crossed.length} places)`).toEqual([]);
+    });
+  }
+
+  test('the drawings come with the footer\'s line: a page that is not marked by it shows none', async ({ page, watch }) => {
+    // The footer's line marks the page's root while it is in the page (parts.tsx), and the style sheet
+    // names the drawings for a marked root only: what a model made shows where the page says so.
+    watch.allow(/404/);
+    const wide = page.viewportSize()!.width >= 400;
+    for (const [path, name] of [['', 'the list'], [cardPath('base:farm').slice(basePath.length), 'an entry'], ['credits/', 'the credits'], ['no-such-page/', 'the page "not found"']] as const) {
+      await page.goto(basePath + path);
+      await expect(footerLine(page), name).toHaveCount(1);
+      const shown = () =>
+        page.evaluate(() => ({
+          marked: document.documentElement.hasAttribute('data-es-ai-said'),
+          trees: getComputedStyle(document.body).backgroundImage,
+          sprig: getComputedStyle(document.querySelector('.kit-header__name a')!, '::after').backgroundImage,
+        }));
+      const marked = await shown();
+      expect(marked.marked, `${name}: the footer's line marks the page`).toBe(true);
+      expect(marked.trees, `${name}: the trees`).toMatch(/\/backdrop-(light|dark)[-.]/);
+      // Under 400 px the sprig is not drawn.
+      if (wide) expect(marked.sprig, `${name}: the sprig`).toMatch(/\/sprig-(light|dark)[-.]/);
+      await page.evaluate(() => document.documentElement.removeAttribute('data-es-ai-said'));
+      const plain = await shown();
+      expect(plain.trees, `${name}, the mark taken off: the trees`).toBe('none');
+      if (wide) expect(plain.sprig, `${name}, the mark taken off: the sprig`).toBe('none');
+    }
+  });
+
+  test('from 1280 px the games stand in the header\'s row, between the name and the choice of the theme, and touch neither', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the header\'s row has the room from 1280 px');
+    for (const width of [1279, 1280, 1366, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      await openGrid(page, '?game=everdell');
+      await page.evaluate(() => document.fonts.ready);
+      const boxes = await page.evaluate(() => {
+        const box = (selector: string) => {
+          const rect = document.querySelector(selector)!.getBoundingClientRect();
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+        };
+        return { header: box('.kit-header'), name: box('.kit-header__name a'), games: box('.es-switch ul'), theme: box('.kit-theme'), button: box('[data-info] button') };
+      });
+      const where = `${width} px`;
+      if (width < 1280) {
+        expect(boxes.games.top, `${where}: the games under the header`).toBeGreaterThanOrEqual(boxes.header.bottom);
+        continue;
+      }
+      expect(boxes.games.top, `${where}: the games in the header's row`).toBeGreaterThanOrEqual(boxes.header.top);
+      expect(boxes.games.bottom, where).toBeLessThanOrEqual(boxes.header.bottom);
+      expect(boxes.games.left - boxes.name.right, `${where}: clear of the name`).toBeGreaterThanOrEqual(12);
+      expect(boxes.theme.left - boxes.games.right, `${where}: clear of the choice of the theme`).toBeGreaterThanOrEqual(12);
+      expect(boxes.button.left - boxes.theme.right, `${where}: the round button beside the choice of the theme`).toBeGreaterThanOrEqual(4);
+      expect(boxes.button.top, where).toBeGreaterThanOrEqual(boxes.header.top);
+      expect(boxes.button.bottom, where).toBeLessThanOrEqual(boxes.header.bottom);
+    }
+  });
+});
+
+// ------------------------------------------------------------------ the pictures of the page
+
+test.describe('every picture of the page is on a record', () => {
+  test('a page asks for files of public/ with their entry and for the drawings on the record as AI-made, and for no other picture', async ({ page, request }) => {
+    const asked = new Set<string>();
+    page.on('request', (sent) => {
+      const url = new URL(sent.url());
+      if (sent.resourceType() === 'image' || /\.(svg|png|jpe?g|webp|avif|gif)$/.test(url.pathname)) asked.add(url.pathname);
+    });
+    /** Pictures that are in the page without a request for a file, and the two a browser asks for by itself. */
+    const named = async () =>
+      page.evaluate(() => {
+        const inline = document.querySelectorAll('svg, canvas').length;
+        const data: string[] = [];
+        for (const element of document.querySelectorAll('*')) {
+          for (const pseudo of [undefined, '::before', '::after']) {
+            const style = getComputedStyle(element, pseudo);
+            for (const value of [style.backgroundImage, style.maskImage, style.borderImageSource, style.listStyleImage, style.content]) if (value.includes('data:')) data.push(`${element.tagName.toLowerCase()}.${element.className}${pseudo ?? ''}`);
+          }
+        }
+        for (const image of document.querySelectorAll('img')) if (image.src.startsWith('data:') || image.src.startsWith('blob:')) data.push(`img ${image.src.slice(0, 30)}`);
+        return { inline, data, icon: document.querySelector<HTMLLinkElement>('link[rel="icon"]')?.href ?? '', preview: document.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '' };
+      });
+    const seen: Awaited<ReturnType<typeof named>>[] = [];
+    for (const theme of THEMES) {
+      await page.emulateMedia({ colorScheme: theme });
+      await openGrid(page);
+      await page.evaluate(() => document.fonts.ready);
+      seen.push(await named());
+      const screen = page.viewportSize()!;
+      if (screen.width < 400) {
+        // On a screen that narrow the sprig beside the name is left out, and its file is not asked for: a wider one asks.
+        await page.setViewportSize({ width: 600, height: screen.height });
+        await openGrid(page);
+        await expect(page.locator('.kit-header__name a')).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await page.setViewportSize(screen);
+      }
+      // The picture of a search that finds nothing, and the symbols of a text.
+      await page.goto(`${basePath}?find=zzzzqq`);
+      await expect(page.locator('.kit-empty')).toBeVisible();
+      seen.push(await named());
+      await page.goto(`${cardPath('nightweave-plot:web-levy')}?game=everdell`);
+      await expect(page.locator('dialog.kit-dialog')).toBeVisible();
+      seen.push(await named());
+      // The credits show every file once more, each as it comes into view.
+      await page.goto(`${basePath}credits/`);
+      await expect(page.locator('[data-credits]')).toBeVisible();
+      for (const picture of await page.locator('[data-credits] img').all()) {
+        await picture.scrollIntoViewIfNeeded();
+        await picture.evaluate((image: HTMLImageElement) => image.decode().catch(() => undefined));
+      }
+      seen.push(await named());
+    }
+    await page.waitForLoadState('networkidle');
+    expect(seen.map((one) => one.inline), 'a drawing in the page itself (svg, canvas)').toEqual(seen.map(() => 0));
+    expect(seen.flatMap((one) => one.data), 'a picture written into the page as data').toEqual([]);
+
+    const onRecord = new Set(sources.flatMap((entry) => (entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
+    const drawings = new Map(Object.entries(drawn.drawings).map(([name, drawing]) => [drawing.sha256, name]));
+    const found = new Set<string>();
+    const stray: string[] = [];
+    for (const path of asked) {
+      if (onRecord.has(path)) continue;
+      // A file the style sheet names is served under a name of the build's: it is told by what is in it.
+      const name = drawings.get(createHash('sha256').update(await (await request.get(path)).body()).digest('hex'));
+      if (name && path.startsWith(`${basePath}app/`)) found.add(name);
+      else stray.push(path);
+    }
+    expect(stray, 'pictures the page asked for that are on no record').toEqual([]);
+    expect(asked.size).toBeGreaterThan(Object.keys(game.icons).length);
+    // Each drawing of the record is on one of the two pages, and each is on the record as AI-made.
+    expect([...found].sort()).toEqual(Object.keys(drawn.drawings).sort());
+    for (const [name, drawing] of Object.entries(drawn.drawings)) expect([name, drawing.author]).toEqual([name, 'AI-made']);
+    expect(drawn.author).toBe('AI-made');
+    // The site icon and the link-preview picture are files of public/ too.
+    for (const one of seen) {
+      expect(onRecord.has(new URL(one.icon).pathname), one.icon).toBe(true);
+      expect(onRecord.has(new URL(one.preview).pathname), one.preview).toBe(true);
+    }
+
+    // The credits name them once: AI-made, made for this site, not the game's art, under the licence of the code.
+    const entry = page.locator('[data-credits] [data-open="software"] li').filter({ hasText: 'AI-made' });
+    await expect(entry).toHaveCount(1);
+    await expect(entry.locator('strong')).toHaveText('The background and the ornaments');
+    await expect(entry).toContainText('(AI-made)');
+    await expect(entry.locator('[data-credit-line]')).toHaveText(/^AI-made for this site, written as code: .+ None of them is the game's art\.$/);
+    await expect(entry).toContainText('made for this site');
+    await expect(entry.locator('a[href="https://spdx.org/licenses/MIT.html"]')).toHaveText('MIT');
+    await expect(page.locator('[data-credits] li').filter({ hasText: 'AI-made' })).toHaveCount(1);
+  });
+});
+
+// ------------------------------------------------------------------ what stands above the list
+
+/**
+ * Where the first card may begin, in px from the top of the page, by the width of the window: for each
+ * list the widths from which a limit holds, each up to the next. A limit: what stands above the list
+ * may take less room, never more. The numbers are the places measured on the build at every width from
+ * 320 to 1920 px, rounded up. A stretch of widths narrower than 8 px in which the list begins higher
+ * than in a neighbour has that neighbour's limit; one in which it begins lower than in both keeps its
+ * own.
+ * Under 760 px the page is loaded on a narrow screen, where the filters are folded away; from 760 px on
+ * a wide one, where they stand open above the list. From 1280 px the games stand in the header's row
+ * and take no row of their own.
+ *
+ * Each list has the steps of three kinds of window, because a row wraps by the width of the page, and
+ * a window that keeps 15 px for its scrollbar has a page that much narrower:
+ *   strip   keeps the strip and has a mouse: the wide screen's project
+ *   touch   keeps no strip and has a finger, under which the chips of the open filters are taller: the
+ *           phone's project
+ *   mouse   keeps no strip and has a mouse: a window that the wide screen's project opens for it. Under
+ *           760 px nothing above the list goes by the pointer (e2e/everdell.spec.ts holds that), and
+ *           its steps are those of `touch`
+ * Each kind goes through all the widths.
+ */
+type Steps = readonly (readonly [from: number, limit: number])[];
+type Limits = { narrow: Steps; wide: Steps };
+type Kind = 'strip' | 'touch' | 'mouse';
+const KINDS: Record<Kind, string> = {
+  strip: 'in a window that keeps a strip for its scrollbar',
+  touch: 'in a window without a strip for a scrollbar, with a finger',
+  mouse: 'in a window without a strip for a scrollbar, with a mouse',
+};
+const LISTS: Record<string, { path: string; strip: Limits; touch: Limits; mouse: Pick<Limits, 'wide'> }> = {
+  'all three': {
+    path: '',
+    strip: {
+      narrow: [[320, 424], [347, 386], [360, 360], [481, 339], [522, 329], [600, 343]],
+      wide: [[760, 522], [894, 487], [1280, 425]],
+    },
+    touch: {
+      narrow: [[320, 424], [332, 386], [344, 355], [360, 360], [466, 339], [507, 329], [600, 343], [741, 331]],
+      wide: [[760, 581], [941, 531], [1280, 469]],
+    },
+    mouse: { wide: [[760, 522], [879, 487], [1280, 425]] },
+  },
+  Everdell: {
+    path: '?game=everdell',
+    strip: {
+      narrow: [[320, 425], [347, 387], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 933], [779, 898], [809, 843], [827, 808], [851, 773], [889, 738], [899, 703], [1000, 653], [1200, 598], [1244, 563], [1280, 501]],
+    },
+    touch: {
+      narrow: [[320, 425], [332, 387], [343, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 1156], [788, 1136], [816, 1086], [836, 1036], [846, 986], [884, 902], [932, 852], [1010, 772], [1200, 752], [1229, 702], [1280, 640]],
+    },
+    mouse: { wide: [[760, 933], [764, 898], [794, 843], [812, 808], [836, 773], [874, 738], [884, 703], [1000, 653], [1200, 598], [1229, 563], [1280, 501]] },
+  },
+  Duo: {
+    path: '?game=duo',
+    strip: {
+      narrow: [[320, 425], [352, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 443], [803, 423], [989, 388], [1280, 326]],
+    },
+    touch: {
+      narrow: [[320, 425], [337, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 472], [788, 452], [1026, 402], [1280, 340]],
+    },
+    mouse: { wide: [[760, 443], [788, 423], [974, 388], [1280, 326]] },
+  },
+  Emerland: {
+    path: '?game=emerland',
+    strip: {
+      narrow: [[320, 425], [351, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 388], [1280, 326]],
+    },
+    touch: {
+      narrow: [[320, 425], [336, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 402], [1280, 340]],
+    },
+    mouse: { wide: [[760, 388], [1280, 326]] },
+  },
+  'Everdell with "works with" on': {
+    path: '?game=everdell&with=base-farm',
+    strip: {
+      narrow: [[320, 562], [347, 503], [360, 508], [361, 460], [462, 439], [522, 429], [544, 421], [568, 400], [600, 431], [659, 383], [711, 362]],
+      wide: [[760, 665], [803, 646], [899, 596], [956, 576], [1000, 596], [1137, 575], [1145, 540], [1200, 485], [1280, 423]],
+    },
+    touch: {
+      narrow: [[320, 562], [332, 503], [346, 455], [360, 460], [447, 439], [507, 429], [529, 421], [553, 400], [600, 431], [644, 383], [696, 362], [741, 350]],
+      wide: [[760, 853], [768, 753], [788, 734], [884, 670], [992, 650], [1000, 670], [1122, 649], [1200, 529], [1280, 467]],
+    },
+    mouse: { wide: [[760, 665], [788, 646], [884, 596], [941, 576], [1000, 596], [1122, 575], [1130, 540], [1185, 505], [1200, 485], [1280, 423]] },
+  },
+};
+
+test('the first card stands no lower than its limit, at every width and in every list', async ({ page, browser, baseURL }, testInfo) => {
+  test.setTimeout(EVERY_WIDTH ? 3_600_000 : 300_000);
+  // Each project goes through all the widths in its own kind of window, and the wide screen's project
+  // then in the kind that neither is.
+  const own = page.viewportSize()!;
+  const kinds: [kind: Kind, shown: Page][] = testInfo.project.name === 'desktop' ? [['strip', page], ['mouse', await withoutStrip(browser, baseURL)]] : [['touch', page]];
+  const low: string[] = [];
+  for (const [kind, shown] of kinds) {
+    const place = () =>
+      shown.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const item = document.querySelector('.kit-grid__item');
+        return item ? Math.round((item.getBoundingClientRect().top + window.scrollY) * 10) / 10 : 0;
+      });
+    await openGrid(shown);
+    // The kind is what its name says: the steps of another kind would be the wrong limits.
+    const is = await shown.evaluate(() => ({ strip: window.innerWidth > document.documentElement.getBoundingClientRect().width, finger: matchMedia('(pointer: coarse)').matches }));
+    expect(is, KINDS[kind]).toEqual({ strip: kind === 'strip', finger: kind === 'touch' });
+    for (const [list, limits] of Object.entries(LISTS)) {
+      const { path } = limits;
+      const narrow = limits[kind === 'mouse' ? 'touch' : kind].narrow;
+      const wide = limits[kind].wide;
+      const limitAt = (width: number) => (width < 760 ? narrow : wide).findLast(([from]) => from <= width)![1];
+      const open = async () => {
+        // The plain address shows all three while no game is remembered: the game of the list before is forgotten first.
+        if (!path) await shown.evaluate(() => localStorage.clear());
+        await openGrid(shown, path);
+        await expect(shown.locator('[data-all-games]'), list).toHaveCount(path ? 0 : 1);
+        await shown.evaluate(() => document.fonts.ready);
+        // The place settles with the fonts and the pictures above the list.
+        await expect.poll(place, { message: list, timeout: 5000 }).toBeGreaterThan(0);
+        await shown.waitForLoadState('load');
+      };
+      // The list as it is loaded on the project's own screen.
+      await shown.setViewportSize(own);
+      await open();
+      const loaded = await place();
+      if (loaded > limitAt(own.width)) low.push(`${list}, loaded at ${own.width} px ${KINDS[kind]}: the first card begins at ${loaded.toFixed(1)} px, its limit is ${limitAt(own.width)}`);
+      // And as the window is taken through the widths: near both ends of every stretch of widths and at its
+      // middle, or at every width (`THEME_WIDTHS=all`). A wrap that comes 2 px sooner or later on another
+      // machine's letters is no fault. A stretch too narrow for that is read at its middle: the list
+      // begins lower there than beside it, so such a wrap finds a place within the limit. The narrow
+      // widths in a page that was loaded narrow, the wide ones in a page that was loaded wide: a page
+      // that is loaded narrow and made wider keeps its filters folded.
+      for (const [steps, loadAt, last] of [[narrow, 320, 759], [wide, 1280, 1920]] as const) {
+        await shown.setViewportSize({ width: loadAt, height: own.height });
+        await open();
+        for (const [at, [from, limit]] of steps.entries()) {
+          const to = (steps[at + 1]?.[0] ?? last + 1) - 1;
+          const middle = Math.round((from + to) / 2);
+          const widths = EVERY_WIDTH ? Array.from({ length: to - from + 1 }, (_, more) => from + more) : to - from < 4 ? [middle] : [...new Set([from + 2, middle, to - 2])];
+          for (const width of widths) {
+            await shown.setViewportSize({ width, height: own.height });
+            const top = await place();
+            if (top > limit) low.push(`${list} at ${width} px ${KINDS[kind]}: the first card begins at ${top.toFixed(1)} px, its limit is ${limit}`);
+          }
+        }
+      }
+    }
+    if (shown !== page) await shown.context().close();
+  }
+  expect(low.slice(0, 20), `the first card begins lower than its limit (${low.length} places)`).toEqual([]);
+});

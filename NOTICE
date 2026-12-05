@@ -17,6 +17,7 @@ and Clarissa A. Wilson.
 The site shows card names and rules text, as the publisher's own documents
 give them (data/cards.json names the document of each entry), in a layout
 of its own. It shows none of the games' art, card faces, icons or logos.
+Nothing on it is traced, coloured or copied from them.
 data/everdell-data.json lists the documents that the entries name, and with
 them the rulebooks in the record of the data's sources.
 
@@ -34,10 +35,19 @@ behind each icon and gave the shape one colour. The shapes are unchanged.
 The files as they came from the set, and the set's own licence file, are in
 data/icons/game-icons/. The MIT License does not cover them.
 
-The pictures that decorate the page are old book illustrations in the public
-domain, by J. J. Grandville, Birket Foster and L. Leslie Brooke; they are
-not the game's art. The site icon and the link-preview picture are made from
-one of them (src/game/import-art-site.mjs): nothing in them is redrawn.
+The small pictures that decorate the page are old book illustrations in the
+public domain, by J. J. Grandville, Birket Foster and L. Leslie Brooke; they
+are not the game's art. The site icon and the link-preview picture are made
+from one of them (src/game/import-art-site.mjs): nothing in them is redrawn.
+
+The background and the ornaments are AI-made for this site: the trees behind
+the top of the page and the sprig beside the name, each for the light and
+for the dark page (src/game/drawn/), the edges of the wooden bar, and the
+ends of the trees thinning into the page in a wide window (two rules of
+src/game/theme.css). A model wrote them as code (src/game/make-drawn.mjs
+writes the drawings), and data/drawn.json is their record. None of them is
+the game's art. They are part of the site's source, and the MIT License of
+this repository covers them as it covers the code.
 
 The fonts are Atkinson Hyperlegible Next (Copyright 2020-2024 The Atkinson
 Hyperlegible Next Project Authors) and Fraunces (Copyright 2020 The Fraunces

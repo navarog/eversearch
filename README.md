@@ -51,7 +51,8 @@ Counted from `data/cards.json`:
   publisher's document.
 - **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
   its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
-  and the page is decorated with six old book illustrations in the public domain ("The pictures" below).
+  the page is decorated with six old book illustrations in the public domain, and its background and
+  ornaments are AI-made for this site, which the page says wherever it shows them ("The pictures" below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, and links to the publisher's documents.
@@ -152,8 +153,10 @@ in what is printed on their own cards is planned and not built.
 
 ## The pictures
 
-The site draws its own cards and shows none of the game's art, icons or logos. Every picture it serves is
-the work of a person, and the credits page says whose:
+The site draws its own cards and shows none of the game's art, icons or logos, and nothing on it is traced,
+coloured or copied from them. Its pictures are of two kinds. A file in `public/` is the work of a person,
+and the credits page says whose. The background and the ornaments are AI-made: a model wrote them as code
+for this site, the page says so, and a record names each of them.
 
 - **The symbols in card text** (twig, resin, pebble, berry, card, point, open, four players or more,
   Nightweave) are nine icons of the [game-icons.net](https://game-icons.net) set: Drop, Rock, Poker hand and
@@ -165,31 +168,70 @@ the work of a person, and the credits page says whose:
 - **The site icon and the link-preview picture** are made from the header's picture (Grandville's bird
   reading a book): the icon holds that picture's file and shows a square part of it, the preview shows the
   same picture in a larger size on a plain field of its paper colour.
+- **The background and the ornaments** are AI-made for this site: the trees behind the top of the page and
+  the sprig beside the name, each drawn for the light and for the dark page, the edges of the wooden bar
+  that the search box stands on, and the ends of the trees, which thin into the page in a window wider
+  than the drawing. None of them is the game's art.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
 that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The symbols
-and the colour marks stand out 3:1 or more from the grounds they are on, in both themes; the same test
-holds that.
+and the colour marks stand out 3:1 or more from the grounds they are on, in both themes;
+`test/pictures.test.mjs` holds that.
 
-**No picture on this site is AI-generated.** The sentence covers pictures: every picture file the site
-serves (the icons, the illustrations, the site icon, the link-preview picture) and everything a page could
-draw by itself, of which there is nothing (no inline SVG, no canvas, no shape built in the style sheet). It
-is a statement about pictures and about nothing else in this repository.
+**What a model made is said on the page.** A round button with the letter i, at the top of the list,
+opens the sentence "The background and the ornaments are AI-made for this site. None of them is the game's
+art." and the way to the credits; the footer has the same sentence, and the credits page lists them with
+"AI-made" in the place of an author. On a screen from 480 px the button stands in the header's row, beside
+the choice of the theme; on a narrower one it stands at the end of the row above the search box.
+
+**No drawing is shown unsaid.** The site's script draws the button and the footer's line. While that line
+is in the page it marks the page, and the style sheet names the drawings for a marked page only: they come
+with the sentence and go with it. The pages written at build time, which a visitor without scripts reads,
+have no place for the line. They have the page's plain colour and ask for no drawing.
+
+**And it is on a record.** `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the four drawings into
+`src/game/drawn/`, each from a seed and from colours that the script names, and their record,
+`data/drawn.json`: every drawing with its seed, its colours, its size and its SHA-256, and every ornament
+with the rule of the style sheet that draws it. The trees end in the colour of the page, which the script
+reads from `src/game/theme.css`: run it again when that colour changes. The drawings and the ornaments are
+part of the site's source, under the licence of the code (MIT). A new one goes onto the record first: a
+drawing as an entry of `drawings` in that script, an ornament as an entry of `ORNAMENTS`.
 
 `test/pictures.test.mjs` holds most of it. It fails for a file in `public/` without an author who is
-someone else, for a credit line that says a file was made for this site, and for a picture file anywhere
-else in the repository. For a drawing in the site's own code and style sheet it fails in the forms it
-knows: an inline SVG, a canvas, a picture as a data address; and in the style sheet a turned or slanted
-box, a cut-out or a mask, a border with a side left out or a side of its own colour, a box without a size,
-more than one shadow, a gradient other than the fade below the header, several backgrounds, unevenly
-rounded corners. The rule is wider than the test: a shape made in a way the test does not know is a
-drawing all the same, and is not to be written.
+someone else; for a picture file anywhere else in the repository that is neither an icon as it was fetched
+nor a drawing of the record; for a drawing that is not the file `drawn:make` writes; for an entry or a
+credit line that says a file was made for this site and is not on the record as AI-made; for a shape
+in the site's own code or style sheet that the record does not name; and for a rule of the style sheet
+that names a drawing for a page the footer's line has not marked. A shape in the code is an inline SVG, a
+canvas or a picture as a data address; in the style sheet a turned or slanted box, a cut-out or a mask, a
+border with a side left out, a side of its own colour or sides of two widths, a box without a size, more
+than one shadow, a gradient, several backgrounds, unevenly rounded corners. The rule is wider than the test: a shape made in
+a way the test does not know is a drawing all the same, and goes onto the record or is not written.
+`e2e/theme.spec.ts` holds the page to the record: every picture a page asks for is a file of `public/`
+with its entry or one of the recorded drawings, a page read without scripts asks for none, the round
+button opens and closes with the keyboard and lies on no other control at any width, and its sentence is
+word for word the footer's.
+
+**Words on the trees.** The page's ink and its soft ink read on every colour the two drawings are drawn
+in, 4.5:1 or more; `test/theme.test.mjs` works that out from the colours as they are written, with every
+other pair of ink and ground of the two pages. Two things do not read everywhere on the trees. What is
+written in the colour of a link has a ground of its own near the top of a page, or the ink of the words
+around it. And the trees of the dark page have a warm light laid over their sky: the page's ink reads on
+it, the soft ink does not where the light is strongest, and no words in the soft ink stand there. The
+trees are as wide as the window up to 1920 px and stop growing there, so a wider window puts no other
+part of them under the words. `e2e/theme.spec.ts` reads the pixels under the words on the built page, in
+both themes, at widths from 320 to 1920 px (every sixteenth, and both sides of each width at which a
+style sheet changes the page), in a window that keeps a strip for its scrollbar and in windows that
+keep none (with a finger, with a mouse), and in four wider windows up to 3840 px.
+`THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920 px, and is
+run when a drawing, a palette or the top of the page changes.
 
 ```sh
 npm run icons:make                           # the symbols, from the fetched icons in data/icons/
+npm run drawn:make                           # the AI-made drawings and their record
 npm run art:pull -- <path to everdell-art>   # copies the pictures, writes their credits and their places
 npm run art:site -- <path to everdell-art>   # the site icon and the link-preview picture, after art:pull
-npm run art:pull -- --none                   # the site without pictures ...
+npm run art:pull -- --none                   # the site without the old book pictures ...
 npm run art:site -- --none                   # ... and with an empty site icon and no link-preview picture
 ```
 
@@ -197,8 +239,9 @@ npm run art:site -- --none                   # ... and with an empty site icon a
 (`game-icons/icons` on GitHub), with the set's own `license.txt` beside them. The set gives every icon as a
 white shape on a black square and says how to give it other colours. `npm run icons:make` does that and
 nothing else: it leaves the square out and gives the shape one colour, so that it reads on the light and on
-the dark page; on the dark page a style rule makes every icon lighter. The shape is copied character for
-character, and no icon is drawn, traced or touched up here. The licence asks that a change is named: each
+the dark page. A card is a light sheet on both pages, and an icon on it is as the file has it; on the
+credits of the dark page, where the icons stand on a dark sheet, a style rule makes them lighter. The shape
+is copied character for character, and no icon is drawn, traced or touched up here. The licence asks that a change is named: each
 credit line says "Recoloured by a script of this site; the shape is unchanged", and the same line is inside
 each file. `data/icons.json` names for each symbol the icon, its artist, the address, the time of the fetch
 and the SHA-256 of the fetched file and of the written one. A new symbol is an icon of an open set by a
@@ -212,9 +255,10 @@ in `data/art-pack.json`, with the commit of the pack).
 it on the field and saves what it shows as `public/preview.jpg`; `data/art-site.json` records what both
 files were made from. The kit's `npm run preview:image` (a screenshot of the front page) is not used here.
 
-**Where the files come from.** Every picture file the site serves was downloaded with a tool that keeps a
-log of each download: the time, the address, the size and the SHA-256 of what came. The nine icons and the
-set's licence file were fetched that way on 4 December 2026; `data/icons/fetched.tsv` has their log lines,
+**Where the files come from.** Every picture file in `public/` was downloaded, or is made from a file that
+was downloaded, with a tool that keeps a log of each download: the time, the address, the size and the
+SHA-256 of what came. The nine icons and the set's licence file were fetched that way on 4 December 2026;
+`data/icons/fetched.tsv` has their log lines,
 and `icons:make` refuses an icon that has no line or is not the file of its line. The six pictures are cut
 from four book files of the Internet Archive that were fetched that way on the same day. The picture pack
 keeps the log lines, and `data/art-pack.json` names for each picture the book file, the page, the time of the
@@ -347,4 +391,6 @@ The code is MIT (see `LICENSE`). Everdell, its names, card names, texts, rules, 
 Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). Every picture, icon and font on
 the site is listed with its author, source and licence in `data/sources.json` and on the site's credits page.
 The icons are by Lorc and Delapouite (game-icons.net, CC BY 3.0) and are not covered by the MIT licence
-either; the fonts are under the SIL Open Font License; the illustrations are in the public domain.
+either; the fonts are under the SIL Open Font License; the illustrations are in the public domain. The
+background and the ornaments are AI-made for this site and are part of its code: the MIT licence covers
+them.

@@ -1,13 +1,22 @@
 /*
- * The look of Eversearch: a storybook on warm paper by day, a lamp-lit
- * forest floor by night. Own colours and shapes throughout; nothing here is
- * taken from the game's graphics.
+ * The look of Eversearch: a clearing on parchment by day, the deep forest by
+ * night. Own colours and shapes throughout; nothing here is taken from the
+ * game's graphics.
  *
- * The kit's custom properties are set once per theme, then the card tones,
- * then the parts of the page that are this site's own (the `es-` classes of
- * Site.tsx and CardFace.tsx). Rules here always win over the kit's.
+ * The kit's custom properties are set once per theme, with the site's own
+ * beside them (the wood of the search bar and of the foot, the parchment of a
+ * card), then the card tones, then the parts of the page that are this site's
+ * own (the `es-` classes of Site.tsx, parts.tsx and CardFace.tsx). Rules here
+ * always win over the kit's.
  *
- * The browser tests check that text keeps a contrast of 4.5:1 in both themes.
+ * The trees behind the top of the page and the sprig beside the name are
+ * drawings in src/game/drawn/, written by `npm run drawn:make`; they and the
+ * ornaments among the rules below are AI-made and on the record as that
+ * (data/drawn.json; CLAUDE.md, "What may be shown").
+ *
+ * test/theme.test.mjs works out every pair of these colours on which words
+ * or marks stand, and the browser tests read the page: text keeps a contrast
+ * of 4.5:1 in both themes, on the drawing too.
  */
 
 /* Atkinson Hyperlegible Next and Fraunces, SIL Open Font License 1.1.
@@ -59,43 +68,125 @@
 :root {
   --kit-font-body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --kit-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --kit-bg: #f4ecd9;
-  --kit-bg-image: linear-gradient(180deg, #ead9b4 0, rgb(234 217 180 / 0) 220px);
-  --kit-surface: #fbf6e9;
-  --kit-raised: #fffaf0;
-  --kit-ink: #2a2418;
-  --kit-ink-soft: #5a4f3c;
-  --kit-line: #d6c8a6;
-  --kit-accent: #2f5d46;
-  --kit-accent-ink: #ffffff;
-  --kit-focus: #a4301e;
+  --kit-bg: #efe2c0;
+  --kit-surface: #f9f1da;
+  --kit-raised: #f9f1da;
+  --kit-ink: #2b2014;
+  --kit-ink-soft: #4d3d28;
+  --kit-line: #86683a;
+  --kit-accent: #2f5d38;
+  --kit-accent-ink: #fbf5e2;
+  --kit-focus: #a3271b;
   --kit-radius: 12px;
-  --es-note: #f0e3c2;
+  --es-link: #2a5632;
+  --es-note: #e5d3a8;
+  --es-wood: #6a4828;
+  --es-wood-dark: #472f18;
+  --es-on-wood: #fbf2d8;
+  --es-card: #fcf6e4;
+  --es-card-2: #f5ebd0;
+  --es-card-ink: #2b2014;
+  --es-card-ink-soft: #5a4932;
+  --es-card-line: #76552f;
+  --es-card-accent: #2f5d38;
+  --es-card-accent-ink: #fbf5e2;
+  --es-card-link: #2a5632;
+  --es-card-focus: #8f2416;
+  --es-backdrop-width: 1000px;
+  --es-backdrop-most: 1920px;
   --es-art-blend: multiply;
   --es-art-filter: none;
 }
 
 :root[data-theme='dark'] {
-  --kit-bg: #191c16;
-  --kit-bg-image: linear-gradient(180deg, #232a1d 0, rgb(35 42 29 / 0) 220px);
-  --kit-surface: #22261d;
-  --kit-raised: #2b3025;
-  --kit-ink: #ece5d3;
-  --kit-ink-soft: #b9b19b;
-  --kit-line: #454c3a;
-  --kit-accent: #a8d08d;
-  --kit-accent-ink: #14200f;
-  --kit-focus: #ffb59f;
-  --es-note: #2c3023;
+  --kit-bg: #16221a;
+  --kit-surface: #243527;
+  --kit-raised: #243527;
+  --kit-ink: #f0e7cd;
+  --kit-ink-soft: #d6cdb0;
+  --kit-line: #7f9c82;
+  --kit-accent: #e9b64f;
+  --kit-accent-ink: #221708;
+  --kit-focus: #ffd9a0;
+  --es-link: #f3c76f;
+  --es-note: #1e2e22;
+  --es-wood: #4f361f;
+  --es-wood-dark: #33210f;
+  --es-on-wood: #f7ecd0;
+  --es-card: #f3e7c8;
+  --es-card-2: #f9f1dc;
+  --es-card-ink: #281e12;
+  --es-card-ink-soft: #59472f;
+  --es-card-line: #33210f;
+  --es-backdrop-width: 1100px;
   --es-art-blend: normal;
   --es-art-filter: sepia(0.25) brightness(0.86);
 }
 
-body {
-  background-size: 100% 100%;
+/* What a model made is shown where the page says so, and nowhere else (CLAUDE.md, "What may be
+   shown"). The sentence is a line of the footer. While that line is in the page it marks the page's
+   root (parts.tsx), and the drawings are named for a marked root only: they come with the sentence
+   and go with it. The kit's script draws the footer's line, so a page as the build wrote it, which a
+   visitor without scripts reads, has no mark: it has the page's plain colour and asks for no drawing. */
+:root[data-es-ai-said] {
+  --kit-bg-image: url('./drawn/backdrop-light.svg');
+  --es-sprig: url('./drawn/sprig-light.svg');
 }
 
-/* ------------------------------------------------------------- card tones */
+:root[data-es-ai-said][data-theme='dark'] {
+  --kit-bg-image: url('./drawn/backdrop-dark.svg');
+  --es-sprig: url('./drawn/sprig-dark.svg');
+}
+
+/* The trees stand behind the top of the page, as wide as the window between two widths. Narrower than
+   the first (`--es-backdrop-width`) they stop getting smaller: on a phone the middle of the drawing
+   shows. Wider than the second (`--es-backdrop-most`) they stop growing, and stand in the middle of
+   the window: the page is 1240 px at the most, so from there on its words stand on the same part of
+   the drawing whatever the window, which is the part that e2e/theme.spec.ts reads. Each drawing ends
+   in the page's own colour. */
+body {
+  background-size: clamp(var(--es-backdrop-width), 100%, var(--es-backdrop-most)) auto;
+}
+
+/* In a window wider than the drawing its two ends would stand as two straight cuts through the trees.
+   There the page's colour lies over each end and thins towards the middle, over as much of the drawing
+   as the window shows of the page beside it, 240 px at the most: the trees come out of the page. In a
+   window that the drawing fills, the two outer stops are at its edges or beyond them and nothing of
+   this is seen. (An ornament: a gradient laid over a drawing. It is on the record, data/drawn.json.) */
+:root[data-es-ai-said] body {
+  --es-backdrop-fade: min(240px, max(0px, (100% - var(--es-backdrop-most)) / 2));
+  background-image:
+    linear-gradient(
+      to right,
+      var(--kit-bg) calc(50% - var(--es-backdrop-most) / 2),
+      transparent calc(50% - var(--es-backdrop-most) / 2 + var(--es-backdrop-fade)),
+      transparent calc(50% + var(--es-backdrop-most) / 2 - var(--es-backdrop-fade)),
+      var(--kit-bg) calc(50% + var(--es-backdrop-most) / 2)
+    ),
+    var(--kit-bg-image);
+  background-size:
+    100% 100%,
+    clamp(var(--es-backdrop-width), 100%, var(--es-backdrop-most)) auto;
+}
+
+/* ------------------------------------------------------------------ a card */
+
+/* A card is parchment on both pages, with an ink, a line and an accent of its own. What stands inside it
+   (the details of an opened card too) takes them through the kit's properties. */
+.kit-card {
+  --kit-surface: var(--es-card);
+  --kit-raised: var(--es-card-2);
+  --kit-ink: var(--es-card-ink);
+  --kit-ink-soft: var(--es-card-ink-soft);
+  --kit-line: var(--es-card-line);
+  --kit-accent: var(--es-card-accent);
+  --kit-accent-ink: var(--es-card-accent-ink);
+  --kit-focus: var(--es-card-focus);
+  --es-link: var(--es-card-link);
+  --es-note: var(--es-card-2);
+  color: var(--kit-ink);
+}
+
 
 /* The band of a card: its colour where the official list gives one, else its kind. White text on each passes AA. */
 .kit-card[data-tone='tan'] {
@@ -190,6 +281,25 @@ body {
   background: url('/favicon.svg') center / cover no-repeat;
 }
 
+/* The sprig beside the name: a drawing of src/game/drawn/, one for each theme. It stands after the name
+   and is as tall as the name's mark, so it moves nothing. Where the name, its mark and the kit's choice
+   of theme fill the row (under 400 px) it is left out: with it the choice of theme would go under the
+   name, and the list would begin 38 px lower. */
+.kit-header__name a::after {
+  content: '';
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-left: -8px;
+  background: var(--es-sprig) center / contain no-repeat;
+}
+
+@media (max-width: 399px) {
+  .kit-header__name a::after {
+    display: none;
+  }
+}
+
 /* A site without pictures has no icon: the name stands alone, at the same height (mount.ts). */
 :root[data-es-mark='none'] .kit-header__name a::before {
   display: none;
@@ -201,6 +311,17 @@ body {
   border-radius: 50%;
   background: #f1e9d6 var(--es-art-header) center / 118% no-repeat;
   filter: var(--es-art-filter);
+}
+
+/* Words that lead somewhere, where they stand on the page or on a panel. */
+.kit-credits a,
+.kit-linklike,
+.kit-empty a,
+.kit-notice a,
+.es-about a,
+.es-documents a,
+.es-missing__body a {
+  color: var(--es-link);
 }
 
 .kit-card__title {
@@ -355,9 +476,99 @@ body {
   }
 }
 
-.kit-empty {
+.kit-empty,
+.kit-notice {
   border-style: solid;
   background: var(--kit-surface);
+}
+
+/* ------------------------------------------------------------ the wooden bar */
+
+/* The search box and the Filters button stand on a bar of wood, parchment on it as a card is. The kit's
+   bar is as wide as the page and keeps its margins and its padding for itself (from 600 px on they are
+   `!important` in its layer, which no rule here can outweigh), so the wood is a box inside it, 8 px
+   around the two controls on every screen. The bar stays at the top of the screen while the list moves
+   under it, and the wood is wider than the list on both sides. The lines of light and dark along its
+   edges and the shadow under it are an ornament, and on the record as one (data/drawn.json). */
+.kit-searchbar {
+  --kit-accent: var(--es-card-accent);
+  --kit-accent-ink: var(--es-card-accent-ink);
+  --kit-focus: var(--es-on-wood);
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--es-card-ink);
+}
+
+.kit-searchbar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 4px;
+  border: 1px solid var(--es-wood-dark);
+  border-radius: 14px;
+  background: var(--es-wood);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    inset 0 -3px 0 var(--es-wood-dark),
+    0 3px 10px rgb(0 0 0 / 0.25);
+}
+
+@media (min-width: 600px) {
+  .kit-searchbar::before {
+    inset: 0 16px;
+  }
+}
+
+.kit-search input,
+.kit-searchbar .kit-button {
+  border-color: var(--es-wood-dark);
+  background: var(--es-card);
+}
+
+.kit-search input::placeholder {
+  color: var(--es-card-ink-soft);
+}
+
+.kit-searchbar__filters {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------- words on a ground of their own */
+
+/* Under the top of a page that says what a model made stand the trees. The page's ink and its soft
+   ink read on every colour the trees are drawn in (test/theme.test.mjs works that out). Two things do
+   not read everywhere. The colour of a link does not on the darker trees of the light page: what is
+   written in that colour near the top of a page has a ground under it (the credits stand on a sheet,
+   as the filters do), and where there is no sheet (the line under "works with") a link is told by its
+   line and has the ink of the words around it. And the soft ink does not on the light that is laid
+   over the sky of the dark page, where that light is strongest: the trees stop growing at
+   `--es-backdrop-most`, so the light stays where it is in a window of any width, clear of the words
+   in that ink. e2e/theme.spec.ts reads the pixels under the words at widths from 320 to 1920 px, and
+   in wider windows up to 3840 px. */
+/* On a phone the sheet goes from edge to edge, so that a credit has the whole width of the page for
+   its words: the list is as long as its lines wrap, and an inherited test of the kit jumps to the foot
+   of the page and wants every picture of the list loaded, which a browser does for those within reach
+   of the first screen and of the last. */
+.kit-credits {
+  margin: 8px -12px 24px;
+  padding: 4px 12px 16px;
+  border-block: 1px solid var(--kit-line);
+  background: var(--kit-surface);
+}
+
+@media (min-width: 600px) {
+  .kit-credits {
+    margin-inline: 0;
+    padding: 8px 16px 16px;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+}
+
+.es-with__showing a {
+  color: inherit;
+  text-decoration: underline;
 }
 
 :root[data-es-art~='empty'] .kit-empty::before {
@@ -505,6 +716,71 @@ body {
   }
 }
 
+/* From 1280 px on the three games stand in the header's row, between the name and the choice of theme,
+   as one rounded strip: the name of each, its picture small, its number of entries without the word.
+   The kit has no place for a part in its header, so the strip is set there from where it stands, and
+   the row under the header is then the one with "works with": the list begins 62 px higher. The page is
+   1240 px at the most, so from 1280 px on the header's row is 1192 px whatever the window: the name
+   takes 220 px of it and the choice of theme with the round button 185 px, and of the 787 px between
+   them the strip takes 569 px. Under 1280 px the row gets narrower with the window, and the games
+   keep their own row there. The keyboard comes to the games where they stand in the page, after the
+   choice of theme. */
+@media (min-width: 1280px) {
+  .es-switch ul {
+    position: absolute;
+    top: 10px;
+    right: 250px;
+    left: 270px;
+    display: flex;
+    gap: 4px;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 3px;
+    border: 1px solid var(--kit-line);
+    border-radius: 999px;
+    background: var(--kit-raised);
+  }
+
+  .es-switch__game {
+    display: flex;
+    gap: 7px;
+    min-height: 38px;
+    padding: 2px 14px 2px 5px;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    white-space: nowrap;
+  }
+
+  .es-switch__picture {
+    width: 28px;
+    height: 28px;
+    border-width: 1px;
+  }
+
+  .es-switch__name,
+  .es-switch__count {
+    align-self: center;
+  }
+
+  .es-switch__name {
+    font-size: 1rem;
+  }
+
+  /* The number alone: the word after it is not drawn (a font size of 0) and is still read out. */
+  .es-switch__count {
+    font-size: 0;
+  }
+
+  .es-switch__count span {
+    font-size: 0.8rem;
+  }
+
+  .es-switch__game[aria-current='true'] {
+    background: var(--kit-accent);
+  }
+}
+
 .es-switch__hint {
   margin: 8px 2px 0;
   color: var(--kit-ink-soft);
@@ -576,12 +852,16 @@ body {
   flex-basis: 100%;
 }
 
+/* The way to the note stands on the trees behind the top of the page, where the colour of a link does
+   not read on every tree: it has the ink of the words around it and is told by its line. It is as wide
+   as its words and no wider. The row it stands in has "works with" beside it, and what the two need
+   together decides at which width they share a row: every pixel added here makes the list begin lower
+   at some width. */
 .es-missing summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  color: var(--kit-accent);
   cursor: pointer;
 }
 
@@ -640,6 +920,149 @@ body {
   background: #f1e9d6;
   object-fit: cover;
   filter: var(--es-art-filter);
+}
+
+/* ------------------------------------------------- the round button about the drawings */
+
+/* A round button with the letter i, in the kit's place for a part above the search box: it opens the
+   sentence about the drawings, and the footer has the same sentence (parts.tsx). The button is a box
+   that is coloured and rounded, and its letter is of the page's type.
+
+   The place has no room of its own on the page: the button stands in a row that is there already, so
+   the list begins where it would without it. From 480 px that is the header's row (below). Narrower,
+   the name and the choice of theme fill that row, and the button stands at the right end of the last
+   row above the search box; the place is pulled up by its own height and the gap under that row. That
+   row is the one with the way to the note on what is missing, which begins it and has it to itself at
+   those widths: "works with" comes to stand beside it only on a wider screen. e2e/theme.spec.ts
+   compares the button's box with every control above the list at the widths from 320 px on. While the
+   note is open the row is the note's, and the button takes a row of its own under it. A browser that
+   cannot ask whether the note is open (no `:has()`) gives it that row always. */
+.es-info {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 0 6px;
+  pointer-events: none;
+}
+
+.es-info > * {
+  pointer-events: auto;
+}
+
+@supports selector(:has(a)) {
+  .kit-page:not(:has(.es-missing[open])) .es-info {
+    margin-top: -50px;
+  }
+}
+
+.es-info__button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid var(--kit-line);
+  border-radius: 50%;
+  background: var(--kit-raised);
+  font-family: var(--kit-font-display);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.es-info__button:hover {
+  border-color: var(--kit-accent);
+}
+
+.es-info__button[aria-expanded='true'] {
+  border-color: var(--kit-accent);
+  background: var(--kit-accent);
+  color: var(--kit-accent-ink);
+}
+
+/* What the button opens: a small sheet under it, over the search bar and the list. */
+.es-info__about {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(340px, 100vw - 24px);
+  padding: 14px 16px;
+  border: 1px solid var(--kit-line);
+  border-radius: 14px;
+  background: var(--kit-surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+  font-size: 0.95rem;
+}
+
+.es-info__about h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.es-info__about p {
+  margin: 0;
+}
+
+.es-info__about p + p {
+  margin-top: 8px;
+}
+
+.es-info__about a {
+  color: var(--es-link);
+}
+
+/* From 480 px on the header's row has room beside the kit's choice of theme, and the button stands
+   there, at the row's right end. The kit has no place for a part in its header: the button is set
+   there from its own place, which the page then gives no room at all, and the choice of theme makes
+   way for it. The keyboard still comes to it where its place is, after the row under the header.
+   Under 600 px it keeps the 44 px of a control for a finger; from 600 px, where the kit gives the
+   page wider margins and the name larger letters, it is as tall as the choice of theme. */
+@media (min-width: 480px) {
+  .kit-page {
+    position: relative;
+  }
+
+  .kit-theme {
+    margin-right: 52px;
+  }
+
+  .es-info {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    margin: 0;
+  }
+
+  /* For a browser that can ask (`:has()`), in rules of their own: a selector it does not know would
+     take the whole rule above with it. The pull of the narrow screen is taken back, and a page without
+     the button (the credits, a page that is not found) keeps the choice at the end of the row. */
+  @supports selector(:has(a)) {
+    .kit-page:not(:has(.es-missing[open])) .es-info {
+      margin: 0;
+    }
+
+    .kit-page:not(:has(.es-info)) .kit-theme {
+      margin-right: 0;
+    }
+  }
+}
+
+@media (min-width: 600px) {
+  .kit-theme {
+    margin-right: 46px;
+  }
+
+  .es-info {
+    top: 15px;
+    right: 24px;
+  }
+
+  .es-info__button {
+    width: 36px;
+    height: 36px;
+  }
 }
 
 /* ------------------------------------------------ the publisher's documents */
@@ -737,32 +1160,66 @@ body {
   text-decoration: underline;
 }
 
-/* The footer begins under a line of its own, so that its first line is seen to begin it. */
-#es-about + .kit-footer {
-  margin-top: 8px;
-  padding-top: 24px;
+/* ---------------------------------------------------------------- the foot */
+
+/* The foot of the page stands on wood, as the search bar does: the notice, the sister sites, the line
+   about the drawings and the row of links, centred, all in the one ink that reads on the wood. A link
+   there is told by its line. */
+.kit-footer {
+  --kit-focus: var(--es-on-wood);
+  margin-top: 16px;
+  padding: 24px 22px 18px;
+  border: 1px solid var(--es-wood-dark);
+  border-radius: 14px 14px 0 0;
+  background: var(--es-wood);
+  color: var(--es-on-wood);
+  text-align: center;
 }
 
-.kit-footer p.kit-footer__notice {
+.kit-footer a,
+.kit-footer .kit-linklike {
+  color: inherit;
+}
+
+.kit-footer p {
   max-width: 96ch;
+  margin-inline: auto;
+}
+
+/* What follows the notice (the sister sites, the line about the drawings, the row of links) begins under
+   a thin line. */
+.kit-footer nav {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--es-on-wood) 30%, transparent);
+}
+
+@media (max-width: 599px) {
+  .kit-footer {
+    padding-inline: 14px;
+  }
 }
 
 /* The first line of the footer says that the site is not official, placed and styled as that line is in
    the footer of the owner's Wingsearch. Measured there on a local build at 1280 and at 390 px: 16 px on a
-   24 px line, weight 400, upright, the page's own ink (not the footer's softer one), centred, no underline,
-   and 25 px clear above and below (one empty line). Here it is the first line of the footer, and the first
-   line of the notice that ends every page written at build time. */
+   24 px line, weight 400, upright, centred, no underline, and 25 px clear above and below (one empty
+   line). Its ink there is the page's own; here the foot is wood, and the line has the ink of the foot.
+   It is the first line of the footer, and the first line of the notice that ends every page written at
+   build time, which stands on the page and has the page's ink. */
 .kit-footer > p.kit-footer__notice:first-child,
 .kit-static--notice > p:first-child {
   max-width: none;
   margin: 0 0 24px;
-  color: var(--kit-ink);
   font-size: 1rem;
   font-style: normal;
   font-weight: 400;
   line-height: 1.5;
   text-align: center;
   text-decoration: none;
+}
+
+.kit-static--notice > p:first-child {
+  color: var(--kit-ink);
 }
 
 /* The site's lines in the footer stand in the kit's place for them (parts.tsx), between the row of the
@@ -784,15 +1241,34 @@ body {
   white-space: nowrap;
 }
 
+/* The line about the drawings is the second of those lines: the sentence that the round button at the
+   top of the page opens, word for word. The mark before it is a letter of the page's type in a ring,
+   for the eye only, as the plus before "what is missing" is: the second `content` gives the letter an
+   empty spoken text, and a browser that does not know that form reads the letter aloud. */
+.es-ai::before {
+  content: 'i';
+  content: 'i' / '';
+  display: inline-block;
+  width: 1.5em;
+  margin-right: 0.4em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-family: var(--kit-font-display);
+  font-style: italic;
+  font-weight: 700;
+  line-height: calc(1.5em - 2px);
+  text-align: center;
+}
+
 .es-missing__data {
   color: var(--kit-ink-soft);
 }
 
 /* ---------------------------------------------------------- inside a card */
 
-/* The symbols in card text are icons of one colour each, chosen for the light page
-   (src/game/import-icons.mjs). On the dark page all of them are made lighter by the same measure. */
-:root[data-theme='dark'] .kit-icon,
+/* The symbols in card text are icons of one colour each, chosen to stand out from a card
+   (src/game/import-icons.mjs), and a card is parchment on both pages. On the credits page they stand on
+   the sheet of the page: on the dark one all of them are made lighter there by the same measure. */
 :root[data-theme='dark'] .kit-credits__thumb--icon {
   filter: brightness(1.45);
 }
@@ -806,10 +1282,11 @@ body {
 }
 
 /* A card colour is a plain round mark of that colour, with the colour's name beside it: on a card, and on
-   the chips of the colour filter. Each colour stands out 3:1 or more from a card and from a chip, on the
-   light page and on the dark one (test/pictures.test.mjs holds that). On a chip that is on, the ground is
-   the accent colour and no one colour can stand out from it in both themes: there the ring does it, which
-   is the text's own colour, thinned. */
+   the chips of the colour filter. Each colour stands out 3:1 or more from a card, which is parchment on
+   both pages, and from a chip, which is light on one page and dark on the other
+   (test/pictures.test.mjs holds that). On a chip that is on, the ground is the accent colour and no one
+   colour can stand out from it in both themes: there the ring does it, which is the text's own colour,
+   thinned. */
 .es-swatch,
 .kit-filter[data-filter='colour'] .kit-chip:not([data-value='unknown'])::before {
   flex: none;
@@ -832,12 +1309,12 @@ body {
 
 .es-swatch[data-colour='tan'],
 .kit-filter[data-filter='colour'] [data-value='tan'] {
-  --es-swatch: #a8834c;
+  --es-swatch: #9b7946;
 }
 
 .es-swatch[data-colour='green'],
 .kit-filter[data-filter='colour'] [data-value='green'] {
-  --es-swatch: #4f9a4a;
+  --es-swatch: #498e44;
 }
 
 .es-swatch[data-colour='red'],
@@ -857,7 +1334,7 @@ body {
 
 .es-swatch[data-colour='orange'],
 .kit-filter[data-filter='colour'] [data-value='orange'] {
-  --es-swatch: #cc7419;
+  --es-swatch: #bb6a17;
 }
 
 .es-linked {

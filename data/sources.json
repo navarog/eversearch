@@ -231,6 +231,15 @@
       "licence": "MIT",
       "licenceUrl": "https://spdx.org/licenses/MIT.html",
       "credit": "cardsearch-kit, Copyright (c) 2026 Matej Cief, MIT License. Its files are in this repository under src/kit/"
+    },
+    {
+      "kind": "software",
+      "title": "The background and the ornaments",
+      "author": "AI-made",
+      "source": "original",
+      "licence": "MIT",
+      "licenceUrl": "https://spdx.org/licenses/MIT.html",
+      "credit": "AI-made for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art."
     }
   ]
 }

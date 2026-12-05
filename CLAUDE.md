@@ -12,14 +12,14 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## This site
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
-  `everdell.spec.ts`),
+  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
+  `everdell.spec.ts`, `theme.spec.ts`),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
-  In `package.json` only add script names of your own (`data:pull`, `art:pull`, `art:site`, `icons:make`):
-  `kit:update` sets the kit's scripts back.
+  In `package.json` only add script names of your own (`data:pull`, `art:pull`, `art:site`, `icons:make`,
+  `drawn:make`): `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only. Record where each batch came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
@@ -30,10 +30,12 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## What may be shown (the owner's rule for this site)
 
 Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
-from the game, its boxes, its rulebooks or BoardGameGeek. No AI-generated pictures. The publisher was not
-asked before the site went up; the owner writes to it after the publication. What the publisher wants
-changed or removed is changed or removed, and the site is taken down the same day if it wants that
-(`README.md`, "How to take this site down").
+from the game, its boxes, its rulebooks or BoardGameGeek, and nothing traced, coloured or lettered after
+them. A picture that a model made is shown in one way only: it is on the record as AI-made and the page
+says so (the background and the ornaments, below). The publisher was not asked before the site went up;
+the owner writes to it after the publication. What the publisher wants changed or removed is changed or
+removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
+down").
 
 - Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in three
   paragraphs. The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
@@ -52,9 +54,11 @@ changed or removed is changed or removed, and the site is taken down the same da
   documents on the credits page ("The data: never by hand" below) is the record of the files, not a second
   notice: it names each file and says nothing of whose the game is. On that page the Archive's address
   stands twice, in the notice's link and in its row.
-- The first line stands first in the footer, under the footer's rule: centred, in the page's ink, 16 px on
-  24 px, upright, on one line on a wide screen. That is the place and the look of the same line in the
-  footer of Wingsearch, measured on a build of it (`theme.css`).
+- The first line stands first in the footer, under the footer's rule: centred, 16 px on 24 px, upright, on
+  one line on a wide screen. That is the place and the size of the same line in the footer of Wingsearch,
+  measured on a build of it (`theme.css`). The foot is a board of wood with one ink for all its words: the
+  line has that ink and is the largest of the foot. On a page written at build time, which has no board,
+  it has the page's ink.
 - `test/publish.test.mjs` and `e2e/everdell.spec.ts` hold all three. `game` stays the first field: the
   description of an entry's page then begins with its game ("Game: Everdell Duo. Kind: …"), which tells
   apart the names that two games share.
@@ -76,17 +80,53 @@ changed or removed is changed or removed, and the site is taken down the same da
   `README.md` and this file say of the line; `e2e/everdell.spec.ts` holds it on a list, on an opened
   entry, on the credits and on the page "not found", in both themes, the way to it by keyboard, the link
   on one row at every width of the line and what the page it leads to is told.
-- No picture here is made by a model, and a drawing written in code is such a picture: an SVG, a canvas, a
-  shape built in a style sheet out of gradients, clip paths or turned borders. Write none, and never trace,
-  redraw or touch up one. A symbol is an icon that a person made, from an open set, fetched and recorded;
-  or it is no picture at all: a word, a character of the page's type, a box that a style rule only colours
-  and rounds. `test/pictures.test.mjs` fails for a file in `public/` whose author is this site, for a
-  credit line that says a file was drawn for this site, for a picture file elsewhere in the repository and
-  for a drawing in `src/game/` in the forms it knows (`drawnInStyles` lists those of a style sheet, each
-  with a rule that must fail). The rule is wider than the test: a shape made in a way the test does not
-  know is a drawing all the same. A declaration the test takes for a drawing and that is plain styling
-  gets its case among the test's `plain` rules, with the reason, not a way around the test. When no open
-  icon fits and words read badly, that is the owner's to decide: do not draw.
+- A picture that a model made is AI-made, and a drawing written in code is such a picture: an SVG, a
+  canvas, and an ornament, which is what a style rule draws beyond colouring and rounding a box
+  (gradients, clip paths, turned borders, shadows laid over each other). The site has four drawings (the
+  trees behind the top of the page and the sprig beside the name, each for the light and for the dark
+  page) and two ornaments (the edges of the wooden bar, and the ends of the trees thinning into the page
+  in a window wider than the drawing). They are allowed because of two things, and neither may go:
+  - the record. `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into
+    `src/game/drawn/`, their record `data/drawn.json` (each drawing with its seed, colours, size and
+    SHA-256; each ornament with its rule in `theme.css`) and their one entry in `data/sources.json`, with
+    "AI-made" in the place of an author and the licence of the code: they are part of the site's source.
+    Edit no file in `src/game/drawn/`. The trees end in the page's colour, which the script reads from
+    `theme.css`: run it again when `--kit-bg` or `--kit-ink` changes;
+  - the page saying so, in one sentence (`es.info.sentence`): "The background and the ornaments are
+    AI-made for this site. None of them is the game's art." `src/game/parts.tsx` puts it into two of the
+    kit's places: a round button with the letter i above the search box, which opens it with the way to
+    the credits, and a line in the kit's footer. The wording is the owner's. It is true of every
+    drawing and ornament of the record, and stays so: what is drawn next is a background or an ornament,
+    or the sentence changes with it, in the text and in `e2e/theme.spec.ts`.
+
+  No drawing shows where the sentence is not. The footer's line marks the page's root while it is in the
+  page (`data-es-ai-said`, set and taken off in `AiMade` of `parts.tsx`), and `theme.css` names the
+  drawings for a marked root only, and lays the ornament over them there: they come with the sentence
+  and go with it. The kit's script draws the line. The pages written at build time have no place for a
+  part, so they have no mark: the page's plain colour, no drawing and no ornament, until the kit has
+  such a place. A rule that names a drawing for every page would show it there unsaid.
+
+  A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
+  it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
+  open no picture of the publisher's for it, trace no shape, take no colour and no lettering from the
+  game. A symbol is an icon that a person made, from an open set, fetched and recorded; or it is no
+  picture at all: a word, a character of the page's type, a box that a style rule only colours and
+  rounds. When no open icon fits and words read badly, that is the owner's to decide: do not draw one.
+  `test/pictures.test.mjs` fails for a file in `public/` whose author is this site, for a picture file
+  elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
+  a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
+  made for this site and is not on the record as AI-made, for a drawing in `src/game/` that the
+  record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
+  rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
+  root, and for an ornament on a part that a page written at build time has. The rule is wider than
+  the test: a shape made in a way the test does not know is a drawing all the same. A declaration the
+  test takes for a drawing and that is plain styling gets its case among the test's `plain` rules, with
+  the reason, not a way around the test.
+  `e2e/theme.spec.ts` holds the built page to the record: every picture a page asks for is a file of
+  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing
+  and says nothing of one, the button opens and closes with the keyboard, is hit at its middle on a
+  first visit and lies on no other control above the list at any width, and its sentence is word for
+  word the footer's.
 - The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
   (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
   `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
@@ -95,7 +135,8 @@ changed or removed is changed or removed, and the site is taken down the same da
   Edit no file in `public/icons/` or `data/icons/game-icons/`: a test compares both with the fetch log
   (`data/icons/fetched.tsv`). The licence asks for the credit and for the change to be named: both are in
   the credit line, on the credits page and inside each file. Each colour stands out 3:1 or more from
-  every ground an icon stands on, in both themes (on the dark page `theme.css` makes every icon lighter);
+  every ground an icon stands on, in both themes (a card is a light sheet on both pages; on the credits
+  of the dark page, a dark sheet, `theme.css` makes the icons lighter);
   `test/pictures.test.mjs` computes that from `ICONS` and `theme.css`. A new symbol: the head of that
   script says how.
 - A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
@@ -203,11 +244,13 @@ changed or removed is changed or removed, and the site is taken down the same da
 ## Three games in the kit's one list
 
 The kit has lists that are never looked through together (`sections`) and places for a site's own parts
-(both in `docs/KIT.md`). This site has no sections, and one part in a place: the line for the publisher in
-the kit's `footer` place (`src/game/parts.tsx`). The kit draws that part with its page, on every page, so
-it needs none of what follows: no code places it, shows it by the address or listens for the address, and
-it changes with the kit's page on Back and Forward. The three games are one list of the kit, kept apart by
-a filter, and the site's other parts stand beside the kit's page. What follows is how that works:
+(both in `docs/KIT.md`). This site has no sections, and parts in two of the places
+(`src/game/parts.tsx`): in `aboveSearch` the round button about what a model made, and in `footer` the
+site's two lines, the line for the publisher and the line about what a model made. The kit draws those
+parts with its page, on every page, so they need none of what follows: no code places them, shows them by
+the address or listens for the address, and they change with the kit's page on Back and Forward. The three
+games are one list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's
+page. What follows is how that works:
 
 - `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
   `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
@@ -269,9 +312,22 @@ a filter, and the site's other parts stand beside the kit's page. What follows i
   - one card height at every width (`grid.cardHeight`): the name keeps to one line, the text to five.
 - What stands above the list decides how much of it is on the first screen. With a mouse the chips are
   lower than the kit's (`theme.css`), and on a phone a game alone shows its count on the line of the sort
-  order. First card at 1280×800: 563 px with Everdell chosen, 388 px for Duo and Emerland; at 390×844:
-  360 px. The first row of cards is whole on the first screen in every game, for Everdell on the wide
-  screen with 5 px to spare: one more row of chips there pushes it off, and `e2e/everdell.spec.ts` fails.
+  order. First card at 1280×800: 501 px with Everdell chosen, 326 px for Duo and Emerland; at 390×844:
+  360 px. The first row of cards is whole on the first screen in every game (`e2e/everdell.spec.ts`).
+  From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
+  of their own, and at 1000 px Everdell's first card begins at 653 px with a mouse. The place changes
+  with the width in steps, as a row above the list wraps or a control gets its own line.
+  `e2e/theme.spec.ts` has those steps for five lists from 320 to 1920 px (`LISTS`: the three games,
+  all three, and Everdell with "works with" on), each with the place of the first card as its limit:
+  what stands above the list may take less room, never more. It has them for three kinds of window,
+  because a row wraps by the width of the page and a style sheet changes the page by the width of the
+  window: one that keeps 15 px for its scrollbar, which the wide screen of the tests is; one that keeps
+  none and has a finger, which the phone is; and one that keeps none and has a mouse, which the wide
+  screen's project opens beside its own (`withoutStrip`). Without the strip a wrap comes some 15 px
+  sooner, and from 760 px, where the filters stand open, their chips are taller under a finger. Each
+  kind goes through all the widths. The round button's box is read in the first two: nothing that the
+  button stands beside goes by the pointer. A part that is a few pixels wider can cost a row in a band
+  of widths that no test screen has: `THEME_WIDTHS=all` goes through every width.
   A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
   reasons).
 - Nothing above the list follows the pointer (`@media (pointer: …)`) on a narrow screen: the height of
@@ -281,6 +337,58 @@ a filter, and the site's other parts stand beside the kit's page. What follows i
   the site's two controls). The kit notes the place as the visitor saw it either way (`docs/KIT.md`, "put
   parts of the site's own into the page"), and its reload tests pass with such a rule; the site's test of
   the list's place fails.
+
+## The look: two pages, the trees, the wood
+
+`src/game/theme.css` names the colours of two pages: a parchment clearing (light) and a deep forest (dark).
+Behind the top of a page stand trees, a search bar of wood under the header, and the foot of the page
+is a board of wood. The cards are the same light sheets on both pages. A page as the build wrote it has
+the light page's colours and no trees ("What may be shown" above).
+
+- Every colour is a property of the theme's block (`:root`, `:root[data-theme='dark']`), and
+  `test/theme.test.mjs` works out every pair: an ink on its ground 4.5:1 or more (`WORDS`), a mark on
+  its ground 3:1 or more (`MARKS`). A colour that no pair names fails the test: a new colour goes into
+  the list with what stands on it. `themeColor` in `config.ts` is each page's `--kit-bg`.
+- A card sets the kit's properties anew from `--es-card-…` (`.kit-card` in `theme.css`), so whatever the
+  kit or the site draws inside a card has the card's colours on both pages. The search bar does the same
+  for what is chosen in it, and the bar and the foot take the ink of the wood for their focus ring: the
+  page's ring does not show on wood.
+- The trees are the page's background (`--kit-bg-image`): as wide as the window between two widths.
+  Below `--es-backdrop-width` they stop getting smaller. Above `--es-backdrop-most` (1920 px) they stop
+  growing and stand in the middle of the window, their two ends thinning into the page: the page is
+  1240 px at the most, so from there on its words stand on the same part of the drawing whatever the
+  window. Words stand on the trees. The page's ink and its soft ink read on every colour the two
+  drawings are drawn in (`test/theme.test.mjs`, from `drawings` in `src/game/make-drawn.mjs`: a colour
+  changed there is worked out again). Two things do not read everywhere on them. The colour of a link
+  does not on the darker trees of the light page: near the top of a page, what is written in that
+  colour has a ground of its own (a sheet, a control) or takes the ink of the words around it and is
+  told by its line. And on the light that is laid over the sky of the dark page the data test holds
+  the page's ink alone: the soft ink does not read where that light is strongest, and no words in it
+  may stand there. `e2e/theme.spec.ts` reads the pixels under the words on the built page: a list with
+  everything above it open, in both themes, at widths from 320 to 1920 px (every sixteenth, and both
+  sides of each width at which a style sheet changes the page) in the three kinds of window that
+  "Three games in the kit's one list" above names, the other views at eight widths, and five views in
+  four wider windows up to 3840 px. A page without scripts is the light page for every
+  visitor (the kit's script chooses the dark one) and has no trees; the same spec reads four such
+  pages. `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to
+  1920 px: run it after a change to a drawing, a palette or what stands at the top of a page.
+- The wooden bar is the kit's search bar with a board under it (`.kit-searchbar::before`). From 600 px
+  the kit sets the bar's margin and padding with `!important`, which the site's sheet cannot change:
+  the board keeps to the inside of that box.
+- The round button and the games stand in the header's row, and the style sheet lifts them there
+  (they are placed against `.kit-page`; the kit has no place in its header): the button from 480 px,
+  the games from 1280 px, the width from which the row is as wide in every window. Under 480 px the
+  button stands at the end of the row above the search box. That row begins with the way to the note
+  on what is missing, which is as wide as its words and no wider: a control with a box of its own
+  there reaches under the button, and costs a row above the list where it no longer fits beside
+  "works with". What is lifted keeps its place in the keyboard's order, which is the page's: the name,
+  the theme, the games, "works with", the note, the button, the search box. `e2e/theme.spec.ts` holds
+  that the games touch neither the name nor the choice of the theme from 1280 to 1920 px, that each of
+  them is hit at its middle, and that the button's box crosses no other control above the list from
+  320 to 1920 px, with the note closed and open.
+- On a phone the credits are a sheet from edge to edge. An inherited test jumps to the foot of that
+  page and wants every picture of the list loaded; a browser loads those within its reach of the first
+  screen and of the last, and a list that wraps into more lines has pictures out of both.
 
 ## The pictures
 

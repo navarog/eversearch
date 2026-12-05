@@ -1,22 +1,36 @@
-// Every picture a visitor is served was made by a person, and says by whom.
+// Every picture a visitor is served says who made it: a person, or a model.
 //
-// The site says of itself that no picture on it is AI-generated (README.md,
-// "The pictures"). A drawing that a model writes (an SVG, a shape built in a
-// style sheet, a canvas) is such a picture, so the site holds none of its
-// own: the symbols in card text are
-// icons of an open set, each by a named artist; the pictures are old book
-// illustrations; the site icon and the link-preview picture are made from one
-// of them by a script that redraws nothing. These tests hold that:
+// A picture that a person made is someone else's work, taken as it is: the
+// symbols in card text are icons of an open set, each by a named artist; the
+// small pictures are old book illustrations; the site icon and the
+// link-preview picture are made from one of them by a script that redraws
+// nothing. A picture that a model made is AI-made, and the site may show it
+// when its record says so and the page says so (README.md, "The pictures").
+// A drawing written as code is such a picture (an SVG, a canvas), and so is an
+// ornament: what a style rule draws beyond colouring and rounding a box. The
+// site has four such drawings and two such ornaments, written by
+// `npm run drawn:make` and by src/game/theme.css. These tests hold that:
 //   - every file in public/ is credited to someone who is not this site, with
 //     an address it came from and an open licence;
 //   - no other picture file is in the repository, but for the icons as they
-//     were fetched;
+//     were fetched and the drawings that are on the record;
 //   - each icon is the set's file, fetched and logged, with one colour given
 //     to it and its shape untouched;
 //   - the site icon holds the header picture's own file;
-//   - the site's own code and style sheet draw nothing, in the forms the last
-//     test lists. The rule is wider than that list: a shape made in a way the
-//     test does not know is a drawing all the same.
+//   - each drawing is the file its script writes, and is on the record as
+//     AI-made (data/drawn.json), with one entry for all of them on the
+//     credits page (data/sources.json) and the sentence about them in the
+//     page's texts;
+//   - the style sheet names those drawings and no other picture of its own,
+//     and what it draws itself is an ornament of the record, each found and
+//     no other. The forms of a drawing that the test knows are listed in
+//     `drawnInStyles`; the rule is wider than that list: a shape made in a
+//     way the test does not know is a drawing all the same, and goes on the
+//     record;
+//   - a drawing or an ornament shows where the page says what a model made
+//     and nowhere else: the footer's line marks the page while it is in it,
+//     and the style sheet names the drawings for a marked page only;
+//   - the site's own code draws nothing: no SVG, no canvas.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -24,10 +38,12 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, 
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { hasFile, loadGame, readJson, root } from '../scripts/lib/game.mjs';
+import { hasFile, loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
+import { cardBody, creditsBody, homeBody } from '../src/kit/core/pages.ts';
 import { PREVIEW_IMAGE } from '../src/game/art-site.ts';
 import { EMPTY_ICON, PREVIEW, SLOT, WINDOW, pictureIn } from '../src/game/import-art-site.mjs';
 import { ICONS, SET, creditOf, fetchedLines, recolour, shapeOf } from '../src/game/import-icons.mjs';
+import { AUTHOR, FOLDER, LICENCE, ORNAMENTS, made } from '../src/game/make-drawn.mjs';
 
 const game = await loadGame();
 const sources = readJson('data/sources.json').assets;
@@ -35,6 +51,7 @@ const art = readJson('src/game/art.json');
 const artPack = readJson('data/art-pack.json');
 const artSite = readJson('data/art-site.json');
 const iconRecord = readJson('data/icons.json');
+const drawnRecord = readJson('data/drawn.json');
 
 const read = (file) => readFileSync(path.join(root, file));
 const text = (file) => read(file).toString('utf8');
@@ -70,7 +87,7 @@ const OPEN = new Set(['CC0-1.0', 'CC-BY-4.0', 'CC-BY-3.0', 'CC-BY-2.0', 'Public-
 const owner = /^Copyright \(c\) \d{4} (.+)$/m.exec(text('LICENSE'))?.[1];
 const OURS = [game.site.name, owner];
 
-/** A credit line that says the file was made for this site, or by it. */
+/** A credit line that says the file was made for this site, or by it: true of what a model made for it, and of nothing else. */
 const MADE_HERE = new RegExp(`\\b(drawn|made|written|created|generated)\\b[^.]*\\b(for|by) (this site|${game.site.name})\\b`, 'i');
 
 /**
@@ -100,6 +117,29 @@ function creditProblems(files, entries, contentOf) {
     // A credit line that says the file was drawn for this site: a picture made for this site was made by it.
     if (MADE_HERE.test(entry.credit ?? '')) problems.push(`${file}: the credit line says the file was drawn for this site ("${entry.credit}")`);
   }
+  return problems;
+}
+
+/**
+ * What is wrong with what the credits say was made for this site. Only what a model made was: its
+ * entry has "AI-made" as the author, and the line says both that and that it is not the game's art.
+ * The drawings have one entry between them, the one drawn:make writes (`written`): another entry
+ * by that author is a picture the record of the drawings does not have, and the sentence on the page
+ * does not speak of.
+ */
+function madeHereProblems(entries, written) {
+  const problems = [];
+  for (const entry of entries) {
+    const who = entry.file ?? entry.title;
+    const line = String(entry.credit ?? '');
+    if (entry.author !== AUTHOR) {
+      if (MADE_HERE.test(line)) problems.push(`${who}: the credit line says it was made for this site and names no model ("${line}"): what a model made is ${AUTHOR}, and says so`);
+      continue;
+    }
+    if (!line.includes(AUTHOR) || !/[Nn]o(t|ne of them is) the game's art/.test(line)) problems.push(`${who}: the credit line of what is ${AUTHOR} says "${AUTHOR}" and that it is not the game's art`);
+    if (JSON.stringify(entry) !== JSON.stringify(written)) problems.push(`${who}: ${AUTHOR}, and not the entry of the drawings on the record (data/drawn.json): run "npm run drawn:make", or put the picture on the record first`);
+  }
+  if (!entries.some((entry) => entry.author === AUTHOR)) problems.push(`the credits have no entry for the drawings: run "npm run drawn:make"`);
   return problems;
 }
 
@@ -134,10 +174,20 @@ test('the rule fails for a picture without an entry, and for an entry that says 
   assert.match(creditProblems(['public/favicon.svg'], [empty], () => '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>\n').join('\n'), /the author is this site/);
 });
 
-test('the only pictures in the repository are the files in public/ and the icons as they were fetched', () => {
+/** The picture files outside public/ that are neither an icon as it was fetched nor a drawing on the record. */
+function strayPictures(files, kept, record) {
+  const drawn = new Set(Object.values(record.drawings).map((drawing) => drawing.file));
+  return files.filter((file) => PICTURE.test(file) && !file.startsWith('public/') && !kept.has(file) && !drawn.has(file));
+}
+
+test('the only pictures in the repository are the files in public/, the icons as they were fetched and the drawings on the record', () => {
   const kept = new Set(Object.values(ICONS).map((icon) => `${SET.folder}/${icon.from}.svg`));
-  const strays = filesUnder('.').filter((file) => PICTURE.test(file) && !file.startsWith('public/') && !kept.has(file));
-  assert.deepEqual(strays, [], 'a picture file outside public/: who made it, and under which licence?');
+  const all = filesUnder('.');
+  assert.deepEqual(strayPictures(all, kept, drawnRecord), [], 'a picture file outside public/: who made it, and under which licence? A drawing of the site\'s own goes on the record (npm run drawn:make)');
+  // The rule fails for a drawing beside the ones on the record, and for one whose line is taken off the record.
+  assert.deepEqual(strayPictures([...all, `${FOLDER}/owl.svg`], kept, drawnRecord), [`${FOLDER}/owl.svg`]);
+  const [first, ...rest] = Object.entries(drawnRecord.drawings);
+  assert.deepEqual(strayPictures(all, kept, { drawings: Object.fromEntries(rest) }), [first[1].file]);
   // The folder of fetched icons holds the icons in use, the set's licence file, and nothing else.
   assert.deepEqual(filesUnder(SET.folder).sort(), [...kept, `${SET.folder}/license.txt`].sort());
 });
@@ -226,6 +276,96 @@ test('icons:make takes an icon only as it was fetched, and writes what is in the
       writeFileSync(original, own);
       writeFileSync(at('data/icons/fetched.tsv'), `2026-01-01T00:00:00Z\thost\t/path\t200\t${own.length}\t${hash('sha256', own)}\t${SET.repository}${first}.svg\n${text('data/icons/fetched.tsv')}`);
     }, /is not the file that was fetched|not the form in which the set gives its icons/, 'a file of another form');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the drawings are the files drawn:make writes, each on the record as AI-made, with one entry on the credits page', () => {
+  const { files, record, ornaments, entry } = made(text('src/game/theme.css'));
+  // The folder holds the drawings and nothing else, and each is the file the script writes today:
+  // a shape touched by hand, or a colour of the page changed without the script, fails here.
+  assert.deepEqual(filesUnder(FOLDER).sort(), [...files.keys()].map((name) => `${FOLDER}/${name}`).sort());
+  assert.ok(files.size > 0);
+  for (const [name, written] of files) {
+    const file = `${FOLDER}/${name}`;
+    assert.equal(text(file), written, `${file} is not the file drawn:make writes: run "npm run drawn:make"`);
+    // Its line on the record: the file, what it shows, who made it, with what, its size and its SHA-256.
+    assert.deepEqual(drawnRecord.drawings[name], record[name], `${file}: its line in data/drawn.json`);
+    assert.deepEqual(
+      { file: record[name].file, author: record[name].author, bytes: record[name].bytes, sha256: record[name].sha256 },
+      { file, author: AUTHOR, bytes: read(file).length, sha256: hash('sha256', read(file)) },
+    );
+    assert.ok(record[name].title.length > 0 && ['light', 'dark'].includes(record[name].theme), `${file}: what it shows, and on which page`);
+    // The file says it of itself, so the words travel with it.
+    assert.ok(written.includes(`${AUTHOR} for this site`) && written.includes('Not the game\'s art.'), `${file}: the words inside the file`);
+    // A drawing is shapes and colours: nothing that runs, nothing fetched from elsewhere, no picture inside it, no lettering.
+    assert.doesNotMatch(written, /<script|<foreignObject|<image|<text|<use|\bon[a-z]+\s*=|href\s*=|@import|data:/i, `${file}: only shapes`);
+    for (const [, address] of written.matchAll(/url\(([^)]*)\)/g)) assert.match(address, /^#[a-z]$/, `${file}: url(${address}) leads out of the file`);
+  }
+  assert.deepEqual(Object.keys(drawnRecord.drawings), [...files.keys()], 'data/drawn.json lists the drawings, and no other: run "npm run drawn:make"');
+  // The ornaments of the style sheet are on the same record, each AI-made.
+  assert.deepEqual(drawnRecord.ornaments, ornaments, 'data/drawn.json: the ornaments');
+  assert.deepEqual(ornaments, ORNAMENTS.map((ornament) => ({ ...ornament, author: AUTHOR })));
+  assert.deepEqual({ author: drawnRecord.author, licence: drawnRecord.licence }, { author: AUTHOR, licence: LICENCE.id });
+  // They are part of the site's source: the licence of the code, and "original" as where they come from.
+  assert.equal(AUTHOR, 'AI-made');
+  assert.equal(LICENCE.id, game.site.licence.name, 'the licence of the code (config.ts)');
+  assert.match(text('LICENSE'), /^MIT License$/m);
+  assert.deepEqual({ kind: entry.kind, author: entry.author, source: entry.source, licence: entry.licence, licenceUrl: entry.licenceUrl }, { kind: 'software', author: AUTHOR, source: 'original', licence: 'MIT', licenceUrl: 'https://spdx.org/licenses/MIT.html' });
+  // The credits page: one entry for all of them, the one the script writes.
+  assert.deepEqual(madeHereProblems(sources, entry), []);
+  assert.deepEqual(sources.filter((asset) => asset.author === AUTHOR), [entry]);
+  // The page says so: the sentence of the round button and of the footer (parts.tsx; e2e/theme.spec.ts reads both).
+  assert.equal(game.texts.en['es.info.sentence'], 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.');
+  const parts = text('src/game/parts.tsx');
+  assert.equal((parts.match(/t\('es\.info\.sentence'\)/g) ?? []).length, 2, 'parts.tsx shows the sentence above the search box and in the footer');
+  assert.match(parts, /aboveSearch: Info,\n {2}footer: Foot,/);
+  assert.match(parts, /\nfunction Foot\(\) \{\n(?: {2}.*\n)*? {6}<AiMade \/>\n/, 'the footer\'s lines have the sentence among them');
+});
+
+test('the rule fails for what is said to be made for this site and is not on the record as AI-made', () => {
+  const { entry } = made(text('src/game/theme.css'));
+  const but = (change) => sources.map((asset) => (asset === sources.find((one) => one.author === AUTHOR) ? { ...asset, ...change } : asset));
+  // A drawing nobody put on the record: a second entry by that author, or the entry gone.
+  assert.match(madeHereProblems([...sources, { ...entry, title: 'An owl on a branch' }], entry).join('\n'), /An owl on a branch: AI-made, and not the entry of the drawings on the record/);
+  assert.match(madeHereProblems(sources.filter((asset) => asset.author !== AUTHOR), entry).join('\n'), /the credits have no entry for the drawings/);
+  // A file in public/ under that author: the record of the drawings does not have it.
+  assert.match(madeHereProblems([...sources, { file: 'public/art/owl.webp', kind: 'art', title: 'An owl', author: AUTHOR, source: 'original', licence: 'MIT', credit: `${AUTHOR} for this site. Not the game's art.` }], entry).join('\n'), /public\/art\/owl\.webp: AI-made, and not the entry/);
+  // The entry itself, with a line that does not say what it is, or changed by hand.
+  assert.match(madeHereProblems(but({ credit: 'The trees behind the top of the page.' }), entry).join('\n'), /says "AI-made" and that it is not the game's art/);
+  assert.match(madeHereProblems(but({ credit: `${AUTHOR} for this site.` }), entry).join('\n'), /not the game's art/);
+  assert.match(madeHereProblems(but({ licence: 'CC0-1.0' }), entry).join('\n'), /not the entry of the drawings on the record/);
+  // Words that say "made for this site" under a person's name, or under the site's.
+  const twig = sources.find((asset) => asset.file === 'public/icons/twig.svg');
+  for (const credit of ['A stick, drawn for this site', `A stick, made for ${game.site.name}`, 'Written as code for this site']) {
+    assert.match(madeHereProblems(sources.map((asset) => (asset === twig ? { ...twig, credit } : asset)), entry).join('\n'), /public\/icons\/twig\.svg: the credit line says it was made for this site and names no model/, credit);
+  }
+});
+
+test('drawn:make writes what is in the repository, and takes away a drawing it does not know', () => {
+  // A scratch site: the script, the style sheet, a credits file with two entries. Nothing is written into this repository.
+  const dir = mkdtempSync(path.join(tmpdir(), 'drawn-make-'));
+  const at = (file) => path.join(dir, file);
+  try {
+    for (const folder of ['src/game/drawn', 'data']) mkdirSync(at(folder), { recursive: true });
+    for (const file of ['src/game/make-drawn.mjs', 'src/game/theme.css']) cpSync(path.join(root, file), at(file));
+    const others = sources.filter((asset) => asset.author !== AUTHOR).slice(0, 2);
+    const stale = { kind: 'software', title: 'A drawing of another day', author: AUTHOR, source: 'original', licence: 'MIT', credit: 'Gone.' };
+    writeFileSync(at('data/sources.json'), JSON.stringify({ assets: [others[0], stale, others[1]] }));
+    writeFileSync(at('src/game/drawn/owl.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+    const run = spawnSync(process.execPath, [at('src/game/make-drawn.mjs')], { encoding: 'utf8' });
+    assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
+    const { files, entry } = made(text('src/game/theme.css'));
+    assert.deepEqual(readdirSync(at('src/game/drawn')).sort(), [...files.keys()].sort(), 'the folder holds the drawings, and the stray one is gone');
+    for (const [name, written] of files) assert.equal(readFileSync(at(`src/game/drawn/${name}`), 'utf8'), written, name);
+    assert.equal(readFileSync(at('data/drawn.json'), 'utf8'), text('data/drawn.json'));
+    assert.deepEqual(JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets, [...others, entry], 'the other entries as they were, and one entry for the drawings');
+    // A page without its colour stops the script: a drawing ends in the colour of its page.
+    writeFileSync(at('src/game/theme.css'), text('src/game/theme.css').replace(/^ {2}--kit-bg: #[0-9a-f]{6};\n/m, ''));
+    const without = spawnSync(process.execPath, [at('src/game/make-drawn.mjs')], { encoding: 'utf8' });
+    assert.notEqual(without.status, 0);
+    assert.match(without.stderr, /theme\.css sets no --kit-bg as #rrggbb for the light page/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -367,60 +507,100 @@ function layers(value) {
   return [...parts, value.slice(from).trim()];
 }
 
+/** The rules of a style sheet, innermost first: the selector as it is written (on one line) and what the rule declares. */
+function rulesOf(css) {
+  const rules = [];
+  const walk = (sheet) => {
+    let from = 0;
+    for (let at = 0; at < sheet.length; at += 1) {
+      if (sheet[at] === ';') from = at + 1;
+      if (sheet[at] !== '{') continue;
+      let depth = 1;
+      let end = at + 1;
+      for (; end < sheet.length && depth > 0; end += 1) {
+        if (sheet[end] === '{') depth += 1;
+        else if (sheet[end] === '}') depth -= 1;
+      }
+      const selector = sheet.slice(from, at).trim().replace(/\s+/g, ' ');
+      const body = sheet.slice(at + 1, end - 1);
+      // A rule inside a rule (`@media`, `@supports`) is looked at as itself.
+      if (body.includes('{')) walk(body);
+      else rules.push({ selector, body });
+      at = end - 1;
+      from = end;
+    }
+  };
+  walk(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  return rules;
+}
+
 /**
  * The declarations of a style sheet that make a shape instead of colouring
- * and rounding a box, each with the reason. These are the forms this test
- * knows; the rule (no drawing) is wider than the list.
+ * and rounding a box, each with its rule and the reason. These are the forms
+ * this test knows; the rule (a drawing is on the record) is wider than the list.
  */
 function drawnInStyles(css) {
   const found = [];
-  const plainCss = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  for (const [, property, raw] of plainCss.matchAll(/(?<=[{;}]\s*)([\w-]+)\s*:\s*([^;{}]+?)\s*(?=[;}])/g)) {
-    const value = raw.replace(/\s+/g, ' ');
-    const say = (why) => found.push(`${property}: ${value} (${why})`);
-    // A colour mixed with "transparent" is one colour; a border that is transparent is a missing side.
-    const colours = value.replace(/color-mix\([^()]*(\([^()]*\)[^()]*)*\)/g, 'a-colour');
-    if (/^(-webkit-)?(clip-path|mask(-[a-z-]+)?|shape-outside|offset-path|border-image(-[a-z]+)?)$/.test(property)) say('a cut-out, a mask or a picture for a border');
-    if (/^(transform|rotate|scale)$/.test(property)) say('a turned, slanted or stretched box');
-    if (/polygon\(|path\(|rotate\(|skew[XY]?\(|matrix\(|data:image/.test(value)) say('a shape or a picture written into the value');
-    if (/(radial|conic)-gradient\(|repeating-[a-z]+-gradient\(/.test(value)) say('a round gradient or a pattern');
-    if (/gradient\(/.test(value) && !(/^--kit-bg-image$/.test(property) && /^linear-gradient\(180deg, #[0-9a-f]{6} 0, rgb\(\d+ \d+ \d+ \/ 0\) 220px\)$/.test(value))) say('a gradient other than the fade below the header');
-    if (/^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?$/.test(property) && /\btransparent\b/.test(colours)) say('a side that is not there: the way a triangle is made');
-    if (/^border-(top|right|bottom|left|block-start|block-end|inline-start|inline-end)-color$/.test(property)) say('one side in a colour of its own');
-    if (/^border-(color|width|style)$/.test(property) && colours.split(' ').length > 1) say('sides that differ');
-    if (/^(width|height|inline-size|block-size)$/.test(property) && /^0([a-z%]*)$/.test(value)) say('a box without a size, which only its borders or shadows can fill');
-    if (/^(box-shadow|text-shadow)$/.test(property) && layers(value).length > 1) say('more than one shadow');
-    if (/drop-shadow\(.*drop-shadow\(/.test(value)) say('more than one shadow');
-    if (/^background(-image)?$/.test(property) && layers(value).length > 1) say('several backgrounds laid over each other');
-    if (/^border(-(top|bottom)-(left|right))?-radius$/.test(property) && (value.includes('/') || (value.split(' ').length > 1 && value.includes('%')))) say('corners rounded unevenly, by parts of the box');
-    if (property === 'content' && /url\(|gradient\(/.test(value)) say('a picture in place of text');
+  for (const { selector, body } of rulesOf(css)) {
+    for (const [, property, raw] of body.matchAll(/(?<=^|;)\s*([\w-]+)\s*:\s*([^;]+?)\s*(?=;|$)/g)) {
+      const value = raw.replace(/\s+/g, ' ');
+      const say = (why) => found.push({ selector, property, value, why });
+      // A colour mixed with "transparent" is one colour; a border that is transparent is a missing side.
+      const colours = value.replace(/color-mix\([^()]*(\([^()]*\)[^()]*)*\)/g, 'a-colour');
+      if (/^(-webkit-)?(clip-path|mask(-[a-z-]+)?|shape-outside|offset-path|border-image(-[a-z]+)?)$/.test(property)) say('a cut-out, a mask or a picture for a border');
+      if (/^(transform|rotate|scale)$/.test(property)) say('a turned, slanted or stretched box');
+      if (/polygon\(|path\(|rotate\(|skew[XY]?\(|matrix\(|data:image/.test(value)) say('a shape or a picture written into the value');
+      if (/(radial|conic)-gradient\(|repeating-[a-z]+-gradient\(/.test(value)) say('a round gradient or a pattern');
+      if (/gradient\(/.test(value)) say('a gradient');
+      if (/^border(-(top|right|bottom|left|block|inline)(-(start|end))?)?(-color)?$/.test(property) && /\btransparent\b/.test(colours)) say('a side that is not there: the way a triangle is made');
+      if (/^border-(top|right|bottom|left|block-start|block-end|inline-start|inline-end)-color$/.test(property)) say('one side in a colour of its own');
+      if (/^border-(color|style)$/.test(property) && colours.split(' ').length > 1) say('sides that differ');
+      // A line above and below a box, or on one side of it, is a box with lines. Sides of two widths are the way a wedge is made.
+      if (property === 'border-width' && new Set(value.split(' ').filter((width) => !/^0([a-z%]*)$/.test(width))).size > 1) say('sides that differ');
+      if (/^(width|height|inline-size|block-size)$/.test(property) && /^0([a-z%]*)$/.test(value)) say('a box without a size, which only its borders or shadows can fill');
+      if (/^(box-shadow|text-shadow)$/.test(property) && layers(value).length > 1) say('more than one shadow');
+      if (/drop-shadow\(.*drop-shadow\(/.test(value)) say('more than one shadow');
+      if (/^background(-image)?$/.test(property) && layers(value).length > 1) say('several backgrounds laid over each other');
+      if (/^border(-(top|bottom)-(left|right))?-radius$/.test(property) && (value.includes('/') || (value.split(' ').length > 1 && value.includes('%')))) say('corners rounded unevenly, by parts of the box');
+      if (property === 'content' && /url\(|gradient\(/.test(value)) say('a picture in place of text');
+    }
   }
   return found;
 }
 
-test('the site\'s own code and style sheet draw nothing', () => {
-  // What the browser gets from src/game/: the components, the mount, the style sheet. A drawing written
-  // there (an inline SVG, a canvas, a picture as a data address, a shape built from gradients, clip paths
-  // or turned borders) is a picture a model made, however small. A word, a letter or a box that is only
-  // coloured and rounded is not. The import scripts (*.mjs) are not shipped; they put a fetched file into
-  // an SVG and write no shape.
+/** The ornaments a style sheet draws, as the record names one: its rule and its property. */
+const ornamentsIn = (css) => [...new Set(drawnInStyles(css).map(({ selector, property }) => `${selector} { ${property} }`))].sort();
+const onRecord = (ornaments) => ornaments.map(({ selector, property }) => `${selector} { ${property} }`).sort();
+
+/** The pictures a style sheet names, fonts aside: the address as it is written, without its quotes. */
+const picturesNamed = (css) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/url\(\s*['"]?([^'")]*)['"]?\s*\)/g)].map((match) => match[1]).filter((address) => !address.startsWith('/fonts/'));
+
+test('the site\'s own code draws nothing, and its style sheet what is on the record as AI-made and nothing else', () => {
+  // What the browser gets from src/game/: the components, the mount, the style sheet, the drawings. A
+  // drawing in the code (an inline SVG, a canvas, a picture as a data address) would be a picture that no
+  // record has: the drawings are files, written by drawn:make. A word, a letter or a box that is only
+  // coloured and rounded is no drawing. The import scripts (*.mjs) are not shipped.
   // An element is its name with an attribute or its end after it: "<path to the folder>" in a comment is none.
   const drawn = /<(svg|path|circle|ellipse|rect|line|polyline|polygon|canvas)(\s+[\w:-]+=|\s*\/?>)|getContext\(|createElementNS|data:image/;
   for (const [line, is] of [['<path d="M0 0h1v1z"/>', true], ['<svg viewBox="0 0 1 1">', true], ['<canvas ref={place} />', true], [' * npm run data:pull -- <path to everdell-data>', false]]) {
     assert.equal(drawn.test(line), is, line);
   }
-  for (const file of filesUnder('src/game').filter((name) => /\.tsx?$/.test(name))) {
+  const code = filesUnder('src/game').filter((name) => /\.tsx?$/.test(name));
+  assert.ok(code.includes('src/game/parts.tsx') && code.includes('src/game/Site.tsx'));
+  for (const file of code) {
     const lines = text(file).split('\n').filter((line) => drawn.test(line));
     assert.deepEqual(lines, [], `${file}: a drawing in the code`);
   }
   const css = text('src/game/theme.css');
-  // The forms of a drawing the test knows, each tried on a rule of its own; then plain styling, which passes.
+  // The forms of a drawing the test knows, each tried on a rule of its own; then plain styling, which is none.
   const cases = [
     ['a turned box with two borders (an arrowhead)', '.a::before { width: 6px; height: 6px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }'],
     ['a triangle from one coloured border', '.a { width: 0; height: 0; border: 6px solid transparent; border-top-color: currentColor; }'],
     ['a triangle, the sides written out', '.a { border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 9px solid currentColor; }'],
     ['one side of another colour', '.a { border: 4px solid; border-top-color: red; }'],
     ['four colours on four sides', '.a { border-color: red blue red blue; }'],
+    ['sides of two widths', '.a { border-style: solid; border-width: 1px 6px; }'],
+    ['a wedge from four widths', '.a { border-style: solid; border-width: 0 6px 9px 6px; }'],
     ['a box without a size', '.a { height: 0; }'],
     ['a shape from several shadows', '.a { box-shadow: 4px 0 currentColor, 8px 0 currentColor, 0 4px currentColor, 0 8px currentColor; }'],
     ['a shape from the shadows of a character', '.a { text-shadow: 4px 0 currentColor, 8px 0 currentColor; }'],
@@ -431,31 +611,100 @@ test('the site\'s own code and style sheet draw nothing', () => {
     ['a round gradient', '.a { background: radial-gradient(circle, red 40%, transparent 41%); }'],
     ['a pattern of stripes', '.a { background-image: repeating-linear-gradient(45deg, red 0 2px, transparent 2px 6px); }'],
     ['a gradient cut hard into two fields', '.a { background: linear-gradient(90deg, red 50%, blue 50%); }'],
+    ['a gradient that fades', ':root { --kit-bg-image: linear-gradient(180deg, #ead9b4 0, rgb(234 217 180 / 0) 220px); }'],
     ['several backgrounds laid over each other', '.a { background: url(a.png), url(b.png); }'],
     ['a leaf from uneven corners', '.a { border-radius: 0 100% 0 100%; }'],
     ['a picture as a data address', ".a { background-image: url('data:image/svg+xml,<svg/>'); }"],
     ['a picture in place of the text', '.a::before { content: url(a.svg); }'],
     ['a border made of a picture', '.a { border-image: url(a.png) 30 round; }'],
+    ['the edges of a bar, inside a rule for wide screens', '@media (min-width: 600px) { .a::before { box-shadow: inset 0 1px 0 white, inset 0 -3px 0 black, 0 3px 10px gray; } }'],
   ];
   for (const [what, rule] of cases) assert.notDeepEqual(drawnInStyles(rule), [], `not seen as a drawing: ${what}`);
   const plain = [
     '.es-swatch { display: inline-block; width: 0.85em; height: 0.85em; border: 1.5px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 50%; background: var(--es-swatch, transparent); }',
     '.a { min-width: 0; min-height: 40px; border-bottom: 1px solid var(--kit-line); border-radius: 8px 8px 0 0; box-shadow: 0 0 0 1.5px var(--kit-accent); }',
     ".a::before { content: '+' / ''; width: 0.6em; line-height: 1; }",
-    ':root { --kit-bg-image: linear-gradient(180deg, #ead9b4 0, rgb(234 217 180 / 0) 220px); }',
+    // A round button with a letter, the sheet it opens, a bar of one colour with a line around it: boxes that are coloured and rounded.
+    '.a { width: 44px; height: 44px; border: 2px solid var(--kit-line); border-radius: 50%; background: var(--kit-raised); font-style: italic; }',
+    '.a { position: absolute; top: calc(100% + 8px); right: 0; border-radius: 14px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.35); }',
+    ".a::before { content: ''; position: absolute; inset: 0 16px; border: 1px solid var(--es-wood-dark); border-radius: 14px; background: var(--es-wood); }",
+    '.a { border-top: 1px solid color-mix(in srgb, var(--es-on-wood) 30%, transparent); border-radius: 14px 14px 0 0; }',
+    // A line above a box and under it, the sides left out: the widths are one width and none.
+    '.a { border-style: solid; border-width: 1px 0; border-color: var(--kit-line); }',
+    '.a { border-style: solid; border-width: 0 0 2px; }',
+    // A drawing that is a file is named, not written: the test of the names below looks at it.
+    ":root[data-es-ai-said] { --kit-bg-image: url('./drawn/backdrop-light.svg'); } .a::after { background: var(--es-sprig) center / contain no-repeat; }",
     '@media (min-width: 720px) { .a:hover { border-color: var(--kit-accent); } }',
     '/* transform: rotate(45deg); clip-path: none */ .a { color: red; }',
   ];
   for (const rule of plain) assert.deepEqual(drawnInStyles(rule), [], `plain styling taken for a drawing: ${rule}`);
-  assert.deepEqual(drawnInStyles(css), [], 'src/game/theme.css: a shape made in the style sheet is a drawing (CLAUDE.md, "What may be shown")');
-  // The one gradient: the page's colour fading out below the header, in each theme. It is no shape.
-  const gradients = css.split('\n').filter((line) => line.includes('gradient('));
-  assert.equal(gradients.length, 2);
-  for (const line of gradients) assert.match(line, /^ {2}--kit-bg-image: linear-gradient\(180deg, #[0-9a-f]{6} 0, rgb\(\d+ \d+ \d+ \/ 0\) 220px\);$/);
-  // The pictures the style sheet names are files of public/: the site icon, and the art by its place.
-  const urls = [...css.matchAll(/url\(([^)]*)\)/g)].map((match) => match[1]).filter((address) => !address.includes('/fonts/'));
-  assert.deepEqual(urls, ["'/favicon.svg'"]);
+  assert.deepEqual(rulesOf('@media (min-width: 1px) { .a,\n.b { color: red; } } .c { width: 0 }').map((rule) => rule.selector), ['.a, .b', '.c']);
+
+  // What the style sheet draws itself is on the record, each ornament by its rule and its property, and
+  // the record has no ornament the style sheet does not draw.
+  assert.ok(drawnRecord.ornaments.length > 0 && drawnRecord.ornaments.every((ornament) => ornament.author === AUTHOR && ornament.title), 'each ornament of the record says what it is, and that it is AI-made');
+  assert.deepEqual(ornamentsIn(css), onRecord(drawnRecord.ornaments), 'src/game/theme.css draws what data/drawn.json does not have, or the record has what the style sheet does not draw: name the rule in ORNAMENTS of make-drawn.mjs and run "npm run drawn:make" (CLAUDE.md, "What may be shown")');
+  // The rule fails for an ornament that is added without its line on the record, in every form above.
+  for (const [what, rule] of cases) assert.notDeepEqual(ornamentsIn(`${css}\n${rule}`), onRecord(drawnRecord.ornaments), `drawn and not missed on the record: ${what}`);
+  assert.notDeepEqual(ornamentsIn(css), onRecord(drawnRecord.ornaments.slice(1)), 'an ornament taken off the record');
+  assert.notDeepEqual(ornamentsIn(css), onRecord([...drawnRecord.ornaments, { selector: '.kit-footer', property: 'box-shadow' }]), 'an ornament on the record that the style sheet does not draw');
+
+  // The pictures the style sheet names: the site icon, a file of public/, and the drawings of the record,
+  // every one of them and no other picture.
+  const named = picturesNamed(css);
+  const recorded = Object.keys(drawnRecord.drawings).map((name) => `./drawn/${name}`);
+  assert.deepEqual([...named].sort(), ['/favicon.svg', ...recorded].sort(), 'theme.css names a picture that is not on the record, or leaves a drawing of the record unused');
   assert.ok(hasFile('public/favicon.svg'));
+  for (const address of recorded) assert.ok(hasFile(`src/game/${address.slice(2)}`), address);
+  assert.deepEqual(picturesNamed(".a { background: url( \"./drawn/owl.svg\" ) } /* url('x.png') */ @font-face { src: url('/fonts/a.woff2') }"), ['./drawn/owl.svg']);
+});
+
+/** The mark on the page's root while the footer's line about what a model made is in the page (parts.tsx). */
+const SAID = 'data-es-ai-said';
+const said = (selector) => selector.split(',').every((one) => one.trim().startsWith(`:root[${SAID}]`));
+
+/** The rules of a style sheet that name a drawing and are not kept to a page that the footer's line has marked. */
+const namedUnsaid = (css) => rulesOf(css).filter(({ body }) => /url\(\s*['"]?\.\/drawn\//.test(body)).map(({ selector }) => selector).filter((selector) => !said(selector));
+
+/** The classes a selector names. */
+const classesIn = (selector) => [...selector.matchAll(/\.([\w-]+)/g)].map((match) => match[1]);
+
+test('a drawing shows where the page says what a model made and nowhere else: the footer\'s line marks the page, and the style sheet names the drawings for a marked page only', () => {
+  // The sentence is a part of the kit's footer, which the kit's script draws. A page as the build wrote
+  // it (what a visitor without scripts reads) has no place for it, so it must show no drawing either:
+  // a drawing that a rule names for every page would stand there unsaid.
+  const css = text('src/game/theme.css');
+  assert.deepEqual(namedUnsaid(css), [], `src/game/theme.css names a drawing in a rule that does not begin with :root[${SAID}]: it would show on a page without the sentence (CLAUDE.md, "What may be shown")`);
+  assert.ok(rulesOf(css).some(({ selector, body }) => said(selector) && body.includes('./drawn/')), 'the rules that name the drawings');
+  // The rule fails for a drawing named for every page, for one of two selectors unmarked, and inside a rule for wide screens.
+  assert.deepEqual(namedUnsaid(":root { --kit-bg-image: url('./drawn/backdrop-light.svg'); }"), [':root']);
+  assert.deepEqual(namedUnsaid(`:root[${SAID}], :root[data-theme='dark'] { --es-sprig: url(./drawn/sprig-dark.svg); }`), [`:root[${SAID}], :root[data-theme='dark']`]);
+  assert.deepEqual(namedUnsaid('@media (min-width: 600px) { body { background-image: url("./drawn/backdrop-dark.svg"); } }'), ['body']);
+  assert.deepEqual(namedUnsaid(`:root[${SAID}][data-theme='dark'] { --kit-bg-image: url('./drawn/backdrop-dark.svg'); } @font-face { src: url('/fonts/a.woff2'); }`), []);
+
+  // The mark is the line's own: it is put on before the page is painted and taken off with the line,
+  // and nothing else in the site's code sets it.
+  const parts = text('src/game/parts.tsx');
+  const line = /\nfunction AiMade\(\) \{\n[\s\S]*?\n\}\n/.exec(parts)?.[0] ?? '';
+  assert.match(line, /useLayoutEffect\(\(\) => \{\n {4}const root = document\.documentElement;\n {4}root\.dataset\.esAiSaid = '';\n {4}return \(\) => \{\n {6}delete root\.dataset\.esAiSaid;\n {4}\};\n {2}\}, \[\]\);/, 'the line marks the root while it is in the page');
+  assert.match(line, /\{t\('es\.info\.sentence'\)\}/, 'the line that marks the page is the sentence');
+  assert.equal('esAiSaid'.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`), SAID.slice('data-'.length), 'the name of the mark in the code and in the style sheet');
+  // What the browser gets from src/game/ (the record's script names the mark in an ornament's rule, and is not shipped).
+  for (const file of filesUnder('src/game').filter((name) => /\.tsx?$/.test(name))) {
+    const code = file === 'src/game/parts.tsx' ? text(file).replace(line, '') : text(file);
+    assert.doesNotMatch(code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /esAiSaid|data-es-ai-said/, `${file} sets the mark of the footer's line`);
+  }
+
+  // The pages written at build time: none has the sentence, so none may show an ornament either. An
+  // ornament is kept to a marked page, or it stands on a part that only the kit's script draws.
+  const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
+  const written = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...loadCards().map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
+  const sentence = game.texts.en['es.info.sentence'];
+  for (const [page, html] of written) assert.ok(!html.includes(sentence), `${page} says what a model made: then it may show the drawings, and this test and the mark change together`);
+  const unsaid = (ornaments, pages) => ornaments.filter(({ selector }) => !said(selector) && (classesIn(selector).length === 0 || pages.some(([, html]) => classesIn(selector).every((name) => new RegExp(`class="[^"]*\\b${name}\\b`).test(html))))).map(({ selector }) => selector);
+  assert.deepEqual(unsaid(drawnRecord.ornaments, written), [], 'an ornament on a page written at build time, which does not say what a model made');
+  assert.ok(drawnRecord.ornaments.some(({ selector }) => said(selector)) && drawnRecord.ornaments.some(({ selector }) => !said(selector)), 'both kinds are on the record');
+  assert.deepEqual(unsaid([{ selector: '.kit-static h1::after' }, { selector: 'body' }, { selector: `:root[${SAID}] body` }, { selector: '.kit-searchbar::before' }], [['a page', '<main class="kit-page kit-static"><h1>Farm</h1></main>']]), ['.kit-static h1::after', 'body']);
 });
 
 /** A colour as its three channels, 0 to 255. */
@@ -487,29 +736,34 @@ test('the symbols and the colour marks stand out from the ground they are on, in
   assert.equal(contrast([255, 255, 255], [0, 0, 0]), 21);
   assert.equal(contrast([118, 118, 118], [118, 118, 118]), 1);
 
-  // The symbols stand in the text of a card, in a note on a card, in the details and on the credits page.
-  // On the dark page one rule makes every icon lighter by the same measure, channel by channel.
-  const lighter = Number(/^:root\[data-theme='dark'\] \.kit-icon,\n:root\[data-theme='dark'\] \.kit-credits__thumb--icon \{\n {2}filter: brightness\(([\d.]+)\);\n\}/m.exec(css)?.[1]);
-  assert.ok(lighter > 1, 'the rule that makes the icons lighter on the dark page');
+  // The symbols stand in the text of a card, in a note on a card and in the details: on a card, which is
+  // parchment on both pages, as they are. On the credits page they stand on the page's sheet, and on the
+  // dark page one rule makes every icon lighter there by the same measure, channel by channel.
+  const lighter = Number(/^:root\[data-theme='dark'\] \.kit-credits__thumb--icon \{\n {2}filter: brightness\(([\d.]+)\);\n\}/m.exec(css)?.[1]);
+  assert.ok(lighter > 1, 'the rule that makes the icons lighter on the credits of the dark page');
+  assert.doesNotMatch(css, /\.kit-icon\b[^{]*\{[^}]*filter/, 'an icon in a card is drawn as it is, on both pages');
   const faint = [];
   for (const [token, { colour }] of Object.entries(ICONS)) {
     for (const theme of ['light', 'dark']) {
-      const painted = channels(colour).map((value) => (theme === 'dark' ? Math.min(255, Math.round(value * lighter)) : value));
-      for (const name of ['--kit-bg', '--kit-surface', '--kit-raised', '--es-note']) {
-        const ratio = contrast(painted, ground(theme, name));
+      for (const name of ['--es-card', '--es-card-2']) {
+        const ratio = contrast(channels(colour), ground(theme, name));
         if (ratio < 3) faint.push(`[${token}] on ${name}, ${theme}: ${ratio.toFixed(2)}:1`);
       }
+      const painted = channels(colour).map((value) => (theme === 'dark' ? Math.min(255, Math.round(value * lighter)) : value));
+      const ratio = contrast(painted, ground(theme, '--kit-surface'));
+      if (ratio < 3) faint.push(`[${token}] on the credits page (--kit-surface), ${theme}: ${ratio.toFixed(2)}:1`);
     }
   }
   assert.deepEqual(faint, [], 'a symbol is too faint; give it another colour in ICONS of import-icons.mjs');
 
-  // The colour marks stand on a card and on a chip of the colour filter. Every colour of the field has one.
+  // The colour marks stand on a card and on a chip of the colour filter: one colour each for the parchment of
+  // a card on both pages, the light chip and the dark chip. Every colour of the field has one.
   const marks = new Map([...css.matchAll(/^\.es-swatch\[data-colour='([a-z]+)'\],\n\.kit-filter\[data-filter='colour'\] \[data-value='\1'\] \{\n {2}--es-swatch: (#[0-9a-f]{6});\n\}/gm)].map(([, name, colour]) => [name, colour]));
   assert.deepEqual([...marks.keys()], game.fields.colour.values.filter((value) => value !== 'unknown'));
   assert.equal(new Set(marks.values()).size, marks.size, 'two card colours with the same mark');
   for (const [name, colour] of marks) {
     for (const theme of ['light', 'dark']) {
-      for (const on of ['--kit-surface', '--kit-raised']) {
+      for (const on of ['--es-card', '--kit-raised']) {
         const ratio = contrast(channels(colour), ground(theme, on));
         if (ratio < 3) faint.push(`the mark of ${name} on ${on}, ${theme}: ${ratio.toFixed(2)}:1`);
       }
