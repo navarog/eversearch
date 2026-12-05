@@ -8,15 +8,12 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { PREVIEW_IMAGE } from '../src/game/art-site.ts';
 import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount, test } from './fixtures.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
-/** The pictures that decorate the page, by their place (none after `npm run art:pull -- --none`). */
-const artSlots = (JSON.parse(readFileSync(new URL('../src/game/art.json', import.meta.url), 'utf8')) as { slots: Record<string, { file: string }> }).slots;
 const inGame = (id: string) => cards.filter((card) => card.game === id);
 const worksWith = (id: string, token: string) => inGame(id).filter((card) => ((card.with as string[] | undefined) ?? []).includes(token));
 const tile = (page: Page, id: string) => page.locator(`.es-switch__game[data-game="${id}"]`);
@@ -1056,44 +1053,38 @@ test.describe('the publisher\'s documents on the credits page', () => {
 });
 
 test.describe('the look', () => {
-  test('the pictures are decoration: no card has one, and the page is whole without them', async ({ page, watch }) => {
+  test('a page shows no picture but the symbols and the drawings: no card has one, and the games, the note and an empty search are words', async ({ page }) => {
+    // Every picture a page asks for, by its address. The symbols of a text are files of public/icons, the
+    // drawings are served under names of the build's (e2e/theme.spec.ts holds each to its record), and
+    // public/ has no other picture that a page shows.
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (request.resourceType() === 'image' || /\.(svg|png|jpe?g|webp|avif|gif)$/.test(pathname)) asked.push(pathname);
+    });
     await openGrid(page, '?game=everdell');
     await expect(page.locator('.kit-card img:not(.kit-icon)')).toHaveCount(0);
+    // The games are their names and their counts; the note is its words.
+    for (const id of ['everdell', 'duo', 'emerland']) {
+      await expect(tile(page, id)).toBeVisible();
+      await expect(tile(page, id)).toHaveText(new RegExp(`^${text(`value.game.${id}`)}\\s*${inGame(id).length}\\b`));
+    }
+    await page.locator('[data-missing] summary').click();
+    await expect(page.locator('[data-missing] [data-drawn]')).toBeVisible();
+    await expect(page.locator('#es-top img')).toHaveCount(0);
     await page.goto(`${cardPath('base:historian')}?game=everdell`);
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator('img:not(.kit-icon)')).toHaveCount(0);
-
-    // A picture is asked for when it is about to be seen: the empty state's with the first empty answer.
-    if (artSlots.header && artSlots.empty) {
-      const asked: string[] = [];
-      page.on('request', (request) => {
-        const file = request.url().split('/art/')[1];
-        if (file) asked.push(file);
-      });
-      await openGrid(page, '?game=everdell');
-      await expect(page.locator('html')).toHaveAttribute('data-es-art', 'header');
-      expect(asked).toContain(artSlots.header.file);
-      expect(asked).not.toContain(artSlots.empty.file);
-      await page.locator('#kit-search').fill('zzqxjv');
-      await expect(page.locator('[data-empty]')).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('data-es-art', 'header empty');
-      expect(asked).toContain(artSlots.empty.file);
-    }
-
-    // The same pages with every picture refused.
-    watch.allow(/\/art\//);
-    watch.allow(/Failed to load resource/);
-    await page.route('**/art/**', (route) => route.abort());
+    // A search that finds nothing: its words, and nothing drawn before them.
     await page.goto(`${basePath}?game=everdell&find=zzqxjv`);
     await expect(page.locator('[data-empty]')).toBeVisible();
-    await expect(page.locator('html')).not.toHaveAttribute('data-es-art', /\w/);
-    for (const id of ['everdell', 'duo', 'emerland']) await expect(tile(page, id)).toBeVisible();
-    // Nothing is left of a picture that did not load: no broken image, no frame, no gap.
-    await expect(page.locator('#es-top img:visible')).toHaveCount(0);
-    const mark = await page.evaluate(() => getComputedStyle(document.querySelector('.kit-header__name a')!, '::before').backgroundImage);
-    expect(mark).toContain('favicon.svg');
-    const emptyPicture = await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content);
-    expect(emptyPicture).toBe('none');
+    await expect(page.locator('[data-empty] img')).toHaveCount(0);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content)).toBe('none');
+    await page.waitForLoadState('networkidle');
+    expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((path) => !path.startsWith(`${basePath}app/`) && !path.startsWith(`${basePath}icons/`)), 'pictures asked for beside the drawings and the symbols').toEqual([]);
+    // The build has no folder of pictures.
+    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(false);
   });
 
   test('the script ships the documents, the days and the count of the data, and not the record around them', () => {
@@ -1151,7 +1142,7 @@ test.describe('the look', () => {
     }
     const credits = await (await request.get(`${basePath}credits/`)).text();
     expect(credits).toContain(begins);
-    expect(credits).toMatch(/<h1>Credits<\/h1><ul><li>Site icon, J\. J\. Grandville, Public-Domain/);
+    expect(credits).toMatch(/<h1>Credits<\/h1><ul><li>Site icon of a page without scripts, Eversearch, MIT/);
     const front = await (await request.get(basePath)).text();
     expect(front).toMatch(/<meta name="description" content="[^"]*An unofficial fan site\./);
     expect(front).toMatch(new RegExp(`<noscript><p>${escaped(text('page.noScript'))}</p></noscript></main>${escaped(begins)}`));
@@ -1176,23 +1167,23 @@ test.describe('the look', () => {
     await context.close();
   });
 
-  test('the credits say of every picture what it shows, where it is from, and that it is not the game\'s art', async ({ page }) => {
+  test('the credits have no list of pictures: the two files of the site\'s own stand under "Site pictures", each as what it is', async ({ page }) => {
     await page.goto(`${basePath}credits/`);
-    await expect(page.locator('[data-credits]')).toContainText('they decorate the page and are not the game\'s art');
-    const pictures = page.locator('[data-credit^="public/art/"]');
-    await expect(pictures).toHaveCount(Object.keys(artSlots).length);
-    for (const picture of await pictures.all()) {
-      // The credit line: the artist, the book, the year, whose scan, and that it is not the game's art.
-      await expect(picture.locator('[data-credit-line]')).toHaveText(/^.+ \(1[89]\d\d\)\. Public domain\. Scan: Internet Archive\. Decoration only: not the game's art\.$/);
-      // Said once: the title is what the picture shows and the author is the artist, not the line again.
-      const words = (await picture.innerText()).replace(/\s+/g, ' ');
-      expect(words.split('Scan: Internet Archive').length - 1, words).toBe(1);
-      expect(words.split('not the game\'s art').length - 1, words).toBe(1);
-      await expect(picture.locator('strong')).not.toContainText(/decoration|game/i);
-      await expect(picture.locator('a[href^="https://archive.org/details/"]')).toHaveCount(1);
-    }
-    // No address of a picture says which card the pack drew it for.
-    for (const slot of Object.values(artSlots)) expect(slot.file).toMatch(/^decor-[a-z-]+-\d+\.webp$/);
+    await expect(page.locator('[data-credits]')).toContainText('The background and the ornaments are AI-made for this site and are not the game\'s art');
+    // The kit lists the entries of kind "art" under "Pictures": the record has none, and public/ no such folder.
+    await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
+    await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(0);
+    await expect(page.locator('[data-credits] [data-open="site"] li')).toHaveCount(2);
+    // The icon that every page names is an empty file: the site's own, and nothing a model made.
+    const icon = page.locator('[data-credit="public/favicon.svg"]');
+    await expect(icon.locator('strong')).toHaveText('Site icon of a page without scripts');
+    await expect(icon.locator('[data-credit-line]')).toHaveText(/^An empty file\. /);
+    await expect(icon).not.toContainText('AI-made');
+    // The picture a link to the site is shown with: AI-made, and not the game's art (e2e/theme.spec.ts holds it to its record).
+    const preview = page.locator('[data-credit="public/preview.jpg"]');
+    await expect(preview.locator('strong')).toHaveText('Link preview picture');
+    await expect(preview).toContainText('(AI-made)');
+    await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
   });
 
   test('the symbols are icons that people made, with their credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
@@ -1270,12 +1261,12 @@ test.describe('the look', () => {
     expect(await before()).toEqual({ content: '"+" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
     await summary.click();
-    // The open note says whose the symbols are and what the background is, with or without the small pictures that decorate the page.
+    // The open note says whose the symbols are and what the background is.
     await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
     expect(text('es.missing.symbols')).toContain('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
     await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
-    expect(text('es.missing.drawn')).toContain('The background and the ornaments are AI-made for this site and are not the game\'s art');
-    if (artSlots.header) await expect(page.locator('[data-missing] [data-pictures]')).toContainText('The small pictures on this site are old book illustrations');
+    expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
+    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(3);
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
@@ -1297,44 +1288,6 @@ test.describe('the look', () => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(small).toHaveCSS('filter', 'brightness(1.45)');
     await page.emulateMedia({ colorScheme: 'light' });
-  });
-
-  test('the site icon and the link-preview picture show the header picture', async ({ page, request }) => {
-    await openGrid(page);
-    await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', `${basePath}favicon.svg`);
-    // The icon as a browser paints it: the picture inside it is there (many tones), or, on a site
-    // without pictures, nothing at all.
-    const seen = await page.evaluate(async (file) => {
-      const image = new Image();
-      image.src = file;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = canvas.height = 64;
-      const context = canvas.getContext('2d')!;
-      context.drawImage(image, 0, 0, 64, 64);
-      const { data } = context.getImageData(0, 0, 64, 64);
-      const tones = new Set<number>();
-      let opaque = 0;
-      for (let at = 0; at < data.length; at += 4) {
-        if (data[at + 3]! > 0) opaque += 1;
-        tones.add((data[at]! >> 3) * 1024 + (data[at + 1]! >> 3) * 32 + (data[at + 2]! >> 3));
-      }
-      return { tones: tones.size, opaque };
-    }, `${basePath}favicon.svg`);
-    const preview = page.locator('meta[property="og:image"]');
-    if (artSlots.header) {
-      expect(seen.opaque).toBe(64 * 64);
-      expect(seen.tones).toBeGreaterThan(20);
-      expect(PREVIEW_IMAGE).toBe('preview.jpg');
-      await expect(preview).toHaveAttribute('content', /\/preview\.jpg$/);
-      const picture = await request.get(`${basePath}preview.jpg`);
-      expect(picture.status()).toBe(200);
-      expect(picture.headers()['content-type']).toBe('image/jpeg');
-    } else {
-      expect(seen).toEqual({ tones: 1, opaque: 0 });
-      expect(PREVIEW_IMAGE).toBeUndefined();
-      await expect(preview).toHaveCount(0);
-    }
   });
 
   test('with a mouse, the first card is within 40 presses of Tab from the search box in every game', async ({ page }, testInfo) => {

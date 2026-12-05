@@ -95,7 +95,7 @@ test('every page written at build time ends with the whole notice, the line firs
   // description of the credits page, the title of the first credit, the text for a visitor without scripts.
   assert.equal(game.texts.en['field.game'], 'Game');
   assert.equal(game.texts.en['credits.description'], undefined, 'the kit\'s own description of the credits page');
-  assert.equal(sources[0].title, 'Site icon');
+  assert.equal(sources[0].title, 'Site icon of a page without scripts');
   assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
   // The description of the site is what a search engine shows for the front page: it says what this is.
   assert.match(game.site.description, /An unofficial fan site\.$/);
@@ -270,7 +270,7 @@ const ON_GITHUB = {
   'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
 };
 /** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
-const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data', 'everdell-art'];
+const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data'];
 
 test('nothing links a repository that is not there, and the repositories that are not public are named without an address', () => {
   // "docs.github.com/en/pages" is GitHub's documentation, not a repository: the host stands alone.
@@ -297,8 +297,9 @@ test('nothing links a repository that is not there, and the repositories that ar
 });
 
 test('a file speaks of the pictures the site has, and only what a model made is said to be made for it', () => {
-  // The pictures of the site are icons of an open set, old book illustrations and the drawings that are
-  // AI-made, each with its record (data/sources.json, data/drawn.json). Those are what a file speaks of.
+  // The pictures of the site are icons of an open set and what is AI-made (the drawings, the ornaments
+  // and the link preview), each with its record (data/sources.json, data/drawn.json). Those are what a
+  // file speaks of.
   // Words such as "the first …" or "the earlier …" before icons, drawings, symbols or pictures have
   // nothing here to point at.
   const others = /\b(first|earlier|former|previous) (icons|drawings|symbols|pictures)\b/i;

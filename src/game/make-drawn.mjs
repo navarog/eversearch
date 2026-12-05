@@ -1,6 +1,8 @@
-// The drawings of the page: the trees behind its top and the sprig beside its name.
+// What a model made for this site: the trees behind the top of the page, the sprig beside its name, the
+// icon in the browser's tab and the picture a link to the site is shown with.
 //
-//   npm run drawn:make
+//   npm run drawn:make                    everything; a browser sets the link-preview picture
+//   npm run drawn:make -- --no-browser    everything but that picture, which has to be the one on the record
 //
 // They are AI-made. A model wrote the shapes below as code, for this site: circles, triangles and
 // plain paths, set out by a seeded generator, so every run writes the same files. Nothing in them is
@@ -9,12 +11,21 @@
 //
 // The site may show a picture that a model made when its record says so and the page says so
 // (CLAUDE.md, "What may be shown"). So this script writes, for each drawing,
-//   - the file in src/game/drawn/, which theme.css names: the build then ships it with the style sheet,
-//     and the service worker saves it with the style sheet for a visit without a network;
-//   - its line in data/drawn.json: the file, what it shows, "AI-made" as its author, its seed, its
-//     colours, its size and its SHA-256;
+//   - the file in src/game/drawn/. theme.css names the trees and the sprig, and parts.tsx the icon of
+//     the tab: the build then ships each with the style sheet or the script, and the service worker
+//     saves it with them for a visit without a network;
+//   - its line in data/drawn.json: the file, what it shows, where it is shown, "AI-made" as its
+//     author, its seed, its colours, its size and its SHA-256;
+// for the link-preview picture, which is shown where no page of the site is,
+//   - public/preview.jpg: a browser is shown the trees of the light page, the sprig, the site's name
+//     and the sentence about what a model made (PREVIEW below), and what it shows is saved as a JPEG.
+//     The picture says of itself what the page says of the drawings;
+//   - its line in data/drawn.json: the drawings and the fonts it is set from, each with its SHA-256,
+//     the words, the SHA-256 of the page the browser was shown and of the JPEG it saved;
 // and, for all of them together with the ornaments of the style sheet (ORNAMENTS below),
-//   - the entry in data/sources.json, from which the credits page is written.
+//   - the entries in data/sources.json, from which the credits page is written: one for the drawings
+//     and the ornaments, one for the link-preview picture, and one for public/favicon.svg, the icon
+//     that every page names, which is an empty file (the tab's icon comes with the footer's line).
 //
 // An ornament is what a style rule draws beyond colouring and rounding a box: a shadow in layers, a
 // turned box, backgrounds laid over each other (test/pictures.test.mjs, `drawnInStyles`, has the forms).
@@ -22,11 +33,11 @@
 // ornament that is not on the record, for a file that this script would write otherwise, and for a
 // colour here on which the page's words would not read.
 //
-// A new drawing: write it here, name it in `drawings`, run this script, name the file in theme.css.
-// A new ornament: write the rule in theme.css, name it in ORNAMENTS, run this script. Never edit a
-// file in src/game/drawn/ by hand.
+// A new drawing: write it here, name it in `drawings`, run this script, name the file where it is
+// shown. A new ornament: write the rule in theme.css, name it in ORNAMENTS, run this script. Never edit
+// a file in src/game/drawn/, public/favicon.svg or public/preview.jpg by hand.
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -154,6 +165,15 @@ export function sprig(c) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">${head('A sprig of leaves.')}${leaf(20, 30, 15, -128, c.leaves[0], c.stalk)}${leaf(20, 30, 17, -64, c.leaves[1], c.stalk)}${leaf(20, 31, 12, -96, c.leaves[2], c.stalk)}<path stroke="${c.stalk}" stroke-width="2" stroke-linecap="round" d="M20 38V28"/></svg>\n`;
 }
 
+/**
+ * The same three leaves on a tile of the light page's colour, with a line around it: the icon in the
+ * browser's tab. The tile gives the leaves a ground of their own, whatever the colour of the tab, and
+ * the leaves are larger than beside the name: at 16 px each is still a shape.
+ */
+export function tabIcon(c) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${head('The sprig on a tile, for the tab of the browser.')}<rect x="1.5" y="1.5" width="61" height="61" rx="13" fill="${c.ground}" stroke="${c.line}" stroke-width="3"/>${leaf(32, 44, 28, -137, c.leaves[0], c.stalk)}${leaf(32, 44, 31, -47, c.leaves[1], c.stalk)}${leaf(32, 45, 24, -93, c.leaves[2], c.stalk)}<path stroke="${c.stalk}" stroke-width="3.6" stroke-linecap="round" d="M32 55V43"/></svg>\n`;
+}
+
 // ------------------------------------------------------------------ what is drawn
 
 const THEME = { light: /(?:^|\n):root \{\n([\s\S]*?)\n\}/, dark: /\n:root\[data-theme='dark'\] \{\n([\s\S]*?)\n\}/ };
@@ -167,7 +187,10 @@ export function themeColour(css, theme, name) {
 }
 
 /**
- * The drawings: the file, the theme it is for, what it shows, and its colours. `words` names the
+ * The drawings: the file, the theme it is for, where it is shown, what it shows, and its colours.
+ * `where` is `page` for a drawing that theme.css names for a page the footer's line has marked, and
+ * `tab` for the icon that the same line puts into the browser's tab (parts.tsx): either way the
+ * drawing comes with the sentence about what a model made and goes with it. `words` names the
  * colours that stand under words of the page in more than a thin edge: each of them holds 4.5:1
  * against the page's soft words, and the test works that out. `over` is a colour laid over others at
  * the opacity beside it; the test takes it at that opacity over the lightest colour under it.
@@ -175,9 +198,11 @@ export function themeColour(css, theme, name) {
 export function drawings(css) {
   const page = (theme) => themeColour(css, theme, '--kit-bg');
   const ink = (theme) => themeColour(css, theme, '--kit-ink');
+  const leaves = { light: ['#3f6a3a', '#5d8a4a', '#8a6a2c'], dark: ['#7fa56a', '#a9c58a', '#e9c26a'] };
   return {
     'backdrop-light.svg': {
       theme: 'light',
+      where: 'page',
       title: 'The trees behind the top of the page, on the light page',
       draw: treesByDay,
       seed: 23,
@@ -186,6 +211,7 @@ export function drawings(css) {
     },
     'backdrop-dark.svg': {
       theme: 'dark',
+      where: 'page',
       title: 'The trees behind the top of the page, on the dark page',
       draw: treesAtDusk,
       seed: 11,
@@ -195,16 +221,27 @@ export function drawings(css) {
     },
     'sprig-light.svg': {
       theme: 'light',
+      where: 'page',
       title: 'The sprig beside the name, on the light page',
       draw: sprig,
-      colours: { leaves: ['#3f6a3a', '#5d8a4a', '#8a6a2c'], stalk: ink('light') },
+      colours: { leaves: leaves.light, stalk: ink('light') },
       words: [],
     },
     'sprig-dark.svg': {
       theme: 'dark',
+      where: 'page',
       title: 'The sprig beside the name, on the dark page',
       draw: sprig,
-      colours: { leaves: ['#7fa56a', '#a9c58a', '#e9c26a'], stalk: ink('dark') },
+      colours: { leaves: leaves.dark, stalk: ink('dark') },
+      words: [],
+    },
+    // One icon for both pages: a tab has the browser's colour, not the page's.
+    'icon.svg': {
+      theme: 'light',
+      where: 'tab',
+      title: 'The sprig on a tile of the light page\'s colour: the icon in the browser\'s tab',
+      draw: tabIcon,
+      colours: { ground: page('light'), line: themeColour(css, 'light', '--kit-line'), leaves: leaves.light, stalk: ink('light') },
       words: [],
     },
   };
@@ -221,11 +258,78 @@ export const ORNAMENTS = [
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-/** Everything this script writes, worked out from theme.css: the files, the record, the entry of the credits. */
+// ------------------------------------------------------------------ the site icon and the link preview
+
+/**
+ * The file that every page names as its icon (the kit writes the address into the head of each): a
+ * picture with nothing in it. A page as the build wrote it does not say what a model made, so it shows
+ * no drawing in the tab either. The tab's icon is `icon.svg` above, and the footer's line puts it
+ * there while it is in the page (parts.tsx).
+ */
+export const SITE_ICON = 'public/favicon.svg';
+export const EMPTY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/>\n';
+
+/**
+ * The picture a link to the site is shown with: a JPEG of 1200 by 630. It is shown where no page of
+ * the site is (a chat, a search result), so the sentence about what a model made cannot stand beside
+ * it: it stands in it. A browser is shown the light page's trees, the sprig, the site's name and the
+ * sentence, each word in a font of the site, and saves what it shows.
+ *
+ * The name and the sentence are the ones of config.ts (`site.name`, `es.info.sentence`), written out
+ * here because this script reads no TypeScript; test/pictures.test.mjs holds the two together.
+ */
+export const PREVIEW = {
+  file: 'public/preview.jpg',
+  width: 1200,
+  height: 630,
+  quality: 88,
+  backdrop: 'backdrop-light.svg',
+  sprig: 'sprig-light.svg',
+  name: { text: 'Eversearch', font: 'public/fonts/fraunces-latin-wght-normal.woff2' },
+  sentence: { text: "The background and the ornaments are AI-made for this site. None of them is the game's art.", font: 'public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2' },
+};
+
+/** The page a browser is shown for the link preview. Everything it needs is in it: nothing is asked for. */
+export function previewPage({ trees, leaves, page, ink, nameFont, sentenceFont }) {
+  const data = (type, bytes) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
+  const escaped = (words) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const { width, height, name, sentence } = PREVIEW;
+  // The sentence is two: each has a line of its own.
+  const lines = sentence.text.split(/(?<=\.) /).map((line) => `<span>${escaped(line)}</span>`).join('');
+  return [
+    '<!doctype html>',
+    '<html lang="en">',
+    '<meta charset="utf-8">',
+    `<title>${escaped(name.text)}</title>`,
+    '<style>',
+    `@font-face { font-family: 'Name'; font-weight: 100 900; src: url(${data('font/woff2', nameFont)}) format('woff2'); }`,
+    `@font-face { font-family: 'Said'; font-weight: 200 800; src: url(${data('font/woff2', sentenceFont)}) format('woff2'); }`,
+    'html, body { margin: 0; }',
+    // The trees fill the picture from its top, the middle of the drawing as it shows on a narrow page, and end in the page's colour.
+    `body { position: relative; width: ${width}px; height: ${height}px; overflow: hidden; background: ${page} url(${data('image/svg+xml', trees)}) center top / ${width}px ${height}px no-repeat; color: ${ink}; }`,
+    // The name as the header has it, with the sprig before it.
+    `h1 { position: absolute; top: 132px; left: 0; right: 0; display: flex; align-items: center; justify-content: center; margin: 0; font: 650 136px/1 'Name', serif; letter-spacing: -0.01em; }`,
+    // The drawing has room around its leaves: the sprig is set larger than the letters and drawn close to them.
+    'h1 img { flex: none; width: 200px; height: 200px; margin: -44px -8px 0 -40px; }',
+    `p { position: absolute; bottom: 46px; left: 0; right: 0; margin: 0; font: 400 30px/1.4 'Said', sans-serif; text-align: center; }`,
+    'p span { display: block; }',
+    '</style>',
+    `<h1><img alt="" src="${data('image/svg+xml', leaves)}">${escaped(name.text)}</h1>`,
+    `<p>${lines}</p>`,
+    '</html>',
+    '',
+  ].join('\n');
+}
+
+/**
+ * Everything this script writes, worked out from theme.css and the two fonts: the files, the record,
+ * the entries of the credits, and the page a browser is shown for the link preview. The preview's line
+ * of the record is whole but for the size and the SHA-256 of the JPEG, which only a browser gives.
+ */
 export function made(css) {
   const files = new Map();
   const record = {};
-  for (const [name, { theme, title, draw, seed, colours, words, over }] of Object.entries(drawings(css))) {
+  for (const [name, { theme, where, title, draw, seed, colours, words, over }] of Object.entries(drawings(css))) {
     const written = draw({ ...colours, seed });
     files.set(name, written);
     record[name] = {
@@ -233,6 +337,7 @@ export function made(css) {
       title,
       author: AUTHOR,
       theme,
+      where,
       ...(seed === undefined ? {} : { seed }),
       colours,
       words,
@@ -242,49 +347,150 @@ export function made(css) {
     };
   }
   const ornaments = ORNAMENTS.map((ornament) => ({ ...ornament, author: AUTHOR }));
+
+  const font = (file) => readFileSync(path.join(root, file));
+  const page = previewPage({
+    trees: files.get(PREVIEW.backdrop),
+    leaves: files.get(PREVIEW.sprig),
+    page: themeColour(css, 'light', '--kit-bg'),
+    ink: themeColour(css, 'light', '--kit-ink'),
+    nameFont: font(PREVIEW.name.font),
+    sentenceFont: font(PREVIEW.sentence.font),
+  });
+  const preview = {
+    file: PREVIEW.file,
+    title: 'The picture a link to the site is shown with: the trees of the light page, the sprig, the site\'s name, and the sentence about what a model made',
+    author: AUTHOR,
+    width: PREVIEW.width,
+    height: PREVIEW.height,
+    quality: PREVIEW.quality,
+    drawings: Object.fromEntries([PREVIEW.backdrop, PREVIEW.sprig].map((name) => [`${FOLDER}/${name}`, record[name].sha256])),
+    fonts: Object.fromEntries([PREVIEW.name.font, PREVIEW.sentence.font].map((file) => [file, sha256(font(file))])),
+    name: PREVIEW.name.text,
+    sentence: PREVIEW.sentence.text,
+    page: sha256(Buffer.from(page)),
+  };
+
+  const open = { source: 'original', licence: LICENCE.id, licenceUrl: LICENCE.url };
+  // The entry of the drawings and the ornaments: they have no file in public/, and stand under "Software".
   const entry = {
     kind: 'software',
     title: 'The background and the ornaments',
     author: AUTHOR,
-    source: 'original',
-    licence: LICENCE.id,
-    licenceUrl: LICENCE.url,
-    credit: `${AUTHOR} for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art.`,
+    ...open,
+    credit: `${AUTHOR} for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the sprig on a tile as the icon in the browser's tab, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art.`,
   };
-  return { files, record, ornaments, entry };
+  // The two files of public/ that are the site's own: the first and the second entry of the credits.
+  const siteEntries = [
+    {
+      file: SITE_ICON,
+      kind: 'site',
+      title: 'Site icon of a page without scripts',
+      author: PREVIEW.name.text,
+      ...open,
+      credit: 'An empty file. It is the icon that every page names, and a page read without scripts shows no other. Where the script of the site runs, the tab of the browser shows the sprig, which stands with the drawings under “Software”.',
+    },
+    {
+      file: PREVIEW.file,
+      kind: 'site',
+      title: 'Link preview picture',
+      author: AUTHOR,
+      ...open,
+      credit: `${AUTHOR} for this site: the trees of the light page and the sprig, written as code, with the name of the site and the sentence about what a model made set into the picture by a browser. Not the game's art.`,
+    },
+  ];
+  return { files, record, ornaments, entry, siteEntries, preview, page };
 }
 
-function main() {
-  const css = readFileSync(path.join(root, 'src/game/theme.css'), 'utf8');
-  const { files, record, ornaments, entry } = made(css);
+/** What a browser shows of the page, saved as a JPEG. */
+async function shown(page) {
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    const tab = await browser.newPage({ viewport: { width: PREVIEW.width, height: PREVIEW.height }, deviceScaleFactor: 1 });
+    // The page holds all it shows: a request would be for something that is not on the record.
+    await tab.route('**/*', (route) => route.abort());
+    await tab.setContent(page);
+    const ready = await tab.evaluate(async () => {
+      await document.fonts.ready;
+      const picture = document.querySelector('img');
+      await picture.decode();
+      // Both fonts are in use, the sprig has its size, and the words are inside the picture.
+      const inside = [...document.querySelectorAll('h1, p span')].every((words) => {
+        const range = document.createRange();
+        range.selectNodeContents(words);
+        const box = range.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+      });
+      return { fonts: [...document.fonts].map((face) => `${face.family} ${face.status}`), sprig: picture.naturalWidth > 0, inside };
+    });
+    if (ready.fonts.length !== 2 || ready.fonts.some((face) => !face.endsWith(' loaded')) || !ready.sprig || !ready.inside) {
+      throw new Error(`the page of the link preview is not whole: ${JSON.stringify(ready)}`);
+    }
+    return await tab.screenshot({ type: 'jpeg', quality: PREVIEW.quality });
+  } finally {
+    await browser.close();
+  }
+}
 
-  // The files: one per drawing, and nothing else.
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
+async function main() {
+  const withoutBrowser = process.argv.includes('--no-browser');
+  const css = readFileSync(path.join(root, 'src/game/theme.css'), 'utf8');
+  const { files, record, ornaments, entry, siteEntries, preview, page } = made(css);
+
+  // The link preview first: without a browser it has to be the picture of the record, or nothing is written.
+  const previewFile = path.join(root, PREVIEW.file);
+  const recordFile = path.join(root, 'data/drawn.json');
+  let picture;
+  if (withoutBrowser) {
+    const kept = existsSync(recordFile) ? JSON.parse(readFileSync(recordFile, 'utf8')).preview : undefined;
+    if (kept?.page !== preview.page) fail(`${PREVIEW.file} would be another picture than the one on the record (a drawing, a colour of the page, a font or a word of it has changed): run "npm run drawn:make" without --no-browser`);
+    if (!existsSync(previewFile) || sha256(readFileSync(previewFile)) !== kept.sha256) fail(`${PREVIEW.file} is not the file data/drawn.json describes: run "npm run drawn:make" without --no-browser`);
+    picture = { bytes: kept.bytes, sha256: kept.sha256 };
+  } else {
+    const jpeg = await shown(page);
+    mkdirSync(path.dirname(previewFile), { recursive: true });
+    writeFileSync(previewFile, jpeg);
+    picture = { bytes: jpeg.length, sha256: sha256(jpeg) };
+  }
+
+  // The files: one per drawing, and nothing else; and the empty icon that every page names.
   const folder = path.join(root, FOLDER);
   mkdirSync(folder, { recursive: true });
   for (const name of readdirSync(folder)) if (!files.has(name)) rmSync(path.join(folder, name));
   for (const [name, written] of files) writeFileSync(path.join(folder, name), written);
+  writeFileSync(path.join(root, SITE_ICON), EMPTY_ICON);
 
-  // The paper trail: the entry of the credits page is this script's, the rest is left as it is.
+  // The paper trail: the entries of the site's own files and of the drawings are this script's, the rest is left as it is.
   const sourcesFile = path.join(root, 'data/sources.json');
   const sources = JSON.parse(readFileSync(sourcesFile, 'utf8'));
-  sources.assets = [...sources.assets.filter((asset) => asset.author !== AUTHOR), entry];
+  const own = new Set(siteEntries.map((one) => one.file));
+  sources.assets = [...siteEntries, ...sources.assets.filter((asset) => asset.author !== AUTHOR && !own.has(asset.file)), entry];
   writeFileSync(sourcesFile, `${JSON.stringify(sources, null, 2)}\n`);
 
   writeFileSync(
-    path.join(root, 'data/drawn.json'),
+    recordFile,
     `${JSON.stringify(
       {
-        note: `Written by src/game/make-drawn.mjs (npm run drawn:make). The drawings and the ornaments of the page, each ${AUTHOR}: a model wrote them as code for this site, and none is the game's art. A drawing has its file, its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. Part of the site's source, under the licence of the code (${LICENCE.id}). Not shipped.`,
+        note: `Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each ${AUTHOR}: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown ("page": named by src/game/theme.css for a page that says what a model made; "tab": the icon that the same line of the page puts into the browser's tab), its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. "preview" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown ("page") and the size and SHA-256 of the JPEG it saved. Part of the site's source, under the licence of the code (${LICENCE.id}). The record itself is not shipped.`,
         author: AUTHOR,
         licence: LICENCE.id,
         drawings: record,
         ornaments,
+        preview: { ...preview, ...picture },
       },
       null,
       2,
     )}\n`,
   );
-  console.log(`${files.size} drawings (${[...files].map(([name, written]) => `${name} ${Buffer.byteLength(written)} B`).join(', ')}) and ${ornaments.length} ${ornaments.length === 1 ? 'ornament' : 'ornaments'} of the style sheet, each on the record as ${AUTHOR}`);
+  console.log(
+    `${files.size} drawings (${[...files].map(([name, written]) => `${name} ${Buffer.byteLength(written)} B`).join(', ')}), ${ornaments.length} ${ornaments.length === 1 ? 'ornament' : 'ornaments'} of the style sheet and the link preview (${PREVIEW.file} ${picture.bytes} B${withoutBrowser ? ', left as it is' : ''}), each on the record as ${AUTHOR}`,
+  );
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

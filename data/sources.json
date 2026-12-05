@@ -3,22 +3,22 @@
     {
       "file": "public/favicon.svg",
       "kind": "site",
-      "title": "Site icon",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/AE120/page/n265",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. A part of the picture \"A bird in a coat reading a book among the rocks\", shown through a square window. Nothing is redrawn. Decoration only: not the game's art."
+      "title": "Site icon of a page without scripts",
+      "author": "Eversearch",
+      "source": "original",
+      "licence": "MIT",
+      "licenceUrl": "https://spdx.org/licenses/MIT.html",
+      "credit": "An empty file. It is the icon that every page names, and a page read without scripts shows no other. Where the script of the site runs, the tab of the browser shows the sprig, which stands with the drawings under “Software”."
     },
     {
       "file": "public/preview.jpg",
       "kind": "site",
       "title": "Link preview picture",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/AE120/page/n265",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. The picture \"A bird in a coat reading a book among the rocks\" on a plain field of its paper colour. Nothing is redrawn. Decoration only: not the game's art."
+      "author": "AI-made",
+      "source": "original",
+      "licence": "MIT",
+      "licenceUrl": "https://spdx.org/licenses/MIT.html",
+      "credit": "AI-made for this site: the trees of the light page and the sprig, written as code, with the name of the site and the sentence about what a model made set into the picture by a browser. Not the game's art."
     },
     {
       "file": "public/icons/twig.svg",
@@ -155,66 +155,6 @@
       "credit": "Fraunces, Copyright 2020 The Fraunces Project Authors (https://github.com/undercasetype/Fraunces), SIL Open Font License 1.1. File from the npm package @fontsource-variable/fraunces 5.3.0."
     },
     {
-      "file": "public/art/decor-reading-bird-160.webp",
-      "kind": "art",
-      "title": "A bird in a coat reading a book among the rocks",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/AE120/page/n265",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
-      "file": "public/art/decor-old-oak-160.webp",
-      "kind": "art",
-      "title": "A great old oak spreading over a village inn",
-      "author": "Birket Foster",
-      "source": "https://archive.org/details/picturesofrustic00fostrich/page/n198",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "Birket Foster, Pictures of Rustic Landscape (1895). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
-      "file": "public/art/decor-tortoise-fable-160.webp",
-      "kind": "art",
-      "title": "The hare and the tortoise racing (La Fontaine)",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/fablesdelafonta01lafo/page/n377",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Fables de La Fontaine (1838). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
-      "file": "public/art/decor-bear-gardening-160.webp",
-      "kind": "art",
-      "title": "A bear watering the flowers in a cottage garden",
-      "author": "L. Leslie Brooke",
-      "source": "https://archive.org/details/goldengoosebookb00broo/page/n34",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "L. Leslie Brooke, The Golden Goose Book (1905). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
-      "file": "public/art/decor-writing-bird-160.webp",
-      "kind": "art",
-      "title": "A bird in a robe writing at a desk by candlelight",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/AE120/page/n478",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
-      "file": "public/art/decor-traveller-640.webp",
-      "kind": "art",
-      "title": "A ragged traveller with a tall hat and a staff, walking away",
-      "author": "J. J. Grandville",
-      "source": "https://archive.org/details/AE120/page/n123",
-      "licence": "Public-Domain",
-      "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-      "credit": "J. J. Grandville, Scènes de la vie privée et publique des animaux, vol. 1 (1842). Public domain. Scan: Internet Archive. Decoration only: not the game's art."
-    },
-    {
       "kind": "software",
       "title": "React",
       "author": "Meta Platforms, Inc. and affiliates",
@@ -239,7 +179,7 @@
       "source": "original",
       "licence": "MIT",
       "licenceUrl": "https://spdx.org/licenses/MIT.html",
-      "credit": "AI-made for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art."
+      "credit": "AI-made for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the sprig on a tile as the icon in the browser's tab, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art."
     }
   ]
 }

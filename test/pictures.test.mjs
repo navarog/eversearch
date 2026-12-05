@@ -1,55 +1,55 @@
 // Every picture a visitor is served says who made it: a person, or a model.
 //
 // A picture that a person made is someone else's work, taken as it is: the
-// symbols in card text are icons of an open set, each by a named artist; the
-// small pictures are old book illustrations; the site icon and the
-// link-preview picture are made from one of them by a script that redraws
-// nothing. A picture that a model made is AI-made, and the site may show it
-// when its record says so and the page says so (README.md, "The pictures").
-// A drawing written as code is such a picture (an SVG, a canvas), and so is an
+// symbols in card text are icons of an open set, each by a named artist. A
+// picture that a model made is AI-made, and the site may show it when its
+// record says so and the page says so (README.md, "The pictures"). A drawing
+// written as code is such a picture (an SVG, a canvas), and so is an
 // ornament: what a style rule draws beyond colouring and rounding a box. The
-// site has four such drawings and two such ornaments, written by
+// site has five such drawings (the trees and the sprig for each page, and the
+// sprig on a tile for the browser's tab), two such ornaments and one picture
+// set from the drawings, the link preview, all written by
 // `npm run drawn:make` and by src/game/theme.css. These tests hold that:
 //   - every file in public/ is credited to someone who is not this site, with
-//     an address it came from and an open licence;
+//     an address it came from and an open licence, but for the two that the
+//     record of what a model made writes: an icon with nothing in it, and
+//     the link preview;
 //   - no other picture file is in the repository, but for the icons as they
 //     were fetched and the drawings that are on the record;
 //   - each icon is the set's file, fetched and logged, with one colour given
 //     to it and its shape untouched;
-//   - the site icon holds the header picture's own file;
 //   - each drawing is the file its script writes, and is on the record as
 //     AI-made (data/drawn.json), with one entry for all of them on the
 //     credits page (data/sources.json) and the sentence about them in the
 //     page's texts;
-//   - the style sheet names those drawings and no other picture of its own,
-//     and what it draws itself is an ornament of the record, each found and
-//     no other. The forms of a drawing that the test knows are listed in
-//     `drawnInStyles`; the rule is wider than that list: a shape made in a
-//     way the test does not know is a drawing all the same, and goes on the
-//     record;
+//   - the icon that every page names is empty, and the drawing for the tab
+//     is put there by the footer's line and by nothing else;
+//   - the link preview is the picture its record describes, set from the
+//     drawings, with the sentence about what a model made inside it;
+//   - the style sheet names the drawings of the page and no other picture of
+//     its own, and what it draws itself is an ornament of the record, each
+//     found and no other. The forms of a drawing that the test knows are
+//     listed in `drawnInStyles`; the rule is wider than that list: a shape
+//     made in a way the test does not know is a drawing all the same, and
+//     goes on the record;
 //   - a drawing or an ornament shows where the page says what a model made
 //     and nowhere else: the footer's line marks the page while it is in it,
 //     and the style sheet names the drawings for a marked page only;
 //   - the site's own code draws nothing: no SVG, no canvas.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hasFile, loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { cardBody, creditsBody, homeBody } from '../src/kit/core/pages.ts';
-import { PREVIEW_IMAGE } from '../src/game/art-site.ts';
-import { EMPTY_ICON, PREVIEW, SLOT, WINDOW, pictureIn } from '../src/game/import-art-site.mjs';
+import { cardBody, creditsBody, headHtml, homeBody, homeMeta } from '../src/kit/core/pages.ts';
 import { ICONS, SET, creditOf, fetchedLines, recolour, shapeOf } from '../src/game/import-icons.mjs';
-import { AUTHOR, FOLDER, LICENCE, ORNAMENTS, made } from '../src/game/make-drawn.mjs';
+import { AUTHOR, EMPTY_ICON, FOLDER, LICENCE, ORNAMENTS, PREVIEW, SITE_ICON, made } from '../src/game/make-drawn.mjs';
 
 const game = await loadGame();
 const sources = readJson('data/sources.json').assets;
-const art = readJson('src/game/art.json');
-const artPack = readJson('data/art-pack.json');
-const artSite = readJson('data/art-site.json');
 const iconRecord = readJson('data/icons.json');
 const drawnRecord = readJson('data/drawn.json');
 
@@ -94,10 +94,12 @@ const MADE_HERE = new RegExp(`\\b(drawn|made|written|created|generated)\\b[^.]*\
  * What is wrong with the credits of the files in public/. A file is someone
  * else's work: its entry names an author who is not this site, the address
  * the file came from, an open licence, and a credit line that names the
- * author. The one file that may be the site's own is a picture with nothing
- * in it (the icon of a site without pictures).
+ * author. Two files may be otherwise. One is a picture with nothing in it,
+ * the icon that every page names, which is the site's own. The other is what
+ * a model made: its author is "AI-made", and it is a file that the record of
+ * what a model made names (`recorded`), whose entry `madeHereProblems` holds.
  */
-function creditProblems(files, entries, contentOf) {
+function creditProblems(files, entries, contentOf, recorded = new Set()) {
   const problems = [];
   const licenceTexts = new Set(entries.map((entry) => entry.licenceFile).filter(Boolean));
   for (const file of files) {
@@ -109,6 +111,10 @@ function creditProblems(files, entries, contentOf) {
     }
     const [entry] = found;
     if (file.endsWith('.svg') && contentOf(file) === EMPTY_ICON) continue;
+    if (entry.author === AUTHOR) {
+      if (!recorded.has(file)) problems.push(`${file}: ${AUTHOR}, and no file that the record of what a model made names (data/drawn.json): put the picture on the record first`);
+      continue;
+    }
     if (!OPEN.has(entry.licence)) problems.push(`${file}: "${entry.licence}" is not on the list of open licences`);
     if (typeof entry.author !== 'string' || entry.author.trim() === '') problems.push(`${file}: no author`);
     else if (OURS.some((name) => entry.author.includes(name))) problems.push(`${file}: the author is this site (${entry.author}); a file in public/ is someone else's work`);
@@ -123,12 +129,13 @@ function creditProblems(files, entries, contentOf) {
 /**
  * What is wrong with what the credits say was made for this site. Only what a model made was: its
  * entry has "AI-made" as the author, and the line says both that and that it is not the game's art.
- * The drawings have one entry between them, the one drawn:make writes (`written`): another entry
- * by that author is a picture the record of the drawings does not have, and the sentence on the page
- * does not speak of.
+ * drawn:make writes those entries (`written`): one for the drawings and the ornaments, one for the
+ * link preview. Another entry by that author is a picture the record does not have, and the sentence
+ * on the page does not speak of.
  */
 function madeHereProblems(entries, written) {
   const problems = [];
+  const same = (one, other) => JSON.stringify(one) === JSON.stringify(other);
   for (const entry of entries) {
     const who = entry.file ?? entry.title;
     const line = String(entry.credit ?? '');
@@ -137,41 +144,57 @@ function madeHereProblems(entries, written) {
       continue;
     }
     if (!line.includes(AUTHOR) || !/[Nn]o(t|ne of them is) the game's art/.test(line)) problems.push(`${who}: the credit line of what is ${AUTHOR} says "${AUTHOR}" and that it is not the game's art`);
-    if (JSON.stringify(entry) !== JSON.stringify(written)) problems.push(`${who}: ${AUTHOR}, and not the entry of the drawings on the record (data/drawn.json): run "npm run drawn:make", or put the picture on the record first`);
+    if (!written.some((one) => same(one, entry))) problems.push(`${who}: ${AUTHOR}, and not an entry that the record writes (data/drawn.json): run "npm run drawn:make", or put the picture on the record first`);
   }
-  if (!entries.some((entry) => entry.author === AUTHOR)) problems.push(`the credits have no entry for the drawings: run "npm run drawn:make"`);
+  for (const one of written) {
+    const found = entries.filter((entry) => same(entry, one)).length;
+    if (found !== 1) problems.push(`the credits have ${found} entries for "${one.title}": run "npm run drawn:make"`);
+  }
   return problems;
 }
 
+/** The files of public/ that the record of what a model made names: the link preview. */
+const recordedFiles = (record) => new Set([record.preview?.file].filter(Boolean));
+
 const publicFiles = filesUnder('public');
 
-test('every file in public/ is someone else\'s work: an author who is not this site, the address it came from, an open licence', () => {
+test('every file in public/ is someone else\'s work (an author who is not this site, the address it came from, an open licence), but for the empty icon and what the record of what a model made names', () => {
   assert.ok(owner, 'LICENSE names the owner of the site');
-  assert.deepEqual(creditProblems(publicFiles, sources, text), []);
-  // Each kind of picture is there, so the rule above has looked at one.
+  assert.deepEqual(creditProblems(publicFiles, sources, text, recordedFiles(drawnRecord)), []);
+  // Each kind of file is there, so the rule above has looked at one.
   for (const folder of ['public/icons/', 'public/fonts/']) assert.ok(publicFiles.some((file) => file.startsWith(folder)), folder);
+  assert.deepEqual([...recordedFiles(drawnRecord)], [PREVIEW.file]);
+  assert.deepEqual(publicFiles.filter((file) => !/^public\/(icons|fonts)\//.test(file)).sort(), [SITE_ICON, PREVIEW.file].sort(), 'public/ holds the symbols, the fonts, the icon every page names and the link preview');
 });
 
-test('the rule fails for a picture without an entry, and for an entry that says "drawn for this site"', () => {
+test('the rule fails for a picture without an entry, for an entry that says "drawn for this site", and for what a model made that is not on its record', () => {
   const icon = 'public/icons/twig.svg';
   const entry = sources.find((asset) => asset.file === icon);
+  const recorded = recordedFiles(drawnRecord);
   const but = (change) => sources.map((asset) => (asset === entry ? { ...entry, ...change } : asset));
+  const problems = (files, entries, contentOf = text, record = recorded) => creditProblems(files, entries, contentOf, record).join('\n');
   // A picture nobody is credited for.
-  assert.match(creditProblems([...publicFiles, 'public/icons/leaf.svg'], sources, text).join('\n'), /^public\/icons\/leaf\.svg: 0 entries in data\/sources\.json \(a picture without its credit\)$/);
-  assert.match(creditProblems(publicFiles, sources.filter((asset) => asset !== entry), text).join('\n'), /^public\/icons\/twig\.svg: 0 entries/);
+  assert.match(problems([...publicFiles, 'public/icons/leaf.svg'], sources), /^public\/icons\/leaf\.svg: 0 entries in data\/sources\.json \(a picture without its credit\)$/);
+  assert.match(problems(publicFiles, sources.filter((asset) => asset !== entry)), /^public\/icons\/twig\.svg: 0 entries/);
   // A credit line that says so, with the site's name and without it.
-  assert.match(creditProblems(publicFiles, but({ credit: `A stick, drawn for ${game.site.name}` }), text).join('\n'), /the credit line says the file was drawn for this site/);
-  assert.match(creditProblems(publicFiles, but({ credit: 'A stick, drawn for this site' }), text).join('\n'), /drawn for this site/);
+  assert.match(problems(publicFiles, but({ credit: `A stick, drawn for ${game.site.name}` })), /the credit line says the file was drawn for this site/);
+  assert.match(problems(publicFiles, but({ credit: 'A stick, drawn for this site' })), /drawn for this site/);
   // The site, or its owner, as the author; "original" as the source; a licence that is not open.
-  assert.match(creditProblems(publicFiles, but({ author: owner }), text).join('\n'), /the author is this site/);
-  assert.match(creditProblems(publicFiles, but({ author: game.site.name }), text).join('\n'), /the author is this site/);
-  assert.match(creditProblems(publicFiles, but({ source: 'original' }), text).join('\n'), /the source is "original"/);
-  assert.match(creditProblems(publicFiles, but({ licence: 'CC-BY-SA-4.0' }), text).join('\n'), /not on the list of open licences/);
-  assert.match(creditProblems(publicFiles, but({ credit: 'An icon, CC BY 3.0' }), text).join('\n'), /does not name the author/);
+  assert.match(problems(publicFiles, but({ author: owner })), /the author is this site/);
+  assert.match(problems(publicFiles, but({ author: game.site.name })), /the author is this site/);
+  assert.match(problems(publicFiles, but({ source: 'original' })), /the source is "original"/);
+  assert.match(problems(publicFiles, but({ licence: 'CC-BY-SA-4.0' })), /not on the list of open licences/);
+  assert.match(problems(publicFiles, but({ credit: 'An icon, CC BY 3.0' })), /does not name the author/);
   // An empty picture is nobody's work; a picture with something in it is.
-  const empty = { file: 'public/favicon.svg', author: game.site.name, source: 'original', licence: 'CC0-1.0', credit: 'An empty file.' };
-  assert.deepEqual(creditProblems(['public/favicon.svg'], [empty], () => EMPTY_ICON), []);
-  assert.match(creditProblems(['public/favicon.svg'], [empty], () => '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>\n').join('\n'), /the author is this site/);
+  const empty = { file: SITE_ICON, author: game.site.name, source: 'original', licence: 'MIT', credit: 'An empty file.' };
+  assert.deepEqual(creditProblems([SITE_ICON], [empty], () => EMPTY_ICON), []);
+  assert.match(problems([SITE_ICON], [empty], () => '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>\n'), /the author is this site/);
+  // What a model made: a file of public/ under that author passes when the record names it, and only then.
+  const owl = { file: 'public/art/owl.webp', kind: 'art', title: 'An owl', author: AUTHOR, source: 'original', licence: 'MIT', credit: `${AUTHOR} for this site. Not the game's art.` };
+  assert.match(problems([...publicFiles, owl.file], [...sources, owl]), /^public\/art\/owl\.webp: AI-made, and no file that the record of what a model made names/);
+  assert.match(problems(publicFiles, sources, text, new Set()), /^public\/preview\.jpg: AI-made, and no file that the record of what a model made names/);
+  // An icon that is a drawing, under that author: the record names no such file in public/.
+  assert.match(problems([SITE_ICON], [{ ...empty, author: AUTHOR }], () => text(`${FOLDER}/icon.svg`)), /^public\/favicon\.svg: AI-made, and no file/);
 });
 
 /** The picture files outside public/ that are neither an icon as it was fetched nor a drawing on the record. */
@@ -282,7 +305,7 @@ test('icons:make takes an icon only as it was fetched, and writes what is in the
 });
 
 test('the drawings are the files drawn:make writes, each on the record as AI-made, with one entry on the credits page', () => {
-  const { files, record, ornaments, entry } = made(text('src/game/theme.css'));
+  const { files, record, ornaments, entry, siteEntries } = made(text('src/game/theme.css'));
   // The folder holds the drawings and nothing else, and each is the file the script writes today:
   // a shape touched by hand, or a colour of the page changed without the script, fails here.
   assert.deepEqual(filesUnder(FOLDER).sort(), [...files.keys()].map((name) => `${FOLDER}/${name}`).sort());
@@ -297,6 +320,8 @@ test('the drawings are the files drawn:make writes, each on the record as AI-mad
       { file, author: AUTHOR, bytes: read(file).length, sha256: hash('sha256', read(file)) },
     );
     assert.ok(record[name].title.length > 0 && ['light', 'dark'].includes(record[name].theme), `${file}: what it shows, and on which page`);
+    // Where it is shown: in the page, named by the style sheet, or in the browser's tab, named by the footer's line.
+    assert.ok(['page', 'tab'].includes(record[name].where), `${file}: where it is shown`);
     // The file says it of itself, so the words travel with it.
     assert.ok(written.includes(`${AUTHOR} for this site`) && written.includes('Not the game\'s art.'), `${file}: the words inside the file`);
     // A drawing is shapes and colours: nothing that runs, nothing fetched from elsewhere, no picture inside it, no lettering.
@@ -313,9 +338,17 @@ test('the drawings are the files drawn:make writes, each on the record as AI-mad
   assert.equal(LICENCE.id, game.site.licence.name, 'the licence of the code (config.ts)');
   assert.match(text('LICENSE'), /^MIT License$/m);
   assert.deepEqual({ kind: entry.kind, author: entry.author, source: entry.source, licence: entry.licence, licenceUrl: entry.licenceUrl }, { kind: 'software', author: AUTHOR, source: 'original', licence: 'MIT', licenceUrl: 'https://spdx.org/licenses/MIT.html' });
-  // The credits page: one entry for all of them, the one the script writes.
-  assert.deepEqual(madeHereProblems(sources, entry), []);
-  assert.deepEqual(sources.filter((asset) => asset.author === AUTHOR), [entry]);
+  // The credits page: one entry for all of them and one for the link preview, the ones the script writes.
+  const written = [siteEntries[1], entry];
+  assert.deepEqual(madeHereProblems(sources, written), []);
+  assert.deepEqual(sources.filter((asset) => asset.author === AUTHOR), written);
+  // The entry names every drawing and every ornament of the record, so the credits leave none out:
+  // the trees, the sprig, the icon of the tab, the bar's edges, the ends of the trees.
+  for (const words of ['the trees behind the top of the page', 'the sprig beside the name', 'each for the light and for the dark page', 'the icon in the browser\'s tab', 'the edges of the wooden bar', 'the ends of the trees']) {
+    assert.ok(entry.credit.includes(words), `the entry of the drawings does not say "${words}"`);
+  }
+  assert.deepEqual(Object.values(record).map((drawing) => drawing.where), ['page', 'page', 'page', 'page', 'tab'], 'a drawing more or less: the entry\'s words above, and the sentence of the page, are about these');
+  assert.equal(ornaments.length, 2, 'an ornament more or less: the entry\'s words above are about these');
   // The page says so: the sentence of the round button and of the footer (parts.tsx; e2e/theme.spec.ts reads both).
   assert.equal(game.texts.en['es.info.sentence'], 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.');
   const parts = text('src/game/parts.tsx');
@@ -325,50 +358,155 @@ test('the drawings are the files drawn:make writes, each on the record as AI-mad
 });
 
 test('the rule fails for what is said to be made for this site and is not on the record as AI-made', () => {
-  const { entry } = made(text('src/game/theme.css'));
-  const but = (change) => sources.map((asset) => (asset === sources.find((one) => one.author === AUTHOR) ? { ...asset, ...change } : asset));
-  // A drawing nobody put on the record: a second entry by that author, or the entry gone.
-  assert.match(madeHereProblems([...sources, { ...entry, title: 'An owl on a branch' }], entry).join('\n'), /An owl on a branch: AI-made, and not the entry of the drawings on the record/);
-  assert.match(madeHereProblems(sources.filter((asset) => asset.author !== AUTHOR), entry).join('\n'), /the credits have no entry for the drawings/);
-  // A file in public/ under that author: the record of the drawings does not have it.
-  assert.match(madeHereProblems([...sources, { file: 'public/art/owl.webp', kind: 'art', title: 'An owl', author: AUTHOR, source: 'original', licence: 'MIT', credit: `${AUTHOR} for this site. Not the game's art.` }], entry).join('\n'), /public\/art\/owl\.webp: AI-made, and not the entry/);
-  // The entry itself, with a line that does not say what it is, or changed by hand.
-  assert.match(madeHereProblems(but({ credit: 'The trees behind the top of the page.' }), entry).join('\n'), /says "AI-made" and that it is not the game's art/);
-  assert.match(madeHereProblems(but({ credit: `${AUTHOR} for this site.` }), entry).join('\n'), /not the game's art/);
-  assert.match(madeHereProblems(but({ licence: 'CC0-1.0' }), entry).join('\n'), /not the entry of the drawings on the record/);
+  const { entry, siteEntries } = made(text('src/game/theme.css'));
+  const written = [siteEntries[1], entry];
+  const problems = (entries) => madeHereProblems(entries, written).join('\n');
+  const but = (which, change) => sources.map((asset) => (JSON.stringify(asset) === JSON.stringify(which) ? { ...asset, ...change } : asset));
+  // A drawing nobody put on the record: a third entry by that author, or an entry gone.
+  assert.match(problems([...sources, { ...entry, title: 'An owl on a branch' }]), /An owl on a branch: AI-made, and not an entry that the record writes/);
+  assert.match(problems(sources.filter((asset) => asset.kind !== 'software' || asset.author !== AUTHOR)), /the credits have 0 entries for "The background and the ornaments"/);
+  assert.match(problems(sources.filter((asset) => asset.file !== PREVIEW.file)), /the credits have 0 entries for "Link preview picture"/);
+  assert.match(problems([...sources, entry]), /the credits have 2 entries for "The background and the ornaments"/);
+  // A file in public/ under that author: the record does not have it.
+  assert.match(problems([...sources, { file: 'public/art/owl.webp', kind: 'art', title: 'An owl', author: AUTHOR, source: 'original', licence: 'MIT', credit: `${AUTHOR} for this site. Not the game's art.` }]), /public\/art\/owl\.webp: AI-made, and not an entry/);
+  // An entry of the two, with a line that does not say what it is, or changed by hand.
+  assert.match(problems(but(entry, { credit: 'The trees behind the top of the page.' })), /says "AI-made" and that it is not the game's art/);
+  assert.match(problems(but(entry, { credit: `${AUTHOR} for this site.` })), /not the game's art/);
+  assert.match(problems(but(entry, { licence: 'CC0-1.0' })), /not an entry that the record writes/);
+  assert.match(problems(but(siteEntries[1], { credit: 'The trees and the name of the site.' })), /public\/preview\.jpg: the credit line of what is AI-made says "AI-made" and that it is not the game's art/);
+  assert.match(problems(but(siteEntries[1], { title: 'A view of the valley' })), /public\/preview\.jpg: AI-made, and not an entry that the record writes/);
   // Words that say "made for this site" under a person's name, or under the site's.
   const twig = sources.find((asset) => asset.file === 'public/icons/twig.svg');
   for (const credit of ['A stick, drawn for this site', `A stick, made for ${game.site.name}`, 'Written as code for this site']) {
-    assert.match(madeHereProblems(sources.map((asset) => (asset === twig ? { ...twig, credit } : asset)), entry).join('\n'), /public\/icons\/twig\.svg: the credit line says it was made for this site and names no model/, credit);
+    assert.match(problems(but(twig, { credit })), /public\/icons\/twig\.svg: the credit line says it was made for this site and names no model/, credit);
   }
+  // The icon that every page names is the site's own and says nothing of the kind.
+  assert.equal(MADE_HERE.test(siteEntries[0].credit), false, siteEntries[0].credit);
 });
 
-test('drawn:make writes what is in the repository, and takes away a drawing it does not know', () => {
-  // A scratch site: the script, the style sheet, a credits file with two entries. Nothing is written into this repository.
+test('drawn:make writes what is in the repository, takes away a drawing it does not know, and without a browser leaves the link preview only when it is the picture of the record', () => {
+  // A scratch site: the script, the style sheet, the two fonts, the link preview with its record, a
+  // credits file with entries of several kinds. Nothing is written into this repository, and no
+  // browser is started: `--no-browser` writes everything but the link preview.
   const dir = mkdtempSync(path.join(tmpdir(), 'drawn-make-'));
   const at = (file) => path.join(dir, file);
+  const run = () => {
+    const done = spawnSync(process.execPath, [at('src/game/make-drawn.mjs'), '--no-browser'], { encoding: 'utf8' });
+    return { code: done.status, said: `${done.stdout}${done.stderr}` };
+  };
+  const css = text('src/game/theme.css');
   try {
-    for (const folder of ['src/game/drawn', 'data']) mkdirSync(at(folder), { recursive: true });
-    for (const file of ['src/game/make-drawn.mjs', 'src/game/theme.css']) cpSync(path.join(root, file), at(file));
-    const others = sources.filter((asset) => asset.author !== AUTHOR).slice(0, 2);
+    for (const folder of ['src/game/drawn', 'data', 'public/fonts']) mkdirSync(at(folder), { recursive: true });
+    for (const file of ['src/game/make-drawn.mjs', 'src/game/theme.css', 'data/drawn.json', PREVIEW.file, PREVIEW.name.font, PREVIEW.sentence.font]) cpSync(path.join(root, file), at(file));
+    const { files, entry, siteEntries } = made(css);
+    const others = sources.filter((asset) => asset.author !== AUTHOR && asset.file !== SITE_ICON).slice(0, 2);
     const stale = { kind: 'software', title: 'A drawing of another day', author: AUTHOR, source: 'original', licence: 'MIT', credit: 'Gone.' };
-    writeFileSync(at('data/sources.json'), JSON.stringify({ assets: [others[0], stale, others[1]] }));
+    const icon = { file: SITE_ICON, kind: 'site', title: 'An icon of another day', author: 'Someone', source: 'https://example.org/icon.svg', licence: 'CC0-1.0', credit: 'Someone.' };
+    writeFileSync(at('data/sources.json'), JSON.stringify({ assets: [others[0], stale, icon, others[1]] }));
     writeFileSync(at('src/game/drawn/owl.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
-    const run = spawnSync(process.execPath, [at('src/game/make-drawn.mjs')], { encoding: 'utf8' });
-    assert.equal(run.status, 0, `${run.stdout}${run.stderr}`);
-    const { files, entry } = made(text('src/game/theme.css'));
+    writeFileSync(at(SITE_ICON), text(`${FOLDER}/icon.svg`));
+    const good = run();
+    assert.equal(good.code, 0, good.said);
     assert.deepEqual(readdirSync(at('src/game/drawn')).sort(), [...files.keys()].sort(), 'the folder holds the drawings, and the stray one is gone');
     for (const [name, written] of files) assert.equal(readFileSync(at(`src/game/drawn/${name}`), 'utf8'), written, name);
     assert.equal(readFileSync(at('data/drawn.json'), 'utf8'), text('data/drawn.json'));
-    assert.deepEqual(JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets, [...others, entry], 'the other entries as they were, and one entry for the drawings');
+    assert.equal(readFileSync(at(SITE_ICON), 'utf8'), EMPTY_ICON, 'the icon that every page names is emptied');
+    assert.ok(readFileSync(at(PREVIEW.file)).equals(read(PREVIEW.file)), 'the link preview is left as it is');
+    assert.deepEqual(JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets, [...siteEntries, ...others, entry], 'the site\'s two files first, the other entries as they were, and one entry for the drawings');
+
+    // Nothing is written when the link preview would no longer be the picture of the record.
+    const refused = (change, words, why) => {
+      const before = readFileSync(at('data/drawn.json'), 'utf8');
+      writeFileSync(at(SITE_ICON), 'not written');
+      change();
+      const done = run();
+      assert.notEqual(done.code, 0, `${why}: the script went on`);
+      assert.match(done.said, words, why);
+      assert.equal(readFileSync(at('data/drawn.json'), 'utf8'), before, `${why}: the record was written all the same`);
+      assert.equal(readFileSync(at(SITE_ICON), 'utf8'), 'not written', `${why}: files were written all the same`);
+      for (const file of ['src/game/theme.css', PREVIEW.file, PREVIEW.name.font]) cpSync(path.join(root, file), at(file));
+    };
+    // The words of the picture are in the ink of the light page: another ink is another picture.
+    const otherInk = css.replace(/^( {2}--kit-ink: )#[0-9a-f]{6};$/m, '$1#000000;');
+    assert.notEqual(otherInk, css);
+    refused(() => writeFileSync(at('src/game/theme.css'), otherInk), /public\/preview\.jpg would be another picture than the one on the record/, 'a colour of the page changed');
+    refused(() => cpSync(path.join(root, PREVIEW.sentence.font), at(PREVIEW.name.font)), /would be another picture than the one on the record/, 'another font for the name');
+    refused(() => writeFileSync(at(PREVIEW.file), Buffer.concat([read(PREVIEW.file), Buffer.from([0])])), /public\/preview\.jpg is not the file data\/drawn\.json describes/, 'a picture that the record does not describe');
+    refused(() => rmSync(at(PREVIEW.file)), /is not the file data\/drawn\.json describes/, 'no picture');
     // A page without its colour stops the script: a drawing ends in the colour of its page.
-    writeFileSync(at('src/game/theme.css'), text('src/game/theme.css').replace(/^ {2}--kit-bg: #[0-9a-f]{6};\n/m, ''));
-    const without = spawnSync(process.execPath, [at('src/game/make-drawn.mjs')], { encoding: 'utf8' });
-    assert.notEqual(without.status, 0);
-    assert.match(without.stderr, /theme\.css sets no --kit-bg as #rrggbb for the light page/);
+    refused(() => writeFileSync(at('src/game/theme.css'), css.replace(/^ {2}--kit-bg: #[0-9a-f]{6};\n/m, '')), /theme\.css sets no --kit-bg as #rrggbb for the light page/, 'a page without its colour');
+    // And with everything as it is in the repository, it runs again.
+    const again = run();
+    assert.equal(again.code, 0, again.said);
+    assert.equal(readFileSync(at(SITE_ICON), 'utf8'), EMPTY_ICON);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/** What the site's code says of the drawings, comments left out: each line that names one, with its file. */
+function drawingsInCode(files, contentOf) {
+  return files.flatMap((file) =>
+    contentOf(file)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('\n')
+      .filter((line) => !/^\s*\/\//.test(line) && /drawn\//.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+}
+
+/** The footer's line about what a model made, as parts.tsx writes it. */
+const aiMadeLine = (parts) => /\nfunction AiMade\(\) \{\n[\s\S]*?\n\}\n/.exec(parts)?.[0] ?? '';
+
+/** What is wrong with the way the site's code puts the drawing for the tab into the page: it comes with the footer's line, and goes with it. */
+function tabIconProblems(parts) {
+  const problems = [];
+  const code = parts.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+  const line = aiMadeLine(code);
+  const effect = /\n {2}useLayoutEffect\(\(\) => \{\n {4}const icon = document\.querySelector<HTMLLinkElement>\('link\[rel="icon"\]'\);\n {4}const plain = icon\?\.getAttribute\('href'\);\n {4}if \(!icon \|\| !plain\) return undefined;\n {4}icon\.setAttribute\('href', tabIcon\);\n {4}return \(\) => icon\.setAttribute\('href', plain\);\n {2}\}, \[\]\);\n/;
+  if (!effect.test(line)) problems.push('the footer\'s line does not put the icon into the tab before the page is painted and take it out as it goes');
+  const elsewhere = code.replace(line, '').split('\n').filter((one) => /\btabIcon\b/.test(one)).map((one) => one.trim());
+  if (elsewhere.join('\n') !== "import tabIcon from './drawn/icon.svg';") problems.push(`the drawing for the tab is used outside the footer's line: ${elsewhere.join(' | ') || 'not imported'}`);
+  if ((line.match(/\btabIcon\b/g) ?? []).length !== 1) problems.push('the footer\'s line names the drawing for the tab once');
+  return problems;
+}
+
+test('the icon that every page names is an empty file, and the sprig comes into the browser\'s tab with the footer\'s line and goes with it', () => {
+  // The kit writes the address of public/favicon.svg into the head of every page, also of the pages
+  // written at build time, which do not say what a model made. So that file shows nothing, and the
+  // drawing for the tab (where: "tab" on the record) is named by the footer's line alone.
+  const { record, siteEntries } = made(text('src/game/theme.css'));
+  assert.equal(SITE_ICON, 'public/favicon.svg');
+  assert.match(headHtml(game, homeMeta(game)), new RegExp(`<link rel="icon" href="${game.site.basePath}favicon\\.svg" type="image/svg\\+xml">`), 'the icon the kit names in the head of a page');
+  assert.equal(text(SITE_ICON), EMPTY_ICON, `${SITE_ICON} is not the empty file drawn:make writes: a page read without scripts would show a picture in the tab and say nothing of it`);
+  assert.doesNotMatch(EMPTY_ICON, /<(?!svg )/, 'the empty icon holds no shape');
+  // Its entry is the site's own, the first of the credits, and says what the file is.
+  assert.deepEqual(sources[0], siteEntries[0], `the entry of ${SITE_ICON}: run "npm run drawn:make"`);
+  assert.deepEqual({ kind: siteEntries[0].kind, author: siteEntries[0].author, source: siteEntries[0].source, licence: siteEntries[0].licence }, { kind: 'site', author: game.site.name, source: 'original', licence: LICENCE.id });
+  assert.match(siteEntries[0].credit, /^An empty file\./);
+  // No other file of public/ is the site's own work.
+  assert.deepEqual(sources.filter((asset) => asset.file && OURS.some((name) => asset.author.includes(name))), [siteEntries[0]]);
+
+  // One drawing is for the tab, and it is the one parts.tsx imports.
+  const forTab = Object.entries(record).filter(([, drawing]) => drawing.where === 'tab').map(([name]) => name);
+  assert.deepEqual(forTab, ['icon.svg']);
+  const code = filesUnder('src/game').filter((name) => /\.tsx?$/.test(name));
+  assert.deepEqual(drawingsInCode(code, text), [`src/game/parts.tsx: import tabIcon from './${FOLDER.slice('src/game/'.length)}/${forTab[0]}';`], 'the site\'s code names a drawing in one place: the import of the icon for the tab');
+  const parts = text('src/game/parts.tsx');
+  assert.deepEqual(tabIconProblems(parts), []);
+  // The line that sets it is the line that says so.
+  assert.match(aiMadeLine(parts), /\{t\('es\.info\.sentence'\)\}/);
+
+  // The rule fails for an icon that is set for every page, set and never taken back, or used a second time.
+  const line = aiMadeLine(parts);
+  const withLine = (changed) => parts.replace(line, changed);
+  assert.notEqual(withLine(line.replace("    return () => icon.setAttribute('href', plain);\n", '')), parts);
+  assert.match(tabIconProblems(withLine(line.replace("    return () => icon.setAttribute('href', plain);\n", ''))).join('\n'), /does not put the icon into the tab before the page is painted and take it out as it goes/);
+  assert.match(tabIconProblems(withLine(line.replace('useLayoutEffect(() => {\n    const icon', 'useEffect(() => {\n    const icon'))).join('\n'), /does not put the icon into the tab before the page is painted/);
+  assert.match(tabIconProblems(`${parts}\ndocument.querySelector('link[rel="icon"]')?.setAttribute('href', tabIcon);\n`).join('\n'), /used outside the footer's line/);
+  assert.match(tabIconProblems(parts.replace("import tabIcon from './drawn/icon.svg';", "import tabIcon from './drawn/sprig-light.svg';")).join('\n'), /used outside the footer's line/);
+  assert.match(tabIconProblems(parts.replace(line, '\n')).join('\n'), /does not put the icon into the tab/);
+  assert.deepEqual(drawingsInCode(['a.tsx'], () => "// import a from './drawn/a.svg';\n/* './drawn/b.svg' */\nconst owl = new URL('./drawn/owl.svg', import.meta.url);\n"), ["a.tsx: const owl = new URL('./drawn/owl.svg', import.meta.url);"]);
 });
 
 /** The width and height of a JPEG, from its frame header. */
@@ -383,112 +521,62 @@ function jpegSize(bytes) {
   return undefined;
 }
 
-test('the site icon and the link-preview picture are the header picture, and nothing is redrawn', () => {
-  const header = artPack.slots[SLOT];
-  const icon = text('public/favicon.svg');
-  const iconEntry = sources.find((asset) => asset.file === 'public/favicon.svg');
-  const previewEntries = sources.filter((asset) => (asset.file ?? '').startsWith('public/preview.'));
-  assert.equal(game.site.previewImage, PREVIEW_IMAGE, 'config.ts takes the preview picture from art-site.ts');
-  if (!header) {
-    // A site without pictures (art:pull -- --none, then art:site -- --none): an empty icon and no preview.
-    assert.equal(icon, EMPTY_ICON, 'run "npm run art:site -- --none"');
-    assert.equal(PREVIEW_IMAGE, undefined);
-    assert.deepEqual(previewEntries, []);
-    assert.equal(publicFiles.some((file) => file.startsWith('public/preview.')), false);
-    assert.deepEqual({ slot: artSite.slot, pack: artSite.pack, icon: artSite.icon, preview: artSite.preview }, { slot: null, pack: null, icon: { file: 'public/favicon.svg', picture: null, written: hash('sha256', icon) }, preview: null });
-    return;
+test('the link preview is the picture its record describes: set from the drawings of the light page, with the name of the site and the sentence about what a model made inside it', () => {
+  // A link preview is shown where no page of the site is, so no line of a page can say what a model
+  // made beside it. The picture carries the sentence itself, word for word.
+  const css = text('src/game/theme.css');
+  const { files, record, siteEntries, preview, page } = made(css);
+  const picture = read(PREVIEW.file);
+  assert.equal(`public/${game.site.previewImage}`, PREVIEW.file, 'site.previewImage of config.ts is the picture drawn:make writes');
+  assert.equal(picture.subarray(0, 3).toString('hex'), 'ffd8ff', 'a JPEG');
+  assert.deepEqual(jpegSize(picture), { width: 1200, height: 630 });
+  assert.deepEqual({ width: PREVIEW.width, height: PREVIEW.height }, { width: 1200, height: 630 });
+
+  // The record: what the picture is set from, each with its SHA-256, the words, the page a browser was
+  // shown and the file it saved. A drawing, a colour, a font or a word changed without the script fails here.
+  assert.deepEqual(drawnRecord.preview, { ...preview, bytes: picture.length, sha256: hash('sha256', picture) }, `${PREVIEW.file} is not the picture data/drawn.json describes, or would be another today: run "npm run drawn:make"`);
+  assert.equal(preview.author, AUTHOR);
+  assert.equal(preview.page, hash('sha256', Buffer.from(page)));
+  assert.deepEqual(preview.drawings, Object.fromEntries([PREVIEW.backdrop, PREVIEW.sprig].map((name) => [record[name].file, record[name].sha256])));
+  for (const name of [PREVIEW.backdrop, PREVIEW.sprig]) assert.deepEqual({ theme: record[name].theme, where: record[name].where }, { theme: 'light', where: 'page' }, `${name}: a drawing of the light page`);
+  assert.deepEqual(preview.fonts, Object.fromEntries([PREVIEW.name.font, PREVIEW.sentence.font].map((file) => [file, hash('sha256', read(file))])));
+  // The fonts are files of the site, each with its entry on the credits page.
+  for (const file of Object.keys(preview.fonts)) {
+    assert.ok(game.site.preloadFonts.includes(file.slice('public/'.length)), `${file}: a font the pages use`);
+    assert.equal(sources.filter((asset) => asset.file === file && asset.kind === 'font').length, 1, `${file}: its entry in data/sources.json`);
   }
-  assert.equal(art.slots[SLOT].file, header.file);
-  assert.deepEqual(artSite.pack, { repository: artPack.pack.repository, commit: artPack.pack.commit }, 'made from another state of the pack than the pictures: run "npm run art:site" again');
-  const picture = read(`public/art/${header.file}`);
-  const credited = sources.find((asset) => asset.file === `public/art/${header.file}`);
 
-  // The icon holds the header picture's file, byte for byte, and shows one square part of it.
-  const held = pictureIn(icon);
-  assert.ok(held, 'public/favicon.svg is not an icon written by art:site');
-  assert.ok(held.bytes.equals(picture), `the picture inside the icon is not public/art/${header.file}`);
-  assert.deepEqual(held.window, { x: WINDOW.x, y: WINDOW.y, width: WINDOW.size, height: WINDOW.size });
-  assert.ok(WINDOW.x >= 0 && WINDOW.y >= 0 && WINDOW.x + WINDOW.size <= 160 && WINDOW.y + WINDOW.size <= 160, 'the window lies inside the picture');
-  assert.equal((icon.match(/<(?!\/|svg |image |!--)/g) ?? []).length, 0, 'nothing but the picture is in the icon');
-  assert.deepEqual(artSite.icon, { file: 'public/favicon.svg', picture: `public/art/${header.file}`, sha1: header.sha1, window: WINDOW, written: hash('sha256', icon) });
+  // The words in the picture: the name of the site, and the sentence of the round button and the footer.
+  assert.equal(PREVIEW.name.text, game.site.name);
+  assert.equal(PREVIEW.sentence.text, game.texts.en['es.info.sentence']);
+  assert.deepEqual({ name: preview.name, sentence: preview.sentence }, { name: game.site.name, sentence: game.texts.en['es.info.sentence'] });
+  const words = page.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<title>[^<]*<\/title>/, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(words, `${game.site.name} ${game.texts.en['es.info.sentence']}`, 'the picture holds the name and the sentence, and no other word');
 
-  // The preview: a JPEG of 1200 by 630, the file the script wrote.
-  assert.equal(PREVIEW_IMAGE, PREVIEW.file);
-  const preview = read(`public/${PREVIEW.file}`);
-  assert.deepEqual(jpegSize(preview), { width: PREVIEW.width, height: PREVIEW.height });
-  assert.equal(artSite.preview.written, hash('sha256', preview), `public/${PREVIEW.file} is not the file art:site wrote`);
-  assert.deepEqual({ ...artSite.preview, written: '', picture: { ...artSite.preview.picture, sha1: '' } }, {
-    file: `public/${PREVIEW.file}`, picture: { sha1: '', size: 640, shown: PREVIEW.height }, width: PREVIEW.width, height: PREVIEW.height, field: PREVIEW.field, written: '',
-  });
-  assert.match(artSite.preview.picture.sha1, /^[0-9a-f]{40}$/);
+  // The page a browser is shown holds all it shows: the two drawings and the two fonts as they are on
+  // the record, nothing that runs, and no address to ask.
+  const held = [...page.matchAll(/data:([a-z0-9/+-]+);base64,([A-Za-z0-9+/=]+)/g)].map(([, type, bytes]) => `${type} ${hash('sha256', Buffer.from(bytes, 'base64'))}`);
+  assert.deepEqual(held.sort(), [
+    ...[PREVIEW.name.font, PREVIEW.sentence.font].map((file) => `font/woff2 ${preview.fonts[file]}`),
+    ...[PREVIEW.backdrop, PREVIEW.sprig].map((name) => `image/svg+xml ${record[name].sha256}`),
+  ].sort());
+  assert.equal(files.get(PREVIEW.backdrop), text(`${FOLDER}/${PREVIEW.backdrop}`));
+  const bare = page.replace(/data:[a-z0-9/+-]+;base64,[A-Za-z0-9+/=]+/g, 'data:');
+  assert.doesNotMatch(bare, /<script|\bon[a-z]+\s*=|https?:|\/\/|@import|<link|<iframe/i, 'the page of the link preview runs nothing and asks for nothing');
+  for (const [, address] of bare.matchAll(/(?:url\(|src=")([^)"]*)/g)) assert.equal(address, 'data:', `the page of the link preview names ${address}`);
+  // The words are in the ink of the light page on its colour; test/theme.test.mjs holds that ink on every colour of the trees.
+  assert.ok(bare.includes(`background: ${record[PREVIEW.backdrop].colours.page} url(data:)`) && bare.includes(`color: ${record[PREVIEW.sprig].colours.stalk};`), 'the colours of the light page');
 
-  // Both are credited as the picture is: the artist, the page of the book, public domain.
-  assert.equal(previewEntries.length, 1);
-  for (const entry of [iconEntry, previewEntries[0]]) {
-    assert.deepEqual(
-      { kind: entry.kind, author: entry.author, source: entry.source, licence: entry.licence, licenceUrl: entry.licenceUrl },
-      { kind: 'site', author: header.artist, source: credited.source, licence: 'Public-Domain', licenceUrl: credited.licenceUrl },
-      entry.file,
-    );
-    assert.ok(entry.credit.startsWith(`${header.credit}. `), `${entry.file}: the credit line begins with the picture's`);
-    assert.match(entry.credit, /Nothing is redrawn\. Decoration only: not the game's art\.$/, entry.file);
+  // Another colour of the page is another page for the browser, so another picture: the record fails then.
+  for (const name of ['--kit-bg', '--kit-ink']) {
+    const other = css.replace(new RegExp(`^( {2}${name}: )#[0-9a-f]{6};$`, 'm'), '$1#123456;');
+    assert.notEqual(made(other).preview.page, preview.page, `${name} changed, and the page of the link preview is the same`);
   }
-  assert.equal(previewEntries[0].file, `public/${PREVIEW.file}`);
-});
 
-// The larger file of the header picture is in the picture pack, not here. With the pack at hand
-// (EVERDELL_ART names its folder) the record is read against it, at the commit the record names.
-const packFolder = process.env.EVERDELL_ART;
-test('with the picture pack at hand: the preview shows the pack\'s larger file of the header picture', { skip: packFolder && artPack.slots[SLOT] ? false : 'set EVERDELL_ART to the folder of the picture pack' }, () => {
-  const show = (file) => execFileSync('git', ['-C', packFolder, 'show', `${artSite.pack.commit}:${file}`], { maxBuffer: 256 * 1024 * 1024 });
-  const picture = JSON.parse(show('manifest.json').toString('utf8')).entries.find((entry) => entry.id === artPack.slots[SLOT].entry).picture;
-  assert.equal(picture.sha1.small, artPack.slots[SLOT].sha1, 'the header picture');
-  assert.equal(picture.sha1.large, artSite.preview.picture.sha1, 'the larger file of the same picture');
-  assert.equal(hash('sha1', show(picture.files.large)), artSite.preview.picture.sha1);
-  assert.equal(picture.fetched.sha256, artPack.slots[SLOT].from.sha256, 'cut from the same fetched book file');
-});
-
-test('art:site -- --none leaves an empty icon and no preview, and only once the pictures are gone', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'art-site-'));
-  const at = (file) => path.join(dir, file);
-  const run = () => {
-    const done = spawnSync(process.execPath, [at('src/game/import-art-site.mjs'), '--none'], { encoding: 'utf8' });
-    return { code: done.status, said: `${done.stdout}${done.stderr}` };
-  };
-  try {
-    for (const folder of ['src/game', 'data', 'public']) mkdirSync(at(folder), { recursive: true });
-    cpSync(path.join(root, 'src/game/import-art-site.mjs'), at('src/game/import-art-site.mjs'));
-    const title = sources[0].title;
-    const assets = [
-      { file: 'public/favicon.svg', kind: 'site', title, author: 'An Artist', source: 'https://archive.org/details/book/page/n4', licence: 'Public-Domain', credit: 'An Artist, A Book (1900).' },
-      { file: 'public/preview.jpg', kind: 'site', title: 'Link preview picture', author: 'An Artist' },
-      { kind: 'software', title: 'React' },
-    ];
-    writeFileSync(at('data/sources.json'), JSON.stringify({ assets }));
-    writeFileSync(at('public/favicon.svg'), text('public/favicon.svg'));
-    writeFileSync(at('public/preview.jpg'), 'a picture');
-    // While the header picture is in place, the icon is not emptied.
-    writeFileSync(at('data/art-pack.json'), JSON.stringify({ pack: {}, slots: { [SLOT]: { file: 'decor-a-picture-160.webp' } } }));
-    const early = run();
-    assert.equal(early.code, 1, early.said);
-    assert.match(early.said, /art:pull -- --none/);
-    assert.equal(readFileSync(at('public/favicon.svg'), 'utf8'), text('public/favicon.svg'));
-    // Without it: an empty icon under the same title, no preview picture, and the config is told.
-    writeFileSync(at('data/art-pack.json'), JSON.stringify({ pack: null, slots: {} }));
-    const done = run();
-    assert.equal(done.code, 0, done.said);
-    assert.equal(readFileSync(at('public/favicon.svg'), 'utf8'), EMPTY_ICON);
-    assert.equal(existsSync(at('public/preview.jpg')), false);
-    assert.match(readFileSync(at('src/game/art-site.ts'), 'utf8'), /^export const PREVIEW_IMAGE: string \| undefined = undefined;$/m);
-    const written = JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets;
-    assert.deepEqual(written.map((asset) => asset.file ?? asset.title), ['public/favicon.svg', 'React']);
-    assert.deepEqual({ title: written[0].title, author: written[0].author, source: written[0].source }, { title, author: game.site.name, source: 'original' });
-    assert.deepEqual(creditProblems(['public/favicon.svg'], written, () => EMPTY_ICON), []);
-    const record = JSON.parse(readFileSync(at('data/art-site.json'), 'utf8'));
-    assert.deepEqual({ slot: record.slot, pack: record.pack, preview: record.preview, picture: record.icon.picture }, { slot: null, pack: null, preview: null, picture: null });
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+  // The credits: its entry is the second, AI-made, and says what it is made of.
+  assert.deepEqual(sources[1], siteEntries[1], `the entry of ${PREVIEW.file}: run "npm run drawn:make"`);
+  assert.deepEqual({ file: siteEntries[1].file, kind: siteEntries[1].kind, author: siteEntries[1].author, source: siteEntries[1].source, licence: siteEntries[1].licence }, { file: PREVIEW.file, kind: 'site', author: AUTHOR, source: 'original', licence: LICENCE.id });
+  assert.match(siteEntries[1].credit, /^AI-made for this site: .* Not the game's art\.$/);
 });
 
 /** A value's parts between the commas that stand outside brackets. */
@@ -649,12 +737,13 @@ test('the site\'s own code draws nothing, and its style sheet what is on the rec
   assert.notDeepEqual(ornamentsIn(css), onRecord(drawnRecord.ornaments.slice(1)), 'an ornament taken off the record');
   assert.notDeepEqual(ornamentsIn(css), onRecord([...drawnRecord.ornaments, { selector: '.kit-footer', property: 'box-shadow' }]), 'an ornament on the record that the style sheet does not draw');
 
-  // The pictures the style sheet names: the site icon, a file of public/, and the drawings of the record,
-  // every one of them and no other picture.
+  // The pictures the style sheet names: the drawings of the record that are shown in the page, every one
+  // of them and no other picture. The icon for the tab is named by the footer's line (parts.tsx), and
+  // the icon that every page names is not a picture of the style sheet's.
   const named = picturesNamed(css);
-  const recorded = Object.keys(drawnRecord.drawings).map((name) => `./drawn/${name}`);
-  assert.deepEqual([...named].sort(), ['/favicon.svg', ...recorded].sort(), 'theme.css names a picture that is not on the record, or leaves a drawing of the record unused');
-  assert.ok(hasFile('public/favicon.svg'));
+  const recorded = Object.entries(drawnRecord.drawings).filter(([, drawing]) => drawing.where === 'page').map(([name]) => `./drawn/${name}`);
+  assert.deepEqual([...named].sort(), [...recorded].sort(), 'theme.css names a picture that is not on the record as a drawing of the page, or leaves such a drawing unused');
+  assert.equal(recorded.length, 4);
   for (const address of recorded) assert.ok(hasFile(`src/game/${address.slice(2)}`), address);
   assert.deepEqual(picturesNamed(".a { background: url( \"./drawn/owl.svg\" ) } /* url('x.png') */ @font-face { src: url('/fonts/a.woff2') }"), ['./drawn/owl.svg']);
 });
