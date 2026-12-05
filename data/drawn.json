@@ -104,6 +104,12 @@
       "property": "box-shadow",
       "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it",
       "author": "AI-made"
+    },
+    {
+      "selector": ":root[data-es-ai-said] body",
+      "property": "background-image",
+      "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle",
+      "author": "AI-made"
     }
   ]
 }

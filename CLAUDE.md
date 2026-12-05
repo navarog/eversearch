@@ -84,8 +84,8 @@ down").
   canvas, and an ornament, which is what a style rule draws beyond colouring and rounding a box
   (gradients, clip paths, turned borders, shadows laid over each other). The site has four drawings (the
   trees behind the top of the page and the sprig beside the name, each for the light and for the dark
-  page) and one ornament (the edges of the wooden bar). They are allowed because of two things, and
-  neither may go:
+  page) and two ornaments (the edges of the wooden bar, and the ends of the trees thinning into the page
+  in a window wider than the drawing). They are allowed because of two things, and neither may go:
   - the record. `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into
     `src/game/drawn/`, their record `data/drawn.json` (each drawing with its seed, colours, size and
     SHA-256; each ornament with its rule in `theme.css`) and their one entry in `data/sources.json`, with
@@ -95,9 +95,16 @@ down").
   - the page saying so, in one sentence (`es.info.sentence`): "The background and the ornaments are
     AI-made for this site. None of them is the game's art." `src/game/parts.tsx` puts it into two of the
     kit's places: a round button with the letter i above the search box, which opens it with the way to
-    the credits, and a line in the footer of every page. The wording is the owner's. It is true of every
+    the credits, and a line in the kit's footer. The wording is the owner's. It is true of every
     drawing and ornament of the record, and stays so: what is drawn next is a background or an ornament,
     or the sentence changes with it, in the text and in `e2e/theme.spec.ts`.
+
+  No drawing shows where the sentence is not. The footer's line marks the page's root while it is in the
+  page (`data-es-ai-said`, set and taken off in `AiMade` of `parts.tsx`), and `theme.css` names the
+  drawings for a marked root only, and lays the ornament over them there: they come with the sentence
+  and go with it. The kit's script draws the line. The pages written at build time have no place for a
+  part, so they have no mark: the page's plain colour, no drawing and no ornament, until the kit has
+  such a place. A rule that names a drawing for every page would show it there unsaid.
 
   A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
   it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
@@ -108,14 +115,18 @@ down").
   `test/pictures.test.mjs` fails for a file in `public/` whose author is this site, for a picture file
   elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
   a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
-  made for this site and is not on the record as AI-made, and for a drawing in `src/game/` that the
+  made for this site and is not on the record as AI-made, for a drawing in `src/game/` that the
   record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
-  rule that must fail). The rule is wider than the test: a shape made in a way the test does not know is
-  a drawing all the same. A declaration the test takes for a drawing and that is plain styling gets its
-  case among the test's `plain` rules, with the reason, not a way around the test.
+  rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
+  root, and for an ornament on a part that a page written at build time has. The rule is wider than
+  the test: a shape made in a way the test does not know is a drawing all the same. A declaration the
+  test takes for a drawing and that is plain styling gets its case among the test's `plain` rules, with
+  the reason, not a way around the test.
   `e2e/theme.spec.ts` holds the built page to the record: every picture a page asks for is a file of
-  `public/` with its entry or a drawing of the record, the button opens and closes with the keyboard and
-  is hit at its middle on a first visit, and its sentence is word for word the footer's.
+  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing
+  and says nothing of one, the button opens and closes with the keyboard, is hit at its middle on a
+  first visit and lies on no other control above the list at any width, and its sentence is word for
+  word the footer's.
 - The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
   (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
   `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
@@ -304,8 +315,12 @@ page. What follows is how that works:
   order. First card at 1280×800: 501 px with Everdell chosen, 326 px for Duo and Emerland; at 390×844:
   360 px. The first row of cards is whole on the first screen in every game (`e2e/everdell.spec.ts`).
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
-  of their own, and at 1000 px Everdell's first card begins at 653 px. `e2e/theme.spec.ts` holds a limit
-  for each list at widths from 320 to 1920 px: what stands above the list may take less room, never more.
+  of their own, and at 1000 px Everdell's first card begins at 653 px. The place changes with the width
+  in steps, as a row above the list wraps or a control gets its own line. `e2e/theme.spec.ts` has those
+  steps for five lists from 320 to 1920 px (`LISTS`: the three games, all three, and Everdell with
+  "works with" on), each with the place of the first card as its limit: what stands above the list may
+  take less room, never more. A part that is a few pixels wider can cost a row in a band of widths that
+  no test screen has: `THEME_WIDTHS=all` goes through every width.
   A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
   reasons).
 - Nothing above the list follows the pointer (`@media (pointer: …)`) on a narrow screen: the height of
@@ -319,8 +334,9 @@ page. What follows is how that works:
 ## The look: two pages, the trees, the wood
 
 `src/game/theme.css` names the colours of two pages: a parchment clearing (light) and a deep forest (dark).
-Behind the top of every page stand trees, a search bar of wood under the header, and the foot of the page
-is a board of wood. The cards are the same light sheets on both pages.
+Behind the top of a page stand trees, a search bar of wood under the header, and the foot of the page
+is a board of wood. The cards are the same light sheets on both pages. A page as the build wrote it has
+the light page's colours and no trees ("What may be shown" above).
 
 - Every colour is a property of the theme's block (`:root`, `:root[data-theme='dark']`), and
   `test/theme.test.mjs` works out every pair: an ink on its ground 4.5:1 or more (`WORDS`), a mark on
@@ -330,28 +346,38 @@ is a board of wood. The cards are the same light sheets on both pages.
   kit or the site draws inside a card has the card's colours on both pages. The search bar does the same
   for what is chosen in it, and the bar and the foot take the ink of the wood for their focus ring: the
   page's ring does not show on wood.
-- The trees are the page's background (`--kit-bg-image`): as wide as the window, and below
-  `--es-backdrop-width` they stop getting smaller. Words stand on them. The page's ink and its soft ink
-  read on every colour of both drawings (`test/theme.test.mjs`, from `drawings` in
-  `src/game/make-drawn.mjs`: a colour changed there is worked out again). The colour of a link does not
-  read on the darker trees of the light page: near the top of a page, what is written in that colour
-  has a ground of its own (a sheet, a control) or takes the ink of the words around it and is told by
-  its line. `e2e/theme.spec.ts` reads the pixels under the words on the built page: a list with
-  everything above it open, in both themes, and an entry's page without scripts at widths from 320 to
-  1920 px (every sixteenth, and both sides of each width at which a style sheet changes the page), the
-  other views at eight widths. A page without scripts is the light page for every visitor: the kit's
-  script chooses the dark one. `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width: run
-  it after a change to a drawing, a palette or what stands at the top of a page.
+- The trees are the page's background (`--kit-bg-image`): as wide as the window between two widths.
+  Below `--es-backdrop-width` they stop getting smaller. Above `--es-backdrop-most` (1920 px) they stop
+  growing and stand in the middle of the window, their two ends thinning into the page: the page is
+  1240 px at the most, so from there on its words stand on the same part of the drawing whatever the
+  window. Words stand on the trees. The page's ink and its soft ink read on every colour the two
+  drawings are drawn in (`test/theme.test.mjs`, from `drawings` in `src/game/make-drawn.mjs`: a colour
+  changed there is worked out again). Two things do not read everywhere on them. The colour of a link
+  does not on the darker trees of the light page: near the top of a page, what is written in that
+  colour has a ground of its own (a sheet, a control) or takes the ink of the words around it and is
+  told by its line. And on the light that is laid over the sky of the dark page the data test holds
+  the page's ink alone: the soft ink does not read where that light is strongest, and no words in it
+  may stand there. `e2e/theme.spec.ts` reads the pixels under the words on the built page: a list with
+  everything above it open, in both themes, at widths from 320 to 1920 px (every sixteenth, and both
+  sides of each width at which a style sheet changes the page), the other views at eight widths, and
+  five views in four wider windows up to 3840 px. A page without scripts is the light page for every
+  visitor (the kit's script chooses the dark one) and has no trees; the same spec reads four such
+  pages. `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to
+  1920 px: run it after a change to a drawing, a palette or what stands at the top of a page.
 - The wooden bar is the kit's search bar with a board under it (`.kit-searchbar::before`). From 600 px
   the kit sets the bar's margin and padding with `!important`, which the site's sheet cannot change:
   the board keeps to the inside of that box.
-- The round button and the games stand in the header's row where there is room, and the style sheet
-  lifts them there (they are placed against `.kit-page`; the kit has no place in its header): the button
-  from 600 px, the games from 1280 px, where the row has 741 px between the name and the choice of the
-  theme. Under 600 px the button stands at the end of the row above the search box. What is lifted keeps
-  its place in the keyboard's order, which is the page's: the name, the theme, the games, "works with",
-  the note, the button, the search box. `e2e/theme.spec.ts` holds that the games touch neither the name
-  nor the choice of the theme from 1280 to 1920 px, and that each of them is hit at its middle.
+- The round button and the games stand in the header's row, and the style sheet lifts them there
+  (they are placed against `.kit-page`; the kit has no place in its header): the button from 480 px,
+  the games from 1280 px, the width from which the row is as wide in every window. Under 480 px the
+  button stands at the end of the row above the search box. That row begins with the way to the note
+  on what is missing, which is as wide as its words and no wider: a control with a box of its own
+  there reaches under the button, and costs a row above the list where it no longer fits beside
+  "works with". What is lifted keeps its place in the keyboard's order, which is the page's: the name,
+  the theme, the games, "works with", the note, the button, the search box. `e2e/theme.spec.ts` holds
+  that the games touch neither the name nor the choice of the theme from 1280 to 1920 px, that each of
+  them is hit at its middle, and that the button's box crosses no other control above the list from
+  320 to 1920 px, with the note closed and open.
 - On a phone the credits are a sheet from edge to edge. An inherited test jumps to the foot of that
   page and wants every picture of the list loaded; a browser loads those within its reach of the first
   screen and of the last, and a list that wraps into more lines has pictures out of both.

@@ -4,20 +4,23 @@
  *
  *   aboveSearch   a round button with the letter i. It opens the sentence about what a model made
  *                 (`es.info.sentence`) and the way to the credits, where the record is
- *   footer        the site's lines in the footer of every page, between the row of the other card
- *                 searches and the row of links: the line for the publisher, then the same sentence
- *                 about what a model made, word for word
+ *   footer        the site's lines in the kit's footer, between the row of the other card searches
+ *                 and the row of links: the line for the publisher, then the same sentence about
+ *                 what a model made, word for word
  *
  * A picture that a model made may be shown here when its record says so and the page says so
- * (CLAUDE.md, "What may be shown"). The button and the footer's second line are the page saying so.
- * e2e/theme.spec.ts opens and closes the button with the keyboard and compares the two.
+ * (CLAUDE.md, "What may be shown"). The button and the footer's second line are the page saying so,
+ * and the drawings show where that line is and nowhere else (`AiMade` below). The kit's script draws
+ * the parts: a page as the build wrote it, which a visitor without scripts reads, has no place for
+ * one, so it has neither line and no drawing. e2e/theme.spec.ts opens and closes the button with the
+ * keyboard, compares the two sentences and reads the pages without scripts.
  *
  * The kit draws such a part in its own tree, with the page it belongs to, and hands it its texts
  * (`useKit`). So nothing here places a part, shows or hides one by the address or listens for the
  * address, as the parts beside the kit's page have to (Site.tsx, mount.ts, bridge.ts): the games,
  * "works with", the note on what is missing and the list of the publisher's documents.
  */
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useKit, type Parts } from '../kit/app/context.tsx';
 import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
@@ -98,9 +101,24 @@ function FootLine({ name, text }: { name: string; text: string }) {
   );
 }
 
-/** The line about what a model made: the sentence the button opens. Its mark is drawn by the style sheet, a letter in a ring. */
+/**
+ * The line about what a model made: the sentence the button opens. Its mark is drawn by the style
+ * sheet, a letter in a ring.
+ *
+ * While the line is in the page, the page says what a model made, and the line marks the page's root
+ * for it. The style sheet names the drawings for a marked root only (theme.css, `data-es-ai-said`):
+ * no drawing shows on a page that does not have the sentence. The mark is set before the page is
+ * painted, so the drawings and the line come together.
+ */
 function AiMade() {
   const { t } = useKit();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.dataset.esAiSaid = '';
+    return () => {
+      delete root.dataset.esAiSaid;
+    };
+  }, []);
   return (
     <p className="es-foot es-ai" data-foot="ai-made" data-ai-made>
       {t('es.info.sentence')}

@@ -7,7 +7,8 @@
 //   - every mark that must be told from its ground (the line around a control, a focus ring,
 //     a chosen chip, a card on the page): 3:1 or more;
 //   - every colour of a drawing against the page's soft ink, which is the faintest ink that
-//     stands on the page itself: 4.5:1 or more.
+//     stands on the page itself: 4.5:1 or more. A light laid over a drawing's sky is held
+//     against the page's ink alone; the soft ink does not read on it at its strongest.
 // The browser tests read the page as it is drawn (e2e/site.spec.ts the kit's parts against the
 // ground the style sheet names, e2e/theme.spec.ts the pixels under the words on the drawing).
 import assert from 'node:assert/strict';
@@ -122,7 +123,7 @@ for (const theme of ['light', 'dark']) {
     assert.equal(game.site.themeColor[theme], colours(theme)['--kit-bg'], '`themeColor` of config.ts and --kit-bg of theme.css');
   });
 
-  test(`every colour of the drawing behind the ${theme} page holds 4.5:1 against the page's soft words`, () => {
+  test(`every colour of the drawing behind the ${theme} page holds 4.5:1 against the page's soft words, and a light laid over its sky against the page's ink`, () => {
     const named = colours(theme);
     const soft = named['--kit-ink-soft'];
     const behind = Object.entries(drawings(css)).filter(([, drawing]) => drawing.theme === theme && drawing.words.length > 0);
@@ -141,8 +142,10 @@ for (const theme of ['light', 'dark']) {
       }
       if (!drawing.over) continue;
       // A light laid over the sky at an opacity: at its strongest it stands under the top of the page,
-      // where the name is, in the page's own ink. (What else stands there has a ground of its own; the
-      // browser test reads the pixels under every word.)
+      // where the name is, in the page's own ink. That ink is what this holds. The soft ink does not
+      // read on the light at its strongest, and nothing in that ink may stand there: the browser test
+      // reads the pixels under every word, in a window of any width (the trees stop growing at
+      // `--es-backdrop-most`, so the light stays where it is read).
       const { colour, opacity, on } = drawing.over;
       const lit = over(drawing.colours[colour], drawing.colours[on], drawing.colours[opacity]);
       const ratio = contrast(named['--kit-ink'], lit);

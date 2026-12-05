@@ -52,7 +52,7 @@ Counted from `data/cards.json`:
 - **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
   its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
   the page is decorated with six old book illustrations in the public domain, and its background and
-  ornaments are AI-made for this site, which every page says ("The pictures" below).
+  ornaments are AI-made for this site, which the page says wherever it shows them ("The pictures" below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, and links to the publisher's documents.
@@ -169,8 +169,9 @@ for this site, the page says so, and a record names each of them.
   reading a book): the icon holds that picture's file and shows a square part of it, the preview shows the
   same picture in a larger size on a plain field of its paper colour.
 - **The background and the ornaments** are AI-made for this site: the trees behind the top of the page and
-  the sprig beside the name, each drawn for the light and for the dark page, and the edges of the wooden
-  bar that the search box stands on. None of them is the game's art.
+  the sprig beside the name, each drawn for the light and for the dark page, the edges of the wooden bar
+  that the search box stands on, and the ends of the trees, which thin into the page in a window wider
+  than the drawing. None of them is the game's art.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
 that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The symbols
@@ -179,10 +180,14 @@ and the colour marks stand out 3:1 or more from the grounds they are on, in both
 
 **What a model made is said on the page.** A round button with the letter i, at the top of the list,
 opens the sentence "The background and the ornaments are AI-made for this site. None of them is the game's
-art." and the way to the credits; the footer of every page has the same sentence, and the credits page
-lists them with "AI-made" in the place of an author. On a screen from 600 px the button stands in the
-header's row, beside the choice of the theme; on a narrower one it stands at the end of the row above the
-search box.
+art." and the way to the credits; the footer has the same sentence, and the credits page lists them with
+"AI-made" in the place of an author. On a screen from 480 px the button stands in the header's row, beside
+the choice of the theme; on a narrower one it stands at the end of the row above the search box.
+
+**No drawing is shown unsaid.** The site's script draws the button and the footer's line. While that line
+is in the page it marks the page, and the style sheet names the drawings for a marked page only: they come
+with the sentence and go with it. The pages written at build time, which a visitor without scripts reads,
+have no place for the line. They have the page's plain colour and ask for no drawing.
 
 **And it is on a record.** `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the four drawings into
 `src/game/drawn/`, each from a seed and from colours that the script names, and their record,
@@ -195,30 +200,37 @@ drawing as an entry of `drawings` in that script, an ornament as an entry of `OR
 `test/pictures.test.mjs` holds most of it. It fails for a file in `public/` without an author who is
 someone else; for a picture file anywhere else in the repository that is neither an icon as it was fetched
 nor a drawing of the record; for a drawing that is not the file `drawn:make` writes; for an entry or a
-credit line that says a file was made for this site and is not on the record as AI-made; and for a shape
-in the site's own code or style sheet that the record does not name. In the code that is an inline SVG, a
+credit line that says a file was made for this site and is not on the record as AI-made; for a shape
+in the site's own code or style sheet that the record does not name; and for a rule of the style sheet
+that names a drawing for a page the footer's line has not marked. A shape in the code is an inline SVG, a
 canvas or a picture as a data address; in the style sheet a turned or slanted box, a cut-out or a mask, a
-border with a side left out or a side of its own colour, a box without a size, more than one shadow, a
-gradient, several backgrounds, unevenly rounded corners. The rule is wider than the test: a shape made in
+border with a side left out, a side of its own colour or sides of two widths, a box without a size, more
+than one shadow, a gradient, several backgrounds, unevenly rounded corners. The rule is wider than the test: a shape made in
 a way the test does not know is a drawing all the same, and goes onto the record or is not written.
 `e2e/theme.spec.ts` holds the page to the record: every picture a page asks for is a file of `public/`
-with its entry or one of the recorded drawings, the round button opens and closes with the keyboard, and
-its sentence is word for word the footer's.
+with its entry or one of the recorded drawings, a page read without scripts asks for none, the round
+button opens and closes with the keyboard and lies on no other control at any width, and its sentence is
+word for word the footer's.
 
-**Words on the trees.** The page's ink and its soft ink read on every colour of both drawings, 4.5:1 or
-more; `test/theme.test.mjs` works that out from the colours as they are written, with every other pair of
-ink and ground of the two pages. What is written in the colour of a link has a ground of its own near the
-top of a page, or the ink of the words around it. `e2e/theme.spec.ts` reads the pixels under the words on
-the built page, in both themes, at widths from 320 to 1920 px: every sixteenth, and both sides of each
-width at which a style sheet changes the page. `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts`
-reads every width, and is run when a drawing, a palette or the top of the page changes.
+**Words on the trees.** The page's ink and its soft ink read on every colour the two drawings are drawn
+in, 4.5:1 or more; `test/theme.test.mjs` works that out from the colours as they are written, with every
+other pair of ink and ground of the two pages. Two things do not read everywhere on the trees. What is
+written in the colour of a link has a ground of its own near the top of a page, or the ink of the words
+around it. And the trees of the dark page have a warm light laid over their sky: the page's ink reads on
+it, the soft ink does not where the light is strongest, and no words in the soft ink stand there. The
+trees are as wide as the window up to 1920 px and stop growing there, so a wider window puts no other
+part of them under the words. `e2e/theme.spec.ts` reads the pixels under the words on the built page, in
+both themes, at widths from 320 to 1920 px (every sixteenth, and both sides of each width at which a
+style sheet changes the page) and in four wider windows up to 3840 px.
+`THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920 px, and is
+run when a drawing, a palette or the top of the page changes.
 
 ```sh
 npm run icons:make                           # the symbols, from the fetched icons in data/icons/
 npm run drawn:make                           # the AI-made drawings and their record
 npm run art:pull -- <path to everdell-art>   # copies the pictures, writes their credits and their places
 npm run art:site -- <path to everdell-art>   # the site icon and the link-preview picture, after art:pull
-npm run art:pull -- --none                   # the site without pictures ...
+npm run art:pull -- --none                   # the site without the old book pictures ...
 npm run art:site -- --none                   # ... and with an empty site icon and no link-preview picture
 ```
 

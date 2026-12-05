@@ -216,6 +216,7 @@ export function drawings(css) {
  */
 export const ORNAMENTS = [
   { selector: '.kit-searchbar::before', property: 'box-shadow', title: 'The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it' },
+  { selector: ':root[data-es-ai-said] body', property: 'background-image', title: 'The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle' },
 ];
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -248,7 +249,7 @@ export function made(css) {
     source: 'original',
     licence: LICENCE.id,
     licenceUrl: LICENCE.url,
-    credit: `${AUTHOR} for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, and the edges of the wooden bar. None of them is the game's art.`,
+    credit: `${AUTHOR} for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art.`,
   };
   return { files, record, ornaments, entry };
 }
@@ -283,7 +284,7 @@ function main() {
       2,
     )}\n`,
   );
-  console.log(`${files.size} drawings (${[...files].map(([name, written]) => `${name} ${Buffer.byteLength(written)} B`).join(', ')}) and ${ornaments.length} ornament of the style sheet, each on the record as ${AUTHOR}`);
+  console.log(`${files.size} drawings (${[...files].map(([name, written]) => `${name} ${Buffer.byteLength(written)} B`).join(', ')}) and ${ornaments.length} ${ornaments.length === 1 ? 'ornament' : 'ornaments'} of the style sheet, each on the record as ${AUTHOR}`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

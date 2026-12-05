@@ -69,7 +69,6 @@
   --kit-font-body: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --kit-font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --kit-bg: #efe2c0;
-  --kit-bg-image: url('./drawn/backdrop-light.svg');
   --kit-surface: #f9f1da;
   --kit-raised: #f9f1da;
   --kit-ink: #2b2014;
@@ -93,15 +92,14 @@
   --es-card-accent-ink: #fbf5e2;
   --es-card-link: #2a5632;
   --es-card-focus: #8f2416;
-  --es-sprig: url('./drawn/sprig-light.svg');
   --es-backdrop-width: 1000px;
+  --es-backdrop-most: 1920px;
   --es-art-blend: multiply;
   --es-art-filter: none;
 }
 
 :root[data-theme='dark'] {
   --kit-bg: #16221a;
-  --kit-bg-image: url('./drawn/backdrop-dark.svg');
   --kit-surface: #243527;
   --kit-raised: #243527;
   --kit-ink: #f0e7cd;
@@ -120,16 +118,55 @@
   --es-card-ink: #281e12;
   --es-card-ink-soft: #59472f;
   --es-card-line: #33210f;
-  --es-sprig: url('./drawn/sprig-dark.svg');
   --es-backdrop-width: 1100px;
   --es-art-blend: normal;
   --es-art-filter: sepia(0.25) brightness(0.86);
 }
 
-/* The trees stand behind the top of the page, as wide as the window and never narrower than the
-   drawing reads at: on a phone the middle of it shows. Each ends in the page's own colour. */
+/* What a model made is shown where the page says so, and nowhere else (CLAUDE.md, "What may be
+   shown"). The sentence is a line of the footer. While that line is in the page it marks the page's
+   root (parts.tsx), and the drawings are named for a marked root only: they come with the sentence
+   and go with it. The kit's script draws the footer's line, so a page as the build wrote it, which a
+   visitor without scripts reads, has no mark: it has the page's plain colour and asks for no drawing. */
+:root[data-es-ai-said] {
+  --kit-bg-image: url('./drawn/backdrop-light.svg');
+  --es-sprig: url('./drawn/sprig-light.svg');
+}
+
+:root[data-es-ai-said][data-theme='dark'] {
+  --kit-bg-image: url('./drawn/backdrop-dark.svg');
+  --es-sprig: url('./drawn/sprig-dark.svg');
+}
+
+/* The trees stand behind the top of the page, as wide as the window between two widths. Narrower than
+   the first (`--es-backdrop-width`) they stop getting smaller: on a phone the middle of the drawing
+   shows. Wider than the second (`--es-backdrop-most`) they stop growing, and stand in the middle of
+   the window: the page is 1240 px at the most, so from there on its words stand on the same part of
+   the drawing whatever the window, which is the part that e2e/theme.spec.ts reads. Each drawing ends
+   in the page's own colour. */
 body {
-  background-size: max(100%, var(--es-backdrop-width)) auto;
+  background-size: clamp(var(--es-backdrop-width), 100%, var(--es-backdrop-most)) auto;
+}
+
+/* In a window wider than the drawing its two ends would stand as two straight cuts through the trees.
+   There the page's colour lies over each end and thins towards the middle, over as much of the drawing
+   as the window shows of the page beside it, 240 px at the most: the trees come out of the page. In a
+   window that the drawing fills, the two outer stops are at its edges or beyond them and nothing of
+   this is seen. (An ornament: a gradient laid over a drawing. It is on the record, data/drawn.json.) */
+:root[data-es-ai-said] body {
+  --es-backdrop-fade: min(240px, max(0px, (100% - var(--es-backdrop-most)) / 2));
+  background-image:
+    linear-gradient(
+      to right,
+      var(--kit-bg) calc(50% - var(--es-backdrop-most) / 2),
+      transparent calc(50% - var(--es-backdrop-most) / 2 + var(--es-backdrop-fade)),
+      transparent calc(50% + var(--es-backdrop-most) / 2 - var(--es-backdrop-fade)),
+      var(--kit-bg) calc(50% + var(--es-backdrop-most) / 2)
+    ),
+    var(--kit-bg-image);
+  background-size:
+    100% 100%,
+    clamp(var(--es-backdrop-width), 100%, var(--es-backdrop-most)) auto;
 }
 
 /* ------------------------------------------------------------------ a card */
@@ -499,13 +536,16 @@ body {
 
 /* ------------------------------------------------- words on a ground of their own */
 
-/* Under the top of every page stand the trees, and they grow with the window. The page's ink and its
-   soft ink read on every colour of them (test/theme.test.mjs works that out); the colour of a link
-   does not, on the darker trees of the light page. So what is written in that colour near the top of a
-   page has a ground under it: the credits stand on a sheet, as the filters do. Where there is no
-   sheet (a page written at build time, the line under "works with") a link is told by its line and
-   has the ink of the words around it. e2e/theme.spec.ts reads the pixels under the words at widths
-   from 320 to 1920 px. */
+/* Under the top of a page that says what a model made stand the trees. The page's ink and its soft
+   ink read on every colour the trees are drawn in (test/theme.test.mjs works that out). Two things do
+   not read everywhere. The colour of a link does not on the darker trees of the light page: what is
+   written in that colour near the top of a page has a ground under it (the credits stand on a sheet,
+   as the filters do), and where there is no sheet (the line under "works with") a link is told by its
+   line and has the ink of the words around it. And the soft ink does not on the light that is laid
+   over the sky of the dark page, where that light is strongest: the trees stop growing at
+   `--es-backdrop-most`, so the light stays where it is in a window of any width, clear of the words
+   in that ink. e2e/theme.spec.ts reads the pixels under the words at widths from 320 to 1920 px, and
+   in wider windows up to 3840 px. */
 /* On a phone the sheet goes from edge to edge, so that a credit has the whole width of the page for
    its words: the list is as long as its lines wrap, and an inherited test of the kit jumps to the foot
    of the page and wants every picture of the list loaded, which a browser does for those within reach
@@ -526,7 +566,6 @@ body {
   }
 }
 
-.kit-static a,
 .es-with__showing a {
   color: inherit;
   text-decoration: underline;
@@ -682,9 +721,10 @@ body {
    The kit has no place for a part in its header, so the strip is set there from where it stands, and
    the row under the header is then the one with "works with": the list begins 62 px higher. The page is
    1240 px at the most, so from 1280 px on the header's row is 1192 px whatever the window: the name
-   takes 218 px of it and the choice of theme with the round button 185 px, the strip 590 px of the 741 px
-   between them. Narrower than that the row has no room for it, and the games keep their own row.
-   The keyboard comes to the games where they stand in the page, after the choice of theme. */
+   takes 220 px of it and the choice of theme with the round button 185 px, and of the 787 px between
+   them the strip takes 569 px. Under 1280 px the row gets narrower with the window, and the games
+   keep their own row there. The keyboard comes to the games where they stand in the page, after the
+   choice of theme. */
 @media (min-width: 1280px) {
   .es-switch ul {
     position: absolute;
@@ -812,26 +852,22 @@ body {
   flex-basis: 100%;
 }
 
-/* The way to the note is a control with a ground of its own, as the choice beside it is: it stands on
-   the trees behind the top of the page. */
+/* The way to the note stands on the trees behind the top of the page, where the colour of a link does
+   not read on every tree: it has the ink of the words around it and is told by its line. It is as wide
+   as its words and no wider. The row it stands in has "works with" beside it, and what the two need
+   together decides at which width they share a row: every pixel added here makes the list begin lower
+   at some width. */
 .es-missing summary {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   min-height: 40px;
-  padding: 2px 14px;
-  border: 1.5px solid var(--kit-line);
-  border-radius: 999px;
-  background: var(--kit-raised);
   cursor: pointer;
 }
 
-.es-missing summary:hover {
-  border-color: var(--kit-accent);
-}
-
-.es-missing[open] summary {
-  margin-bottom: 6px;
+.es-missing summary span {
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 
 /* The mark before the words is a character of the page's own type, not a drawn arrow: a plus while the
@@ -889,15 +925,18 @@ body {
 /* ------------------------------------------------- the round button about the drawings */
 
 /* A round button with the letter i, in the kit's place for a part above the search box: it opens the
-   sentence about the drawings, and the footer of every page has the same sentence (parts.tsx). The
-   button is a box that is coloured and rounded, and its letter is of the page's type.
+   sentence about the drawings, and the footer has the same sentence (parts.tsx). The button is a box
+   that is coloured and rounded, and its letter is of the page's type.
 
    The place has no room of its own on the page: the button stands in a row that is there already, so
-   the list begins where it would without it. Under 600 px that is the last row above the search box,
-   the one with the way to the note on what is missing, at its right end; the place is pulled up by its
-   own height and the gap under that row. While the note is open the row is the note's, and the button
-   takes a row of its own under it. A browser that cannot ask whether the note is open (no `:has()`)
-   gives it that row always. */
+   the list begins where it would without it. From 480 px that is the header's row (below). Narrower,
+   the name and the choice of theme fill that row, and the button stands at the right end of the last
+   row above the search box; the place is pulled up by its own height and the gap under that row. That
+   row is the one with the way to the note on what is missing, which begins it and has it to itself at
+   those widths: "works with" comes to stand beside it only on a wider screen. e2e/theme.spec.ts
+   compares the button's box with every control above the list at the widths from 320 px on. While the
+   note is open the row is the note's, and the button takes a row of its own under it. A browser that
+   cannot ask whether the note is open (no `:has()`) gives it that row always. */
 .es-info {
   position: relative;
   display: flex;
@@ -974,33 +1013,50 @@ body {
   color: var(--es-link);
 }
 
-/* From 600 px on the header's row has room beside the kit's choice of theme, and the button stands
-   there, at the row's right end, as tall as the choice. The kit has no place for a part in its header:
-   the button is set there from its own place, which the page then gives no room at all, and the choice
-   of theme makes way for it. The keyboard still comes to it where its place is, after the row under
-   the header. */
-@media (min-width: 600px) {
+/* From 480 px on the header's row has room beside the kit's choice of theme, and the button stands
+   there, at the row's right end. The kit has no place for a part in its header: the button is set
+   there from its own place, which the page then gives no room at all, and the choice of theme makes
+   way for it. The keyboard still comes to it where its place is, after the row under the header.
+   Under 600 px it keeps the 44 px of a control for a finger; from 600 px, where the kit gives the
+   page wider margins and the name larger letters, it is as tall as the choice of theme. */
+@media (min-width: 480px) {
   .kit-page {
     position: relative;
   }
 
   .kit-theme {
-    margin-right: 46px;
+    margin-right: 52px;
   }
 
-  /* A page without the button (the credits, a page that is not found) keeps the choice at the end. */
+  .es-info {
+    position: absolute;
+    top: 11px;
+    right: 12px;
+    margin: 0;
+  }
+
+  /* For a browser that can ask (`:has()`), in rules of their own: a selector it does not know would
+     take the whole rule above with it. The pull of the narrow screen is taken back, and a page without
+     the button (the credits, a page that is not found) keeps the choice at the end of the row. */
   @supports selector(:has(a)) {
+    .kit-page:not(:has(.es-missing[open])) .es-info {
+      margin: 0;
+    }
+
     .kit-page:not(:has(.es-info)) .kit-theme {
       margin-right: 0;
     }
   }
+}
 
-  .es-info,
-  .kit-page:not(:has(.es-missing[open])) .es-info {
-    position: absolute;
+@media (min-width: 600px) {
+  .kit-theme {
+    margin-right: 46px;
+  }
+
+  .es-info {
     top: 15px;
     right: 24px;
-    margin: 0;
   }
 
   .es-info__button {
