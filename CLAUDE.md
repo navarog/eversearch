@@ -13,13 +13,13 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`),
+  `everdell.spec.ts`, `theme.spec.ts`, and `home.ts`, which the two specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
-  In `package.json` only add script names of your own (`data:pull`, `art:pull`, `art:site`, `icons:make`,
-  `drawn:make`): `kit:update` sets the kit's scripts back.
+  In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`):
+  `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only. Record where each batch came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
@@ -32,7 +32,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
 from the game, its boxes, its rulebooks or BoardGameGeek, and nothing traced, coloured or lettered after
 them. A picture that a model made is shown in one way only: it is on the record as AI-made and the page
-says so (the background and the ornaments, below). The publisher was not asked before the site went up;
+says so (the background and the ornaments, below; the link preview, which is shown where no page is,
+says it in the picture). The publisher was not asked before the site went up;
 the owner writes to it after the publication. What the publisher wants changed or removed is changed or
 removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
 down").
@@ -82,22 +83,28 @@ down").
   on one row at every width of the line and what the page it leads to is told.
 - A picture that a model made is AI-made, and a drawing written in code is such a picture: an SVG, a
   canvas, and an ornament, which is what a style rule draws beyond colouring and rounding a box
-  (gradients, clip paths, turned borders, shadows laid over each other). The site has four drawings (the
+  (gradients, clip paths, turned borders, shadows laid over each other). The site has five drawings (the
   trees behind the top of the page and the sprig beside the name, each for the light and for the dark
-  page) and two ornaments (the edges of the wooden bar, and the ends of the trees thinning into the page
-  in a window wider than the drawing). They are allowed because of two things, and neither may go:
+  page, and the sprig on a tile for the browser's tab), two ornaments (the edges of the wooden bar, and
+  the ends of the trees thinning into the page in a window wider than the drawing) and one picture set
+  from the drawings, the link preview. They are allowed because of two things, and neither may go:
   - the record. `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into
-    `src/game/drawn/`, their record `data/drawn.json` (each drawing with its seed, colours, size and
-    SHA-256; each ornament with its rule in `theme.css`) and their one entry in `data/sources.json`, with
-    "AI-made" in the place of an author and the licence of the code: they are part of the site's source.
-    Edit no file in `src/game/drawn/`. The trees end in the page's colour, which the script reads from
-    `theme.css`: run it again when `--kit-bg` or `--kit-ink` changes;
+    `src/game/drawn/`, the link preview `public/preview.jpg`, their record `data/drawn.json` (each
+    drawing with where it is shown, its seed, colours, size and SHA-256; each ornament with its rule in
+    `theme.css`; the link preview with what it is set from) and their entries in `data/sources.json`,
+    with "AI-made" in the place of an author and the licence of the code: they are part of the site's
+    source. Edit no file in `src/game/drawn/`, and neither `public/preview.jpg` nor
+    `public/favicon.svg`. The trees end in the page's colour and the words of the link preview are in
+    its ink, which the script reads from `theme.css`: run it again when `--kit-bg`, `--kit-ink` or
+    `--kit-line` changes;
   - the page saying so, in one sentence (`es.info.sentence`): "The background and the ornaments are
     AI-made for this site. None of them is the game's art." `src/game/parts.tsx` puts it into two of the
     kit's places: a round button with the letter i above the search box, which opens it with the way to
     the credits, and a line in the kit's footer. The wording is the owner's. It is true of every
     drawing and ornament of the record, and stays so: what is drawn next is a background or an ornament,
-    or the sentence changes with it, in the text and in `e2e/theme.spec.ts`.
+    or the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
+    `e2e/theme.spec.ts`. The icon of the tab is the sprig, an ornament; the link preview is the
+    background, the sprig and words.
 
   No drawing shows where the sentence is not. The footer's line marks the page's root while it is in the
   page (`data-es-ai-said`, set and taken off in `AiMade` of `parts.tsx`), and `theme.css` names the
@@ -106,27 +113,54 @@ down").
   part, so they have no mark: the page's plain colour, no drawing and no ornament, until the kit has
   such a place. A rule that names a drawing for every page would show it there unsaid.
 
+  Two pictures are named in the head of every page, which the kit writes, also on the pages written at
+  build time: the icon and the link preview. So:
+  - the icon that every page names, `public/favicon.svg`, is a file with nothing in it (`EMPTY_ICON`),
+    the site's own. The drawing for the tab (`icon.svg`, `where: "tab"` on the record) is imported by
+    `parts.tsx`, and the footer's line puts its address into the page's `link rel="icon"` before the
+    page is painted and the plain one back when it goes. A page without scripts shows no icon. A file
+    of `public/` that holds the sprig would show it in the tab of every such page, unsaid;
+  - the link preview is shown by other sites, where no line of this one stands. The sentence is set
+    into the picture, word for word, under the name: `PREVIEW` in `make-drawn.mjs` has the words,
+    `test/pictures.test.mjs` holds them to `site.name` and `es.info.sentence`. A browser is shown a
+    page that holds the two drawings of the light page and two fonts of the site, and what it shows is
+    saved as a JPEG of 1200 by 630; the record has the SHA-256 of each part, of that page and of the
+    JPEG. The data tests run before a browser is installed (`site.yml`): they hold the page's SHA-256
+    and the file's, and `npm run drawn:make -- --no-browser` writes all but the picture and stops
+    when the picture would be another. `e2e/theme.spec.ts` shows the page to a browser again and
+    compares what it shows with the file, point by point. Its limits stand with what was measured for
+    them, in the spec: a changed word, one changed letter, an ink 8 of 255 off and another drawing are
+    past them. So is a browser that sets letters elsewhere, Chromium's full browser for one: the
+    picture is made and tested by the headless shell that Playwright starts without a window. Do not
+    use the kit's `npm run preview:image` here: it writes a screenshot of the front page over the
+    picture, which no record describes.
+
   A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
   it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
   open no picture of the publisher's for it, trace no shape, take no colour and no lettering from the
   game. A symbol is an icon that a person made, from an open set, fetched and recorded; or it is no
   picture at all: a word, a character of the page's type, a box that a style rule only colours and
   rounds. When no open icon fits and words read badly, that is the owner's to decide: do not draw one.
-  `test/pictures.test.mjs` fails for a file in `public/` whose author is this site, for a picture file
+  `test/pictures.test.mjs` fails for a file in `public/` whose author is this site and that is not
+  empty, for one that is AI-made and that the record does not name, for a picture file
   elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
   a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
-  made for this site and is not on the record as AI-made, for a drawing in `src/game/` that the
-  record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
+  made for this site and is not on the record as AI-made, for a drawing put into the tab by anything
+  but the footer's line, for code of the site that names the icon of the page in any other place, for a
+  link preview that is not the picture its record describes, for a
+  drawing in `src/game/` that the record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
   rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
   root, and for an ornament on a part that a page written at build time has. The rule is wider than
   the test: a shape made in a way the test does not know is a drawing all the same. A declaration the
   test takes for a drawing and that is plain styling gets its case among the test's `plain` rules, with
   the reason, not a way around the test.
   `e2e/theme.spec.ts` holds the built page to the record: every picture a page asks for is a file of
-  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing
-  and says nothing of one, the button opens and closes with the keyboard, is hit at its middle on a
+  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing,
+  names the empty icon and says nothing of a drawing, a page with the footer's line names the drawing
+  of the record as its icon, the button opens and closes with the keyboard, is hit at its middle on a
   first visit and lies on no other control above the list at any width, and its sentence is word for
-  word the footer's.
+  word the footer's. The browser of the tests draws no tab: what a tab shows of the icon was looked at
+  by nobody, and neither was a link preview on a site that shows one.
 - The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
   (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
   `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
@@ -145,20 +179,21 @@ down").
   is on, the ring around the mark does it. A pairing is words. The mark before "what is missing" is a
   plus or a minus sign with an empty spoken text (`content: '+' / ''`), so a screen reader says the
   summary's words and no "plus".
-- The pictures in `public/art/` are public-domain book illustrations. They decorate the page (header, game
-  tiles, the note, the empty state) and are never a card's picture: the game declares no `picture` field, and
-  a test fails if it gets one.
+- The site has no picture of a card and no picture that decorates the page: the three games, the note on
+  what is missing and a search that finds nothing are words. The game declares no `picture` field and
+  `public/` has no folder `art/`; `test/everdell.test.mjs` fails when either comes, and
+  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol nor a drawing.
 
 ## The data: never by hand
 
 - `npm run data:pull -- <path to everdell-data>` writes `data/cards.json`, `data/everdell-data.json` (the
   commit it came from), `data/expected-counts.json` and `src/game/generated.ts`, then the schema and the data
   check. `src/game/transform.ts` is the whole mapping; `src/game/relations.ts` reads the links.
-- The data repository (everdell-data) is not public, and neither is the picture pack (everdell-art). What a
-  reader without them can use is in the records here: `documents` in `data/everdell-data.json` lists
+- The data repository (everdell-data) is not public. What a reader without it can use is in the records
+  here: `documents` in `data/everdell-data.json` lists
   fifteen documents of the publisher, the data repository's list of its sources (address, day of the
   download, size, SHA-256), and every entry names its document and page. The import writes that list;
-  `test/publish.test.mjs` holds it. Name both repositories where a command needs them, and never as an
+  `test/publish.test.mjs` holds it. Name the repository where a command needs it, and never as an
   address. The page needs three values of that file, the list of documents, the days and the count, and
   imports them by name (`Site.tsx`): a default import would send the rest of the record to every
   visitor (the commit of the data repository, the checksums of its files), and `e2e/everdell.spec.ts`
@@ -194,7 +229,14 @@ down").
   `documents` value by value on both test screens, and reads the list at 320 px as well for words that
   stand outside the screen. A web page among the documents says under its row what its checksum is of
   (no two downloads of a page are the same bytes). Both places say that the links were not checked when
-  the site was built: nothing asks the publisher's addresses, and no test does.
+  the site was built: nothing asks the publisher's addresses, and no test does. A test could, by one
+  wrong click: the notice links those addresses on every page. So the site's specs refuse a request to
+  any address but the build's own before it is sent (`e2e/home.ts`: in the context a test is given and
+  in each context a spec opens), and look a text up through a helper that throws for a key no table
+  has: a locator filtered by a text that is not there is every link of its place. `test/publish.test.mjs`
+  holds both for every spec of the site's own, and `e2e/everdell.spec.ts` asks an address of the
+  machine's own and sees the request refused. The kit's spec has the kit's fixtures, which fail a test
+  once such a request is sent.
 - The list is in the credits page and no page of its own: the kit has the routes, and an address it does
   not know is the page "not found". It is drawn by the script. The copy of the credits page that the kit
   writes at build time (what a visitor without scripts reads) has the kit's lists and the notice, and no
@@ -212,7 +254,7 @@ down").
   id reads no document). While both are the same day the site names it; when they differ it says
   "between … and …" (`src/game/fetched.ts`), because one day would be untrue of the documents fetched on
   another. A source without its day stops the import.
-- `data/everdell-data.json` is a copy, like the pictures' record: `EVERDELL_DATA=<path to everdell-data>
+- `data/everdell-data.json` is a copy: `EVERDELL_DATA=<path to everdell-data>
   npm run test:data` reads it against the data repository at the commit it names. Run it after every
   `data:pull`; without the folder that test is skipped.
 - The import records the SHA-256 of the three files it writes (`written` in `data/everdell-data.json`), and
@@ -315,7 +357,7 @@ page. What follows is how that works:
   order. First card at 1280×800: 501 px with Everdell chosen, 326 px for Duo and Emerland; at 390×844:
   360 px. The first row of cards is whole on the first screen in every game (`e2e/everdell.spec.ts`).
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
-  of their own, and at 1000 px Everdell's first card begins at 653 px with a mouse. The place changes
+  of their own, and at 1000 px Everdell's first card begins at 651 px with a mouse. The place changes
   with the width in steps, as a row above the list wraps or a control gets its own line.
   `e2e/theme.spec.ts` has those steps for five lists from 320 to 1920 px (`LISTS`: the three games,
   all three, and Everdell with "works with" on), each with the place of the first card as its limit:
@@ -389,42 +431,6 @@ the light page's colours and no trees ("What may be shown" above).
 - On a phone the credits are a sheet from edge to edge. An inherited test jumps to the foot of that
   page and wants every picture of the list loaded; a browser loads those within its reach of the first
   screen and of the last, and a list that wraps into more lines has pictures out of both.
-
-## The pictures
-
-`npm run art:pull -- <path to everdell-art>` copies the pictures named in `SLOTS` of
-`src/game/import-art.mjs` and writes their entries in `data/sources.json`, `src/game/art.json` (the file and
-the year of each: this is shipped) and `data/art-pack.json` (which picture of the pack, the pack's commit,
-and the fetched file each picture was cut from: this is not). `npm run art:pull -- --none` takes them all
-away. A picture is asked for when it is about to be seen (the empty state's with the first empty answer,
-in `mount.ts`).
-
-The pack has one picture per card of Everdell. Here a file is named by what it shows
-(`decor-reading-bird-160.webp`), never by a card or a game, and nothing that is shipped says which card a
-picture was picked for; a test fails on a file name that holds a word of a card's name. The credits page
-shows a picture's title, its author and its credit line: the title says what the picture shows, the author
-is the artist, and the credit line is the pack's (artist, book, year, whose scan) with "Decoration only:
-not the game's art."
-
-A picture file is public with the site, and a public file needs a line in the log of the tool it was
-downloaded with. So `art:pull` takes a picture only when the pack names the logged fetch of the file it
-was cut from (the pack's `data/recorded.tsv` lists those pictures, and its `data/fetched.tsv` has the log
-lines), and writes the address, the page, the time of the fetch and the SHA-256 into `data/art-pack.json`.
-The six pictures in use have one. Another picture of the pack has to be recorded there first (its README says
-how). What `data/art-pack.json` holds is a copy, and no test here can tell a wrong time or SHA-256 from a
-right one without the pack: `EVERDELL_ART=<path to everdell-art> npm run test:data` reads the copy against
-the pack at the commit it names. Run it after every `art:pull`; without the folder that test is skipped.
-
-The site icon (`public/favicon.svg`) and the link-preview picture (`public/preview.jpg`) are the header's
-picture, made by `npm run art:site -- <path to everdell-art>` (`src/game/import-art-site.mjs`). The icon
-is an SVG that holds the header picture's file, byte for byte, and shows the square part named in `WINDOW`;
-below 32 px it is a small grey figure and no more. The preview is the same picture in the pack's 640 px
-file on a plain field of the pack's paper colour, set together by a browser and saved as a JPEG. Nothing in
-either is drawn. Run it after every `art:pull`; a test fails while the icon holds another file than the
-header's. `npm run art:site -- --none` (after `art:pull -- --none`) leaves an empty icon and no preview
-picture, and the header then shows its name without a mark (`mount.ts`, `data-es-mark`). Do not use the
-kit's `npm run preview:image` here: it writes a screenshot of the front page over the picture, which is
-then another file than the one `art:site` wrote, and `test/pictures.test.mjs` fails.
 
 ## Publishing
 

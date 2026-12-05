@@ -10,10 +10,11 @@
  *
  * A picture that a model made may be shown here when its record says so and the page says so
  * (CLAUDE.md, "What may be shown"). The button and the footer's second line are the page saying so,
- * and the drawings show where that line is and nowhere else (`AiMade` below). The kit's script draws
- * the parts: a page as the build wrote it, which a visitor without scripts reads, has no place for
- * one, so it has neither line and no drawing. e2e/theme.spec.ts opens and closes the button with the
- * keyboard, compares the two sentences and reads the pages without scripts.
+ * and the drawings show where that line is and nowhere else (`AiMade` below): the trees and the sprig
+ * in the page, and the sprig on a tile in the browser's tab. The kit's script draws the parts: a page
+ * as the build wrote it, which a visitor without scripts reads, has no place for one, so it has
+ * neither line and no drawing, in the page or in the tab. e2e/theme.spec.ts opens and closes the
+ * button with the keyboard, compares the two sentences and reads the pages without scripts.
  *
  * The kit draws such a part in its own tree, with the page it belongs to, and hands it its texts
  * (`useKit`). So nothing here places a part, shows or hides one by the address or listens for the
@@ -24,6 +25,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useKit, type Parts } from '../kit/app/context.tsx';
 import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
+// The icon of the browser's tab: a drawing of the record (data/drawn.json), served under a name of the build's.
+import tabIcon from './drawn/icon.svg';
 
 /**
  * The button and what it opens. A press opens and closes it. Esc closes it and the focus is on the
@@ -109,6 +112,10 @@ function FootLine({ name, text }: { name: string; text: string }) {
  * for it. The style sheet names the drawings for a marked root only (theme.css, `data-es-ai-said`):
  * no drawing shows on a page that does not have the sentence. The mark is set before the page is
  * painted, so the drawings and the line come together.
+ *
+ * The icon in the browser's tab is a drawing too, and comes the same way. Every page names
+ * `favicon.svg` in its head, which the kit writes: an empty file. While the line is in the page it
+ * names the sprig on a tile in its place, and the empty file again when it goes.
  */
 function AiMade() {
   const { t } = useKit();
@@ -118,6 +125,13 @@ function AiMade() {
     return () => {
       delete root.dataset.esAiSaid;
     };
+  }, []);
+  useLayoutEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const plain = icon?.getAttribute('href');
+    if (!icon || !plain) return undefined;
+    icon.setAttribute('href', tabIcon);
+    return () => icon.setAttribute('href', plain);
   }, []);
   return (
     <p className="es-foot es-ai" data-foot="ai-made" data-ai-made>

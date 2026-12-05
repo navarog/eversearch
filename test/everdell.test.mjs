@@ -3,10 +3,9 @@
 // (data/expected-counts.json, from the publisher's component lists), where the
 // data came from, what is known and what is not, and the links between entries.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hasFile, loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
@@ -21,8 +20,6 @@ const game = await loadGame();
 const cards = loadCards();
 const want = readJson('data/expected-counts.json');
 const provenance = readJson('data/everdell-data.json');
-const art = readJson('src/game/art.json');
-const artPack = readJson('data/art-pack.json');
 const sources = readJson('data/sources.json').assets;
 
 const readText = (file) => readFileSync(path.join(root, file), 'utf8');
@@ -166,7 +163,7 @@ test('a name with marked letters keeps every letter in its id, its link token an
 });
 
 test('no private path found its way into the data files', () => {
-  for (const file of ['data/everdell-data.json', 'data/cards.json', 'src/game/art.json', 'data/art-pack.json', 'src/game/generated.ts', 'data/sources.json']) {
+  for (const file of ['data/everdell-data.json', 'data/cards.json', 'data/drawn.json', 'src/game/generated.ts', 'data/sources.json']) {
     const text = readFileSync(path.join(root, file), 'utf8');
     assert.doesNotMatch(text, /(^|["'\s(])\/(home|fast|Users|tmp|mnt|var)\//m, file);
   }
@@ -303,7 +300,7 @@ test('with the data repository at hand: each number of cards in the deck goes by
   }
 });
 
-test('the game declares no card picture: the pictures of the site are decoration, never a card\'s picture', () => {
+test('the game declares no card picture: no entry has one', () => {
   const pictures = Object.entries(game.fields).filter(([, def]) => def.kind === 'picture');
   assert.deepEqual(pictures, []);
   for (const card of cards) assert.equal(card.picture, undefined, card.id);
@@ -572,177 +569,21 @@ test('every text the site\'s own parts ask for is in the table, and every one of
   assert.ok(asked.size > 40, `only ${asked.size} keys found: the pattern does not fit the code`);
 });
 
+test('the site ships no picture but the symbols and what is on the record as AI-made: public/ has no folder of pictures, and the credits no list of them', () => {
+  // A picture of the page is a symbol of the open set (public/icons/) or what a model made, which is on
+  // its record and said on the page (test/pictures.test.mjs holds both). The kit has a third place:
+  // public/art/, whose entries (kind "art") the credits page lists under "Pictures". A file there
+  // would be a picture that neither rule covers.
+  assert.equal(hasFile('public/art'), false, 'public/art/ holds a picture: who made it, and where does the page say so?');
+  assert.deepEqual(sources.filter((asset) => asset.kind === 'art'), [], 'an entry of kind "art" in data/sources.json');
+  // What public/ holds, by its entries: the icon every page names, the fonts, the symbols, the link preview.
+  const places = [...new Set(sources.flatMap((asset) => (asset.file ? [asset.file.split('/').slice(0, 2).join('/')] : [])))].sort();
+  assert.deepEqual(places, ['public/favicon.svg', 'public/fonts', 'public/icons', 'public/preview.jpg']);
+  assert.match(game.texts.en['credits.intro'], /The background and the ornaments are AI-made for this site and are not the game's art/);
+  // The note on what is missing says the same of the background, and names no other picture.
+  assert.equal(game.texts.en['es.missing.drawn'], "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.");
+  assert.deepEqual(Object.keys(game.texts.en).filter((key) => /picture/i.test(key)), []);
+});
+
 // What holds for the site as a public one (the notice on every page, that visits are not counted, from
 // where it is published, the record of the publisher's documents) is in test/publish.test.mjs.
-
-test('the pictures that decorate the page are in the public domain, credited, and few', () => {
-  const entries = sources.filter((asset) => asset.kind === 'art');
-  const files = new Set(Object.values(art.slots).map((slot) => `public/art/${slot.file}`));
-  assert.deepEqual(entries.map((asset) => asset.file).sort(), [...files].sort(), 'the credits list the pictures in use, and no others');
-  assert.deepEqual(hasFile('public/art') ? readdirSync(path.join(root, 'public/art')).map((name) => `public/art/${name}`).sort() : [], [...files].sort());
-  for (const asset of entries) {
-    assert.equal(asset.licence, 'Public-Domain', asset.file);
-    assert.match(asset.source, /^https:\/\/archive\.org\/details\//, `${asset.file}: the page of the scanned book`);
-    // The credits page shows the title, the author and the credit line. The credit line is the pack's (the
-    // artist, the book, the year, whose scan) with the words that the picture is not the game's art. The
-    // title says what the picture shows and the author is the artist: neither says the line a second time.
-    const kept = Object.values(artPack.slots).find((slot) => `public/art/${slot.file}` === asset.file);
-    assert.equal(asset.credit, `${kept.credit}. Decoration only: not the game's art.`, asset.file);
-    assert.match(asset.credit, /\(1[89]\d\d\)\. Public domain\. Scan: Internet Archive\. /, `${asset.file}: the artist, the book, the year, whose scan`);
-    assert.equal(asset.author, kept.artist, `${asset.file}: the author is the artist`);
-    assert.ok(asset.credit.startsWith(`${asset.author}, `), `${asset.file}: the credit line begins with the artist`);
-    assert.equal(asset.title.toLowerCase(), kept.subject.toLowerCase(), `${asset.file}: the title is what the picture shows`);
-  }
-  assert.match(game.texts.en['credits.intro'], /not the game's art/);
-  for (const [slot, picture] of Object.entries(art.slots)) {
-    assert.ok(hasFile(`public/art/${picture.file}`), `${slot}: ${picture.file}`);
-    assert.ok(Number(picture.year) < 1931, `${slot}: ${picture.year}`);
-  }
-  if (files.size > 0) assert.match(artPack.pack.commit, /^[0-9a-f]{40}$/, 'the commit of the picture pack');
-});
-
-test('no picture is named after a card or a game, and what is shipped does not say which card it was picked for', () => {
-  // The pack has one picture per card of Everdell. Here they are decoration: a file is named by what it shows,
-  // and the pack's card ids stay in data/art-pack.json, which no page loads.
-  const words = new Set(['everdell', 'duo', 'emerland']);
-  for (const card of cards) for (const word of card.name.toLowerCase().split(/[^a-z]+/)) if (word.length > 3) words.add(word);
-  assert.deepEqual(Object.keys(art).sort(), ['note', 'slots']);
-  assert.deepEqual(Object.keys(artPack.slots), Object.keys(art.slots));
-  for (const [slot, picture] of Object.entries(art.slots)) {
-    assert.deepEqual(Object.keys(picture).sort(), ['file', 'year'], `${slot}: the file and the year, nothing more`);
-    assert.match(picture.file, /^decor-[a-z]+(-[a-z]+)*-(160|640)\.webp$/, slot);
-    for (const word of picture.file.split(/[^a-z]+/)) assert.ok(!words.has(word), `${picture.file}: "${word}" is a word of a card's or a game's name`);
-    const kept = artPack.slots[slot];
-    assert.equal(kept.file, picture.file);
-    assert.ok(byId.get(kept.entry), `${slot}: the pack's picture for ${kept.entry}`);
-    const sha1 = createHash('sha1').update(readFileSync(path.join(root, 'public/art', picture.file))).digest('hex');
-    assert.equal(sha1, kept.sha1, `${picture.file} is the file the pack had`);
-  }
-});
-
-test('every picture names the file it was cut from, and the logged fetch of that file', () => {
-  // A file that is public must have been downloaded with a tool that logs every request. The pack
-  // keeps the log lines; data/art-pack.json keeps, per picture, the address, the time of the fetch as the
-  // log has it, and the size and SHA-256 of what was saved.
-  assert.ok(Object.keys(artPack.slots).length > 0 || !hasFile('public/art'));
-  for (const [slot, kept] of Object.entries(artPack.slots)) {
-    assert.deepEqual(Object.keys(kept.from ?? {}), ['url', 'page', 'fetched', 'bytes', 'sha256'], `${slot}: where the picture was cut from`);
-    const item = kept.from.url.match(/^https:\/\/archive\.org\/download\/([^/]+)\/\1\.pdf$/)?.[1];
-    assert.ok(item, `${slot}: ${kept.from.url} is not a book file of the Internet Archive`);
-    assert.match(kept.from.fetched, /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, `${slot}: the time of the fetch`);
-    assert.match(kept.from.sha256, /^[0-9a-f]{64}$/, `${slot}: the SHA-256 of the fetched file`);
-    assert.ok(Number.isInteger(kept.from.bytes) && kept.from.bytes > 0, `${slot}: the size of the fetched file`);
-    // The credits page links the same page of the same book.
-    const credited = sources.find((asset) => asset.file === `public/art/${kept.file}`);
-    assert.equal(credited.source, `https://archive.org/details/${item}/page/n${kept.from.page - 1}`, `${slot}: the page the credits link`);
-  }
-});
-
-// data/art-pack.json is a copy, and nothing in this repository can say whether a copied time or SHA-256 is
-// the right one. With the picture pack at hand (EVERDELL_ART names its folder) the copy is read against
-// the pack, at the commit the copy names.
-const packFolder = process.env.EVERDELL_ART;
-const needsPack = { skip: packFolder ? false : 'set EVERDELL_ART to the folder of the picture pack' };
-
-test('with the picture pack at hand: each picture and its logged fetch are what the pack has at the recorded commit', needsPack, () => {
-  const show = (file) => execFileSync('git', ['-C', packFolder, 'show', `${artPack.pack.commit}:${file}`], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const pictures = JSON.parse(show('manifest.json')).entries.flatMap((entry) => (entry.picture ? [entry.picture] : []));
-  const fetches = show('data/fetched.tsv').split('\n').filter((line) => line && !line.startsWith('#')).map((line) => line.split('\t'));
-  for (const [slot, kept] of Object.entries(artPack.slots)) {
-    const onDisk = createHash('sha1').update(readFileSync(path.join(root, 'public/art', kept.file))).digest('hex');
-    const picture = pictures.find((candidate) => Object.values(candidate.sha1).includes(onDisk));
-    assert.ok(picture, `${slot}: public/art/${kept.file} is no crop of the pack at ${artPack.pack.commit.slice(0, 7)}`);
-    assert.equal(kept.sha1, onDisk, `${slot}: the SHA-1 kept for the file`);
-    assert.equal(kept.credit, picture.credit, `${slot}: the credit line`);
-    const line = fetches.find(([, , , status, , , asked]) => status === '200' && asked === picture.originalUrl);
-    assert.ok(line, `${slot}: the pack has no logged fetch of ${picture.originalUrl}`);
-    const [time, , , , bytes, sha256] = line;
-    assert.deepEqual(kept.from, { url: picture.originalUrl, page: picture.pdfPage, fetched: time, bytes: Number(bytes), sha256 }, `${slot}: the fetched file the picture was cut from`);
-    assert.deepEqual(picture.fetched, { time, bytes: Number(bytes), sha256 }, `${slot}: the pack's manifest names another fetch`);
-  }
-});
-
-test('art:pull takes a picture only when the pack names the logged fetch of its source', () => {
-  // A scratch site (the import script and an empty credits file) and a scratch pack with one picture for
-  // each place, so nothing here is written into this repository.
-  // The places are read from the script's own list (it runs when it is imported, so its text is read):
-  // the test is the same on a site that has taken its pictures away.
-  const places = [...readFileSync(path.join(root, 'src/game/import-art.mjs'), 'utf8').matchAll(/^ {2}(\w+): \{ entry: '([^']+)', size: '(?:small|large)', shows: '[a-z-]+' \},$/gm)].map(([, slot, entry]) => ({ slot, entry }));
-  assert.ok(places.length > 0 && places[0].slot === 'header', 'SLOTS of import-art.mjs');
-  if (Object.keys(artPack.slots).length > 0) assert.deepEqual(places.map((place) => place.slot), Object.keys(artPack.slots));
-  const dir = mkdtempSync(path.join(tmpdir(), 'art-pull-'));
-  const git = (...command) => execFileSync('git', ['-C', path.join(dir, 'pack'), '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...command]);
-  const pull = (change = () => {}) => {
-    rmSync(path.join(dir, 'pack'), { recursive: true, force: true });
-    mkdirSync(path.join(dir, 'pack/data'), { recursive: true });
-    mkdirSync(path.join(dir, 'pack/crops'), { recursive: true });
-    const lines = ['# time (UTC)\thost\tpath\tstatus\tbytes\tSHA-256 of the body\tthe address that was asked for'];
-    const entries = places.map((kept, n) => {
-      const bytes = Buffer.from(`picture ${n}`);
-      writeFileSync(path.join(dir, 'pack/crops', `${n}.webp`), bytes);
-      const sha1 = createHash('sha1').update(bytes).digest('hex');
-      const url = `https://archive.org/download/book${n}/book${n}.pdf`;
-      const sha256 = createHash('sha256').update(url).digest('hex');
-      lines.push(`2026-01-01T00:00:0${n}Z\tarchive.org\t/download/book${n}/book${n}.pdf\t302\t0\t-\t${url}`);
-      lines.push(`2026-01-01T00:00:1${n}Z\tia0.us.archive.org\t/0/items/book${n}/book${n}.pdf\t200\t1000\t${sha256}\t${url}`);
-      return {
-        id: kept.entry,
-        picture: {
-          subject: 'a picture', artist: 'An Artist', year: '1900', licence: 'Public domain', credit: 'An Artist, A Book (1900). Public domain. Scan: Internet Archive',
-          sourcePage: `https://archive.org/details/book${n}/page/n4`, originalUrl: url, pdfPage: 5,
-          files: { large: `crops/${n}.webp`, small: `crops/${n}.webp` }, sha1: { large: sha1, small: sha1 },
-          fetched: { time: `2026-01-01T00:00:1${n}Z`, bytes: 1000, sha256 },
-        },
-      };
-    });
-    const pack = { entries, lines };
-    change(pack);
-    writeFileSync(path.join(dir, 'pack/manifest.json'), JSON.stringify({ entries: pack.entries }));
-    writeFileSync(path.join(dir, 'pack/data/fetched.tsv'), `${pack.lines.join('\n')}\n`);
-    git('init', '-q');
-    git('add', '-A');
-    git('commit', '-q', '-m', 'a scratch pack');
-    const run = spawnSync(process.execPath, [path.join(dir, 'site/src/game/import-art.mjs'), path.join(dir, 'pack')], { encoding: 'utf8' });
-    return { code: run.status, said: `${run.stdout}${run.stderr}` };
-  };
-  try {
-    mkdirSync(path.join(dir, 'site/src/game'), { recursive: true });
-    mkdirSync(path.join(dir, 'site/data'), { recursive: true });
-    cpSync(path.join(root, 'src/game/import-art.mjs'), path.join(dir, 'site/src/game/import-art.mjs'));
-    const fresh = () => writeFileSync(path.join(dir, 'site/data/sources.json'), JSON.stringify({ assets: [] }));
-    fresh();
-    const good = pull();
-    assert.equal(good.code, 0, good.said);
-    const written = JSON.parse(readFileSync(path.join(dir, 'site/data/art-pack.json'), 'utf8'));
-    assert.deepEqual(Object.keys(written.slots), places.map((place) => place.slot));
-    // What the credits page gets for a picture: what it shows, the artist, and the pack's credit line.
-    const credited = JSON.parse(readFileSync(path.join(dir, 'site/data/sources.json'), 'utf8')).assets;
-    assert.equal(credited.length, places.length);
-    assert.deepEqual(
-      { title: credited[0].title, author: credited[0].author, credit: credited[0].credit },
-      { title: 'A picture', author: 'An Artist', credit: "An Artist, A Book (1900). Public domain. Scan: Internet Archive. Decoration only: not the game's art." },
-    );
-    assert.deepEqual(written.slots.header.from, {
-      url: 'https://archive.org/download/book0/book0.pdf', page: 5, fetched: '2026-01-01T00:00:10Z', bytes: 1000,
-      sha256: createHash('sha256').update('https://archive.org/download/book0/book0.pdf').digest('hex'),
-    });
-    const refused = (change, words, why) => {
-      rmSync(path.join(dir, 'site/public'), { recursive: true, force: true });
-      rmSync(path.join(dir, 'site/data/art-pack.json'), { force: true });
-      fresh();
-      const run = pull(change);
-      assert.equal(run.code, 1, `${why}: the picture was taken`);
-      assert.match(run.said, words, why);
-      assert.equal(existsSync(path.join(dir, 'site/public/art')), false, `${why}: a picture was copied all the same`);
-      assert.equal(existsSync(path.join(dir, 'site/data/art-pack.json')), false, `${why}: the notes were written all the same`);
-    };
-    const last = (pack) => pack.entries.at(-1).picture;
-    refused((pack) => { delete last(pack).fetched; }, /does not name the logged fetch/, 'a picture that is not recorded in the pack');
-    refused((pack) => { pack.lines = pack.lines.filter((line) => !line.endsWith(last(pack).originalUrl)); }, /does not name the logged fetch/, 'a picture whose fetch is not in the pack\'s copy of the log');
-    refused((pack) => { pack.lines = pack.lines.filter((line) => !(line.endsWith(last(pack).originalUrl) && line.includes('\t200\t'))); }, /does not name the logged fetch/, 'a fetch that brought no file');
-    refused((pack) => { last(pack).fetched.sha256 = 'f'.repeat(64); }, /name different fetched files/, 'a manifest that names another file than the log');
-    refused((pack) => { last(pack).fetched.time = '2026-01-01T00:00:00Z'; }, /name different fetched files/, 'a manifest that names another fetch than the log');
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});

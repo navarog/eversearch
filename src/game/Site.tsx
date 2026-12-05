@@ -31,7 +31,6 @@ import { makeTranslator } from '../kit/core/i18n.ts';
 import { placeHref } from '../kit/core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
 import { en } from '../kit/i18n/en.ts';
-import art from './art.json';
 import { currentView, gameOf, getSnapshot, kitGame, navigate, subscribe } from './bridge.ts';
 import { game, linkName, type Card, type GameId } from './config.ts';
 import { fetchedDay, fetchedWhen } from './fetched.ts';
@@ -43,14 +42,7 @@ const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
 const index = entryIndex(cards as unknown as readonly AnyCard[]);
 // English only for now: a second language would hand its table over here, as the kit does for its own texts.
 const t = makeTranslator(game.languages[0], [game.texts[game.languages[0]] ?? {}, en]);
-const base = game.site.basePath;
 
-interface Slot {
-  readonly file: string;
-  readonly year: string;
-}
-const slots: Readonly<Record<string, Slot | undefined>> = art.slots;
-const pictureYears = Object.values(slots).flatMap((slot) => (slot ? [Number(slot.year)] : []));
 /** When the publisher's documents were fetched, as the data repository records it: not the day of its last commit. */
 const readOn = fetchedWhen(documentsFetched);
 /**
@@ -86,28 +78,6 @@ const listHref = (view: ViewState) => placeHref(kitGame, { name: 'grid' }, view)
 const DOCUMENTS_ID = 'documents';
 const documentsHref = () => `${placeHref(kitGame, { name: 'credits' }, EMPTY_VIEW)}#${DOCUMENTS_ID}`;
 
-/** A picture that cannot be loaded is left out: the page is whole without it. */
-function Picture({ slot, className }: { slot: string; className: string }) {
-  const picture = slots[slot];
-  if (!picture) return null;
-  return (
-    <img
-      className={className}
-      src={`${base}art/${picture.file}`}
-      alt=""
-      width={160}
-      height={160}
-      // Asked for when it is about to be seen: never on a phone, where the tiles show no picture, and for
-      // the note only once it is opened.
-      loading="lazy"
-      decoding="async"
-      onError={(event) => {
-        event.currentTarget.hidden = true;
-      }}
-    />
-  );
-}
-
 // ------------------------------------------------------------ the game switch
 
 function Switch({ chosen }: { chosen: GameId | null }) {
@@ -125,7 +95,6 @@ function Switch({ chosen }: { chosen: GameId | null }) {
                 aria-current={chosen === id ? 'true' : undefined}
                 {...inApp(() => listHref(view()), () => window.scrollTo(0, 0))}
               >
-                <Picture slot={id} className="es-switch__picture" />
                 <span className="es-switch__name">{t(`value.game.${id}`)}</span>
                 {/* The number in an element of its own: in the header's row it stands without the word (theme.css). */}
                 <span className="es-switch__count">{rich(t('es.switch.count'), { count: TOTALS[id] })}</span>
@@ -235,7 +204,6 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         <span>{t('es.missing.summary')}</span>
       </summary>
       <div className="es-missing__body">
-        <Picture slot="missing" className="es-missing__picture" />
         {GAMES.filter((id) => !chosen || id === chosen).map((id) => (
           <p key={id} data-missing-game={id}>
             {chosen ? null : <strong>{t(`value.game.${id}`)}: </strong>}
@@ -250,11 +218,6 @@ function Missing({ chosen }: { chosen: GameId | null }) {
             {t('es.missing.documents', { count: documents.length })}
           </a>
         </p>
-        {pictureYears.length > 0 ? (
-          <p className="es-missing__data" data-pictures>
-            {t('es.missing.pictures', { from: Math.min(...pictureYears), to: Math.max(...pictureYears) })}
-          </p>
-        ) : null}
         <p className="es-missing__data" data-drawn>
           {t('es.missing.drawn')}
         </p>

@@ -1,5 +1,5 @@
 {
-  "note": "Written by src/game/make-drawn.mjs (npm run drawn:make). The drawings and the ornaments of the page, each AI-made: a model wrote them as code for this site, and none is the game's art. A drawing has its file, its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. Part of the site's source, under the licence of the code (MIT). Not shipped.",
+  "note": "Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each AI-made: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown (\"page\": named by src/game/theme.css for a page that says what a model made; \"tab\": the icon that the same line of the page puts into the browser's tab), its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. \"preview\" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown (\"page\") and the size and SHA-256 of the JPEG it saved. Part of the site's source, under the licence of the code (MIT). The record itself is not shipped.",
   "author": "AI-made",
   "licence": "MIT",
   "drawings": {
@@ -8,6 +8,7 @@
       "title": "The trees behind the top of the page, on the light page",
       "author": "AI-made",
       "theme": "light",
+      "where": "page",
       "seed": 23,
       "colours": {
         "page": "#efe2c0",
@@ -38,6 +39,7 @@
       "title": "The trees behind the top of the page, on the dark page",
       "author": "AI-made",
       "theme": "dark",
+      "where": "page",
       "seed": 11,
       "colours": {
         "page": "#16221a",
@@ -68,6 +70,7 @@
       "title": "The sprig beside the name, on the light page",
       "author": "AI-made",
       "theme": "light",
+      "where": "page",
       "colours": {
         "leaves": [
           "#3f6a3a",
@@ -85,6 +88,7 @@
       "title": "The sprig beside the name, on the dark page",
       "author": "AI-made",
       "theme": "dark",
+      "where": "page",
       "colours": {
         "leaves": [
           "#7fa56a",
@@ -96,6 +100,26 @@
       "words": [],
       "bytes": 871,
       "sha256": "0b8aea7025b52d5decb480feb453136b03e6555db22a015bfd545bbc979381d6"
+    },
+    "icon.svg": {
+      "file": "src/game/drawn/icon.svg",
+      "title": "The sprig on a tile of the light page's colour: the icon in the browser's tab",
+      "author": "AI-made",
+      "theme": "light",
+      "where": "tab",
+      "colours": {
+        "ground": "#efe2c0",
+        "line": "#86683a",
+        "leaves": [
+          "#3f6a3a",
+          "#5d8a4a",
+          "#8a6a2c"
+        ],
+        "stalk": "#2b2014"
+      },
+      "words": [],
+      "bytes": 1014,
+      "sha256": "cc551481f3e1f4766d71c887cf6c19b8bafbeb09d285f1053f287b0eff785c69"
     }
   },
   "ornaments": [
@@ -111,5 +135,26 @@
       "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle",
       "author": "AI-made"
     }
-  ]
+  ],
+  "preview": {
+    "file": "public/preview.jpg",
+    "title": "The picture a link to the site is shown with: the trees of the light page, the sprig, the site's name, and the sentence about what a model made",
+    "author": "AI-made",
+    "width": 1200,
+    "height": 630,
+    "quality": 88,
+    "drawings": {
+      "src/game/drawn/backdrop-light.svg": "f39b1d45ed97c101a98b097701ac5405933912cb2e39d9944cb0bf25d1396f8f",
+      "src/game/drawn/sprig-light.svg": "873ed904351ab8ba8cd52decb7e33209110134c11d85cc2dd55e2294ff613422"
+    },
+    "fonts": {
+      "public/fonts/fraunces-latin-wght-normal.woff2": "7f9d191d999336d3b9790afa72e1358e50a13b06d4f289341e92a311967a80f9",
+      "public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2": "18b2a1a39a2fa298b0ba5390aca68462669826c90925656f1c1f6796e0e1bbaf"
+    },
+    "name": "Eversearch",
+    "sentence": "The background and the ornaments are AI-made for this site. None of them is the game's art.",
+    "page": "256c19536bbd537a6825080ddcf7fe137534be4789bcc9f8f99abf956bf36b04",
+    "bytes": 62647,
+    "sha256": "a6c571cd33bd118e16e07fc7be05f90bfaa163ed8978a18478ffa482a448d99e"
+  }
 }

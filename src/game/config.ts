@@ -15,7 +15,6 @@
  * as it is.
  */
 import { defineGame, field, type CardOf } from '../kit/core/define.ts';
-import { PREVIEW_IMAGE } from './art-site.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
 import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
 
@@ -178,8 +177,9 @@ export const game = defineGame({
       { name: 'Finsearch', url: 'https://navarog.github.io/finsearch/' },
       { name: 'Expeditions', url: 'https://navarog.github.io/expeditions/' },
     ],
-    // The header picture on a plain field, made by `npm run art:site`; none while the site has no pictures.
-    previewImage: PREVIEW_IMAGE,
+    // The trees of the light page, the sprig and the name, with the sentence about what a model made set
+    // into the picture: a link preview is shown where no page of the site is. `npm run drawn:make` writes it.
+    previewImage: 'preview.jpg',
     // An entry's id is a key of the data file ("base:harvester"), printed on no card: the details do not show it.
     idShown: false,
     themeColor: { light: '#efe2c0', dark: '#16221a' },
@@ -247,7 +247,7 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The small pictures are old book illustrations in the public domain: they decorate the page and are not the game\'s art. The background and the ornaments are AI-made for this site and are not the game\'s art either: they are written as code and stand under “Software”. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they are written as code and stand under “Software”, and the picture that a link to this site is shown with is made of them and stands under “Site pictures”. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
       // An entry's author stands after its title. "AI-made" is no name, and "by AI-made" would read as one.
       'credits.by': '({author})',
       'footer.notice': NOTICE,
@@ -440,9 +440,7 @@ export const game = defineGame({
       'es.ref.gilded': 'The Gilded Book, PDF page {page}',
       'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
-      'es.missing.pictures':
-        'The small pictures on this site are old book illustrations in the public domain ({from} to {to}). They are not the game\'s art; the credits page names each one.',
-      'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art either; the credits page names them.',
+      'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
       'es.missing.symbols':
         'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
 

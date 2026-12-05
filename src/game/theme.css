@@ -12,7 +12,9 @@
  * The trees behind the top of the page and the sprig beside the name are
  * drawings in src/game/drawn/, written by `npm run drawn:make`; they and the
  * ornaments among the rules below are AI-made and on the record as that
- * (data/drawn.json; CLAUDE.md, "What may be shown").
+ * (data/drawn.json; CLAUDE.md, "What may be shown"). The page has no other
+ * picture but the symbols of a text: the games, the note on what is missing
+ * and a search that finds nothing are words.
  *
  * test/theme.test.mjs works out every pair of these colours on which words
  * or marks stand, and the browser tests read the page: text keeps a contrast
@@ -94,8 +96,6 @@
   --es-card-focus: #8f2416;
   --es-backdrop-width: 1000px;
   --es-backdrop-most: 1920px;
-  --es-art-blend: multiply;
-  --es-art-filter: none;
 }
 
 :root[data-theme='dark'] {
@@ -119,8 +119,6 @@
   --es-card-ink-soft: #59472f;
   --es-card-line: #33210f;
   --es-backdrop-width: 1100px;
-  --es-art-blend: normal;
-  --es-art-filter: sepia(0.25) brightness(0.86);
 }
 
 /* What a model made is shown where the page says so, and nowhere else (CLAUDE.md, "What may be
@@ -257,10 +255,11 @@ body {
   letter-spacing: -0.01em;
 }
 
-/* The link is a box of its own and not a word in a line of text, so the name is as tall as its mark: the
-   header is 58 px with the padding from 348 px on, whatever the font. (Narrower, the theme switch goes
-   under the name and the header is 96 px.) As a word in a line the link would stand 4 px taller on a
-   phone and 6 px on a wide screen, and Everdell's first row of cards would end below the first
+/* The link is a box of its own and not a word in a line of text, and 42 px tall whatever stands in it:
+   the header is 58 px with the padding from 336 px on, whatever the font, in a window that keeps
+   15 px for its scrollbar, and from 321 px on in one that keeps none. (Narrower, the theme switch
+   goes under the name and the header is 96 px.) As a word in a line the link would stand 4 px taller
+   on a phone and 6 px on a wide screen, and Everdell's first row of cards would end below the first
    screen (see CLAUDE.md, "What stands above the list"). */
 .kit-header__name a {
   display: flex;
@@ -269,48 +268,17 @@ body {
   min-height: 42px;
 }
 
-/* The site icon (a part of the header picture, which the icon's file holds), or the header picture once
-   it has loaded. */
-.kit-header__name a::before {
-  content: '';
-  flex: none;
-  box-sizing: border-box;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  background: url('/favicon.svg') center / cover no-repeat;
-}
-
-/* The sprig beside the name: a drawing of src/game/drawn/, one for each theme. It stands after the name
-   and is as tall as the name's mark, so it moves nothing. Where the name, its mark and the kit's choice
-   of theme fill the row (under 400 px) it is left out: with it the choice of theme would go under the
-   name, and the list would begin 38 px lower. */
-.kit-header__name a::after {
+/* The sprig before the name: a drawing of src/game/drawn/, one for each theme, on a page that says
+   what a model made (the rule that names the drawings, above). It is lower than the link, so it moves
+   nothing. The drawing has room around its leaves, which the margins take back: the leaves begin at
+   the edge of the page's column and end 12 px before the name. */
+:root[data-es-ai-said] .kit-header__name a::before {
   content: '';
   flex: none;
   width: 40px;
   height: 40px;
-  margin-left: -8px;
+  margin: 0 -4px 0 -5px;
   background: var(--es-sprig) center / contain no-repeat;
-}
-
-@media (max-width: 399px) {
-  .kit-header__name a::after {
-    display: none;
-  }
-}
-
-/* A site without pictures has no icon: the name stands alone, at the same height (mount.ts). */
-:root[data-es-mark='none'] .kit-header__name a::before {
-  display: none;
-}
-
-/* The same size as the mark: a picture that arrives late moves nothing. */
-:root[data-es-art~='header'] .kit-header__name a::before {
-  border: 1.5px solid var(--kit-line);
-  border-radius: 50%;
-  background: #f1e9d6 var(--es-art-header) center / 118% no-repeat;
-  filter: var(--es-art-filter);
 }
 
 /* Words that lead somewhere, where they stand on the page or on a panel. */
@@ -571,18 +539,6 @@ body {
   text-decoration: underline;
 }
 
-:root[data-es-art~='empty'] .kit-empty::before {
-  content: '';
-  display: block;
-  width: 132px;
-  height: 132px;
-  margin: 0 auto 14px;
-  border: 1.5px solid var(--kit-line);
-  border-radius: 50%;
-  background: #f1e9d6 var(--es-art-empty) center / 112% no-repeat;
-  filter: var(--es-art-filter);
-}
-
 /* ------------------------------------------- which of the site's parts show */
 
 /* The parts under the header and the publisher's documents are in the page on every page. Which of them
@@ -625,12 +581,11 @@ body {
 
 .es-switch__game {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  column-gap: 10px;
   height: 100%;
   min-height: 56px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1.5px solid var(--kit-line);
   border-radius: var(--kit-radius);
   background: var(--kit-raised);
@@ -649,19 +604,7 @@ body {
   color: var(--kit-accent-ink);
 }
 
-.es-switch__picture {
-  grid-row: 1 / span 2;
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid var(--kit-line);
-  border-radius: 50%;
-  background: #f1e9d6;
-  object-fit: cover;
-  filter: var(--es-art-filter);
-}
-
 .es-switch__name {
-  grid-column: 2;
   align-self: end;
   overflow-wrap: anywhere;
   font-family: var(--kit-font-display);
@@ -670,7 +613,6 @@ body {
 }
 
 .es-switch__count {
-  grid-column: 2;
   align-self: start;
   color: var(--kit-ink-soft);
   font-size: 0.8rem;
@@ -681,20 +623,10 @@ body {
   color: inherit;
 }
 
-/* On a narrow screen the three names need the room the pictures would take. */
+/* On a narrow screen the three names need the room: less of it around them, and smaller letters. */
 @media (max-width: 599px) {
   .es-switch__game {
-    grid-template-columns: minmax(0, 1fr);
     padding: 6px 8px;
-  }
-
-  .es-switch__picture {
-    display: none;
-  }
-
-  .es-switch__name,
-  .es-switch__count {
-    grid-column: 1;
   }
 
   .es-switch__name {
@@ -717,12 +649,12 @@ body {
 }
 
 /* From 1280 px on the three games stand in the header's row, between the name and the choice of theme,
-   as one rounded strip: the name of each, its picture small, its number of entries without the word.
+   as one rounded strip: the name of each and its number of entries without the word.
    The kit has no place for a part in its header, so the strip is set there from where it stands, and
-   the row under the header is then the one with "works with": the list begins 62 px higher. The page is
+   the row under the header is then the one with "works with": the list begins 60 px higher. The page is
    1240 px at the most, so from 1280 px on the header's row is 1192 px whatever the window: the name
-   takes 220 px of it and the choice of theme with the round button 185 px, and of the 787 px between
-   them the strip takes 569 px. Under 1280 px the row gets narrower with the window, and the games
+   takes 167 px of it and the choice of theme with the round button 185 px, and of the 840 px between
+   them the strip takes 491 px. Under 1280 px the row gets narrower with the window, and the games
    keep their own row there. The keyboard comes to the games where they stand in the page, after the
    choice of theme. */
 @media (min-width: 1280px) {
@@ -745,17 +677,11 @@ body {
     display: flex;
     gap: 7px;
     min-height: 38px;
-    padding: 2px 14px 2px 5px;
+    padding: 2px 14px;
     border: 0;
     border-radius: 999px;
     background: none;
     white-space: nowrap;
-  }
-
-  .es-switch__picture {
-    width: 28px;
-    height: 28px;
-    border-width: 1px;
   }
 
   .es-switch__name,
@@ -908,18 +834,6 @@ body {
 
 .es-missing__body p:last-child {
   margin-bottom: 0;
-}
-
-.es-missing__picture {
-  float: right;
-  width: 72px;
-  height: 72px;
-  margin: 0 0 6px 12px;
-  border: 1.5px solid var(--kit-line);
-  border-radius: 50%;
-  background: #f1e9d6;
-  object-fit: cover;
-  filter: var(--es-art-filter);
 }
 
 /* ------------------------------------------------- the round button about the drawings */

@@ -9,25 +9,33 @@
  *     in a window of any width (wider than 1920 px the drawing stops growing);
  *   - the round button that says what a model made: with the keyboard, with a pointer on a first visit,
  *     its box against every control above the list, and its sentence word for word in the footer;
- *   - that a drawing shows only where the footer's line says what it is: a page read without scripts
- *     has neither;
+ *   - that a drawing shows only where the footer's line says what it is, in the page and in the
+ *     browser's tab: a page read without scripts has neither, and names an empty file as its icon;
  *   - the pictures a page asks for: each a file of public/ with its entry, or a drawing on the record
  *     as AI-made;
+ *   - the link preview: the file of the record, and what a browser shows of the page it was set from;
  *   - what stands above the list: the first card is no lower than its limit.
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources, test } from './fixtures.ts';
+import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources } from './fixtures.ts';
+import { keepAtHome, test, text } from './home.ts';
 
-const text = (key: string) => game.texts.en![key]!;
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
 const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
 const drawn = JSON.parse(readFileSync(new URL('../data/drawn.json', import.meta.url), 'utf8')) as {
   author: string;
-  drawings: Record<string, { file: string; author: string; theme: 'light' | 'dark'; sha256: string; words: string[] }>;
+  /** `where`: in the page, named by the style sheet, or in the browser's tab, named by the footer's line. */
+  drawings: Record<string, { file: string; author: string; theme: 'light' | 'dark'; where: 'page' | 'tab'; sha256: string; words: string[] }>;
+  preview: { file: string; author: string; width: number; height: number; quality: number; name: string; sentence: string; page: string; bytes: number; sha256: string };
 };
+const sha256 = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
+/** The drawing for the browser's tab, by its name on the record. */
+const TAB_ICON = Object.keys(drawn.drawings).filter((name) => drawn.drawings[name]!.where === 'tab');
+/** The icon that the kit names in the head of every page: public/favicon.svg, which holds no shape. */
+const PLAIN_ICON = `${basePath}favicon.svg`;
 const THEMES = ['light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];
 /** How tall the drawing behind each page is for its width, as its file says (`viewBox`). */
@@ -52,7 +60,7 @@ const TALL_FOR_WIDE = Object.fromEntries(
  * by side need about three quarters of an hour on a busy machine), for when a drawing, a palette or
  * the top of the page changes.
  */
-const EDGES = [359, 360, 390, 399, 400, 479, 480, 560, 561, 599, 600, 759, 760, 999, 1000, 1099, 1100, 1199, 1200, 1279, 1280];
+const EDGES = [359, 360, 390, 479, 480, 560, 561, 599, 600, 759, 760, 999, 1000, 1099, 1100, 1199, 1200, 1279, 1280];
 const EVERY_WIDTH = process.env.THEME_WIDTHS === 'all';
 const WIDTHS = [...new Set([...Array.from({ length: EVERY_WIDTH ? 1601 : 101 }, (_, at) => 320 + at * (EVERY_WIDTH ? 1 : 16)), ...EDGES])].sort((a, b) => a - b);
 /** The same in four parts, so that four browsers read side by side. */
@@ -335,9 +343,10 @@ async function readAt(page: Page, theme: Theme, widths: readonly number[], where
 const LIGHT_PAGE = `rgb(${[1, 3, 5].map((at) => Number.parseInt(game.site.themeColor.light.slice(at, at + 2), 16)).join(', ')})`;
 
 /** A page as a visitor without scripts gets it: what the build wrote, with the style sheet. */
-async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
+async function withoutScripts(browser: Browser, baseURL: string | undefined, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
   const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 1280, height: TALL }, serviceWorkers: 'block' });
   await context.route(ANALYTICS, (route) => route.abort());
+  await keepAtHome(context, baseURL);
   const page = await context.newPage();
   const elsewhere: string[] = [];
   page.on('request', (request) => {
@@ -354,6 +363,7 @@ async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context
 async function withoutStrip(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<Page> {
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
   await context.route(ANALYTICS, (route) => route.abort());
+  await keepAtHome(context, baseURL);
   // In a site that counts visits the question about it stands above the search box and moves the list:
   // it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
   await prepareContext(context);
@@ -472,7 +482,7 @@ test.describe('the words on the trees', () => {
       [`${basePath}no-such-page/`, 'the page "not found"'],
     ] as const;
     for (const theme of THEMES) {
-      const { context, page, elsewhere } = await withoutScripts(browser, theme);
+      const { context, page, elsewhere } = await withoutScripts(browser, baseURL, theme);
       const asked: string[] = [];
       page.on('request', (request) => {
         if (drawings.test(new URL(request.url()).pathname)) asked.push(request.url());
@@ -484,20 +494,30 @@ test.describe('the words on the trees', () => {
         const seen = await page.evaluate(() => ({
           ground: getComputedStyle(document.body).backgroundColor,
           behind: getComputedStyle(document.body).backgroundImage,
+          beside: getComputedStyle(document.querySelector('h1') ?? document.body, '::before').backgroundImage,
           marked: document.documentElement.hasAttribute('data-es-ai-said'),
           sentence: document.body.innerText.includes('are AI-made for this site'),
           named: document.body.innerText.includes('AI-made'),
+          icons: [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="mask-icon"]')].map((link) => new URL(link.href).pathname),
         }));
         expect(seen.ground, `${where}: the light page`).toBe(LIGHT_PAGE);
         expect(seen.behind, `${where}: what is behind the page`).toBe('none');
+        expect(seen.beside, `${where}: what stands beside the heading`).toBe('none');
         expect(seen.marked, `${where}: the mark of a page that has the footer's line`).toBe(false);
         expect(seen.sentence, `${where}: the sentence`).toBe(false);
-        // The credits list the drawings among the software, as the record has them; no other page written at build time names them.
+        // The icon such a page names is the file with nothing in it: the tab shows no drawing either.
+        expect(seen.icons, `${where}: the icon the page names`).toEqual([PLAIN_ICON]);
+        // The credits list the drawings among the software and the link preview among the site's pictures, as the record has them; no other page written at build time names them.
         expect(seen.named, `${where}: "AI-made" on the page`).toBe(name === 'the credits');
         await readAt(page, 'light', widths, where, false);
       }
       expect(asked, `a page without scripts asked for a drawing (${theme})`).toEqual([]);
       expect(elsewhere, 'requests to another host').toEqual([]);
+      // The file that those pages name, as it is served: an SVG without a shape, the one of public/.
+      const plain = await context.request.get(`${baseURL}${PLAIN_ICON}`);
+      expect(plain.headers()['content-type']).toMatch(/^image\/svg\+xml/);
+      expect(await plain.text()).toBe(readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8'));
+      expect(await plain.text(), 'the icon of a page without scripts holds a shape').toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 64 64"\/>\n$/);
       await context.close();
     }
   });
@@ -569,7 +589,7 @@ test.describe('what a model made is said on the page', () => {
     // Tab goes into what it opened; Esc closes it from there, and the focus is on the button again.
     await page.keyboard.press('Tab');
     await expect(about(page).locator('a')).toBeFocused();
-    await expect(about(page).locator('a')).toHaveText(text('footer.credits') ?? 'Credits');
+    await expect(about(page).locator('a')).toHaveText(text('footer.credits'));
     await page.keyboard.press('Escape');
     await expect(about(page)).toBeHidden();
     await expect(button(page)).toBeFocused();
@@ -612,10 +632,10 @@ test.describe('what a model made is said on the page', () => {
       expect(await footerLine(page).innerText(), name).toBe(above);
       // "AI-made" as the page shows it: once, in the footer's line. (The note on what is missing has a
       // sentence of its own about the background, and is closed here: what is folded away is not counted.)
-      // The credits have it four times: in their intro, as the author of the entry, in its credit line and
-      // in the footer.
+      // The credits have it six times: in their intro, as the author and in the credit line of two entries
+      // (the link preview, and the drawings with the ornaments), and in the footer.
       const said = await page.locator('body').evaluate((body) => (body as HTMLElement).innerText.split('AI-made').length - 1);
-      expect(said, `${name}: "AI-made" on the page`).toBe(path === 'credits/' ? 4 : 1);
+      expect(said, `${name}: "AI-made" on the page`).toBe(path === 'credits/' ? 6 : 1);
     }
     // The footer's line stands above the footer's row of links, in the foot's ink, and is not smaller than the notice's paragraphs.
     const sizes = await page.locator('.kit-footer').evaluate((footer) => {
@@ -748,7 +768,6 @@ test.describe('what a model made is said on the page', () => {
     // The footer's line marks the page's root while it is in the page (parts.tsx), and the style sheet
     // names the drawings for a marked root only: what a model made shows where the page says so.
     watch.allow(/404/);
-    const wide = page.viewportSize()!.width >= 400;
     for (const [path, name] of [['', 'the list'], [cardPath('base:farm').slice(basePath.length), 'an entry'], ['credits/', 'the credits'], ['no-such-page/', 'the page "not found"']] as const) {
       await page.goto(basePath + path);
       await expect(footerLine(page), name).toHaveCount(1);
@@ -756,17 +775,91 @@ test.describe('what a model made is said on the page', () => {
         page.evaluate(() => ({
           marked: document.documentElement.hasAttribute('data-es-ai-said'),
           trees: getComputedStyle(document.body).backgroundImage,
-          sprig: getComputedStyle(document.querySelector('.kit-header__name a')!, '::after').backgroundImage,
+          sprig: getComputedStyle(document.querySelector('.kit-header__name a')!, '::before').backgroundImage,
+          after: getComputedStyle(document.querySelector('.kit-header__name a')!, '::after').content,
         }));
       const marked = await shown();
       expect(marked.marked, `${name}: the footer's line marks the page`).toBe(true);
       expect(marked.trees, `${name}: the trees`).toMatch(/\/backdrop-(light|dark)[-.]/);
-      // Under 400 px the sprig is not drawn.
-      if (wide) expect(marked.sprig, `${name}: the sprig`).toMatch(/\/sprig-(light|dark)[-.]/);
+      // The sprig stands before the name at every width, and nothing stands after it.
+      expect(marked.sprig, `${name}: the sprig`).toMatch(/\/sprig-(light|dark)[-.]/);
+      expect(marked.after, `${name}: after the name`).toBe('none');
       await page.evaluate(() => document.documentElement.removeAttribute('data-es-ai-said'));
       const plain = await shown();
       expect(plain.trees, `${name}, the mark taken off: the trees`).toBe('none');
-      if (wide) expect(plain.sprig, `${name}, the mark taken off: the sprig`).toBe('none');
+      expect(plain.sprig, `${name}, the mark taken off: the sprig`).toBe('none');
+    }
+  });
+
+  test('the icon in the browser\'s tab is the drawing of the record while the footer\'s line is in the page, on every page and after Back', async ({ page, request, watch }) => {
+    // Every page names public/favicon.svg in its head, a file with nothing in it. The footer's line puts
+    // the sprig on a tile in its place (parts.tsx): the tab shows a drawing where the page says what a
+    // model made. The browser of the tests draws no tab: this reads which file the page names.
+    watch.allow(/404/);
+    expect(TAB_ICON).toEqual(['icon.svg']);
+    const icons = () => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')].map((link) => new URL(link.href).pathname));
+    const isTheDrawing = async (where: string) => {
+      await expect(footerLine(page), where).toHaveCount(1);
+      const named = await icons();
+      expect(named, `${where}: one icon`).toHaveLength(1);
+      expect(named[0], `${where}: a file the build names`).toMatch(new RegExp(`^${basePath}app/icon-[\\w-]+\\.svg$`));
+      const file = await request.get(named[0]!);
+      expect(file.headers()['content-type'], where).toMatch(/^image\/svg\+xml/);
+      expect(sha256(await file.body()), `${where}: the drawing for the tab, as the record has it`).toBe(drawn.drawings[TAB_ICON[0]!]!.sha256);
+    };
+    for (const [path, name] of [['', 'the list'], ['?game=duo', 'a game'], [cardPath('base:farm').slice(basePath.length), 'an entry'], ['credits/', 'the credits'], ['no-such-page/', 'the page "not found"']] as const) {
+      await page.goto(basePath + path);
+      await isTheDrawing(name);
+    }
+    // The pages of one visit: the line stays in the page from one to the next, and so does the icon.
+    await openGrid(page);
+    // The footer's own link to the credits, by its address: the notice's links beside it lead to the publisher.
+    await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await isTheDrawing('the credits, reached from the list');
+    await page.goBack();
+    await expect(page.locator('.kit-grid')).toBeVisible();
+    await isTheDrawing('the list, after Back');
+    // Both themes have the one icon: a tab has the browser's colour, not the page's.
+    for (const theme of THEMES) {
+      await page.emulateMedia({ colorScheme: theme });
+      await openGrid(page);
+      await isTheDrawing(`the ${theme} page`);
+    }
+    // And the file the head named before the script ran is the plain one, in the page as the build wrote it.
+    const built = await (await request.get(basePath)).text();
+    expect([...built.matchAll(/<link rel="icon" href="([^"]+)"/g)].map((match) => match[1])).toEqual([PLAIN_ICON]);
+
+    // The two as a browser paints them, at the sizes of a tab: the drawing fills its tile and has the
+    // leaves' colours on it, the plain file paints nothing at all.
+    const painted = (file: string, size: number) =>
+      page.evaluate(
+        async ([address, side]) => {
+          const image = new Image();
+          image.src = address;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = side;
+          const pen = canvas.getContext('2d')!;
+          pen.drawImage(image, 0, 0, side, side);
+          const { data } = pen.getImageData(0, 0, side, side);
+          let opaque = 0;
+          let green = 0;
+          for (let at = 0; at < data.length; at += 4) {
+            if (data[at + 3]! > 200) opaque += 1;
+            // A leaf: more green than red and than blue, and no light ground.
+            if (data[at + 3]! > 200 && data[at + 1]! > data[at]! + 12 && data[at + 1]! > data[at + 2]! + 24 && data[at + 1]! < 170) green += 1;
+          }
+          return { opaque: opaque / (side * side), green: green / (side * side) };
+        },
+        [file, size] as const,
+      );
+    const [tabIcon] = await icons();
+    for (const size of [16, 32, 64]) {
+      const drawing = await painted(tabIcon!, size);
+      expect(drawing.opaque, `the drawing at ${size} px: the tile`).toBeGreaterThan(0.85);
+      expect(drawing.green, `the drawing at ${size} px: the leaves`).toBeGreaterThan(0.12);
+      expect(await painted(PLAIN_ICON, size), `the plain icon at ${size} px`).toEqual({ opaque: 0, green: 0 });
     }
   });
 
@@ -828,16 +921,7 @@ test.describe('every picture of the page is on a record', () => {
       await openGrid(page);
       await page.evaluate(() => document.fonts.ready);
       seen.push(await named());
-      const screen = page.viewportSize()!;
-      if (screen.width < 400) {
-        // On a screen that narrow the sprig beside the name is left out, and its file is not asked for: a wider one asks.
-        await page.setViewportSize({ width: 600, height: screen.height });
-        await openGrid(page);
-        await expect(page.locator('.kit-header__name a')).toBeVisible();
-        await page.waitForLoadState('networkidle');
-        await page.setViewportSize(screen);
-      }
-      // The picture of a search that finds nothing, and the symbols of a text.
+      // A search that finds nothing, and the symbols of a text.
       await page.goto(`${basePath}?find=zzzzqq`);
       await expect(page.locator('.kit-empty')).toBeVisible();
       seen.push(await named());
@@ -861,26 +945,28 @@ test.describe('every picture of the page is on a record', () => {
     const drawings = new Map(Object.entries(drawn.drawings).map(([name, drawing]) => [drawing.sha256, name]));
     const found = new Set<string>();
     const stray: string[] = [];
-    for (const path of asked) {
+    // The icon of the tab is asked for by the browser, not by the page: it is read by the address the page names.
+    for (const path of new Set([...asked, ...seen.map((one) => new URL(one.icon).pathname)])) {
       if (onRecord.has(path)) continue;
-      // A file the style sheet names is served under a name of the build's: it is told by what is in it.
-      const name = drawings.get(createHash('sha256').update(await (await request.get(path)).body()).digest('hex'));
+      // A file the style sheet or the script names is served under a name of the build's: it is told by what is in it.
+      const name = drawings.get(sha256(await (await request.get(path)).body()));
       if (name && path.startsWith(`${basePath}app/`)) found.add(name);
       else stray.push(path);
     }
     expect(stray, 'pictures the page asked for that are on no record').toEqual([]);
     expect(asked.size).toBeGreaterThan(Object.keys(game.icons).length);
-    // Each drawing of the record is on one of the two pages, and each is on the record as AI-made.
+    // Each drawing of the record is on one of the two pages or in the tab, and each is on the record as AI-made.
     expect([...found].sort()).toEqual(Object.keys(drawn.drawings).sort());
     for (const [name, drawing] of Object.entries(drawn.drawings)) expect([name, drawing.author]).toEqual([name, 'AI-made']);
     expect(drawn.author).toBe('AI-made');
-    // The site icon and the link-preview picture are files of public/ too.
-    for (const one of seen) {
-      expect(onRecord.has(new URL(one.icon).pathname), one.icon).toBe(true);
-      expect(onRecord.has(new URL(one.preview).pathname), one.preview).toBe(true);
-    }
+    // The page asked for no picture of public/ but the symbols: the site has no other picture of a page.
+    expect([...asked].filter((path) => onRecord.has(path) && !path.startsWith(`${basePath}icons/`)).sort(), 'the credits show the two files of the site\'s own, and no page another').toEqual([PLAIN_ICON, `${basePath}${game.site.previewImage}`].sort());
+    // The link-preview picture is a file of public/, named with the site's whole address.
+    for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
-    // The credits name them once: AI-made, made for this site, not the game's art, under the licence of the code.
+    // The credits name what a model made twice: the drawings and the ornaments among the software,
+    // the link preview among the site's pictures. Each AI-made, made for this site, not the game's
+    // art, under the licence of the code.
     const entry = page.locator('[data-credits] [data-open="software"] li').filter({ hasText: 'AI-made' });
     await expect(entry).toHaveCount(1);
     await expect(entry.locator('strong')).toHaveText('The background and the ornaments');
@@ -888,7 +974,138 @@ test.describe('every picture of the page is on a record', () => {
     await expect(entry.locator('[data-credit-line]')).toHaveText(/^AI-made for this site, written as code: .+ None of them is the game's art\.$/);
     await expect(entry).toContainText('made for this site');
     await expect(entry.locator('a[href="https://spdx.org/licenses/MIT.html"]')).toHaveText('MIT');
-    await expect(page.locator('[data-credits] li').filter({ hasText: 'AI-made' })).toHaveCount(1);
+    const preview = page.locator('[data-credits] [data-open="site"] li').filter({ hasText: 'AI-made' });
+    await expect(preview).toHaveCount(1);
+    await expect(preview).toHaveAttribute('data-credit', drawn.preview.file);
+    await expect(preview).toContainText('(AI-made)');
+    await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
+    await expect(preview.locator('a[href="https://spdx.org/licenses/MIT.html"]')).toHaveText('MIT');
+    await expect(page.locator('[data-credits] li').filter({ hasText: 'AI-made' })).toHaveCount(2);
+    // The icon that every page names stands beside it as what it is: the site's own, and empty.
+    const plain = page.locator('[data-credits] [data-open="site"] li').filter({ hasNotText: 'AI-made' });
+    await expect(plain).toHaveCount(1);
+    await expect(plain).toHaveAttribute('data-credit', 'public/favicon.svg');
+    await expect(plain.locator('[data-credit-line]')).toHaveText(/^An empty file\./);
+    // No list of pictures: the site has none that a person made, but the symbols.
+    await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
+  });
+
+  test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request, baseURL }) => {
+    // A link preview is shown where no page of the site is, so the sentence about what a model made
+    // stands in the picture. `npm run drawn:make` shows a browser a page that holds the two drawings,
+    // the two fonts, the name and the sentence, and saves what it shows. This does the same, and
+    // compares: the file that is served is that picture.
+    const served = await request.get(`${basePath}${game.site.previewImage}`);
+    expect(served.headers()['content-type']).toBe('image/jpeg');
+    const file = await served.body();
+    expect(`public/${game.site.previewImage}`).toBe(drawn.preview.file);
+    expect({ bytes: file.length, sha256: sha256(file) }, 'the file as served is not the one on the record').toEqual({ bytes: drawn.preview.bytes, sha256: drawn.preview.sha256 });
+    expect({ name: drawn.preview.name, sentence: drawn.preview.sentence, author: drawn.preview.author }).toEqual({ name: game.site.name, sentence: SENTENCE, author: 'AI-made' });
+
+    // The page of the record, from the script that wrote it (a module of the site's own: no types of it are read here).
+    const script = new URL('../src/game/make-drawn.mjs', import.meta.url).href;
+    const { made } = (await import(script)) as { made: (css: string) => { page: string } };
+    const shownPage = made(readFileSync(new URL('../src/game/theme.css', import.meta.url), 'utf8')).page;
+    expect(sha256(shownPage), 'the page a browser is shown today is not the one on the record: run "npm run drawn:make"').toBe(drawn.preview.page);
+
+    const context = await browser.newContext({ viewport: { width: drawn.preview.width, height: drawn.preview.height }, deviceScaleFactor: 1, serviceWorkers: 'block' });
+    await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, baseURL);
+    const page = await context.newPage();
+    // The page holds all it shows: whatever it asked for would be something that is not on the record.
+    const asked: string[] = [];
+    await page.route('**/*', (route) => {
+      asked.push(route.request().url());
+      return route.abort();
+    });
+    await page.setContent(shownPage);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('img').evaluate((image: HTMLImageElement) => image.decode());
+    expect(asked, 'the page of the link preview asked for something').toEqual([]);
+    // Its words: the name of the site and the sentence, in two fonts of the site, each inside the picture.
+    const words = await page.evaluate(() => ({
+      text: document.body.innerText.replace(/\s+/g, ' ').trim(),
+      fonts: [...document.fonts].map((face) => face.status),
+      inside: [...document.querySelectorAll('h1, p span')].map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const box = range.getBoundingClientRect();
+        return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+      }),
+      lines: document.querySelectorAll('p span').length,
+    }));
+    expect(words.text).toBe(`${game.site.name} ${SENTENCE}`);
+    expect(words.fonts).toEqual(['loaded', 'loaded']);
+    expect(words.inside).toEqual([true, true, true]);
+    expect(words.lines, 'each of the two sentences on a line of its own').toBe(2);
+
+    // What the browser shows, against the file: both are drawn onto a canvas and compared point by point.
+    // Three numbers say how far they are apart:
+    //   far    the share of points whose brightness differs by more than 48 (of 255);
+    //   spot   the most such points in one square of 16 by 16;
+    //   tint   how far one of the three colours is off, on average over the picture.
+    // The limits stand between what was measured for a picture that is the same to the eye and for one
+    // that is not, on the build of Chromium that set the file (its headless shell, which is what
+    // `npm run drawn:make` and these tests start):
+    //   - the same page again, and the system's fonts set with any style of hinting: the same bytes;
+    //   - letters smoothed in colour (fontconfig rgba=rgb), another rasteriser (swiftshader):
+    //     far 0, spot 0, tint 0.06 and 0.01;
+    //   - a word of the second line changed ("None of them is" as "All of them are", "One of them is",
+    //     "Some of them is"; "art." as "arc.", "is" as "in"), or its full stop left out: far 0.32 % to
+    //     0.51 %. A word of the first line: 0.77 % to 1.07 %. The sentence 1 px lower: 0.55 %;
+    //   - one letter that keeps the width of its line ("are" as "ate"): far 0.009 %, spot 52. Two
+    //     letters changed round ("is" as "si"): spot 81;
+    //   - the ink 8 (of 255) lighter or darker: tint 0.36 and 0.33. Black: 1.8. As bright and bluer: 1.7;
+    //   - the sprig left out or the dark page's: far 0.9 %. The trees of the dark page: 95 %.
+    // Not held: a full stop set as a comma (spot 7), the ink 4 lighter (tint 0.18).
+    // A browser that sets the letters elsewhere is told from a changed word by nothing here, and
+    // fails: Chromium's full browser in place of its headless shell (far 0.91 %), the shell without
+    // hinting (0.70 %), a system that hints by itself or does not smooth letters (fontconfig
+    // autohint 1.42 %, antialias off 0.55 %).
+    const again = await page.screenshot({ type: 'jpeg', quality: drawn.preview.quality });
+    const differ = await page.evaluate(
+      async ({ one, other, width, height }) => {
+        const pixels = async (bytes: string) => {
+          const image = new Image();
+          image.src = `data:image/jpeg;base64,${bytes}`;
+          await image.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const pen = canvas.getContext('2d')!;
+          pen.drawImage(image, 0, 0);
+          return { size: [image.naturalWidth, image.naturalHeight], data: pen.getImageData(0, 0, width, height).data };
+        };
+        const [a, b] = [await pixels(one), await pixels(other)];
+        const SQUARE = 16;
+        const across = Math.ceil(width / SQUARE);
+        const squares = new Uint16Array(across * Math.ceil(height / SQUARE));
+        const sums = [0, 0, 0];
+        let far = 0;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const at = (y * width + x) * 4;
+            const [red, green, blue] = [b.data[at]! - a.data[at]!, b.data[at + 1]! - a.data[at + 1]!, b.data[at + 2]! - a.data[at + 2]!];
+            sums[0]! += red;
+            sums[1]! += green;
+            sums[2]! += blue;
+            if (Math.abs(0.299 * red + 0.587 * green + 0.114 * blue) > 48) {
+              far += 1;
+              squares[Math.floor(y / SQUARE) * across + Math.floor(x / SQUARE)]! += 1;
+            }
+          }
+        }
+        const points = width * height;
+        return { sizes: [a.size, b.size], far: far / points, spot: Math.max(...squares), tint: Math.max(...sums.map((sum) => Math.abs(sum / points))) };
+      },
+      { one: file.toString('base64'), other: again.toString('base64'), width: drawn.preview.width, height: drawn.preview.height },
+    );
+    expect(differ.sizes).toEqual([[1200, 630], [1200, 630]]);
+    const set = 'the served picture is not what this browser shows of the page on the record. Other words, another drawing or another colour, or a browser that sets letters otherwise than the one "npm run drawn:make" starts';
+    expect(differ.far, `${set}: the share of points whose brightness is far off`).toBeLessThan(0.001);
+    expect(differ.spot, `${set}: the most such points in one square of 16 by 16`).toBeLessThanOrEqual(16);
+    expect(differ.tint, `${set}: how far a colour is off on average (0 to 255)`).toBeLessThan(0.2);
+    await context.close();
   });
 });
 
@@ -927,62 +1144,62 @@ const LISTS: Record<string, { path: string; strip: Limits; touch: Limits; mouse:
   'all three': {
     path: '',
     strip: {
-      narrow: [[320, 424], [347, 386], [360, 360], [481, 339], [522, 329], [600, 343]],
-      wide: [[760, 522], [894, 487], [1280, 425]],
+      narrow: [[320, 424], [336, 386], [360, 360], [481, 339], [522, 329], [600, 343], [606, 329]],
+      wide: [[760, 520], [894, 485], [1280, 425]],
     },
     touch: {
-      narrow: [[320, 424], [332, 386], [344, 355], [360, 360], [466, 339], [507, 329], [600, 343], [741, 331]],
-      wide: [[760, 581], [941, 531], [1280, 469]],
+      narrow: [[320, 424], [321, 386], [344, 355], [360, 360], [466, 339], [507, 329]],
+      wide: [[760, 579], [941, 529], [1280, 469]],
     },
-    mouse: { wide: [[760, 522], [879, 487], [1280, 425]] },
+    mouse: { wide: [[760, 520], [879, 485], [1280, 425]] },
   },
   Everdell: {
     path: '?game=everdell',
     strip: {
-      narrow: [[320, 425], [347, 387], [360, 360], [522, 350], [544, 300], [600, 314]],
-      wide: [[760, 933], [779, 898], [809, 843], [827, 808], [851, 773], [889, 738], [899, 703], [1000, 653], [1200, 598], [1244, 563], [1280, 501]],
+      narrow: [[320, 425], [336, 387], [360, 360], [522, 350], [544, 300], [600, 314], [606, 300]],
+      wide: [[760, 931], [779, 896], [809, 841], [827, 806], [851, 771], [889, 736], [899, 701], [1000, 651], [1200, 596], [1244, 561], [1280, 501]],
     },
     touch: {
-      narrow: [[320, 425], [332, 387], [343, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
-      wide: [[760, 1156], [788, 1136], [816, 1086], [836, 1036], [846, 986], [884, 902], [932, 852], [1010, 772], [1200, 752], [1229, 702], [1280, 640]],
+      narrow: [[320, 425], [321, 387], [343, 355], [360, 360], [507, 350], [529, 300]],
+      wide: [[760, 1154], [788, 1134], [816, 1084], [836, 1034], [846, 984], [884, 900], [932, 850], [1010, 770], [1200, 750], [1229, 700], [1280, 640]],
     },
-    mouse: { wide: [[760, 933], [764, 898], [794, 843], [812, 808], [836, 773], [874, 738], [884, 703], [1000, 653], [1200, 598], [1229, 563], [1280, 501]] },
+    mouse: { wide: [[760, 931], [764, 896], [794, 841], [812, 806], [836, 771], [874, 736], [884, 701], [1000, 651], [1200, 596], [1229, 561], [1280, 501]] },
   },
   Duo: {
     path: '?game=duo',
     strip: {
-      narrow: [[320, 425], [352, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
-      wide: [[760, 443], [803, 423], [989, 388], [1280, 326]],
+      narrow: [[320, 425], [336, 387], [352, 355], [360, 360], [522, 350], [544, 300], [600, 314], [606, 300]],
+      wide: [[760, 441], [803, 421], [989, 386], [1280, 326]],
     },
     touch: {
-      narrow: [[320, 425], [337, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
-      wide: [[760, 472], [788, 452], [1026, 402], [1280, 340]],
+      narrow: [[320, 425], [321, 387], [337, 355], [360, 360], [507, 350], [529, 300]],
+      wide: [[760, 470], [788, 450], [1026, 400], [1280, 340]],
     },
-    mouse: { wide: [[760, 443], [788, 423], [974, 388], [1280, 326]] },
+    mouse: { wide: [[760, 441], [788, 421], [974, 386], [1280, 326]] },
   },
   Emerland: {
     path: '?game=emerland',
     strip: {
-      narrow: [[320, 425], [351, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
-      wide: [[760, 388], [1280, 326]],
+      narrow: [[320, 425], [336, 387], [351, 355], [360, 360], [522, 350], [544, 300], [600, 314], [606, 300]],
+      wide: [[760, 386], [1280, 326]],
     },
     touch: {
-      narrow: [[320, 425], [336, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
-      wide: [[760, 402], [1280, 340]],
+      narrow: [[320, 425], [321, 387], [336, 355], [360, 360], [507, 350], [529, 300]],
+      wide: [[760, 400], [1280, 340]],
     },
-    mouse: { wide: [[760, 388], [1280, 326]] },
+    mouse: { wide: [[760, 386], [1280, 326]] },
   },
   'Everdell with "works with" on': {
     path: '?game=everdell&with=base-farm',
     strip: {
-      narrow: [[320, 562], [347, 503], [360, 508], [361, 460], [462, 439], [522, 429], [544, 421], [568, 400], [600, 431], [659, 383], [711, 362]],
-      wide: [[760, 665], [803, 646], [899, 596], [956, 576], [1000, 596], [1137, 575], [1145, 540], [1200, 485], [1280, 423]],
+      narrow: [[320, 562], [343, 503], [360, 508], [361, 460], [462, 439], [522, 429], [544, 421], [568, 400], [600, 431], [606, 417], [659, 369], [711, 348]],
+      wide: [[760, 663], [803, 644], [899, 594], [956, 574], [1000, 594], [1137, 573], [1145, 538], [1200, 483], [1280, 423]],
     },
     touch: {
-      narrow: [[320, 562], [332, 503], [346, 455], [360, 460], [447, 439], [507, 429], [529, 421], [553, 400], [600, 431], [644, 383], [696, 362], [741, 350]],
-      wide: [[760, 853], [768, 753], [788, 734], [884, 670], [992, 650], [1000, 670], [1122, 649], [1200, 529], [1280, 467]],
+      narrow: [[320, 562], [328, 503], [346, 455], [360, 460], [447, 439], [507, 429], [529, 421], [553, 400], [600, 417], [644, 369], [696, 348]],
+      wide: [[760, 851], [768, 751], [788, 732], [884, 668], [992, 648], [1000, 668], [1122, 647], [1200, 527], [1280, 467]],
     },
-    mouse: { wide: [[760, 665], [788, 646], [884, 596], [941, 576], [1000, 596], [1122, 575], [1130, 540], [1185, 505], [1200, 485], [1280, 423]] },
+    mouse: { wide: [[760, 663], [788, 644], [884, 594], [941, 574], [1000, 594], [1122, 573], [1130, 538], [1185, 503], [1200, 483], [1280, 423]] },
   },
 };
 
