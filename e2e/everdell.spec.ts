@@ -758,9 +758,35 @@ test.describe('the line for the publisher in the footer', () => {
     }
   });
 
-  test('nothing lies over "say so": at 1280, 960 and 390 px wide, and at 320 px, a press at its middle meets the link', async ({ page }, testInfo) => {
+  test('"say so" stays on one row, however wide the line is', async ({ page }) => {
+    // The words of a link may end one row and begin the next. The link is then two boxes: its focus ring
+    // is in two pieces, and the middle of the box around both lies between the rows, where a press
+    // meets no link. Whether that happens goes by the width of the line to the pixel (on a screen of
+    // 650 px it would, on one of 640 px not), so the line is given every width from the one it has
+    // down to the link's own, and the link is asked for its boxes at each.
+    await page.goto(`${basePath}credits/`);
+    const line = takeDown(page);
+    await expect(line).toHaveCount(1);
+    const swept = await line.evaluate(async (element) => {
+      await document.fonts.ready;
+      const link = element.querySelector('a')!;
+      const widest = Math.floor(element.getBoundingClientRect().width);
+      const narrowest = Math.ceil(link.getBoundingClientRect().width) + 1;
+      const twoRows: number[] = [];
+      for (let width = widest; width >= narrowest; width -= 1) {
+        element.style.width = `${width}px`;
+        if (link.getClientRects().length !== 1) twoRows.push(width);
+      }
+      element.style.width = '';
+      return { tried: widest - narrowest + 1, twoRows };
+    });
+    expect(swept.tried, 'widths of the line that were tried').toBeGreaterThan(200);
+    expect(swept.twoRows, 'widths of the line, in px, at which "say so" is on two rows').toEqual([]);
+  });
+
+  test('nothing lies over "say so": at 1280, 960, 650, 390, 360 and 320 px wide a press at its middle meets the link', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the widths are set here: once is enough');
-    for (const [width, height] of [[1280, 800], [960, 700], [390, 844], [320, 640]] as const) {
+    for (const [width, height] of [[1280, 800], [960, 700], [650, 700], [390, 844], [360, 740], [320, 640]] as const) {
       await page.setViewportSize({ width, height });
       for (const path of [`${basePath}?game=everdell`, `${basePath}credits/`]) {
         const where = `${path} at ${width} px`;
@@ -770,9 +796,12 @@ test.describe('the line for the publisher in the footer', () => {
         const met = await link.evaluate((element) => {
           const box = element.getBoundingClientRect();
           const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-          return { link: at === element, onScreen: box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth };
+          // A link on two rows has no middle to press: that is said first, so that it is not taken
+          // for something lying over the link.
+          return { rows: element.getClientRects().length, link: at === element, onScreen: box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth };
         });
-        expect(met, where).toEqual({ link: true, onScreen: true });
+        expect(met.rows, `${where}: "say so" on one row`).toBe(1);
+        expect(met, where).toEqual({ rows: 1, link: true, onScreen: true });
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: the page is no wider than the screen`).toBeLessThanOrEqual(0);
       }
     }

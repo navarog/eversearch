@@ -777,6 +777,13 @@ body {
   max-width: 96ch;
 }
 
+/* "say so" stays on one row. A link whose words end one row and begin the next is two boxes: its focus
+   ring is in two pieces, and the middle of the box around both lies between the rows, where a press
+   meets no link. The rule is for this line's two short words; a long link of another line has to break. */
+.kit-footer p.es-foot[data-foot='take-down'] a {
+  white-space: nowrap;
+}
+
 .es-missing__data {
   color: var(--kit-ink-soft);
 }

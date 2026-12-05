@@ -70,10 +70,12 @@ changed or removed is changed or removed, and the site is taken down the same da
   would have to draw the place there. The kit's script draws the part: the pages written at build time
   have no place for one, and there the line is missing until the kit has such a place. Its link is a plain
   link, as the kit's own are: no `rel`, no `referrerpolicy`, so the kit's word decides what GitHub is told
-  ("Publishing" below), which is what the link "Source code" tells it. `test/takedown.test.mjs` holds the
-  words, the address and what `README.md` and this file say of the line; `e2e/everdell.spec.ts` holds it
-  on a list, on an opened entry, on the credits and on the page "not found", in both themes, the way to it
-  by keyboard and what the page it leads to is told.
+  ("Publishing" below), which is what the link "Source code" tells it. Its two words stay on one row
+  (`theme.css`): a link that ends one row and begins the next is two boxes, and a press at the middle of
+  the box around both meets no link. `test/takedown.test.mjs` holds the words, the address and what
+  `README.md` and this file say of the line; `e2e/everdell.spec.ts` holds it on a list, on an opened
+  entry, on the credits and on the page "not found", in both themes, the way to it by keyboard, the link
+  on one row at every width of the line and what the page it leads to is told.
 - No picture here is made by a model, and a drawing written in code is such a picture: an SVG, a canvas, a
   shape built in a style sheet out of gradients, clip paths or turned borders. Write none, and never trace,
   redraw or touch up one. A symbol is an icon that a person made, from an open set, fetched and recorded;
