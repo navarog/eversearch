@@ -409,9 +409,13 @@ page. What follows is how that works:
   the site's controls there goes by the width, so the list begins at one place for finger and mouse, and
   `e2e/everdell.spec.ts` holds it there. The test browser that plays a phone stops saying "coarse" as a
   page is left, and a rule for fingers above the list changes the page's height at that moment (4 px for
-  the site's two controls). The kit notes the place as the visitor saw it either way (`docs/KIT.md`, "put
-  parts of the site's own into the page"), and its reload tests pass with such a rule; the site's test of
-  the list's place fails.
+  each row of the site's controls). The kit notes the place as the visitor saw it either way
+  (`docs/KIT.md`, "put parts of the site's own into the page"), and its reload tests pass with such a
+  rule; the site's test of the list's place fails. From 760 px "Reset" is 44 px high under a finger and
+  40 px with a mouse, and its row is as high for the one as for the other: the button reaches 2 px into
+  the space above the row and 2 px into the space under it (`theme.css`), so the list begins no lower
+  for it. `e2e/first-visit.spec.ts` holds the height, and the limits of `e2e/theme.spec.ts` the place of
+  the list under a finger.
 
 ## The look: two pages, the trees, the wood
 

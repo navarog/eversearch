@@ -312,7 +312,7 @@ test.describe('"Reset to Everdell · Base game"', () => {
     await expect(tile(page, 'emerland')).toBeFocused();
   });
 
-  test('at 320, 390, 768, 1000, 1280 and 1920 px it is whole and so is the Filters button: a press at the middle of each meets it, its words are on one line, and it lies on no other control', async ({ page }) => {
+  test('at 320, 390, 768, 1000, 1280 and 1920 px it is whole and so is the Filters button: a press at the middle of each meets it, its words are on one line, it is 44 px high under a finger, and it lies on no other control', async ({ page }, testInfo) => {
     const above = ['.kit-header__name a', '.kit-theme', '.es-switch__game', '.es-switch__hint', '.es-with select', '.es-with__showing', '.es-missing summary', '.es-info__button', '.kit-searchbar'];
     for (const width of [320, 390, 768, 1000, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
@@ -336,6 +336,7 @@ test.describe('"Reset to Everdell · Base game"', () => {
             // The width of the page: the window's, less the strip a window keeps for its scrollbar.
             wide: document.documentElement.getBoundingClientRect().width,
             page: document.documentElement.scrollWidth,
+            finger: matchMedia('(pointer: coarse)').matches,
             reset: whole('[data-reset]'),
             filters: whole('.kit-searchbar__filters'),
             others: selectors.flatMap((selector) => shown(selector).map((element) => ({ selector, ...box(element) }))),
@@ -348,9 +349,11 @@ test.describe('"Reset to Everdell · Base game"', () => {
           expect(control.hit, `${where}: a press at the middle of ${name} meets it`).toBe(true);
           expect(control.cut, `${where}: the words of ${name} are whole`).toBe(false);
         }
+        // The phone of the tests has a finger at every width it is given, the wide screen a mouse.
+        expect(seen.finger, `${where}: a finger`).toBe(testInfo.project.name === 'phone');
         const height = seen.reset.bottom - seen.reset.top;
-        // One line of words: the height the style sheet gives the button, and under a finger 44 px.
-        expect(height, `${where}: the height of "Reset"`).toBe(width < 760 ? 44 : 40);
+        // One line of words: 44 px under a finger, and on a narrow screen whatever the pointer; else 40 px.
+        expect(height, `${where}: the height of "Reset"`).toBe(width < 760 || seen.finger ? 44 : 40);
         const crossed = seen.others.filter((other) => other.left < seen.reset.right && seen.reset.left < other.right && other.top < seen.reset.bottom && seen.reset.top < other.bottom);
         expect(crossed, `${where}: what "Reset" lies on`).toEqual([]);
         expect(seen.others.length, `${where}: the controls it is compared with`).toBeGreaterThanOrEqual(7);
