@@ -79,7 +79,7 @@ function AiMade() {
 /** The site's own lines in the footer of every page, one under the other. */
 function Foot() {
   return (
-    <div className="es-foot">
+    <div className="es-foot-lines">
       <AiMade />
     </div>
   );
