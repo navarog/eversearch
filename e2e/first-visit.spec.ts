@@ -360,6 +360,36 @@ test.describe('"Reset to Everdell · Base game"', () => {
       }
     }
   });
+
+  test('with the note on what is missing open, the sentence about what "works with" shows stands between the picker and the note, and the keyboard goes down the page: the picker, the sentence\'s link, the note', async ({ page }) => {
+    await openGrid(page, '?game=everdell&with=base-farm');
+    await page.evaluate(() => document.fonts.ready);
+    const note = page.locator('.es-missing');
+    const head = note.locator('summary');
+    const link = page.locator('.es-with__showing a');
+    await press(head);
+    await expect(note).toHaveAttribute('open', '');
+    for (const width of [390, 480, 768, 1000, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const seen = await page.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const box = (selector: string) => {
+          const { top, bottom } = document.querySelector(selector)!.getBoundingClientRect();
+          return { top: Math.round(top + window.scrollY), bottom: Math.round(bottom + window.scrollY) };
+        };
+        return { picker: box('.es-with select'), sentence: box('.es-with__showing'), head: box('.es-missing summary'), body: box('.es-missing__body') };
+      });
+      expect(seen.sentence.top, `${width} px: the sentence begins under the picker`).toBeGreaterThanOrEqual(seen.picker.bottom);
+      expect(seen.sentence.bottom, `${width} px: the sentence ends above the head of the note`).toBeLessThanOrEqual(seen.head.top);
+      expect(seen.body.top, `${width} px: the note is open under its head`).toBeGreaterThanOrEqual(seen.head.bottom);
+
+      await page.locator('.es-with select').focus();
+      await page.keyboard.press('Tab');
+      await expect(link, `${width} px`).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(head, `${width} px`).toBeFocused();
+    }
+  });
 });
 
 test.describe('an address that names a game or a box', () => {

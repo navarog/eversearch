@@ -827,6 +827,14 @@ body {
   .es-with__showing {
     order: 1;
   }
+
+  /* An open note has a row to itself and is long. The sentence then stands where the page has it,
+     between the picker and the note: under the note it would be a screen away from the picker it
+     speaks of, and the keyboard would reach its link before the note that stands above it. A browser
+     that cannot ask whether the note is open (no `:has()`) leaves the sentence under the note. */
+  .es-tools:has(.es-missing[open]) .es-with__showing {
+    order: 0;
+  }
 }
 
 .es-missing {

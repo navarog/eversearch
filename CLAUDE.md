@@ -463,12 +463,15 @@ the light page's colours and no trees ("What may be shown" above).
   "works with". "Reset", which begins the row under the games, keeps a row to itself under 480 px for
   that reason: beside it the way to the note would end where the button stands. From 480 px the
   sentence about what "works with" shows has a row of its own under those controls, as wide as the
-  page: inside the picker's box, which shares its row with "Reset", it would run into more lines. What
-  is lifted keeps its place in the keyboard's order, which is the page's: the name, the theme, the
-  games, "Reset", "works with", the note, the button, the search box. `e2e/theme.spec.ts` holds
-  that the games touch neither the name nor the choice of the theme from 1280 to 1920 px, that each of
-  them is hit at its middle, and that the button's box crosses no other control above the list from
-  320 to 1920 px, with the note closed and open.
+  page: inside the picker's box, which shares its row with "Reset", it would run into more lines.
+  While the note is open, which then has a row to itself, the sentence stands between the picker and
+  the note: under the note the keyboard would reach its link before the note that stands above it
+  (`e2e/first-visit.spec.ts`). What is lifted keeps its place in the keyboard's order, which is the
+  page's: the name, the theme, the games, "Reset", "works with" and the link of its sentence, the
+  note, the button, the search box. `e2e/theme.spec.ts` holds that the games touch neither the name
+  nor the choice of the theme from 1280 to 1920 px, that each of them is hit at its middle, and that
+  the button's box crosses no other control above the list from 320 to 1920 px, with the note closed
+  and open.
 - On a phone the credits are a sheet from edge to edge. An inherited test jumps to the foot of that
   page and wants every picture of the list loaded; a browser loads those within its reach of the first
   screen and of the last, and a list that wraps into more lines has pictures out of both.
