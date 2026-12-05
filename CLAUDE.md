@@ -315,12 +315,19 @@ page. What follows is how that works:
   order. First card at 1280×800: 501 px with Everdell chosen, 326 px for Duo and Emerland; at 390×844:
   360 px. The first row of cards is whole on the first screen in every game (`e2e/everdell.spec.ts`).
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
-  of their own, and at 1000 px Everdell's first card begins at 653 px. The place changes with the width
-  in steps, as a row above the list wraps or a control gets its own line. `e2e/theme.spec.ts` has those
-  steps for five lists from 320 to 1920 px (`LISTS`: the three games, all three, and Everdell with
-  "works with" on), each with the place of the first card as its limit: what stands above the list may
-  take less room, never more. A part that is a few pixels wider can cost a row in a band of widths that
-  no test screen has: `THEME_WIDTHS=all` goes through every width.
+  of their own, and at 1000 px Everdell's first card begins at 653 px with a mouse. The place changes
+  with the width in steps, as a row above the list wraps or a control gets its own line.
+  `e2e/theme.spec.ts` has those steps for five lists from 320 to 1920 px (`LISTS`: the three games,
+  all three, and Everdell with "works with" on), each with the place of the first card as its limit:
+  what stands above the list may take less room, never more. It has them for three kinds of window,
+  because a row wraps by the width of the page and a style sheet changes the page by the width of the
+  window: one that keeps 15 px for its scrollbar, which the wide screen of the tests is; one that keeps
+  none and has a finger, which the phone is; and one that keeps none and has a mouse, which the wide
+  screen's project opens beside its own (`withoutStrip`). Without the strip a wrap comes some 15 px
+  sooner, and from 760 px, where the filters stand open, their chips are taller under a finger. Each
+  kind goes through all the widths. The round button's box is read in the first two: nothing that the
+  button stands beside goes by the pointer. A part that is a few pixels wider can cost a row in a band
+  of widths that no test screen has: `THEME_WIDTHS=all` goes through every width.
   A sort order that changes nothing in a game is hidden there (`theme.css`; a data test holds the
   reasons).
 - Nothing above the list follows the pointer (`@media (pointer: …)`) on a narrow screen: the height of
@@ -359,8 +366,9 @@ the light page's colours and no trees ("What may be shown" above).
   the page's ink alone: the soft ink does not read where that light is strongest, and no words in it
   may stand there. `e2e/theme.spec.ts` reads the pixels under the words on the built page: a list with
   everything above it open, in both themes, at widths from 320 to 1920 px (every sixteenth, and both
-  sides of each width at which a style sheet changes the page), the other views at eight widths, and
-  five views in four wider windows up to 3840 px. A page without scripts is the light page for every
+  sides of each width at which a style sheet changes the page) in the three kinds of window that
+  "Three games in the kit's one list" above names, the other views at eight widths, and five views in
+  four wider windows up to 3840 px. A page without scripts is the light page for every
   visitor (the kit's script chooses the dark one) and has no trees; the same spec reads four such
   pages. `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to
   1920 px: run it after a change to a drawing, a palette or what stands at the top of a page.

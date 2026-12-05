@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, expect, game, openGrid, sources, test } from './fixtures.ts';
+import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources, test } from './fixtures.ts';
 
 const text = (key: string) => game.texts.en![key]!;
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
@@ -47,9 +47,10 @@ const TALL_FOR_WIDE = Object.fromEntries(
  * The widths the words are read at. Every sixteenth from 320 to 1920 px, the two test screens, and
  * both sides of every width at which a style sheet changes the page (`@media` in kit.css and
  * theme.css; below 1000 and 1100 px the drawings stop getting smaller with the window).
- * `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920:
- * that is the long run (four browsers side by side need about twenty minutes on a busy machine), for
- * when a drawing, a palette or the top of the page changes.
+ * `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920, in
+ * each of the three kinds of window (`withoutStrip` below): that is the long run (four browsers side
+ * by side need about three quarters of an hour on a busy machine), for when a drawing, a palette or
+ * the top of the page changes.
  */
 const EDGES = [359, 360, 390, 399, 400, 479, 480, 560, 561, 599, 600, 759, 760, 999, 1000, 1099, 1100, 1199, 1200, 1279, 1280];
 const EVERY_WIDTH = process.env.THEME_WIDTHS === 'all';
@@ -323,10 +324,11 @@ async function readAt(page: Page, theme: Theme, widths: readonly number[], where
     faint.push(...found.faint);
     if (found.lines === 0 || (found.onDrawing > 0) !== behindIt) none.push(width);
   }
-  expect(faint.slice(0, 12), `${where}: words that do not read on what is under them (${faint.length})`).toEqual([]);
+  // Both go on after a fault: a test that reads a second window or view names what is wrong in each.
+  expect.soft(faint.slice(0, 12), `${where}: words that do not read on what is under them (${faint.length})`).toEqual([]);
   // The test reads something: at every width words stand on the drawing itself. On a page without the
   // drawing, every word without a ground of its own stands on the page's colour.
-  expect(none, `${where}: widths at which ${behindIt ? 'no words were found on the drawing' : 'no words were found, or words stand on something that is not the page\'s colour'}`).toEqual([]);
+  expect.soft(none, `${where}: widths at which ${behindIt ? 'no words were found on the drawing' : 'no words were found, or words stand on something that is not the page\'s colour'}`).toEqual([]);
 }
 
 /** The colour of the light page, as a browser names it (`--kit-bg` of theme.css, which is `themeColor.light` of the config). */
@@ -344,22 +346,47 @@ async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context
   return { context, page, elsewhere };
 }
 
+/**
+ * A window that keeps no strip for a scrollbar and has a mouse: a desktop whose scrollbars lie over
+ * the page. Neither project is one (the wide screen's keeps 15 px for its scrollbar, the phone's has a
+ * finger), so the wide screen's project opens it beside its own.
+ */
+async function withoutStrip(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<Page> {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
+  await context.route(ANALYTICS, (route) => route.abort());
+  // In a site that counts visits the question about it stands above the search box and moves the list:
+  // it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
+  await prepareContext(context);
+  return context.newPage();
+}
+
 test.describe('the words on the trees', () => {
-  // The window is resized through the widths in one browser: the wide screen's project does that, and
-  // the phone's project reads its own screen in the test of the views below.
+  // The window is resized through the widths in one browser, in three kinds of window. A row wraps by
+  // the width of the page, and a style sheet changes the page by the width of the window: the wide
+  // screen's window keeps 15 px for its scrollbar and the phone's keeps none, so under each width at
+  // which a style sheet changes the page a window without the strip has a page 15 px wider with the
+  // same rules, and other words over the same part of the drawing. The phone's project reads such a
+  // window with a finger, under which the chips of the open filters are taller; the wide screen's
+  // project reads its own and then one without the strip, with a mouse.
   for (const theme of THEMES) {
     for (const [from, to] of BANDS) {
       const widths = WIDTHS.filter((width) => width >= from && width <= to);
 
-      test(`a list with everything above it open reads at 4.5:1 on the ${theme} page, from the pixels under the words, ${from} to ${to} px`, async ({ page }, testInfo) => {
-        test.skip(testInfo.project.name !== 'desktop', 'the widths are gone through in the wide screen\'s project');
-        test.setTimeout(EVERY_WIDTH ? 900_000 : 120_000);
-        await page.emulateMedia({ colorScheme: theme });
-        // Everdell has the most above its list, and the open note pushes the rest down over the trees.
-        await openGrid(page, '?game=everdell&with=base-farm');
-        await page.locator('[data-missing] summary').click();
-        await page.evaluate(() => document.fonts.ready);
-        await readAt(page, theme, widths, 'Everdell, the note open');
+      test(`a list with everything above it open reads at 4.5:1 on the ${theme} page, from the pixels under the words, ${from} to ${to} px`, async ({ page, browser, baseURL }, testInfo) => {
+        test.setTimeout(EVERY_WIDTH ? 1_800_000 : 240_000);
+        const windows: [shown: Page, kind: string][] = [[page, '']];
+        if (testInfo.project.name === 'desktop') windows.push([await withoutStrip(browser, baseURL, theme), ', in a window without a strip for its scrollbar']);
+        for (const [shown, kind] of windows) {
+          await shown.emulateMedia({ colorScheme: theme });
+          // Loaded on a wide screen in every kind of window: there the filters stand open above the list.
+          await shown.setViewportSize({ width: 1280, height: 800 });
+          // Everdell has the most above its list, and the open note pushes the rest down over the trees.
+          await openGrid(shown, '?game=everdell&with=base-farm');
+          await shown.locator('[data-missing] summary').click();
+          await shown.evaluate(() => document.fonts.ready);
+          await readAt(shown, theme, widths, `Everdell, the note open${kind}`);
+          if (shown !== page) await shown.context().close();
+        }
       });
     }
 
@@ -682,11 +709,14 @@ test.describe('what a model made is said on the page', () => {
   }
 
   for (const [from, to] of [[320, 599], [600, 1920]] as const) {
-    test(`the round button lies on no other control above the list, with the note closed and open, ${from} to ${to} px`, async ({ page }, testInfo) => {
-      test.skip(testInfo.project.name !== 'desktop', 'the widths are gone through in the wide screen\'s project');
+    test(`the round button lies on no other control above the list, with the note closed and open, ${from} to ${to} px`, async ({ page }) => {
+      // Both projects go through the widths: a row wraps by the width of the page, and the wide screen's
+      // window keeps 15 px of it for a scrollbar where the phone's keeps none. The third kind of window,
+      // no strip and a mouse, has no run of its own here: nothing that the button stands beside goes by
+      // the pointer, so its boxes there are the phone's.
       // Every width from 600 px on is the longest test of the long run: five lists, the note closed
       // and open, at each of 1,321 widths.
-      test.setTimeout(EVERY_WIDTH ? 2_400_000 : 180_000);
+      test.setTimeout(EVERY_WIDTH ? 2_400_000 : 240_000);
       // A control is hit at its middle while another lies on its end: so the boxes are compared, and
       // not only what is at the middle. Under 600 px, where the button stands in a row of the page's
       // own, at every third width and on both sides of every width at which a style sheet changes the
@@ -868,86 +898,154 @@ test.describe('every picture of the page is on a record', () => {
  * Where the first card may begin, in px from the top of the page, by the width of the window: for each
  * list the widths from which a limit holds, each up to the next. A limit: what stands above the list
  * may take less room, never more. The numbers are the places measured on the build at every width from
- * 320 to 1920 px, rounded up; a stretch of widths narrower than 8 px has the limit of its neighbour.
+ * 320 to 1920 px, rounded up. A stretch of widths narrower than 8 px in which the list begins higher
+ * than in a neighbour has that neighbour's limit; one in which it begins lower than in both keeps its
+ * own.
  * Under 760 px the page is loaded on a narrow screen, where the filters are folded away; from 760 px on
  * a wide one, where they stand open above the list. From 1280 px the games stand in the header's row
  * and take no row of their own.
+ *
+ * Each list has the steps of three kinds of window, because a row wraps by the width of the page, and
+ * a window that keeps 15 px for its scrollbar has a page that much narrower:
+ *   strip   keeps the strip and has a mouse: the wide screen's project
+ *   touch   keeps no strip and has a finger, under which the chips of the open filters are taller: the
+ *           phone's project
+ *   mouse   keeps no strip and has a mouse: a window that the wide screen's project opens for it. Under
+ *           760 px nothing above the list goes by the pointer (e2e/everdell.spec.ts holds that), and
+ *           its steps are those of `touch`
+ * Each kind goes through all the widths.
  */
 type Steps = readonly (readonly [from: number, limit: number])[];
-const LISTS: Record<string, { path: string; narrow: Steps; wide: Steps }> = {
+type Limits = { narrow: Steps; wide: Steps };
+type Kind = 'strip' | 'touch' | 'mouse';
+const KINDS: Record<Kind, string> = {
+  strip: 'in a window that keeps a strip for its scrollbar',
+  touch: 'in a window without a strip for a scrollbar, with a finger',
+  mouse: 'in a window without a strip for a scrollbar, with a mouse',
+};
+const LISTS: Record<string, { path: string; strip: Limits; touch: Limits; mouse: Pick<Limits, 'wide'> }> = {
   'all three': {
     path: '',
-    narrow: [[320, 424], [347, 386], [360, 360], [481, 339], [522, 329], [600, 343]],
-    wide: [[760, 522], [894, 487], [1280, 425]],
+    strip: {
+      narrow: [[320, 424], [347, 386], [360, 360], [481, 339], [522, 329], [600, 343]],
+      wide: [[760, 522], [894, 487], [1280, 425]],
+    },
+    touch: {
+      narrow: [[320, 424], [332, 386], [344, 355], [360, 360], [466, 339], [507, 329], [600, 343], [741, 331]],
+      wide: [[760, 581], [941, 531], [1280, 469]],
+    },
+    mouse: { wide: [[760, 522], [879, 487], [1280, 425]] },
   },
   Everdell: {
     path: '?game=everdell',
-    narrow: [[320, 425], [347, 387], [360, 360], [522, 350], [544, 300], [600, 314]],
-    wide: [[760, 933], [779, 898], [809, 843], [827, 808], [851, 773], [889, 738], [899, 703], [1000, 653], [1200, 598], [1244, 563], [1280, 501]],
+    strip: {
+      narrow: [[320, 425], [347, 387], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 933], [779, 898], [809, 843], [827, 808], [851, 773], [889, 738], [899, 703], [1000, 653], [1200, 598], [1244, 563], [1280, 501]],
+    },
+    touch: {
+      narrow: [[320, 425], [332, 387], [343, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 1156], [788, 1136], [816, 1086], [836, 1036], [846, 986], [884, 902], [932, 852], [1010, 772], [1200, 752], [1229, 702], [1280, 640]],
+    },
+    mouse: { wide: [[760, 933], [764, 898], [794, 843], [812, 808], [836, 773], [874, 738], [884, 703], [1000, 653], [1200, 598], [1229, 563], [1280, 501]] },
   },
   Duo: {
     path: '?game=duo',
-    narrow: [[320, 425], [352, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
-    wide: [[760, 443], [803, 423], [989, 388], [1280, 326]],
+    strip: {
+      narrow: [[320, 425], [352, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 443], [803, 423], [989, 388], [1280, 326]],
+    },
+    touch: {
+      narrow: [[320, 425], [337, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 472], [788, 452], [1026, 402], [1280, 340]],
+    },
+    mouse: { wide: [[760, 443], [788, 423], [974, 388], [1280, 326]] },
   },
   Emerland: {
     path: '?game=emerland',
-    narrow: [[320, 425], [351, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
-    wide: [[760, 388], [1280, 326]],
+    strip: {
+      narrow: [[320, 425], [351, 355], [360, 360], [522, 350], [544, 300], [600, 314]],
+      wide: [[760, 388], [1280, 326]],
+    },
+    touch: {
+      narrow: [[320, 425], [336, 355], [360, 360], [507, 350], [529, 300], [600, 314], [741, 302]],
+      wide: [[760, 402], [1280, 340]],
+    },
+    mouse: { wide: [[760, 388], [1280, 326]] },
   },
   'Everdell with "works with" on': {
     path: '?game=everdell&with=base-farm',
-    narrow: [[320, 562], [347, 508], [361, 460], [462, 439], [522, 429], [544, 421], [568, 400], [600, 431], [659, 383], [711, 362]],
-    wide: [[760, 665], [803, 646], [899, 596], [956, 576], [1000, 596], [1137, 575], [1145, 540], [1200, 485], [1280, 423]],
+    strip: {
+      narrow: [[320, 562], [347, 503], [360, 508], [361, 460], [462, 439], [522, 429], [544, 421], [568, 400], [600, 431], [659, 383], [711, 362]],
+      wide: [[760, 665], [803, 646], [899, 596], [956, 576], [1000, 596], [1137, 575], [1145, 540], [1200, 485], [1280, 423]],
+    },
+    touch: {
+      narrow: [[320, 562], [332, 503], [346, 455], [360, 460], [447, 439], [507, 429], [529, 421], [553, 400], [600, 431], [644, 383], [696, 362], [741, 350]],
+      wide: [[760, 853], [768, 753], [788, 734], [884, 670], [992, 650], [1000, 670], [1122, 649], [1200, 529], [1280, 467]],
+    },
+    mouse: { wide: [[760, 665], [788, 646], [884, 596], [941, 576], [1000, 596], [1122, 575], [1130, 540], [1185, 505], [1200, 485], [1280, 423]] },
   },
 };
 
-test('the first card stands no lower than its limit, at every width and in every list', async ({ page }, testInfo) => {
-  test.setTimeout(EVERY_WIDTH ? 1_800_000 : 180_000);
-  // The phone's project goes through the narrow widths and the wide screen's through the wide ones.
-  const narrow = testInfo.project.name !== 'desktop';
-  const [first, last] = narrow ? [320, 759] : [760, 1920];
+test('the first card stands no lower than its limit, at every width and in every list', async ({ page, browser, baseURL }, testInfo) => {
+  test.setTimeout(EVERY_WIDTH ? 3_600_000 : 300_000);
+  // Each project goes through all the widths in its own kind of window, and the wide screen's project
+  // then in the kind that neither is.
   const own = page.viewportSize()!;
+  const kinds: [kind: Kind, shown: Page][] = testInfo.project.name === 'desktop' ? [['strip', page], ['mouse', await withoutStrip(browser, baseURL)]] : [['touch', page]];
   const low: string[] = [];
-  const place = () =>
-    page.evaluate(async () => {
-      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const item = document.querySelector('.kit-grid__item');
-      return item ? Math.round((item.getBoundingClientRect().top + window.scrollY) * 10) / 10 : 0;
-    });
-  await openGrid(page);
-  for (const [list, { path, narrow: under, wide }] of Object.entries(LISTS)) {
-    const steps = narrow ? under : wide;
-    const limitAt = (width: number) => steps.findLast(([from]) => from <= width)![1];
-    const open = async () => {
-      // The plain address shows all three while no game is remembered: the game of the list before is forgotten first.
-      if (!path) await page.evaluate(() => localStorage.clear());
-      await openGrid(page, path);
-      await expect(page.locator('[data-all-games]'), list).toHaveCount(path ? 0 : 1);
-      await page.evaluate(() => document.fonts.ready);
-      // The place settles with the fonts and the pictures above the list.
-      await expect.poll(place, { message: list, timeout: 5000 }).toBeGreaterThan(0);
-      await page.waitForLoadState('load');
-    };
-    // The list as it is loaded on the project's own screen.
-    await page.setViewportSize(own);
-    await open();
-    const loaded = await place();
-    if (loaded > limitAt(own.width)) low.push(`${list}, loaded at ${own.width} px: the first card begins at ${loaded.toFixed(1)} px, its limit is ${limitAt(own.width)}`);
-    // And as the window is taken through the widths: near both ends of every stretch of widths and at its
-    // middle, or at every width (`THEME_WIDTHS=all`). A wrap that comes 2 px sooner or later on another
-    // machine's letters is no fault.
-    await page.setViewportSize({ width: narrow ? first : 1280, height: own.height });
-    await open();
-    for (const [at, [from, limit]] of steps.entries()) {
-      const to = (steps[at + 1]?.[0] ?? last + 1) - 1;
-      const widths = EVERY_WIDTH ? Array.from({ length: to - from + 1 }, (_, more) => from + more) : [...new Set([from + 2, Math.round((from + to) / 2), to - 2])];
-      for (const width of widths) {
-        await page.setViewportSize({ width, height: own.height });
-        const top = await place();
-        if (top > limit) low.push(`${list} at ${width} px: the first card begins at ${top.toFixed(1)} px, its limit is ${limit}`);
+  for (const [kind, shown] of kinds) {
+    const place = () =>
+      shown.evaluate(async () => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const item = document.querySelector('.kit-grid__item');
+        return item ? Math.round((item.getBoundingClientRect().top + window.scrollY) * 10) / 10 : 0;
+      });
+    await openGrid(shown);
+    // The kind is what its name says: the steps of another kind would be the wrong limits.
+    const is = await shown.evaluate(() => ({ strip: window.innerWidth > document.documentElement.getBoundingClientRect().width, finger: matchMedia('(pointer: coarse)').matches }));
+    expect(is, KINDS[kind]).toEqual({ strip: kind === 'strip', finger: kind === 'touch' });
+    for (const [list, limits] of Object.entries(LISTS)) {
+      const { path } = limits;
+      const narrow = limits[kind === 'mouse' ? 'touch' : kind].narrow;
+      const wide = limits[kind].wide;
+      const limitAt = (width: number) => (width < 760 ? narrow : wide).findLast(([from]) => from <= width)![1];
+      const open = async () => {
+        // The plain address shows all three while no game is remembered: the game of the list before is forgotten first.
+        if (!path) await shown.evaluate(() => localStorage.clear());
+        await openGrid(shown, path);
+        await expect(shown.locator('[data-all-games]'), list).toHaveCount(path ? 0 : 1);
+        await shown.evaluate(() => document.fonts.ready);
+        // The place settles with the fonts and the pictures above the list.
+        await expect.poll(place, { message: list, timeout: 5000 }).toBeGreaterThan(0);
+        await shown.waitForLoadState('load');
+      };
+      // The list as it is loaded on the project's own screen.
+      await shown.setViewportSize(own);
+      await open();
+      const loaded = await place();
+      if (loaded > limitAt(own.width)) low.push(`${list}, loaded at ${own.width} px ${KINDS[kind]}: the first card begins at ${loaded.toFixed(1)} px, its limit is ${limitAt(own.width)}`);
+      // And as the window is taken through the widths: near both ends of every stretch of widths and at its
+      // middle, or at every width (`THEME_WIDTHS=all`). A wrap that comes 2 px sooner or later on another
+      // machine's letters is no fault. A stretch too narrow for that is read at its middle: the list
+      // begins lower there than beside it, so such a wrap finds a place within the limit. The narrow
+      // widths in a page that was loaded narrow, the wide ones in a page that was loaded wide: a page
+      // that is loaded narrow and made wider keeps its filters folded.
+      for (const [steps, loadAt, last] of [[narrow, 320, 759], [wide, 1280, 1920]] as const) {
+        await shown.setViewportSize({ width: loadAt, height: own.height });
+        await open();
+        for (const [at, [from, limit]] of steps.entries()) {
+          const to = (steps[at + 1]?.[0] ?? last + 1) - 1;
+          const middle = Math.round((from + to) / 2);
+          const widths = EVERY_WIDTH ? Array.from({ length: to - from + 1 }, (_, more) => from + more) : to - from < 4 ? [middle] : [...new Set([from + 2, middle, to - 2])];
+          for (const width of widths) {
+            await shown.setViewportSize({ width, height: own.height });
+            const top = await place();
+            if (top > limit) low.push(`${list} at ${width} px ${KINDS[kind]}: the first card begins at ${top.toFixed(1)} px, its limit is ${limit}`);
+          }
+        }
       }
     }
+    if (shown !== page) await shown.context().close();
   }
   expect(low.slice(0, 20), `the first card begins lower than its limit (${low.length} places)`).toEqual([]);
 });

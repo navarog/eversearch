@@ -221,7 +221,8 @@ it, the soft ink does not where the light is strongest, and no words in the soft
 trees are as wide as the window up to 1920 px and stop growing there, so a wider window puts no other
 part of them under the words. `e2e/theme.spec.ts` reads the pixels under the words on the built page, in
 both themes, at widths from 320 to 1920 px (every sixteenth, and both sides of each width at which a
-style sheet changes the page) and in four wider windows up to 3840 px.
+style sheet changes the page), in a window that keeps a strip for its scrollbar and in windows that
+keep none (with a finger, with a mouse), and in four wider windows up to 3840 px.
 `THEME_WIDTHS=all npx playwright test e2e/theme.spec.ts` reads every width from 320 to 1920 px, and is
 run when a drawing, a palette or the top of the page changes.
 
