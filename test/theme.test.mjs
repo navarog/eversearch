@@ -123,7 +123,7 @@ for (const theme of ['light', 'dark']) {
     assert.equal(game.site.themeColor[theme], colours(theme)['--kit-bg'], '`themeColor` of config.ts and --kit-bg of theme.css');
   });
 
-  test(`every colour of the drawing behind the ${theme} page holds 4.5:1 against the page's soft words, and a light laid over its sky against the page's ink`, () => {
+  test(`every colour of the drawing behind the ${theme} page holds 4.5:1 against the page's soft words, and a light laid over its sky, where there is one, against the page's ink`, () => {
     const named = colours(theme);
     const soft = named['--kit-ink-soft'];
     const behind = Object.entries(drawings(css)).filter(([, drawing]) => drawing.theme === theme && drawing.words.length > 0);
