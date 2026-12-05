@@ -301,13 +301,12 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   `https://navarog.github.io/` and no more. The kit does this, for every link of the page and for a page
   that a script opens (`docs/KIT.md`, "know what a link tells the next page"). From an address that holds
   none of it (the credits, the list of all three as a first visit shows it, an entry's own address while
-  the browser has kept no game) a page of this host is told that address, and another host only the host,
-  by
-  the browser's own rule. The site's own links to the publisher's documents (an entry's source, the list
-  on the credits page, "What goes together") tell the publisher nothing at all. A browser test shows the
-  build under its live name, follows links to a stand-in and reads what arrives. The kit's script puts
-  that word into the page: the pages written at build time, which are what a visitor without scripts
-  reads, have no link to those four sites; a test reads them for one.
+  the browser has kept no game) a page of this host is told that address, and another host only the
+  host, by the browser's own rule. The site's own links to the publisher's documents (an entry's source,
+  the list on the credits page, "What goes together") tell the publisher nothing at all. A browser test
+  shows the build under its live name, follows links to a stand-in and reads what arrives. The kit's
+  script puts that word into the page: the pages written at build time, which are what a visitor without
+  scripts reads, have no link to those four sites; a test reads them for one.
 - `robots.txt`: the site is a folder of a host, where no crawler reads the file. `npm run build` says so and
   prints the sitemap line for the file of the host's own site (`navarog.github.io`).
 

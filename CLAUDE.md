@@ -499,13 +499,12 @@ the light page's colours and no trees ("What may be shown" above).
   at `null` while either stands as it is (and wants its sentence here gone once it is changed):
   - `navigate`, which writes the address for the switch between the games, for "Reset", for "works
     with", for the link to the list of documents and for the game that a list without one is given. It
-    calls
-    `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a change
-    of the address by a wrap it puts around those two once it is loaded, and the kit's own changes go
-    past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`, "switch visit
-    counting on", which says nothing of a site's code that writes the address). The site's do not go
-    past it. On a build with `analytics` set and a wrap put on after the page had started, the wrap
-    heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
+    calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
+    change of the address by a wrap it puts around those two once it is loaded, and the kit's own
+    changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,
+    "switch visit counting on", which says nothing of a site's code that writes the address). The site's
+    do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
+    wrap heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
     game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
     them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to
     call the two that `bridge.ts` kept, with a browser test that puts such a wrap on;
@@ -525,21 +524,20 @@ the light page's colours and no trees ("What may be shown" above).
   view (the game, a search, a filter, "works with", a sort order), the kit keeps
   `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
   `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
-  an address without a view (the credits, the list of all three as a first visit shows it, an entry's own
-  address while the browser has kept no game) a page of this host is told that address, a sister site as
-  well
-  as an entry opened in a new tab, and another host the host alone, which is the browser's own rule. No
-  code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own word, and the
-  kit's inherited test, which follows a link of the footer from the credits, fails then. A link the site
-  draws itself may say less: its links to the publisher's documents have `rel="noreferrer"` and tell the
-  publisher nothing. `e2e/everdell.spec.ts` shows the build under its live name, plays the next page with
-  a stand-in, reads what it is told from a search, from a game chosen with the site's own switch, from a
-  filtered game and from the credits, and ends by giving one link the word `unsafe-url` to see the search
-  arrive. The kit's word needs its script: the pages written at build time, which a visitor without
-  scripts reads, have no link to a sister site, and the same spec reads them all for one. Whoever puts
-  something new into the address has this to keep: the kit takes for a view what the config declares
-  (`game` and `with` are filters), and a parameter it does not know is told to the next page with the
-  rest of the address.
+  an address without a view (the credits, the list of all three as a first visit shows it, an entry's
+  own address while the browser has kept no game) a page of this host is told that address, a sister
+  site as well as an entry opened in a new tab, and another host the host alone, which is the browser's
+  own rule. No code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own
+  word, and the kit's inherited test, which follows a link of the footer from the credits, fails then. A
+  link the site draws itself may say less: its links to the publisher's documents have
+  `rel="noreferrer"` and tell the publisher nothing. `e2e/everdell.spec.ts` shows the build under its
+  live name, plays the next page with a stand-in, reads what it is told from a search, from a game
+  chosen with the site's own switch, from a filtered game and from the credits, and ends by giving one
+  link the word `unsafe-url` to see the search arrive. The kit's word needs its script: the pages
+  written at build time, which a visitor without scripts reads, have no link to a sister site, and the
+  same spec reads them all for one. Whoever puts something new into the address has this to keep: the
+  kit takes for a view what the config declares (`game` and `with` are filters), and a parameter it does
+  not know is told to the next page with the rest of the address.
 - No file links a repository that is not public. `test/publish.test.mjs` lists the repositories on GitHub
   that a file may link (`ON_GITHUB`); a new one goes onto the list after someone has seen that it is public.
   cardsearch-kit is not: its name is written without a link. No file holds a path of someone's machine.

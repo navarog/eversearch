@@ -148,7 +148,7 @@ test('what is kept is read from two values of the storage, and anything that is 
   assert.equal(fromStorage(null, null, boxes), null);
   assert.equal(fromStorage(null, 'base', boxes), null, 'boxes without a game');
   assert.equal(fromStorage('farshore', 'base', boxes), null, 'a game the site does not have');
-  assert.deepEqual(fromStorage('everdell', null, boxes), { game: 'everdell', boxes: [] }, 'a game kept before the boxes were: every box');
+  assert.deepEqual(fromStorage('everdell', null, boxes), { game: 'everdell', boxes: [] }, 'a game with no word of its boxes is the game with every box');
   assert.deepEqual(fromStorage('everdell', 'pearlbrook,base', boxes), { game: 'everdell', boxes: ['base', 'pearlbrook'] }, 'in the order of the filter');
   assert.deepEqual(fromStorage('everdell', 'base,duo,,nonsense', boxes), { game: 'everdell', boxes: ['base'] });
   assert.deepEqual(fromStorage('duo', 'base', boxes), { game: 'duo', boxes: [] });
