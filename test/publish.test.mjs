@@ -180,6 +180,64 @@ test('every browser that the site\'s own tests start is cut off from the hosts o
   assert.match(fixtures, /export const ANALYTICS = \/google-analytics\\\.com\|googletagmanager\\\.com\|analytics\\\.google\\\.com\/;/);
 });
 
+test('no browser that the site\'s own tests start asks another host for anything: such a request is refused before it is sent', () => {
+  // The page links the publisher's documents, the repository and the sources of the credits, and a test
+  // that follows the wrong link would ask one of them for a file. The kit's fixtures fail such a test,
+  // and by then the request is sent. e2e/home.ts refuses it before that: in the context a test is given,
+  // and in every context a spec opens itself, on the line after the one that refuses Google's hosts.
+  const home = read('e2e/home.ts');
+  assert.match(
+    home,
+    /\n {2}const \{ origin \} = new URL\(home\);\n {2}await context\.route\(\n {4}\(url\) => \/\^https\?:\$\/\.test\(url\.protocol\) && url\.origin !== origin,\n {4}\(route\) => route\.abort\('blockedbyclient'\),\n {2}\);\n/,
+    'e2e/home.ts: keepAtHome refuses every address but the build\'s own',
+  );
+  assert.match(
+    home,
+    /\nexport const test = kit\.extend\(\{\n {2}context: async \(\{ context, baseURL \}, hand\) => \{\n {4}await keepAtHome\(context, baseURL\);\n {4}await hand\(context\);\n {2}\},\n\}\);\n/,
+    'e2e/home.ts: the context a test is given is kept at home before the kit or a test sets a route in it',
+  );
+  assert.match(home, /\nimport \{ game, test as kit \} from '\.\/fixtures\.ts';\n/, 'e2e/home.ts: its test is the kit\'s, which watches the page');
+  // A text that no table has is no filter for a locator: the helper throws.
+  assert.match(home, /\n {2}if \(words === undefined\) throw new Error\(/, 'e2e/home.ts: text() throws for a key that neither table has');
+
+  const kit = new Set(Object.keys(readJson('kit.json').files));
+  const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
+  assert.deepEqual(specs.toSorted(), ['e2e/everdell.spec.ts', 'e2e/theme.spec.ts']);
+  /** What is wrong with a spec of the site's own. */
+  const problems = (file, code) => {
+    const found = [];
+    if (!/\nimport \{ keepAtHome, test, text \} from '\.\/home\.ts';\n/.test(code)) found.push(`${file}: test, text and keepAtHome are the ones of e2e/home.ts`);
+    if (/import \{[^}]*\btest\b[^}]*\} from '\.\/fixtures\.ts'/.test(code)) found.push(`${file}: the kit's test gives a context that is not kept at home`);
+    if (/import \{[^}]*\} from '@playwright\/test'/.test(code)) found.push(`${file}: Playwright's own test has neither the kit's watch nor a context kept at home (its types alone are taken)`);
+    if (/\b(const|let|var|function) text\b/.test(code) || /texts\.en!?\[[^\]\n]*\]!/.test(code)) found.push(`${file}: a text looked up past the helper, which throws for a key that is not there`);
+    const lines = code.split('\n');
+    for (const [index, line] of lines.entries()) {
+      if (!line.includes('.newContext(')) continue;
+      if (!/^\s*await keepAtHome\(context, (baseURL|testInfo\.project\.use\.baseURL)\);$/.test(lines[index + 2] ?? '')) found.push(`${file}:${index + 1}: a browser context that is not kept at home`);
+    }
+    return found;
+  };
+  let made = 0;
+  for (const file of specs) {
+    const code = read(file);
+    made += code.split('.newContext(').length - 1;
+    assert.deepEqual(problems(file, code), []);
+  }
+  assert.ok(made >= 3, `only ${made} contexts found: the pattern does not fit the tests`);
+
+  // The rule fails for a spec that takes the kit's test, looks a text up itself or opens a context and leaves it open.
+  const spec = read('e2e/theme.spec.ts');
+  const broken = (change) => {
+    const changed = change(spec);
+    assert.notEqual(changed, spec);
+    return problems('e2e/theme.spec.ts', changed).join('\n');
+  };
+  assert.match(broken((code) => code.replace("import { keepAtHome, test, text } from './home.ts';", "import { keepAtHome, text } from './home.ts';\nimport { test } from './fixtures.ts';")), /are the ones of e2e\/home\.ts[\s\S]*not kept at home/);
+  assert.match(broken((code) => code.replace("import { keepAtHome, test, text } from './home.ts';", "import { keepAtHome, test } from './home.ts';\nconst text = (key: string) => game.texts.en![key]!;")), /looked up past the helper/);
+  assert.match(broken((code) => code.replace(/\n {2}await keepAtHome\(context, baseURL\);\n/, '\n')), /e2e\/theme\.spec\.ts:\d+: a browser context that is not kept at home/);
+  assert.match(broken((code) => `${code}\nimport { test as plain } from '@playwright/test';\n`), /Playwright's own test/);
+});
+
 // ----------------------------------------------------------------- publishing
 
 /**

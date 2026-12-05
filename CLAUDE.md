@@ -13,7 +13,7 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`),
+  `everdell.spec.ts`, `theme.spec.ts`, and `home.ts`, which the two specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
@@ -224,7 +224,14 @@ down").
   `documents` value by value on both test screens, and reads the list at 320 px as well for words that
   stand outside the screen. A web page among the documents says under its row what its checksum is of
   (no two downloads of a page are the same bytes). Both places say that the links were not checked when
-  the site was built: nothing asks the publisher's addresses, and no test does.
+  the site was built: nothing asks the publisher's addresses, and no test does. A test could, by one
+  wrong click: the notice links those addresses on every page. So the site's specs refuse a request to
+  any address but the build's own before it is sent (`e2e/home.ts`: in the context a test is given and
+  in each context a spec opens), and look a text up through a helper that throws for a key no table
+  has: a locator filtered by a text that is not there is every link of its place. `test/publish.test.mjs`
+  holds both for every spec of the site's own, and `e2e/everdell.spec.ts` asks an address of the
+  machine's own and sees the request refused. The kit's spec has the kit's fixtures, which fail a test
+  once such a request is sent.
 - The list is in the credits page and no page of its own: the kit has the routes, and an address it does
   not know is the page "not found". It is drawn by the script. The copy of the credits page that the kit
   writes at build time (what a visitor without scripts reads) has the kit's lists and the notice, and no

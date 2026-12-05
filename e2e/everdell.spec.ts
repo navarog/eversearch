@@ -11,14 +11,14 @@ import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount, test } from './fixtures.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount } from './fixtures.ts';
+import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
 const inGame = (id: string) => cards.filter((card) => card.game === id);
 const worksWith = (id: string, token: string) => inGame(id).filter((card) => ((card.with as string[] | undefined) ?? []).includes(token));
 const tile = (page: Page, id: string) => page.locator(`.es-switch__game[data-game="${id}"]`);
 const dialog = (page: Page) => page.locator('dialog.kit-dialog');
-const text = (key: string) => game.texts.en![key]!;
 /** The ids of the cards in the page (the rows near the screen). */
 const shownIds = (page: Page) => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId ?? ''));
 const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/g, '\\$&')}$`);
@@ -1151,6 +1151,7 @@ test.describe('the look', () => {
     // centred, at the size it has in the footer.
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, baseURL);
     const plain = await context.newPage();
     for (const at of [basePath, cardPath('base:fool'), `${basePath}credits/`]) {
       await plain.goto(at);
@@ -1390,6 +1391,7 @@ test.describe('the look', () => {
     const coarse = (target: Page) => target.evaluate(() => matchMedia('(pointer: coarse)').matches);
     const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: false });
     await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, testInfo.project.use.baseURL);
     // Should the site ever count visits: the question stands in the page above the list until it is
     // answered, and this second browser has to have answered it, as the first one has (the kit's fixtures).
     if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
@@ -1472,6 +1474,62 @@ test.describe('the look', () => {
   }
 });
 
+test.describe('nothing leaves the machine', () => {
+  // The page links other hosts: the publisher's documents in the notice, the repository, the sources on
+  // the credits. A test that follows the wrong link would ask one of them for a file. The kit's fixtures
+  // fail such a test, and by then the request is sent; e2e/home.ts refuses it before that, in the context
+  // a test is given and in every context a spec opens itself.
+  //
+  // The address asked here is this machine's own (127.0.0.2, at the port of the build), so the test
+  // itself sends nothing anywhere: refused by the route the request fails as "blocked by the client",
+  // and let through it would find nobody at that address.
+  // (Chromium says so of a link that is followed, and adds ".Inspector" for a request of a script.)
+  const blocked = /^net::ERR_BLOCKED_BY_CLIENT(\.Inspector)?$/;
+
+  /** What becomes of a request of the page's script and of a link that is followed, both to `other`. */
+  async function asked(page: Page, other: string) {
+    const failure = (path: string) => page.waitForEvent('requestfailed', (request) => request.url() === `${other}${path}`).then((request) => request.failure()?.errorText);
+    const byScript = failure('/asked');
+    await page.evaluate((url) => fetch(url, { mode: 'no-cors' }).catch(() => undefined), `${other}/asked`);
+    const script = await byScript;
+    const byLink = failure('/followed');
+    await page.evaluate((url) => {
+      const link = document.createElement('a');
+      link.id = 'elsewhere';
+      link.href = url;
+      link.textContent = 'elsewhere';
+      document.body.prepend(link);
+    }, `${other}/followed`);
+    await page.locator('#elsewhere').click();
+    return { script, link: await byLink };
+  }
+
+  test('a request to another address is refused before it is sent: one of the page\'s script and a link that is followed, in the page a test is given and in a context a test opens', async ({ page, browser, baseURL, watch }) => {
+    const other = `http://127.0.0.2:${new URL(baseURL!).port}`;
+    expect(new URL(other).origin).not.toBe(new URL(baseURL!).origin);
+    watch.allow(new RegExp(`^(request to another host|failed request): ${other.replace(/\./g, '\\.')}/(asked|followed)$`));
+    watch.allow(/^console error: Failed to load resource: net::ERR_BLOCKED_BY_CLIENT/);
+    await openGrid(page);
+    expect(await asked(page, other), 'the page a test is given').toEqual({ script: expect.stringMatching(blocked), link: expect.stringMatching(blocked) });
+
+    const context = await browser.newContext({ baseURL });
+    await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, baseURL);
+    const second = await context.newPage();
+    await second.goto(basePath);
+    expect(await asked(second, other), 'a context a test opens').toEqual({ script: expect.stringMatching(blocked), link: expect.stringMatching(blocked) });
+    await context.close();
+  });
+
+  test('a text that neither the site nor the kit has is no text: the helper throws, and a locator gets no empty filter', () => {
+    // Playwright reads `hasText: undefined` as no filter at all: `.kit-footer a` with such a filter is
+    // every link of the footer, and the first of them leads to the publisher's document.
+    expect(text('footer.credits'), 'a text of the kit that the site leaves as it is').toBe('Credits');
+    expect(text('es.info.sentence')).toBe(game.texts.en!['es.info.sentence']);
+    expect(() => text('footer.credit')).toThrow(/no text "footer\.credit"/);
+  });
+});
+
 test.describe('what the page a visitor goes on to is told', () => {
   // The site counts no visits, but the owner's other card searches do, and they are on the same host. A
   // browser gives a page of the same host the whole address of the page a visitor came from, and this
@@ -1508,6 +1566,7 @@ test.describe('what the page a visitor goes on to is told', () => {
   async function played(browser: Browser, testInfo: TestInfo) {
     const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
     await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, testInfo.project.use.baseURL);
     const told: (string | undefined)[] = [];
     const refused: string[] = [];
     await context.route('**/*', async (route) => {

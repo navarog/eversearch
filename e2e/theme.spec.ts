@@ -20,9 +20,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources, test } from './fixtures.ts';
+import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources } from './fixtures.ts';
+import { keepAtHome, test, text } from './home.ts';
 
-const text = (key: string) => game.texts.en![key]!;
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
 const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
 const drawn = JSON.parse(readFileSync(new URL('../data/drawn.json', import.meta.url), 'utf8')) as {
@@ -343,9 +343,10 @@ async function readAt(page: Page, theme: Theme, widths: readonly number[], where
 const LIGHT_PAGE = `rgb(${[1, 3, 5].map((at) => Number.parseInt(game.site.themeColor.light.slice(at, at + 2), 16)).join(', ')})`;
 
 /** A page as a visitor without scripts gets it: what the build wrote, with the style sheet. */
-async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
+async function withoutScripts(browser: Browser, baseURL: string | undefined, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
   const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 1280, height: TALL }, serviceWorkers: 'block' });
   await context.route(ANALYTICS, (route) => route.abort());
+  await keepAtHome(context, baseURL);
   const page = await context.newPage();
   const elsewhere: string[] = [];
   page.on('request', (request) => {
@@ -362,6 +363,7 @@ async function withoutScripts(browser: Browser, theme: Theme): Promise<{ context
 async function withoutStrip(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<Page> {
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
   await context.route(ANALYTICS, (route) => route.abort());
+  await keepAtHome(context, baseURL);
   // In a site that counts visits the question about it stands above the search box and moves the list:
   // it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
   await prepareContext(context);
@@ -480,7 +482,7 @@ test.describe('the words on the trees', () => {
       [`${basePath}no-such-page/`, 'the page "not found"'],
     ] as const;
     for (const theme of THEMES) {
-      const { context, page, elsewhere } = await withoutScripts(browser, theme);
+      const { context, page, elsewhere } = await withoutScripts(browser, baseURL, theme);
       const asked: string[] = [];
       page.on('request', (request) => {
         if (drawings.test(new URL(request.url()).pathname)) asked.push(request.url());
@@ -587,7 +589,7 @@ test.describe('what a model made is said on the page', () => {
     // Tab goes into what it opened; Esc closes it from there, and the focus is on the button again.
     await page.keyboard.press('Tab');
     await expect(about(page).locator('a')).toBeFocused();
-    await expect(about(page).locator('a')).toHaveText(text('footer.credits') ?? 'Credits');
+    await expect(about(page).locator('a')).toHaveText(text('footer.credits'));
     await page.keyboard.press('Escape');
     await expect(about(page)).toBeHidden();
     await expect(button(page)).toBeFocused();
@@ -988,7 +990,7 @@ test.describe('every picture of the page is on a record', () => {
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
   });
 
-  test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request }) => {
+  test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request, baseURL }) => {
     // A link preview is shown where no page of the site is, so the sentence about what a model made
     // stands in the picture. `npm run drawn:make` shows a browser a page that holds the two drawings,
     // the two fonts, the name and the sentence, and saves what it shows. This does the same, and
@@ -1008,6 +1010,7 @@ test.describe('every picture of the page is on a record', () => {
 
     const context = await browser.newContext({ viewport: { width: drawn.preview.width, height: drawn.preview.height }, deviceScaleFactor: 1, serviceWorkers: 'block' });
     await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, baseURL);
     const page = await context.newPage();
     // The page holds all it shows: whatever it asked for would be something that is not on the record.
     const asked: string[] = [];
