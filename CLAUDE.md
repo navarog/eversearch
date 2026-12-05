@@ -24,7 +24,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
   reader of the repository can look up. Say the rule, and what would go wrong without it.
-  `test/publish.test.mjs` holds two wordings of that; the rule is wider than the test.
+  `test/publish.test.mjs` holds two wordings of that, and `test/takedown.test.mjs` others for the files
+  that speak of the line for the publisher; the rule is wider than the tests.
 
 ## What may be shown (the owner's rule for this site)
 

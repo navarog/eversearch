@@ -77,3 +77,15 @@ test('the line is a part in the kit\'s place in the footer, the pages written at
     assert.ok(notes.includes(sentence), `CLAUDE.md, the rule for the line: ${sentence}`);
   }
 });
+
+test('the files that speak of the line say how the notice and the footer stand, not how they stood', () => {
+  // A file says what is (CLAUDE.md, "This site"). A sentence that measures the notice or the footer
+  // against an earlier state of the site points at nothing a reader of the repository can look up, and
+  // so tells that reader nothing to check. These are wordings of it that this change invites, because
+  // it puts a line under a notice that must not change; the rule is wider than them.
+  const stood = /\b(notice|footer)\b[^.\n]{0,60}?\b(as (it|they) (was|were)\b(?! (left|saved|written|fetched|shown|opened|sent|printed))|as before\b|unchanged\b)/i;
+  for (const file of ['src/game/parts.tsx', 'src/game/config.ts', 'src/game/theme.css', 'src/game/Site.tsx', 'e2e/everdell.spec.ts', 'test/takedown.test.mjs', 'README.md', 'CLAUDE.md']) {
+    const found = stood.exec(read(file));
+    assert.equal(found, null, `${file} speaks of an earlier state of the site: "${found?.[0]}"`);
+  }
+});

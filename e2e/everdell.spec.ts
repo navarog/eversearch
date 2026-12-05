@@ -651,7 +651,7 @@ test.describe('the line for the publisher in the footer', () => {
         await expect(line, where).toHaveCount(1);
         await expect(line, where).toHaveText(TAKE_DOWN_WORDS);
         await expect(page.getByText('it is done the same day'), `${where}: said once`).toHaveCount(1);
-        // The notice is as it was: three paragraphs, and the line is none of them.
+        // The notice has its three paragraphs, and the line is none of them.
         await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(3);
         await expect(page.locator('.kit-footer > :first-child'), where).toHaveText(NOT_OFFICIAL);
         const link = line.locator('a');
