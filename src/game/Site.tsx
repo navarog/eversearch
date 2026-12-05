@@ -125,7 +125,8 @@ function Switch({ chosen }: { chosen: GameId | null }) {
               >
                 <Picture slot={id} className="es-switch__picture" />
                 <span className="es-switch__name">{t(`value.game.${id}`)}</span>
-                <span className="es-switch__count">{t('es.switch.count', { count: TOTALS[id] })}</span>
+                {/* The number in an element of its own: in the header's row it stands without the word (theme.css). */}
+                <span className="es-switch__count">{rich(t('es.switch.count'), { count: TOTALS[id] })}</span>
               </a>
             </li>
           );
@@ -252,6 +253,9 @@ function Missing({ chosen }: { chosen: GameId | null }) {
             {t('es.missing.pictures', { from: Math.min(...pictureYears), to: Math.max(...pictureYears) })}
           </p>
         ) : null}
+        <p className="es-missing__data" data-drawn>
+          {t('es.missing.drawn')}
+        </p>
         <p className="es-missing__data" data-symbols>
           {t('es.missing.symbols')}
         </p>

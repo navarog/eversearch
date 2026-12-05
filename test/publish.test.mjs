@@ -296,10 +296,11 @@ test('nothing links a repository that is not there, and the repositories that ar
   assert.ok(Object.keys(ON_GITHUB).every((repository) => named.has(repository)), 'ON_GITHUB lists a repository that no file names');
 });
 
-test('a file speaks of the pictures the site has, and no credit line says one was made for it', () => {
-  // The pictures of the site are icons of an open set and old book illustrations, each with its record
-  // (data/sources.json). Those are what a file speaks of. Words such as "the first …" or "the earlier …"
-  // before icons, drawings, symbols or pictures have nothing here to point at.
+test('a file speaks of the pictures the site has, and only what a model made is said to be made for it', () => {
+  // The pictures of the site are icons of an open set, old book illustrations and the drawings that are
+  // AI-made, each with its record (data/sources.json, data/drawn.json). Those are what a file speaks of.
+  // Words such as "the first …" or "the earlier …" before icons, drawings, symbols or pictures have
+  // nothing here to point at.
   const others = /\b(first|earlier|former|previous) (icons|drawings|symbols|pictures)\b/i;
   for (const file of ownFiles()) {
     if (file === 'data/cards.json') continue; // the entries are the publisher's words
@@ -308,11 +309,14 @@ test('a file speaks of the pictures the site has, and no credit line says one wa
   // A file says what the site has: "once had", after "the site" or "this site", has nothing here to point at.
   const once = /\b(this|the) site once had\b/i;
   for (const file of ownFiles()) assert.doesNotMatch(read(file), once, `${file} speaks of something that is not in the repository`);
-  // A credit line names who made a file, and no picture here is made for the site: no file holds a
-  // credit line that says so of the site by its name. (test/pictures.test.mjs holds the credit lines of
-  // public/ to the same rule; this one reads every file.)
+  // A credit line names who made a file. What a model made for the site says "AI-made for this site"; no
+  // file says of anything, by the site's name, that it was drawn, made, created or generated for it, which
+  // would name no maker. (test/pictures.test.mjs holds the credit lines of data/sources.json to the same
+  // rule; this one reads every file.)
   const made = new RegExp(`\\b(drawn|made|created|generated) for ${game.site.name}\\b`);
-  for (const file of ownFiles()) assert.doesNotMatch(read(file), made, `${file} holds a credit line that says a picture is made for the site`);
+  for (const file of ownFiles()) assert.doesNotMatch(read(file), made, `${file} says that something was made for the site, and not by whom`);
+  assert.match(`A stick, drawn for ${game.site.name}`, made);
+  assert.doesNotMatch('AI-made for this site, written as code', made);
 });
 
 test('no file names a folder of somebody\'s machine', () => {

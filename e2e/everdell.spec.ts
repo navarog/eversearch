@@ -559,10 +559,12 @@ test.describe('what is known and what is not', () => {
     }
   });
 
-  test('the footer begins with the line that the site is not official, placed and styled as in the footer of Wingsearch', async ({ page }) => {
+  test('the footer begins with the line that the site is not official, placed and sized as in the footer of Wingsearch, in the ink of the wood it stands on', async ({ page }) => {
     // Measured on a local build of Wingsearch at 1280 and at 390 px: "This is not an official Stonemaier Games
     // app and has no official connection to Wingspan" stands in the footer at 16 px on a 24 px line, weight
-    // 400, upright, in the page's own ink, centred, not underlined, with 25 px clear above and below.
+    // 400, upright, centred, not underlined, with 25 px clear above and below. There it has the page's ink.
+    // Here the foot is a board of wood with one ink for all its words: the line is told by its size and its
+    // place, and it reads on the wood as words must (4.5:1).
     for (const path of [`${basePath}?game=duo`, `${basePath}credits/`]) {
       for (const theme of ['light', 'dark'] as const) {
         await page.emulateMedia({ colorScheme: theme });
@@ -588,8 +590,9 @@ test.describe('what is known and what is not', () => {
             textAlign: style.textAlign,
             underline: style.textDecorationLine,
             color: style.color,
-            ink: getComputedStyle(document.body).color,
-            soft: getComputedStyle(footer).color,
+            foot: getComputedStyle(footer).color,
+            ground: getComputedStyle(footer).backgroundColor,
+            nextSize: Number.parseFloat(getComputedStyle(element.nextElementSibling!).fontSize),
             // Clear room: from the line that begins the footer to the words, and from the words to the next paragraph's.
             above: Math.round(lines[0]!.top - footer.getBoundingClientRect().top),
             below: Math.round(next.getClientRects()[0]!.top - lines[lines.length - 1]!.bottom),
@@ -603,8 +606,9 @@ test.describe('what is known and what is not', () => {
         expect({ fontSize: measured.fontSize, lineHeight: measured.lineHeight, fontWeight: measured.fontWeight, fontStyle: measured.fontStyle, textAlign: measured.textAlign, underline: measured.underline }, where).toEqual({
           fontSize: '16px', lineHeight: '24px', fontWeight: '400', fontStyle: 'normal', textAlign: 'center', underline: 'none',
         });
-        expect(measured.color, `${where}: the page's own ink`).toBe(measured.ink);
-        expect(measured.color, `${where}: not the softer ink of the rest of the footer`).not.toBe(measured.soft);
+        expect(measured.color, `${where}: the ink of the foot, which is the ink of every word on the wood`).toBe(measured.foot);
+        expect(contrastOf(measured.color, measured.ground), `${where}: ${measured.color} on the wood (${measured.ground})`).toBeGreaterThanOrEqual(4.5);
+        expect(measured.nextSize, `${where}: larger than the paragraph under it`).toBeLessThan(16);
         expect(measured.offCentre, `${where}: centred`).toBeLessThanOrEqual(2);
         expect(measured.rule, `${where}: the footer begins under a line of its own`).toBe('1px');
         expect(measured.above, `${where}: clear room above`).toBeGreaterThanOrEqual(24);
@@ -1023,10 +1027,10 @@ test.describe('the look', () => {
       expect(file, token).toMatch(/<!-- Icon "[^"]+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. /);
       expect(file.match(/<path /g), token).toHaveLength(1);
     }
-    // On the dark page every icon is made lighter, by one rule; on the light page it is as the file has it.
+    // A card is a light sheet on the light page and on the dark one: an icon on it is as the file has it on both.
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'brightness(1.45)');
+    await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'light' });
 
     // A card colour: a round mark of that colour and its name. No picture, and nothing painted but one colour.
@@ -1076,14 +1080,16 @@ test.describe('the look', () => {
     expect(await before()).toEqual({ content: '"+" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
     await summary.click();
-    // The open note says whose the symbols are, with or without the pictures that decorate the page.
+    // The open note says whose the symbols are and what the background is, with or without the small pictures that decorate the page.
     await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
     expect(text('es.missing.symbols')).toContain('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
-    if (artSlots.header) await expect(page.locator('[data-missing] [data-pictures]')).toContainText('The pictures that decorate this site are old book illustrations');
+    await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
+    expect(text('es.missing.drawn')).toContain('The background and the ornaments are AI-made for this site and are not the game\'s art');
+    if (artSlots.header) await expect(page.locator('[data-missing] [data-pictures]')).toContainText('The small pictures on this site are old book illustrations');
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
-    // The credits name the artist of each icon, the set and its licence, and call nothing the site's own drawing.
+    // The credits name the artist of each icon, the set and its licence, and call no icon a drawing of the site's.
     await page.goto(`${basePath}credits/`);
     await expect(page.locator('[data-credits]')).toContainText('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
     const icons = page.locator('[data-credit^="public/icons/"]');
@@ -1092,8 +1098,15 @@ test.describe('the look', () => {
       await expect(icon.locator('[data-credit-line]')).toHaveText(/^Icon ".+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. Not the game's own symbol\.$/);
       await expect(icon.locator('a[href="https://creativecommons.org/licenses/by/3.0/"]')).toHaveCount(1);
       await expect(icon.locator('a[href^="https://raw.githubusercontent.com/game-icons/icons/master/"]')).toHaveCount(1);
+      await expect(icon).not.toContainText(/made for this site|AI-made/);
     }
     await expect(page.locator('[data-credits]')).not.toContainText(/drawn for/i);
+    // There the icons stand on the page's own sheet, which is dark on the dark page: one rule makes them lighter on it.
+    const small = icons.first().locator('img.kit-credits__thumb--icon');
+    await expect(small).toHaveCSS('filter', 'none');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(small).toHaveCSS('filter', 'brightness(1.45)');
+    await page.emulateMedia({ colorScheme: 'light' });
   });
 
   test('the site icon and the link-preview picture show the header picture', async ({ page, request }) => {
@@ -1170,7 +1183,8 @@ test.describe('the look', () => {
       await page.evaluate(() => document.fonts.ready);
       const card = await firstCard();
       // What a player came for is the cards. Everdell has the most filters above them and the least room:
-      // on the wide screen its first row ends 5 px above the edge. One more row of chips pushes it off.
+      // on the wide screen its first row ends 67 px above the edge, with the games in the header's row.
+      // Two more rows of chips push it off.
       expect(card.top + card.height, `where the first card ends at ${query || 'the plain address'}`).toBeLessThanOrEqual(screen);
       if (testInfo.project.name !== 'phone') continue;
       // On a phone a game takes no more room above the list than all three do: the count shares a line with the order.
@@ -1295,6 +1309,9 @@ test.describe('the look', () => {
       };
       await openGrid(page);
       await check('all three games');
+      await page.locator('[data-info] button').click();
+      await expect(page.locator('[data-info-about]')).toBeVisible();
+      await check('all three games, with the sentence about what a model made open');
       await openGrid(page, '?game=everdell&with=base-farm');
       await page.locator('[data-missing] summary').click();
       await check('a game, with "works with" on and the note open');
@@ -1753,6 +1770,16 @@ test.describe('the place on the page after Back and Forward', () => {
   });
 });
 
+/** How far two colours of a computed style (`rgb(r, g, b)`) are apart, as WCAG counts it: 1 (the same) to 21. */
+function contrastOf(one: string, other: string): number {
+  const lightness = (colour: string) => {
+    const [red, green, blue] = (colour.match(/[\d.]+/g) ?? []).slice(0, 3).map((value) => Number(value) / 255).map((value) => (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
+  };
+  const [more, less] = [lightness(one), lightness(other)].sort((a, b) => b - a);
+  return (more! + 0.05) / (less! + 0.05);
+}
+
 /** Runs in the page: the site's own text against what is painted behind it. Below 4.5:1 is a failure. */
 function contrastFailures(): string[] {
   const selectors = [
@@ -1776,6 +1803,10 @@ function contrastFailures(): string[] {
     '.es-documents code',
     '.es-about p',
     '.es-about a',
+    '.es-info__about h2',
+    '.es-info__about p',
+    '.es-info__about a',
+    '.es-ai',
     '.es-band__box',
     '.es-colour',
     '.es-linked',
@@ -1820,7 +1851,9 @@ function contrastFailures(): string[] {
     const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
     return (high + 0.05) / (low + 0.05);
   };
-  // The page's own ground: its colour, and the darkest or lightest stop of the band painted over its top.
+  // The page's own ground: its colour, and every solid stop of a gradient painted over it. The trees
+  // behind the top of the page are a picture, which no style names by its colours: e2e/theme.spec.ts
+  // reads the pixels under the words there.
   const body = getComputedStyle(document.body);
   const grounds: Rgba[] = [parse(body.backgroundColor)];
   for (const stop of body.backgroundImage.match(/rgba?\([^)]+\)/g) ?? []) {
