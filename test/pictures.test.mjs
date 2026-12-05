@@ -455,6 +455,22 @@ function drawingsInCode(files, contentOf) {
   );
 }
 
+/**
+ * Where the site's code names the icon of the page: the `<link>` of the head, or the file that every
+ * page names. A drawing is one thing that may not come into the tab unsaid; any other picture is
+ * another, and it has no name this test could look for. So the place is held: one line, in the
+ * footer's line about what a model made.
+ */
+function iconInCode(files, contentOf) {
+  return files.flatMap((file) =>
+    contentOf(file)
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split('\n')
+      .filter((line) => !/^\s*\/\//.test(line) && /\blink\b.*\bicon\b|\bicon\b.*\blink\b|favicon|\.head\b|createElement\(\s*['"`]link/i.test(line))
+      .map((line) => `${file}: ${line.trim()}`),
+  );
+}
+
 /** The footer's line about what a model made, as parts.tsx writes it. */
 const aiMadeLine = (parts) => /\nfunction AiMade\(\) \{\n[\s\S]*?\n\}\n/.exec(parts)?.[0] ?? '';
 
@@ -494,6 +510,11 @@ test('the icon that every page names is an empty file, and the sprig comes into 
   assert.deepEqual(drawingsInCode(code, text), [`src/game/parts.tsx: import tabIcon from './${FOLDER.slice('src/game/'.length)}/${forTab[0]}';`], 'the site\'s code names a drawing in one place: the import of the icon for the tab');
   const parts = text('src/game/parts.tsx');
   assert.deepEqual(tabIconProblems(parts), []);
+  // And it is the one place where the site's code touches the icon of the page: whatever else set it
+  // (a file of public/, a picture made in the page) would be in the tab without the sentence.
+  const NAMED = "src/game/parts.tsx: const icon = document.querySelector<HTMLLinkElement>('link[rel=\"icon\"]');";
+  assert.deepEqual(iconInCode(code, text), [NAMED], 'the site\'s code names the icon of the page in one place: the footer\'s line');
+  assert.ok(aiMadeLine(parts).includes(NAMED.slice('src/game/parts.tsx: '.length)), 'that place is the footer\'s line about what a model made');
   // The line that sets it is the line that says so.
   assert.match(aiMadeLine(parts), /\{t\('es\.info\.sentence'\)\}/);
 
@@ -504,6 +525,18 @@ test('the icon that every page names is an empty file, and the sprig comes into 
   assert.match(tabIconProblems(withLine(line.replace("    return () => icon.setAttribute('href', plain);\n", ''))).join('\n'), /does not put the icon into the tab before the page is painted and take it out as it goes/);
   assert.match(tabIconProblems(withLine(line.replace('useLayoutEffect(() => {\n    const icon', 'useEffect(() => {\n    const icon'))).join('\n'), /does not put the icon into the tab before the page is painted/);
   assert.match(tabIconProblems(`${parts}\ndocument.querySelector('link[rel="icon"]')?.setAttribute('href', tabIcon);\n`).join('\n'), /used outside the footer's line/);
+  // And for an icon that other code sets, whatever it is set to and however the link is found.
+  const elsewhere = (added) => iconInCode(['src/game/mount.ts'], () => `${text('src/game/mount.ts')}\n${added}\n`);
+  assert.deepEqual(elsewhere(''), []);
+  for (const added of [
+    "document.querySelector('link[rel=\"icon\"]')?.setAttribute('href', `${import.meta.env.BASE_URL}preview.jpg`);",
+    "document.querySelector<HTMLLinkElement>('link[rel~=icon]')!.href = canvas.toDataURL();",
+    "for (const link of document.head.querySelectorAll('link')) if (link.rel === 'icon') link.href = picture;",
+    "document.head.append(Object.assign(document.createElement('link'), { rel: 'icon', href: picture }));",
+    "const tab = `${base}favicon.svg`;",
+  ]) {
+    assert.deepEqual(elsewhere(added), [`src/game/mount.ts: ${added}`], added);
+  }
   assert.match(tabIconProblems(parts.replace("import tabIcon from './drawn/icon.svg';", "import tabIcon from './drawn/sprig-light.svg';")).join('\n'), /used outside the footer's line/);
   assert.match(tabIconProblems(parts.replace(line, '\n')).join('\n'), /does not put the icon into the tab/);
   assert.deepEqual(drawingsInCode(['a.tsx'], () => "// import a from './drawn/a.svg';\n/* './drawn/b.svg' */\nconst owl = new URL('./drawn/owl.svg', import.meta.url);\n"), ["a.tsx: const owl = new URL('./drawn/owl.svg', import.meta.url);"]);

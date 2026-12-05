@@ -128,8 +128,12 @@ down").
     JPEG. The data tests run before a browser is installed (`site.yml`): they hold the page's SHA-256
     and the file's, and `npm run drawn:make -- --no-browser` writes all but the picture and stops
     when the picture would be another. `e2e/theme.spec.ts` shows the page to a browser again and
-    compares what it shows with the file. Do not use the kit's `npm run preview:image` here: it writes
-    a screenshot of the front page over the picture, which no record describes.
+    compares what it shows with the file, point by point. Its limits stand with what was measured for
+    them, in the spec: a changed word, one changed letter, an ink 8 of 255 off and another drawing are
+    past them. So is a browser that sets letters elsewhere, Chromium's full browser for one: the
+    picture is made and tested by the headless shell that Playwright starts without a window. Do not
+    use the kit's `npm run preview:image` here: it writes a screenshot of the front page over the
+    picture, which no record describes.
 
   A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
   it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
@@ -142,7 +146,8 @@ down").
   elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
   a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
   made for this site and is not on the record as AI-made, for a drawing put into the tab by anything
-  but the footer's line, for a link preview that is not the picture its record describes, for a
+  but the footer's line, for code of the site that names the icon of the page in any other place, for a
+  link preview that is not the picture its record describes, for a
   drawing in `src/game/` that the record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
   rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
   root, and for an ornament on a part that a page written at build time has. The rule is wider than

@@ -1040,6 +1040,28 @@ test.describe('every picture of the page is on a record', () => {
     expect(words.lines, 'each of the two sentences on a line of its own').toBe(2);
 
     // What the browser shows, against the file: both are drawn onto a canvas and compared point by point.
+    // Three numbers say how far they are apart:
+    //   far    the share of points whose brightness differs by more than 48 (of 255);
+    //   spot   the most such points in one square of 16 by 16;
+    //   tint   how far one of the three colours is off, on average over the picture.
+    // The limits stand between what was measured for a picture that is the same to the eye and for one
+    // that is not, on the build of Chromium that set the file (its headless shell, which is what
+    // `npm run drawn:make` and these tests start):
+    //   - the same page again, and the system's fonts set with any style of hinting: the same bytes;
+    //   - letters smoothed in colour (fontconfig rgba=rgb), another rasteriser (swiftshader):
+    //     far 0, spot 0, tint 0.06 and 0.01;
+    //   - a word of the second line changed ("None of them is" as "All of them are", "One of them is",
+    //     "Some of them is"; "art." as "arc.", "is" as "in"), or its full stop left out: far 0.32 % to
+    //     0.51 %. A word of the first line: 0.77 % to 1.07 %. The sentence 1 px lower: 0.55 %;
+    //   - one letter that keeps the width of its line ("are" as "ate"): far 0.009 %, spot 52. Two
+    //     letters changed round ("is" as "si"): spot 81;
+    //   - the ink 8 (of 255) lighter or darker: tint 0.36 and 0.33. Black: 1.8. As bright and bluer: 1.7;
+    //   - the sprig left out or the dark page's: far 0.9 %. The trees of the dark page: 95 %.
+    // Not held: a full stop set as a comma (spot 7), the ink 4 lighter (tint 0.18).
+    // A browser that sets the letters elsewhere is told from a changed word by nothing here, and
+    // fails: Chromium's full browser in place of its headless shell (far 0.91 %), the shell without
+    // hinting (0.70 %), a system that hints by itself or does not smooth letters (fontconfig
+    // autohint 1.42 %, antialias off 0.55 %).
     const again = await page.screenshot({ type: 'jpeg', quality: drawn.preview.quality });
     const differ = await page.evaluate(
       async ({ one, other, width, height }) => {
@@ -1055,22 +1077,34 @@ test.describe('every picture of the page is on a record', () => {
           return { size: [image.naturalWidth, image.naturalHeight], data: pen.getImageData(0, 0, width, height).data };
         };
         const [a, b] = [await pixels(one), await pixels(other)];
-        let sum = 0;
+        const SQUARE = 16;
+        const across = Math.ceil(width / SQUARE);
+        const squares = new Uint16Array(across * Math.ceil(height / SQUARE));
+        const sums = [0, 0, 0];
         let far = 0;
-        for (let at = 0; at < a.data.length; at += 4) {
-          const most = Math.max(Math.abs(a.data[at]! - b.data[at]!), Math.abs(a.data[at + 1]! - b.data[at + 1]!), Math.abs(a.data[at + 2]! - b.data[at + 2]!));
-          sum += most;
-          if (most > 48) far += 1;
+        for (let y = 0; y < height; y += 1) {
+          for (let x = 0; x < width; x += 1) {
+            const at = (y * width + x) * 4;
+            const [red, green, blue] = [b.data[at]! - a.data[at]!, b.data[at + 1]! - a.data[at + 1]!, b.data[at + 2]! - a.data[at + 2]!];
+            sums[0]! += red;
+            sums[1]! += green;
+            sums[2]! += blue;
+            if (Math.abs(0.299 * red + 0.587 * green + 0.114 * blue) > 48) {
+              far += 1;
+              squares[Math.floor(y / SQUARE) * across + Math.floor(x / SQUARE)]! += 1;
+            }
+          }
         }
-        return { sizes: [a.size, b.size], mean: sum / (a.data.length / 4), far: far / (a.data.length / 4) };
+        const points = width * height;
+        return { sizes: [a.size, b.size], far: far / points, spot: Math.max(...squares), tint: Math.max(...sums.map((sum) => Math.abs(sum / points))) };
       },
       { one: file.toString('base64'), other: again.toString('base64'), width: drawn.preview.width, height: drawn.preview.height },
     );
     expect(differ.sizes).toEqual([[1200, 630], [1200, 630]]);
-    // The same browser gives the same picture; another build of it may set a letter's edge a shade
-    // otherwise. A changed word, another drawing or another colour is far past these limits.
-    expect(differ.mean, 'how far the served picture is from what the page shows, on average (0 to 255)').toBeLessThan(2);
-    expect(differ.far, 'the share of points that differ plainly').toBeLessThan(0.005);
+    const set = 'the served picture is not what this browser shows of the page on the record. Other words, another drawing or another colour, or a browser that sets letters otherwise than the one "npm run drawn:make" starts';
+    expect(differ.far, `${set}: the share of points whose brightness is far off`).toBeLessThan(0.001);
+    expect(differ.spot, `${set}: the most such points in one square of 16 by 16`).toBeLessThanOrEqual(16);
+    expect(differ.tint, `${set}: how far a colour is off on average (0 to 255)`).toBeLessThan(0.2);
     await context.close();
   });
 });

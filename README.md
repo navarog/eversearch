@@ -210,8 +210,9 @@ of `drawings` in that script, an ornament as an entry of `ORNAMENTS`. The kit's 
 someone else, the empty icon and the link preview of the record aside; for a picture file anywhere else in
 the repository that is neither an icon as it was fetched nor a drawing of the record; for a drawing that
 is not the file `drawn:make` writes; for an entry or a credit line that says a file was made for this site
-and is not on the record as AI-made; for an icon that every page names and that holds a shape, and for a
-drawing put into the tab by anything but the footer's line; for a link preview that is not the picture its
+and is not on the record as AI-made; for an icon that every page names and that holds a shape, for a
+drawing put into the tab by anything but the footer's line, and for code of the site that names the icon
+of the page in any other place; for a link preview that is not the picture its
 record describes, or whose words are not the site's name and the sentence; for a shape
 in the site's own code or style sheet that the record does not name; and for a rule of the style sheet
 that names a drawing for a page the footer's line has not marked. A shape in the code is an inline SVG, a
@@ -222,7 +223,8 @@ a way the test does not know is a drawing all the same, and goes onto the record
 `e2e/theme.spec.ts` holds the page to the record: every picture a page asks for is a file of `public/`
 with its entry or one of the recorded drawings, a page read without scripts asks for none and names the
 empty icon, a page with the footer's line names the recorded drawing as the icon of its tab, the link
-preview as it is served is what a browser shows of the recorded page, the round button opens and closes
+preview as it is served is what a browser shows of the recorded page (a changed word, one changed letter
+or an ink a shade off is past the limits of that comparison), the round button opens and closes
 with the keyboard and lies on no other control at any width, and its sentence is word for word the
 footer's.
 
