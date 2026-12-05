@@ -199,7 +199,7 @@ ornament with the rule of the style sheet that draws it. For the link preview a 
 that holds the two drawings of the light page, two fonts of the site, the name and the sentence, and what
 it shows is saved as a JPEG; the record has the SHA-256 of each drawing and font, the words, the SHA-256
 of that page and of the JPEG. `npm run drawn:make -- --no-browser` writes everything but the picture, and
-stops when the picture would no longer be the one the record describes. The trees end in the colour of the
+stops when the picture would be another than the one the record describes. The trees end in the colour of the
 page and the words of the link preview are in its ink, both of which the script reads from
 `src/game/theme.css`: run it again when one of them changes. What a model made is part of the site's
 source, under the licence of the code (MIT). A new one goes onto the record first: a drawing as an entry

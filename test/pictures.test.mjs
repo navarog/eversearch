@@ -414,7 +414,7 @@ test('drawn:make writes what is in the repository, takes away a drawing it does 
     assert.ok(readFileSync(at(PREVIEW.file)).equals(read(PREVIEW.file)), 'the link preview is left as it is');
     assert.deepEqual(JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets, [...siteEntries, ...others, entry], 'the site\'s two files first, the other entries as they were, and one entry for the drawings');
 
-    // Nothing is written when the link preview would no longer be the picture of the record.
+    // Nothing is written when the link preview would be another picture than the record describes.
     const refused = (change, words, why) => {
       const before = readFileSync(at('data/drawn.json'), 'utf8');
       writeFileSync(at(SITE_ICON), 'not written');
