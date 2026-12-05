@@ -5,7 +5,7 @@
 // They are AI-made. A model wrote the shapes below as code, for this site: circles, triangles and
 // plain paths, set out by a seeded generator, so every run writes the same files. Nothing in them is
 // taken, traced or coloured from the game, its boxes, its cards or its rulebooks, and none of them is a
-// card's picture. The colours are this site's own (theme.css has the page's, DRAWINGS below the trees').
+// card's picture. The colours are this site's own (theme.css has the page's, `drawings` below the trees').
 //
 // The site may show a picture that a model made when its record says so and the page says so
 // (CLAUDE.md, "What may be shown"). So this script writes, for each drawing,
@@ -22,7 +22,7 @@
 // ornament that is not on the record, for a file that this script would write otherwise, and for a
 // colour here on which the page's words would not read.
 //
-// A new drawing: write it here, name it in DRAWINGS, run this script, name the file in theme.css.
+// A new drawing: write it here, name it in `drawings`, run this script, name the file in theme.css.
 // A new ornament: write the rule in theme.css, name it in ORNAMENTS, run this script. Never edit a
 // file in src/game/drawn/ by hand.
 import { createHash } from 'node:crypto';
