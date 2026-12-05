@@ -71,9 +71,12 @@ export function withChoice(view: ViewState, choice: Choice): ViewState {
 
 export const START_VIEW: ViewState = withChoice(EMPTY_VIEW, START);
 
+/** What an address is of: the list, an entry's details over the list, or a page without a list. */
+export type Page = 'list' | 'card' | 'other';
+
 export interface Arrival {
-  /** What the address is of: the list, an entry opened by its own address, or a page without a list. */
-  readonly page: 'list' | 'card' | 'other';
+  /** Where the visitor arrives: at the list, at an entry opened by its own address, or at a page without a list. */
+  readonly page: Page;
   readonly view: ViewState;
   /** Whether the visitor came to the address anew: no reload, and no return to an entry of the history. */
   readonly fresh: boolean;
@@ -127,13 +130,20 @@ function others(view: ViewState): string {
 }
 
 /**
- * What the visitor chose when a list changed into another, if it was boxes: the same game before and
- * after, other boxes, and every other filter as it was. That is a press on a box in the filter panel,
- * the one place where the kit changes the boxes and nothing else. (Search words do not count: typed a
- * moment before the press, they reach the address with it.) A link that names other boxes is no change
- * of that kind for a visitor who arrives by it, and bridge.ts does not ask on Back and Forward.
+ * What the visitor chose when a list changed into another, if it was boxes: the visitor stood on the
+ * list itself, the game is the same before and after, the boxes are others, and every other filter is
+ * as it was. That is a press on a box in the filter panel, the one place on a list where the boxes
+ * change and nothing else does. (Search words do not count: typed a moment before the press, they reach
+ * the address with it.)
+ *
+ * From an entry's details the same two lists are a link. A kind, a colour and "Show all … entries" there
+ * name the game and no box, and over a list that shows what works with that kind already, the boxes are
+ * all that changes. The details lie over the list, and no box can be pressed there: `from` says where
+ * the visitor stood, and nothing is chosen from anywhere but the list. bridge.ts does not ask on Back and
+ * Forward.
  */
-export function boxesChosen(before: ViewState, after: ViewState, boxes: Boxes): Kept | null {
+export function boxesChosen(from: Page, before: ViewState, after: ViewState, boxes: Boxes): Kept | null {
+  if (from !== 'list') return null;
   const was = choiceOf(before, boxes);
   const is = choiceOf(after, boxes);
   if (!was || !is || is.game === null || was.game !== is.game) return null;

@@ -346,8 +346,11 @@ page. What follows is how that works:
   on the built page:
   - what is kept changes by the visitor's own hand and at no other time: a press on the switch (the game,
     with every box), a press on a box in the filter panel (the kit draws those chips and tells a site
-    nothing of a press, so `bridge.ts` reads it from one list turning into the next: the same game,
-    other boxes, every other filter as it was), and "Reset". A search, the other filters and the order
+    nothing of a press, so `bridge.ts` reads it from one list turning into the next while the visitor
+    stands on the list: the same game, other boxes, every other filter as it was), and "Reset". A link
+    in an entry's details can lead from the one list to the other as well: over a list of what works
+    with critters, "Critters" leads to that list with every box. The details lie over the list, where
+    no box can be pressed, and from there nothing is kept. A search, the other filters and the order
     are in the address alone;
   - an address that names a game or a box says the whole choice and keeps nothing: `?game=everdell` is
     Everdell with every box, a box names its game, more than one game is all three. So an address shows

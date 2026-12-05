@@ -40,7 +40,7 @@ import { cardSlugs } from '../kit/core/slugs.ts';
 import { parsePlace, placeHref, type Place } from '../kit/core/url.ts';
 import type { ViewState } from '../kit/core/view.ts';
 import { game, type GameId } from './config.ts';
-import { FIRST_VISIT, alone, arrival, boxesChosen, choiceOf, fromStorage, staying, toStorage, type Boxes, type Choice, type Kept } from './kept.ts';
+import { FIRST_VISIT, alone, arrival, boxesChosen, choiceOf, fromStorage, staying, toStorage, type Boxes, type Choice, type Kept, type Page } from './kept.ts';
 import { BOXES, GAMES } from './transform.ts';
 
 export const kitGame: AnyGame = game;
@@ -106,6 +106,9 @@ const read = (): Omit<Snapshot, 'list'> => ({
   place: parsePlace(kitGame, location.pathname, location.search),
 });
 
+/** What a place is of, in the words of kept.ts. */
+const pageOf = ({ route }: Place): Page => (route.name === 'grid' ? 'list' : route.name === 'card' ? 'card' : 'other');
+
 /** Whether the visitor came to this address anew: the page was not reloaded, nor returned to by Back or Forward. */
 const fresh = !['reload', 'back_forward'].includes((performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type ?? '');
 
@@ -114,7 +117,7 @@ function onArrival(place: Place): string | null {
   const { route } = place;
   const card = route.name === 'card' ? cardAt.get(route.slug) : undefined;
   const view = arrival({
-    page: route.name === 'grid' ? 'list' : route.name === 'card' ? 'card' : 'other',
+    page: pageOf(place),
     view: place.view,
     fresh,
     kept: kept(),
@@ -182,8 +185,10 @@ function changed(): void {
   const listed = hasList(now.place);
   if (listed && !back) {
     // A box pressed in the filter panel is the visitor's choice, and is kept. The kit draws those chips
-    // and hands a site no word of a press: what is seen here is one list turning into the next.
-    const boxes = boxesChosen(snapshot.list, now.place.view, boxesOf);
+    // and hands a site no word of a press: what is seen here is one list turning into the next, and
+    // where the visitor stood. A link in an entry's details can lead from the one list to the other as
+    // well (CardFace.tsx), and is no such choice.
+    const boxes = boxesChosen(pageOf(snapshot.place), snapshot.list, now.place.view, boxesOf);
     if (boxes) keep(boxes);
   }
   snapshot = { ...now, list: listed ? now.place.view : snapshot.list };

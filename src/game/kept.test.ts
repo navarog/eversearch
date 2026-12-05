@@ -113,24 +113,35 @@ test('in the site, a list whose address names no game keeps the game and the box
   assert.equal(staying(view({ box: ['promo'] }), DUO, boxes), null);
 });
 
-test('the visitor chose boxes when the boxes of a game changed and no other filter did', () => {
+test('the visitor chose boxes when, on the list, the boxes of a game changed and no other filter did', () => {
   const base = view({ game: ['everdell'], box: ['base'] });
-  assert.deepEqual(boxesChosen(base, view({ game: ['everdell'], box: ['base', 'pearlbrook'] }), boxes), { game: 'everdell', boxes: ['base', 'pearlbrook'] });
-  assert.deepEqual(boxesChosen(base, view({ game: ['everdell'] }), boxes), { game: 'everdell', boxes: [] }, 'the last box taken away: every box');
-  assert.deepEqual(boxesChosen(view({ game: ['everdell'], kind: ['critter'] }, { q: 'farm' }), view({ game: ['everdell'], kind: ['critter'], box: ['promo'] }, { q: 'farm' }), boxes), { game: 'everdell', boxes: ['promo'] });
+  assert.deepEqual(boxesChosen('list', base, view({ game: ['everdell'], box: ['base', 'pearlbrook'] }), boxes), { game: 'everdell', boxes: ['base', 'pearlbrook'] });
+  assert.deepEqual(boxesChosen('list', base, view({ game: ['everdell'] }), boxes), { game: 'everdell', boxes: [] }, 'the last box taken away: every box');
+  assert.deepEqual(boxesChosen('list', view({ game: ['everdell'], kind: ['critter'] }, { q: 'farm' }), view({ game: ['everdell'], kind: ['critter'], box: ['promo'] }, { q: 'farm' }), boxes), { game: 'everdell', boxes: ['promo'] });
   // Words that were typed a moment before the box was pressed arrive in the address with it.
-  assert.deepEqual(boxesChosen(base, view({ game: ['everdell'], box: ['promo'] }, { q: 'farm' }), boxes), { game: 'everdell', boxes: ['promo'] });
+  assert.deepEqual(boxesChosen('list', base, view({ game: ['everdell'], box: ['promo'] }, { q: 'farm' }), boxes), { game: 'everdell', boxes: ['promo'] });
 });
 
-test('a list that only shows other boxes was not chosen: a link, another game, a list without a game', () => {
+test('a list that only shows other boxes was not chosen: more than the boxes changed, another game, a list without a game', () => {
   const base = view({ game: ['everdell'], box: ['base'] });
-  assert.equal(boxesChosen(base, base, boxes), null);
-  assert.equal(boxesChosen(base, view({ game: ['everdell'], box: ['base'], kind: ['critter'] }), boxes), null, 'another filter: the boxes are as they were');
-  assert.equal(boxesChosen(base, view({ game: ['everdell'], with: ['base-farm'] }), boxes), null, 'a link to what works with a card names every box, and something else');
-  assert.equal(boxesChosen(base, view({ game: ['duo'] }), boxes), null, 'another game');
-  assert.equal(boxesChosen(EMPTY_VIEW, base, boxes), null, 'from a list that named no game');
-  assert.equal(boxesChosen(base, EMPTY_VIEW, boxes), null, 'to a list that names none');
-  assert.equal(boxesChosen(view({ game: ['everdell', 'duo', 'emerland'] }), view({ game: ['everdell', 'duo', 'emerland'], kind: ['critter'] }), boxes), null, 'all three have no boxes');
+  assert.equal(boxesChosen('list', base, base, boxes), null);
+  assert.equal(boxesChosen('list', base, view({ game: ['everdell'], box: ['base'], kind: ['critter'] }), boxes), null, 'another filter: the boxes are as they were');
+  assert.equal(boxesChosen('list', base, view({ game: ['everdell'], with: ['base-farm'] }), boxes), null, 'the boxes and "works with" at once: more than a press on a box changes');
+  assert.equal(boxesChosen('list', base, view({ game: ['duo'] }), boxes), null, 'another game');
+  assert.equal(boxesChosen('list', EMPTY_VIEW, base, boxes), null, 'from a list that named no game');
+  assert.equal(boxesChosen('list', base, EMPTY_VIEW, boxes), null, 'to a list that names none');
+  assert.equal(boxesChosen('list', view({ game: ['everdell', 'duo', 'emerland'] }), view({ game: ['everdell', 'duo', 'emerland'], kind: ['critter'] }), boxes), null, 'all three have no boxes');
+});
+
+test('boxes are pressed on the list alone: the same step from an entry\'s details is a link, and keeps nothing', () => {
+  // Over a list of what works with critters, the link "Critters" in an entry's details leads to the game
+  // with that list and no box: the two views are those of a box taken away in the filter panel.
+  const before = view({ game: ['everdell'], box: ['base'], with: ['kind-critter'] });
+  const after = view({ game: ['everdell'], with: ['kind-critter'] });
+  assert.deepEqual(boxesChosen('list', before, after, boxes), { game: 'everdell', boxes: [] }, 'on the list: the box was taken away');
+  assert.equal(boxesChosen('card', before, after, boxes), null, 'in the details of an entry no box can be pressed');
+  assert.equal(boxesChosen('other', before, after, boxes), null, 'nor on a page without a list');
+  assert.equal(boxesChosen('card', before, view({ game: ['everdell'], box: ['pearlbrook'], with: ['kind-critter'] }), boxes), null);
 });
 
 test('what is kept is read from two values of the storage, and anything that is no game or no box of the game is dropped', () => {

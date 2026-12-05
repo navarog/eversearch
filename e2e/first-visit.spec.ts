@@ -136,6 +136,37 @@ test.describe('what a visitor is shown on arrival', () => {
     await expect.poll(() => kept(page)).toEqual(['everdell', null]);
   });
 
+  test('a link in an entry\'s details keeps nothing, also where it leads from some boxes to every box and changes nothing else; a box pressed on the list it leads to is kept', async ({ page }) => {
+    // Over a list of what works with critters, the link "Critters" in an entry's details names the game,
+    // that list and no box. The address changes as it does when the box is taken away in the filter panel.
+    const critters = (...boxes: string[]) => cards.filter((card) => card.game === 'everdell' && (boxes.length === 0 || boxes.includes(String(card.box))) && ((card.with as string[] | undefined) ?? []).includes('kind-critter')).length;
+    await keptBefore(page, 'everdell', 'base');
+    await openGrid(page, '?with=kind-critter');
+    await expect(page).toHaveURL(address(`${START_QUERY}&with=kind-critter`));
+    expect(await resultCount(page)).toBe(critters('base'));
+    expect(critters()).toBeGreaterThan(critters('base'));
+
+    await press(page.locator('.kit-grid__item').first().locator('.kit-card'));
+    await expect(dialog(page)).toBeVisible();
+    await press(dialog(page).locator('[data-links="names"] [data-link="kind-critter"]'));
+    await expect(page).toHaveURL(address('?game=everdell&with=kind-critter'));
+    await expect(dialog(page)).toHaveCount(0);
+    await expect.poll(() => resultCount(page)).toBe(critters());
+    expect(await kept(page), 'the link is no press on a box').toEqual(['everdell', 'base']);
+
+    const other = await page.context().newPage();
+    await other.goto(basePath);
+    await expect(other).toHaveURL(address(START_QUERY));
+    await expect.poll(() => resultCount(other)).toBe(held('everdell', 'base'));
+    await other.close();
+
+    // On the list itself a box is pressed in the panel, with "works with" on as without it.
+    await openFilters(page);
+    await press(chip(page, 'box', 'pearlbrook'));
+    await expect(page).toHaveURL(address('?game=everdell&box=pearlbrook&with=kind-critter'));
+    await expect.poll(() => kept(page)).toEqual(['everdell', 'pearlbrook']);
+  });
+
   test('a search, another filter and the order of the list are in the address alone: the next visit has none of them', async ({ page }) => {
     await keptBefore(page, 'everdell', 'base');
     await openGrid(page);
