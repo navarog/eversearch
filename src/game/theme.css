@@ -406,9 +406,10 @@ body {
 }
 
 /* The game is the list, not a filter on it, and "works with" is chosen above the panel: the badge on the
-   Filters button counts what is on inside the panel, and with a game alone there is nothing to clear. */
+   Filters button counts what is on inside the panel. "Clear all" keeps the game and its boxes
+   (bridge.ts), so with those alone there is nothing to clear. */
 :root[data-panel-filters='0'] .kit-badge,
-:root[data-game-only] .kit-results__clear {
+:root[data-choice-only] .kit-results__clear {
   display: none;
 }
 
@@ -433,13 +434,14 @@ body {
     flex: 1 1 100%;
   }
 
-  /* With a game and nothing else chosen, the tiles above already say how many entries each game has: the
-     count keeps to its number and shares the line with the sort order, as on the list of all three. */
-  :root[data-game-only] .kit-results__count:has(span) {
+  /* With a game and its boxes and nothing else chosen, the tiles above already say how many entries each
+     game has: the count keeps to its number and shares the line with the sort order, as on the list of
+     all three. */
+  :root[data-choice-only] .kit-results__count:has(span) {
     flex: 0 1 auto;
   }
 
-  :root[data-game-only] .kit-results__count span {
+  :root[data-choice-only] .kit-results__count span {
     display: none;
   }
 }
@@ -713,14 +715,54 @@ body {
   font-size: 0.9rem;
 }
 
-/* ----------------------------------------- "works with" and what is missing */
+/* --------------------------------- "Reset", "works with" and what is missing */
 
 .es-tools {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 6px 16px;
+  gap: 4px 16px;
   margin-top: 8px;
+}
+
+/* "Reset" begins the row: a box that is coloured and rounded, as wide as its words, with a ground of its
+   own on the trees. It is the same box whatever is on screen, so nothing beside or under it moves when
+   its list comes or goes. While its list is on screen a press changes nothing: the words then have the
+   soft ink and the line is broken, and a pointer over it changes neither. */
+.es-reset {
+  flex: none;
+  max-width: 100%;
+}
+
+/* Under 480 px the round button stands at the end of the row with the way to the note (below), which
+   begins that row and has it to itself. So "Reset" keeps a row to itself there: beside it the way to
+   the note would end where the round button stands. */
+@media (max-width: 479px) {
+  .es-reset {
+    flex-basis: 100%;
+  }
+}
+
+.es-reset__button {
+  max-width: 100%;
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 1.5px solid var(--kit-line);
+  border-radius: var(--kit-radius);
+  background: var(--kit-raised);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.es-reset__button:hover {
+  border-color: var(--kit-accent);
+}
+
+.es-reset__button[aria-disabled='true'] {
+  border-color: var(--kit-line);
+  border-style: dashed;
+  color: var(--kit-ink-soft);
+  cursor: default;
 }
 
 .es-with {
@@ -766,6 +808,33 @@ body {
   flex: 1 1 100%;
   margin: 2px 0 0;
   font-size: 0.9rem;
+}
+
+/* From 480 px the sentence about what is shown takes a row of its own under the controls, as wide as
+   the page: kept inside the picker's box it would be as narrow as the picker, which shares its row
+   with "Reset" and with the way to the note, and would run into more lines. The picker's box is not
+   drawn there, and its two parts stand in the row themselves. Under 480 px the round button stands at
+   the end of the last row, which is the note's: there the sentence stays with the picker. */
+@media (min-width: 480px) {
+  .es-with {
+    display: contents;
+  }
+
+  .es-with label {
+    flex: 1 1 280px;
+  }
+
+  .es-with__showing {
+    order: 1;
+  }
+
+  /* An open note has a row to itself and is long. The sentence then stands where the page has it,
+     between the picker and the note: under the note it would be a screen away from the picker it
+     speaks of, and the keyboard would reach its link before the note that stands above it. A browser
+     that cannot ask whether the note is open (no `:has()`) leaves the sentence under the note. */
+  .es-tools:has(.es-missing[open]) .es-with__showing {
+    order: 0;
+  }
 }
 
 .es-missing {
@@ -1385,8 +1454,24 @@ body {
    moves: the list begins at one place for finger and mouse, and e2e/everdell.spec.ts holds it there.
    Nothing above the list follows the pointer on a narrow screen. */
 @media (max-width: 759px) {
+  .es-reset__button,
   .es-with select,
   .es-missing summary {
+    min-height: 44px;
+  }
+}
+
+/* "Reset" is 44 px high under a finger on a wide screen as well. Its row keeps the height that the
+   controls beside it have: the button reaches 2 px into the space above the row and 2 px into the
+   space under it, which are 4 px or more. So the row is as high under a finger as with a mouse: the
+   list begins no lower for the button, and the button moves nothing when a browser stops saying
+   "coarse". */
+@media (min-width: 760px) and (pointer: coarse) {
+  .es-reset {
+    margin-block: -2px;
+  }
+
+  .es-reset__button {
     min-height: 44px;
   }
 }

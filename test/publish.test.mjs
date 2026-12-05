@@ -202,7 +202,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/everdell.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];

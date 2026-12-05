@@ -86,12 +86,13 @@ test.describe('three games that do not mix', () => {
     await expect(page).toHaveURL(address('?game=duo'));
     await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
 
-    // An address that names another game shows that one, and is the one remembered from then on.
+    // An address that names another game shows that one and keeps nothing: the game chosen with the
+    // switch is still the one remembered (e2e/first-visit.spec.ts has the rest of that rule).
     await page.goto(`${basePath}?game=emerland`);
     await expect.poll(() => resultCount(page)).toBe(inGame('emerland').length);
     await expect(tile(page, 'emerland')).toHaveAttribute('aria-current', 'true');
     await page.goto(basePath);
-    await expect(page).toHaveURL(address('?game=emerland'));
+    await expect(page).toHaveURL(address('?game=duo'));
   });
 
   test('"clear all" clears the filters and keeps the game; the game alone is nothing to clear', async ({ page }) => {
@@ -163,8 +164,10 @@ test.describe('three games that do not mix', () => {
   });
 
   test('a card opened by its address stands in its own game, once a game is remembered', async ({ page }) => {
-    // Duo was looked at last; the address is of a card of Everdell, and names no game.
-    await openGrid(page, '?game=duo');
+    // Duo was chosen last; the address is of a card of Everdell, and names no game.
+    await openGrid(page);
+    await tile(page, 'duo').click();
+    await expect(page).toHaveURL(address('?game=duo'));
     await page.goto(cardPath('base:fool'));
     await expect(dialog(page).locator('.kit-card__title')).toHaveText('Fool');
     await expect(page).toHaveURL(new RegExp(`${cardPath('base:fool')}\\?game=everdell$`));
@@ -179,11 +182,14 @@ test.describe('three games that do not mix', () => {
     await expect(dialog(page)).toHaveCount(0);
     await expect(page).toHaveURL(address('?game=everdell'));
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
-    expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('everdell');
+    // An entry's address shows its game and keeps nothing: Duo is still the game that was chosen.
+    expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
   });
 
   test('the way back from the credits leads to the game one came from', async ({ page }) => {
-    await openGrid(page, '?game=emerland');
+    await openGrid(page);
+    await tile(page, 'emerland').click();
+    await expect(page).toHaveURL(address('?game=emerland'));
     await page.locator('.kit-footer a[href$="credits/"]').click();
     await expect(page.locator('[data-credits]')).toBeVisible();
     await page.locator('[data-credits] a').first().click();
@@ -215,7 +221,9 @@ test.describe('three games that do not mix', () => {
     // (docs/KIT.md, "add a filter", has why). On arrival two things then write the address: the kit puts
     // `find` in the place of `q`, and this site adds the game it remembers. The address has both after
     // it, and the visit is one step of the history, so Back leaves the site as it would without either.
-    await openGrid(page, '?game=duo');
+    await openGrid(page);
+    await tile(page, 'duo').click();
+    await expect(page).toHaveURL(address('?game=duo'));
     const steps = await page.evaluate(() => history.length);
     await page.goto(`${basePath}?q=harvester`);
     await expect(page).toHaveURL(address('?find=harvester&game=duo'));

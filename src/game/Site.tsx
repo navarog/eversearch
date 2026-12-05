@@ -1,7 +1,7 @@
 /**
  * The parts of the page that are this site's own, drawn beside the kit's:
  *
- *   under the header   the game switch, "works with", the note on what is missing
+ *   under the header   the game switch, "Reset", "works with", the note on what is missing
  *   above the footer   on the credits page the publisher's documents, each with its checksum;
  *                      on every page what goes together, with the rulebook pages that say so
  *
@@ -31,11 +31,12 @@ import { makeTranslator } from '../kit/core/i18n.ts';
 import { placeHref } from '../kit/core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
 import { en } from '../kit/i18n/en.ts';
-import { currentView, gameOf, getSnapshot, kitGame, navigate, subscribe } from './bridge.ts';
+import { boxesOf, chosenIn, currentView, getSnapshot, keep, kitGame, navigate, subscribe } from './bridge.ts';
 import { game, linkName, type Card, type GameId } from './config.ts';
 import { fetchedDay, fetchedWhen } from './fetched.ts';
 import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
 import { entryIndex, isClassToken } from './index.ts';
+import { START, START_VIEW, isStart } from './kept.ts';
 import { GAMES } from './transform.ts';
 
 const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
@@ -86,15 +87,15 @@ function Switch({ chosen }: { chosen: GameId | null }) {
       <ul>
         {GAMES.map((id) => {
           // Another game is another list: the search words stay, the filters of the game that is left do not.
+          // The game is shown with every box, and that is what the browser keeps: the visitor chose it here.
           const view = (): ViewState => ({ ...EMPTY_VIEW, q: currentView().q, chips: { game: [id] } });
+          const chose = () => {
+            keep({ game: id, boxes: [] });
+            window.scrollTo(0, 0);
+          };
           return (
             <li key={id}>
-              <a
-                className="es-switch__game"
-                data-game={id}
-                aria-current={chosen === id ? 'true' : undefined}
-                {...inApp(() => listHref(view()), () => window.scrollTo(0, 0))}
-              >
+              <a className="es-switch__game" data-game={id} aria-current={chosen === id ? 'true' : undefined} {...inApp(() => listHref(view()), chose)}>
                 <span className="es-switch__name">{t(`value.game.${id}`)}</span>
                 {/* The number in an element of its own: in the header's row it stands without the word (theme.css). */}
                 <span className="es-switch__count">{rich(t('es.switch.count'), { count: TOTALS[id] })}</span>
@@ -109,6 +110,47 @@ function Switch({ chosen }: { chosen: GameId | null }) {
         </p>
       )}
     </nav>
+  );
+}
+
+// --------------------------------------------------------------------- reset
+
+const RESET_NAME = t('es.reset', { game: t(`value.game.${START.game}`), box: START.boxes.map((box) => t(`value.box.${box}`)).join(', ') });
+const RESET_HERE = 'es-reset-here';
+
+/**
+ * The way back to Everdell with the base game from every list: the game and the boxes are set back, the
+ * search words, the other filters and the order go, and that choice is what the browser keeps from then
+ * on. The button is on the page with every list and never changes its size. While its list is on screen
+ * a press does nothing, and the button says so in the two ways a button can without leaving the
+ * keyboard's path: `aria-disabled`, and a sentence a screen reader reads after its name. (The `disabled`
+ * of a button would take it out of that path, and the focus with it at the press that sets it.)
+ */
+function Reset({ view }: { view: ViewState }) {
+  const first = kitGame.sorts[0]!.id;
+  const here = isStart(view, boxesOf, first);
+  return (
+    <div className="es-reset">
+      <button
+        type="button"
+        className="es-reset__button"
+        data-reset
+        aria-disabled={here ? 'true' : undefined}
+        aria-describedby={here ? RESET_HERE : undefined}
+        onClick={() => {
+          // The search box may hold words the address does not have yet.
+          if (isStart(currentView(), boxesOf, first)) return;
+          keep(START);
+          navigate(listHref(START_VIEW));
+          window.scrollTo(0, 0);
+        }}
+      >
+        {RESET_NAME}
+      </button>
+      <span id={RESET_HERE} hidden>
+        {t('es.reset.here')}
+      </span>
+    </div>
   );
 }
 
@@ -394,7 +436,7 @@ function portal(node: ReactNode, host: HTMLElement) {
 export function Site({ top, about }: { top: HTMLElement; about: HTMLElement }) {
   const { place, list } = useSyncExternalStore(subscribe, getSnapshot);
   const onCards = place.route.name === 'grid' || place.route.name === 'card';
-  const chosen = gameOf(list);
+  const chosen = chosenIn(list)?.game ?? null;
   // `data-on` is the site's own word for "this part belongs to the address": the style sheet goes by it
   // only in a browser that cannot ask what the kit has drawn.
   return (
@@ -403,6 +445,7 @@ export function Site({ top, about }: { top: HTMLElement; about: HTMLElement }) {
         <div className="es-top" data-on={onCards ? '' : undefined}>
           <Switch chosen={chosen} />
           <div className="es-tools">
+            <Reset view={list} />
             <WorksWith chosen={chosen} view={list} />
             <Missing chosen={chosen} />
           </div>

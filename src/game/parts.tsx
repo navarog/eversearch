@@ -19,7 +19,7 @@
  * The kit draws such a part in its own tree, with the page it belongs to, and hands it its texts
  * (`useKit`). So nothing here places a part, shows or hides one by the address or listens for the
  * address, as the parts beside the kit's page have to (Site.tsx, mount.ts, bridge.ts): the games,
- * "works with", the note on what is missing and the list of the publisher's documents.
+ * "Reset", "works with", the note on what is missing and the list of the publisher's documents.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useKit, type Parts } from '../kit/app/context.tsx';

@@ -13,7 +13,7 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`, and `home.ts`, which the two specs share),
+  `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, and `home.ts`, which the three specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
@@ -294,9 +294,11 @@ the address or listens for the address, and they change with the kit's page on B
 games are one list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's
 page. What follows is how that works:
 
-- `game` is a kit filter with one value at a time; the kit's own chips for it, and for `with`, are hidden in
-  `theme.css`. The switch, the "works with" picker, the notes and the list of the publisher's documents on
-  the credits page are this site's own (`src/game/Site.tsx`).
+- `game` is a kit filter; the kit's own chips for it, and for `with`, are hidden in `theme.css`. The
+  switch shows one game at a time. The filter takes more than one value so that the list of all three
+  has an address that says so (`?game=everdell,duo,emerland`). The switch, "Reset", the "works with"
+  picker, the notes and the list of the publisher's documents on the credits page are this site's own
+  (`src/game/Site.tsx`).
 - `src/game/mount.ts` puts them beside the kit's header and footer. The first card's layout effect
   places them (`ensurePlaced`, called from `CardFace.tsx`), so they are in the page when the kit puts it
   back after a reload. What still changes after that is the kit's to deal with, a late font for one: it
@@ -337,13 +339,40 @@ page. What follows is how that works:
   (`--es-panel-filters`), `theme.css` draws the number in place of the kit's, which counts the game too.
 - `src/game/bridge.ts` joins the two through the address: it wraps `history.pushState/replaceState` to hear
   of the kit's changes, and changes the view by writing the address and sending the `popstate` the kit
-  listens for. It remembers the game last shown (`localStorage`, key `kit:/eversearch/:game`). An address
-  that names no game is given one in two cases only: on arrival, once a game is remembered (the list gets
-  that game, a card its own game); and when the kit goes to a list without a game while the list or card
-  last on screen had one (so "Clear all" keeps the game, and so does the way back from the credits). The
-  list of all three stays whole while it is searched and sorted. Back and Forward are left alone. With
-  nothing remembered, a card opened by its address belongs to no game and closes to the list of all three:
-  an inherited test requires the plain address there.
+  listens for.
+- The browser keeps the game and the boxes a visitor chose (`localStorage`, keys `kit:/eversearch/:game`
+  and `kit:/eversearch/:boxes`; asked by the site's owner, 5 Dec 2026). `src/game/kept.ts` has the rules,
+  with no browser in them, `src/game/kept.test.ts` holds each, and `e2e/first-visit.spec.ts` holds them
+  on the built page:
+  - what is kept changes by the visitor's own hand and at no other time: a press on the switch (the game,
+    with every box), a press on a box in the filter panel (the kit draws those chips and tells a site
+    nothing of a press, so `bridge.ts` reads it from one list turning into the next while the visitor
+    stands on the list: the same game, other boxes, every other filter as it was), and "Reset". A link
+    in an entry's details can lead from the one list to the other as well: over a list of what works
+    with critters, "Critters" leads to that list with every box. The details lie over the list, where
+    no box can be pressed, and from there nothing is kept. A search, the other filters and the order
+    are in the address alone;
+  - an address that names a game or a box says the whole choice and keeps nothing: `?game=everdell` is
+    Everdell with every box, a box names its game, more than one game is all three. So an address shows
+    one list to whoever opens it. An address that names neither is given what is kept, on arrival: the
+    list gets the kept game and boxes, a card a list that holds it (the kept one where it does, else the
+    card's game with every box). A reload, Back and Forward are no arrival: they show the address as it
+    is, and keep nothing;
+  - when the kit goes to a list without a game while the list or card last on screen had one, the list
+    keeps that game and those boxes (so "Clear all" keeps both, and so does the way back from the
+    credits). The list of all three stays whole while it is searched and sorted;
+  - "Reset to Everdell · Base game" (`Reset` in `Site.tsx`, `START` in `kept.ts`) begins the row under
+    the games on every list: it shows Everdell with the base game and nothing else asked, in the first
+    order, and that is what is kept from then on. While that list is on screen the button stays where
+    it is with `aria-disabled` and a sentence for a screen reader (`es.reset.here`), and a press does
+    nothing: the `disabled` of a button would take it out of the keyboard's path, and the focus with it;
+  - a browser that has kept nothing is shown what the address says (`FIRST_VISIT` in `kept.ts` is
+    `null`): at the plain address all three games. The owner asked for Everdell with the base game
+    there. The kit's inherited tests open the plain address in a browser that has kept nothing and want
+    every entry, with the address as it was typed (the first limit below): with `FIRST_VISIT = START`
+    they fail, so that constant changes on the day the kit's tests can be told what a first visit shows,
+    and `e2e/first-visit.spec.ts` then holds the other value without a change. With nothing kept, a card
+    opened by its address belongs to no game and closes to the list of all three, for the same reason.
 - The kit's inherited tests set limits that are easy to break:
   - the plain address must show every entry (so a first visit shows all three games);
   - from the search box, the first card must be reached in 40 presses of Tab on a wide screen, where the
@@ -353,14 +382,18 @@ page. What follows is how that works:
     `e2e/everdell.spec.ts` counts all four: one more chip for Everdell breaks it;
   - one card height at every width (`grid.cardHeight`): the name keeps to one line, the text to five.
 - What stands above the list decides how much of it is on the first screen. With a mouse the chips are
-  lower than the kit's (`theme.css`), and on a phone a game alone shows its count on the line of the sort
-  order. First card at 1280×800: 501 px with Everdell chosen, 326 px for Duo and Emerland; at 390×844:
-  360 px. The first row of cards is whole on the first screen in every game (`e2e/everdell.spec.ts`).
+  lower than the kit's (`theme.css`), and on a phone a game alone, or a game with its boxes, shows its
+  count on the line of the sort order. First card at 1280×800: 501 px with Everdell chosen, 466 px with
+  its base game alone, 326 px for Duo and Emerland; at 390×844: 406 px with a game chosen, 408 px with
+  all three. The first row of cards is whole on the first screen in every game
+  (`e2e/everdell.spec.ts`). "Reset" begins the row of "works with": from about 800 px the two and the
+  way to the note share that row, and under that width "Reset" costs a row of 44 to 48 px.
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
   of their own, and at 1000 px Everdell's first card begins at 651 px with a mouse. The place changes
   with the width in steps, as a row above the list wraps or a control gets its own line.
-  `e2e/theme.spec.ts` has those steps for five lists from 320 to 1920 px (`LISTS`: the three games,
-  all three, and Everdell with "works with" on), each with the place of the first card as its limit:
+  `e2e/theme.spec.ts` has those steps for six lists from 320 to 1920 px (`LISTS`: the three games,
+  Everdell's base game, all three, and Everdell with "works with" on), each with the place of the first
+  card as its limit:
   what stands above the list may take less room, never more. It has them for three kinds of window,
   because a row wraps by the width of the page and a style sheet changes the page by the width of the
   window: one that keeps 15 px for its scrollbar, which the wide screen of the tests is; one that keeps
@@ -376,9 +409,13 @@ page. What follows is how that works:
   the site's controls there goes by the width, so the list begins at one place for finger and mouse, and
   `e2e/everdell.spec.ts` holds it there. The test browser that plays a phone stops saying "coarse" as a
   page is left, and a rule for fingers above the list changes the page's height at that moment (4 px for
-  the site's two controls). The kit notes the place as the visitor saw it either way (`docs/KIT.md`, "put
-  parts of the site's own into the page"), and its reload tests pass with such a rule; the site's test of
-  the list's place fails.
+  each row of the site's controls). The kit notes the place as the visitor saw it either way
+  (`docs/KIT.md`, "put parts of the site's own into the page"), and its reload tests pass with such a
+  rule; the site's test of the list's place fails. From 760 px "Reset" is 44 px high under a finger and
+  40 px with a mouse, and its row is as high for the one as for the other: the button reaches 2 px into
+  the space above the row and 2 px into the space under it (`theme.css`), so the list begins no lower
+  for it. `e2e/first-visit.spec.ts` holds the height, and the limits of `e2e/theme.spec.ts` the place of
+  the list under a finger.
 
 ## The look: two pages, the trees, the wood
 
@@ -423,11 +460,18 @@ the light page's colours and no trees ("What may be shown" above).
   button stands at the end of the row above the search box. That row begins with the way to the note
   on what is missing, which is as wide as its words and no wider: a control with a box of its own
   there reaches under the button, and costs a row above the list where it no longer fits beside
-  "works with". What is lifted keeps its place in the keyboard's order, which is the page's: the name,
-  the theme, the games, "works with", the note, the button, the search box. `e2e/theme.spec.ts` holds
-  that the games touch neither the name nor the choice of the theme from 1280 to 1920 px, that each of
-  them is hit at its middle, and that the button's box crosses no other control above the list from
-  320 to 1920 px, with the note closed and open.
+  "works with". "Reset", which begins the row under the games, keeps a row to itself under 480 px for
+  that reason: beside it the way to the note would end where the button stands. From 480 px the
+  sentence about what "works with" shows has a row of its own under those controls, as wide as the
+  page: inside the picker's box, which shares its row with "Reset", it would run into more lines.
+  While the note is open, which then has a row to itself, the sentence stands between the picker and
+  the note: under the note the keyboard would reach its link before the note that stands above it
+  (`e2e/first-visit.spec.ts`). What is lifted keeps its place in the keyboard's order, which is the
+  page's: the name, the theme, the games, "Reset", "works with" and the link of its sentence, the
+  note, the button, the search box. `e2e/theme.spec.ts` holds that the games touch neither the name
+  nor the choice of the theme from 1280 to 1920 px, that each of them is hit at its middle, and that
+  the button's box crosses no other control above the list from 320 to 1920 px, with the note closed
+  and open.
 - On a phone the credits are a sheet from edge to edge. An inherited test jumps to the foot of that
   page and wants every picture of the list loaded; a browser loads those within its reach of the first
   screen and of the last, and a list that wraps into more lines has pictures out of both.
@@ -453,14 +497,14 @@ the light page's colours and no trees ("What may be shown" above).
   makes changes of its own: with the kit's guards in, the site's code is not ready for a counter. Two
   things in `bridge.ts` change before `analytics` is set, and `test/publish.test.mjs` keeps `analytics`
   at `null` while either stands as it is (and wants its sentence here gone once it is changed):
-  - `navigate`, which writes the address for the switch between the games, for "works with", for the
-    link to the list of documents and for the game that a list without one is given. It calls
-    `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a change
-    of the address by a wrap it puts around those two once it is loaded, and the kit's own changes go
-    past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`, "switch visit
-    counting on", which says nothing of a site's code that writes the address). The site's do not go
-    past it. On a build with `analytics` set and a wrap put on after the page had started, the wrap
-    heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
+  - `navigate`, which writes the address for the switch between the games, for "Reset", for "works
+    with", for the link to the list of documents and for the game that a list without one is given. It
+    calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
+    change of the address by a wrap it puts around those two once it is loaded, and the kit's own
+    changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,
+    "switch visit counting on", which says nothing of a site's code that writes the address). The site's
+    do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
+    wrap heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
     game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
     them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to
     call the two that `bridge.ts` kept, with a browser test that puts such a wrap on;
@@ -480,20 +524,20 @@ the light page's colours and no trees ("What may be shown" above).
   view (the game, a search, a filter, "works with", a sort order), the kit keeps
   `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
   `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
-  an address without a view (the credits, the list of all three as a first visit shows it, an entry's own
-  address while no game is remembered) a page of this host is told that address, a sister site as well
-  as an entry opened in a new tab, and another host the host alone, which is the browser's own rule. No
-  code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own word, and the
-  kit's inherited test, which follows a link of the footer from the credits, fails then. A link the site
-  draws itself may say less: its links to the publisher's documents have `rel="noreferrer"` and tell the
-  publisher nothing. `e2e/everdell.spec.ts` shows the build under its live name, plays the next page with
-  a stand-in, reads what it is told from a search, from a game chosen with the site's own switch, from a
-  filtered game and from the credits, and ends by giving one link the word `unsafe-url` to see the search
-  arrive. The kit's word needs its script: the pages written at build time, which a visitor without
-  scripts reads, have no link to a sister site, and the same spec reads them all for one. Whoever puts
-  something new into the address has this to keep: the kit takes for a view what the config declares
-  (`game` and `with` are filters), and a parameter it does not know is told to the next page with the
-  rest of the address.
+  an address without a view (the credits, the list of all three as a first visit shows it, an entry's
+  own address while the browser has kept no game) a page of this host is told that address, a sister
+  site as well as an entry opened in a new tab, and another host the host alone, which is the browser's
+  own rule. No code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own
+  word, and the kit's inherited test, which follows a link of the footer from the credits, fails then. A
+  link the site draws itself may say less: its links to the publisher's documents have
+  `rel="noreferrer"` and tell the publisher nothing. `e2e/everdell.spec.ts` shows the build under its
+  live name, plays the next page with a stand-in, reads what it is told from a search, from a game
+  chosen with the site's own switch, from a filtered game and from the credits, and ends by giving one
+  link the word `unsafe-url` to see the search arrive. The kit's word needs its script: the pages
+  written at build time, which a visitor without scripts reads, have no link to a sister site, and the
+  same spec reads them all for one. Whoever puts something new into the address has this to keep: the
+  kit takes for a view what the config declares (`game` and `with` are filters), and a parameter it does
+  not know is told to the next page with the rest of the address.
 - No file links a repository that is not public. `test/publish.test.mjs` lists the repositories on GitHub
   that a file may link (`ON_GITHUB`); a new one goes onto the list after someone has seen that it is public.
   cardsearch-kit is not: its name is written without a link. No file holds a path of someone's machine.
