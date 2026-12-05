@@ -761,9 +761,9 @@ test.describe('the line for the publisher in the footer', () => {
   test('"say so" stays on one row, however wide the line is', async ({ page }) => {
     // The words of a link may end one row and begin the next. The link is then two boxes: its focus ring
     // is in two pieces, and the middle of the box around both lies between the rows, where a press
-    // meets no link. Whether that happens goes by the width of the line to the pixel (on a screen of
-    // 650 px it would, on one of 640 px not), so the line is given every width from the one it has
-    // down to the link's own, and the link is asked for its boxes at each.
+    // meets no link. Whether that happens goes by the width of the line to the pixel (in a desktop
+    // window of 650 px it would, in one of 640 px not), so the line is given every width from the one
+    // it has down to the link's own, and the link is asked for its boxes at each.
     await page.goto(`${basePath}credits/`);
     const line = takeDown(page);
     await expect(line).toHaveCount(1);
