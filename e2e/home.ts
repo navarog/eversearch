@@ -1,6 +1,6 @@
 /**
- * What the site's own specs share (everdell.spec.ts, theme.spec.ts): a browser that nothing leaves,
- * and the texts of the page by their key.
+ * What the site's own specs share (everdell.spec.ts, first-visit.spec.ts, theme.spec.ts): a browser
+ * that nothing leaves, and the texts of the page by their key.
  *
  * The page links other hosts: the publisher's documents in the notice, the repository, the sources
  * on the credits. A test that clicks the wrong link would ask one of them for a file. The kit's

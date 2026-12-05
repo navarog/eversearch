@@ -9,7 +9,8 @@
  *
  * Three games share the site and never mix: Everdell with its expansions,
  * Everdell Duo, Everdell Emerland. `game` is a filter like any other for the
- * kit; `Site.tsx` turns it into the switch at the top and remembers it.
+ * kit; `Site.tsx` turns it into the switch at the top, and the browser keeps
+ * the game and the boxes a visitor chose (`kept.ts`).
  *
  * Nothing here may import a picture or a style sheet: Node reads this file
  * as it is.
@@ -188,7 +189,10 @@ export const game = defineGame({
   languages: ['en'],
   fields,
   filters: [
-    { id: 'game', kind: 'chips', field: 'game', select: 'one' },
+    // The switch shows one game at a time. The filter takes more than one so that the list of all three
+    // has an address that says so, `?game=everdell,duo,emerland`: an address that names no game leads a
+    // visitor to the game the browser has kept (kept.ts).
+    { id: 'game', kind: 'chips', field: 'game', select: 'many' },
     { id: 'box', kind: 'chips', field: 'box', select: 'many' },
     { id: 'kind', kind: 'chips', field: 'kind', select: 'many' },
     // A colour is a plain mark of that colour beside its name (theme.css), not a picture.
@@ -240,7 +244,7 @@ export const game = defineGame({
       'results.of': 'of {total} in the three games',
       'results.list': 'Entries',
       'empty.title': 'Nothing matches',
-      'empty.hint': 'Check the spelling, take a filter away, or look in another of the three games.',
+      'empty.hint': 'Check the spelling, take a filter away, or look in another box or another of the three games.',
       'dialog.previous': 'Previous entry',
       'dialog.next': 'Next entry',
       'notFound.card': 'There is no entry at this address. It may have been renamed.',
@@ -400,6 +404,11 @@ export const game = defineGame({
       'es.switch.label': 'Game',
       'es.switch.all': 'All three games are shown. They are not played together: pick yours.',
       'es.switch.count': '{count} entries',
+      // The button that leads to one list from every other: Everdell with the base game (`START` in kept.ts).
+      // Its name is made of the names of that game and that box. The second text is what a screen reader is
+      // told of the button while that list is on screen and a press changes nothing.
+      'es.reset': 'Reset to {game} · {box}',
+      'es.reset.here': 'This list is on screen now, with no search and no other filter: there is nothing to reset.',
       'es.with.label': 'Works with',
       'es.with.none': 'anything',
       'es.with.group.colours': 'A card colour',

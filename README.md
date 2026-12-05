@@ -10,9 +10,16 @@ rules, icons and art belong to the publisher.
 ## What a player gets
 
 - **Three games that do not mix.** A switch at the top chooses Everdell (451 entries, its expansions as box
-  filters), Everdell Duo (80) or Everdell Emerland (68). The choice is in the address (`?game=duo`) and is
-  remembered. A first visit shows all three, each entry marked with its game (an entry of Everdell with its
-  box).
+  filters), Everdell Duo (80) or Everdell Emerland (68). The choice is in the address (`?game=duo`), and
+  the browser keeps the game and the boxes a visitor chose: the site's own address leads to them at the
+  next visit. An address that names a game or a box shows what it says to whoever opens it and keeps
+  nothing; a game without a box is the game with every box, and the three games together are
+  `?game=everdell,duo,emerland`. A search, the other filters and the order of the list are in the address
+  alone. A browser that has kept nothing is shown all three games at the site's own address, each entry
+  marked with its game (an entry of Everdell with its box).
+- **"Reset to Everdell · Base game"**, a button above the search box on every list: one press shows the
+  79 entries of Everdell's base game with no search and no other filter, and that is what the browser
+  keeps from then on.
 - **Search** over names and all rules text, tolerant of typos.
 - **Works with.** For any card, kind of card or card colour: the entries whose text names it, the entries its
   own text names, its pairing, and its other versions. From an entry it is one tap to each of them.
@@ -282,8 +289,8 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - Visits are not counted (`analytics: null`), and `npm run test:data` fails when that is switched on. The
   kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of what
   is counted where it changes the address itself (`docs/KIT.md`, "switch visit counting on"). This site
-  changes the address as well, with its switch between the games and with "works with", and that code is
-  not ready for a counter: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps
+  changes the address as well, with its switch between the games, with "Reset" and with "works with",
+  and that code is not ready for a counter: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps
   `analytics` at `null` until it has. Whether this site ever counts is its owner's decision, and the
   sentence above that it counts no visits changes with it.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
@@ -294,7 +301,8 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   `https://navarog.github.io/` and no more. The kit does this, for every link of the page and for a page
   that a script opens (`docs/KIT.md`, "know what a link tells the next page"). From an address that holds
   none of it (the credits, the list of all three as a first visit shows it, an entry's own address while
-  no game is remembered) a page of this host is told that address, and another host only the host, by
+  the browser has kept no game) a page of this host is told that address, and another host only the host,
+  by
   the browser's own rule. The site's own links to the publisher's documents (an entry's source, the list
   on the credits page, "What goes together") tell the publisher nothing at all. A browser test shows the
   build under its live name, follows links to a stand-in and reads what arrives. The kit's script puts
