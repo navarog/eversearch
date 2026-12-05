@@ -1,19 +1,25 @@
 /**
- * The site's own parts in the kit's places (docs/KIT.md, "put parts of the site's own into the page").
+ * The site's parts that stand in the kit's places for a site's own (docs/KIT.md, "put parts of the
+ * site's own into the page"):
+ *
+ *   aboveSearch   a round button with the letter i. It opens the sentence about what a model made
+ *                 (`es.info.sentence`) and the way to the credits, where the record is
+ *   footer        the site's lines in the footer of every page, between the row of the other card
+ *                 searches and the row of links: the line for the publisher, then the same sentence
+ *                 about what a model made, word for word
  *
  * A picture that a model made may be shown here when its record says so and the page says so
- * (CLAUDE.md, "What may be shown"). These two parts are the page saying so, in one sentence
- * (`es.info.sentence`):
- *   - above the search box, a round button with the letter i. It opens the sentence and the way to
- *     the credits, where the record is;
- *   - in the footer of every page, the same sentence, word for word.
+ * (CLAUDE.md, "What may be shown"). The button and the footer's second line are the page saying so.
  * e2e/theme.spec.ts opens and closes the button with the keyboard and compares the two.
  *
- * The parts under the header (the games, "works with", the note on what is missing) and the list of
- * the publisher's documents are not here: they stand beside the kit's page (Site.tsx, mount.ts).
+ * The kit draws such a part in its own tree, with the page it belongs to, and hands it its texts
+ * (`useKit`). So nothing here places a part, shows or hides one by the address or listens for the
+ * address, as the parts beside the kit's page have to (Site.tsx, mount.ts, bridge.ts): the games,
+ * "works with", the note on what is missing and the list of the publisher's documents.
  */
 import { useEffect, useId, useRef, useState } from 'react';
 import { useKit, type Parts } from '../kit/app/context.tsx';
+import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
 
 /**
@@ -66,22 +72,50 @@ function Info() {
   );
 }
 
-/** The line in the footer: the sentence the button opens. Its mark is drawn by the style sheet, a letter in a ring. */
+/**
+ * A line of the footer: a text of the table as one paragraph, in the footer's own type. Words in
+ * square brackets with an address behind them are a link, as in the notice, and a plain one as the
+ * kit's own are: what the page it leads to is told is the kit's to say (docs/KIT.md, "know what a
+ * link tells the next page").
+ */
+function FootLine({ name, text }: { name: string; text: string }) {
+  return (
+    <p className="es-foot" data-foot={name}>
+      {noticeParagraphs(text)
+        .flat()
+        .map((piece, at) =>
+          piece.href ? (
+            // The pieces of one text, in its order: nothing to tell them apart by but their place.
+            // oxlint-disable-next-line react/no-array-index-key
+            <a key={at} href={piece.href}>
+              {piece.text}
+            </a>
+          ) : (
+            piece.text
+          ),
+        )}
+    </p>
+  );
+}
+
+/** The line about what a model made: the sentence the button opens. Its mark is drawn by the style sheet, a letter in a ring. */
 function AiMade() {
   const { t } = useKit();
   return (
-    <p className="es-ai" data-ai-made>
+    <p className="es-foot es-ai" data-foot="ai-made" data-ai-made>
       {t('es.info.sentence')}
     </p>
   );
 }
 
-/** The site's own lines in the footer of every page, one under the other. */
+/** The site's lines in the footer, in their order. Another line is another `FootLine` here. */
 function Foot() {
+  const { t } = useKit();
   return (
-    <div className="es-foot-lines">
+    <>
+      <FootLine name="take-down" text={t('es.foot.takedown')} />
       <AiMade />
-    </div>
+    </>
   );
 }
 

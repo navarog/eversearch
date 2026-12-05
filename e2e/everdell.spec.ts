@@ -7,9 +7,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Locator, Page } from '@playwright/test';
+import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { PREVIEW_IMAGE } from '../src/game/art-site.ts';
-import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES } from '../src/game/config.ts';
+import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount, test } from './fixtures.ts';
@@ -25,6 +25,9 @@ const text = (key: string) => game.texts.en![key]!;
 /** The ids of the cards in the page (the rows near the screen). */
 const shownIds = (page: Page) => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId ?? ''));
 const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/g, '\\$&')}$`);
+/** The line for the publisher in the footer, word for word, and where it stands in the page. */
+const TAKE_DOWN_WORDS = 'Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, say so and it is done the same day.';
+const takeDown = (page: Page) => page.locator('.kit-footer [data-foot="take-down"]');
 
 /** The record of the publisher's documents, as the import wrote it (data/everdell-data.json). */
 interface RecordedDocument {
@@ -617,6 +620,193 @@ test.describe('what is known and what is not', () => {
         expect(measured.below, where).toBeLessThanOrEqual(30);
         // One line on a wide screen, as on Wingsearch; two on a phone, as there.
         expect(measured.lines, where).toBe((page.viewportSize()?.width ?? 0) >= 1000 ? 1 : 2);
+      }
+    }
+  });
+});
+
+test.describe('the line for the publisher in the footer', () => {
+  // The site promises the publisher that what it wants changed or removed is changed or removed, and that
+  // the site is taken down the same day (README.md). The footer of every page says so in one line, a part
+  // of the site's own in the kit's place for one (src/game/parts.tsx): under the notice and the row of the
+  // other card searches, above the row of links. "say so" leads to the page for a new issue in the
+  // site's repository. What that page is told is in 'what the page a visitor goes on to is told' below.
+  const pages: [name: string, path: string, shown: string][] = [
+    ['the list of all three', basePath, '.kit-grid__item'],
+    ['the list of a game', `${basePath}?game=emerland`, '.kit-grid__item'],
+    ['an opened entry', `${cardPath('base:harvester')}?game=everdell`, 'dialog.kit-dialog'],
+    ['the credits', `${basePath}credits/`, '[data-credits]'],
+    ['the page "not found"', `${basePath}no-such-page/`, '[data-not-found]'],
+  ];
+
+  test('every page has it once, under the notice and above the row of links, in the footer\'s own type, in both themes', async ({ page, watch }) => {
+    // The page "not found" is answered with 404, and the browser says so in its console. A 404 for
+    // anything else is still a failure: its address is named, and only this one is let through.
+    watch.allow(/^HTTP 404: .*\/no-such-page\/$/);
+    watch.allow(/^console error: Failed to load resource: the server responded with a status of 404 \(Not Found\)$/);
+    const wide = (page.viewportSize()?.width ?? 0) >= 1000;
+    for (const theme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: theme });
+      for (const [name, path, shown] of pages) {
+        const where = `${name} (${theme})`;
+        await page.goto(path);
+        await expect(page.locator(shown).first(), where).toBeVisible();
+        const line = takeDown(page);
+        await expect(line, where).toHaveCount(1);
+        await expect(line, where).toHaveText(TAKE_DOWN_WORDS);
+        await expect(page.getByText('it is done the same day'), `${where}: said once`).toHaveCount(1);
+        // The notice has its three paragraphs, and the line is none of them.
+        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(3);
+        await expect(page.locator('.kit-footer > :first-child'), where).toHaveText(NOT_OFFICIAL);
+        const link = line.locator('a');
+        await expect(link, where).toHaveCount(1);
+        await expect(link, where).toHaveText('say so');
+        await expect(link, where).toHaveAttribute('href', SAY_SO);
+        const measured = await line.evaluate(async (element) => {
+          await document.fonts.ready;
+          const footer = element.closest('.kit-footer')!;
+          const part = element.parentElement!;
+          const notice = [...footer.querySelectorAll('p.kit-footer__notice')].at(-1)!;
+          const sisters = footer.querySelector('nav')!;
+          const row = footer.querySelector('.kit-footer__links')!;
+          const anchor = element.querySelector('a')!;
+          const other = row.querySelector('a')!;
+          const style = getComputedStyle(element);
+          /** The lines of an element's words, as the boxes of each line. */
+          const linesOf = (of: Element) => {
+            const range = document.createRange();
+            range.selectNodeContents(of);
+            const tops = new Map<number, { top: number; bottom: number }>();
+            for (const rect of range.getClientRects()) {
+              const key = Math.round(rect.top);
+              const known = tops.get(key);
+              if (!known) tops.set(key, { top: rect.top, bottom: rect.bottom });
+              else known.bottom = Math.max(known.bottom, rect.bottom);
+            }
+            return [...tops.values()].sort((a, b) => a.top - b.top);
+          };
+          const own = linesOf(element);
+          // What stands right above the line and right below it: another line of the site's in the same
+          // place, or the row above the place and the row below it.
+          const above = linesOf(element.previousElementSibling ?? sisters).at(-1)!;
+          const below = linesOf(element.nextElementSibling ?? row)[0]!;
+          const follows = (later: Element, earlier: Element) => Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
+          const box = element.getBoundingClientRect();
+          return {
+            place: part.matches('.kit-footer > .kit-part[data-part="footer"]'),
+            order: follows(part, notice) && follows(part, sisters) && follows(row, part),
+            // Its type and ink are the notice's: the footer's own, not a look of its own.
+            type: [style.fontSize, style.lineHeight, style.fontWeight, style.fontStyle, style.textAlign].join(' '),
+            noticeType: (({ fontSize, lineHeight, fontWeight, fontStyle, textAlign }) => [fontSize, lineHeight, fontWeight, fontStyle, textAlign].join(' '))(getComputedStyle(notice)),
+            ink: style.color,
+            noticeInk: getComputedStyle(notice).color,
+            // The link looks as the footer's other links do: their colour, underlined.
+            link: [getComputedStyle(anchor).color, getComputedStyle(anchor).textDecorationLine].join(' '),
+            otherLink: [getComputedStyle(other).color, getComputedStyle(other).textDecorationLine].join(' '),
+            marks: ['target', 'rel', 'referrerpolicy', 'tabindex'].filter((attribute) => anchor.hasAttribute(attribute)),
+            lines: own.length,
+            // Clear room between the words above and the line, and between the line and the words below.
+            roomAbove: Math.round(own[0]!.top - above.bottom),
+            roomBelow: Math.round(below.top - own.at(-1)!.bottom),
+            // What stands between the footer's other lines: the last two paragraphs of the notice.
+            roomElsewhere: Math.round(linesOf(notice)[0]!.top - linesOf(notice.previousElementSibling!).at(-1)!.bottom),
+            inside: box.left >= 0 && box.right <= document.documentElement.clientWidth,
+          };
+        });
+        expect(measured.place, `${where}: in the kit's place for a part of the site in the footer`).toBe(true);
+        expect(measured.order, `${where}: after the notice and the other card searches, before the row of links`).toBe(true);
+        expect(measured.type, `${where}: the type of the notice`).toBe(measured.noticeType);
+        expect(measured.ink, `${where}: the ink of the notice`).toBe(measured.noticeInk);
+        expect(measured.link, `${where}: "say so" looks as the footer's other links do`).toBe(measured.otherLink);
+        expect(measured.link, `${where}: a link in running text is underlined`).toContain('underline');
+        expect(measured.marks, `${where}: a plain link, as the kit's own are`).toEqual([]);
+        expect(measured.roomAbove, `${where}: as much room above the line as between the footer's other lines`).toBe(measured.roomElsewhere);
+        expect(measured.roomBelow, `${where}: and as much below it`).toBe(measured.roomElsewhere);
+        expect(measured.inside, `${where}: whole on the screen`).toBe(true);
+        // One line on a wide screen; on a phone it wraps, and no word is cut.
+        if (wide) expect(measured.lines, where).toBe(1);
+        else expect(measured.lines, where).toBeLessThanOrEqual(3);
+      }
+    }
+  });
+
+  test('the keyboard reaches "say so" after the other card searches and before the row of links, and shows where it is', async ({ page }) => {
+    for (const path of [`${basePath}?game=duo`, `${basePath}credits/`]) {
+      await page.goto(path);
+      await expect(takeDown(page), path).toHaveCount(1);
+      // Everything in the footer that the keyboard stops at, in the order of the page. The stop before
+      // "say so" is the last of the other card searches and the stop after it the first of the row of
+      // links, or a link of another line of the site's in the same place.
+      const stops = page.locator('.kit-footer :is(a[href], button, select, input)');
+      const at = await stops.evaluateAll((all) => all.findIndex((stop) => stop.matches('[data-foot="take-down"] a')));
+      expect(at, `${path}: "say so" among the footer's stops`).toBeGreaterThan(0);
+      const [before, after] = [stops.nth(at - 1), stops.nth(at + 1)];
+      const within = (stop: Locator, places: string) => stop.evaluate((element, selector) => Boolean(element.closest(selector)), places);
+      expect(await within(before, '.kit-footer nav, .kit-footer .kit-part[data-part="footer"]'), `${path}: before it, the other card searches`).toBe(true);
+      expect(await within(after, '.kit-footer .kit-part[data-part="footer"], .kit-footer__links'), `${path}: after it, the row of links`).toBe(true);
+      await before.focus();
+      await page.keyboard.press('Tab');
+      const link = takeDown(page).locator('a');
+      await expect(link, `${path}: one press of Tab after the stop before it`).toBeFocused();
+      const ring = await link.evaluate((element) => {
+        const style = getComputedStyle(element);
+        const box = element.getBoundingClientRect();
+        return { seen: element.matches(':focus-visible'), style: style.outlineStyle, width: parseFloat(style.outlineWidth), onScreen: box.top >= 0 && box.bottom <= window.innerHeight };
+      });
+      expect(ring.seen && ring.style !== 'none' && ring.width >= 2, `${path}: the focus is drawn around the link`).toBe(true);
+      expect(ring.onScreen, `${path}: the page went to the link`).toBe(true);
+      await page.keyboard.press('Tab');
+      await expect(after, `${path}: the next press goes on to the stop after it`).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(link, `${path}: and back`).toBeFocused();
+    }
+  });
+
+  test('"say so" stays on one row, however wide the line is', async ({ page }) => {
+    // The words of a link may end one row and begin the next. The link is then two boxes: its focus ring
+    // is in two pieces, and the middle of the box around both lies between the rows, where a press
+    // meets no link. Whether that happens goes by the width of the line to the pixel (in a desktop
+    // window of 650 px it would, in one of 640 px not), so the line is given every width from the one
+    // it has down to the link's own, and the link is asked for its boxes at each.
+    await page.goto(`${basePath}credits/`);
+    const line = takeDown(page);
+    await expect(line).toHaveCount(1);
+    const swept = await line.evaluate(async (element) => {
+      await document.fonts.ready;
+      const link = element.querySelector('a')!;
+      const widest = Math.floor(element.getBoundingClientRect().width);
+      const narrowest = Math.ceil(link.getBoundingClientRect().width) + 1;
+      const twoRows: number[] = [];
+      for (let width = widest; width >= narrowest; width -= 1) {
+        element.style.width = `${width}px`;
+        if (link.getClientRects().length !== 1) twoRows.push(width);
+      }
+      element.style.width = '';
+      return { tried: widest - narrowest + 1, twoRows };
+    });
+    expect(swept.tried, 'widths of the line that were tried').toBeGreaterThan(200);
+    expect(swept.twoRows, 'widths of the line, in px, at which "say so" is on two rows').toEqual([]);
+  });
+
+  test('nothing lies over "say so": at 1280, 960, 650, 390, 360 and 320 px wide a press at its middle meets the link', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop', 'the widths are set here: once is enough');
+    for (const [width, height] of [[1280, 800], [960, 700], [650, 700], [390, 844], [360, 740], [320, 640]] as const) {
+      await page.setViewportSize({ width, height });
+      for (const path of [`${basePath}?game=everdell`, `${basePath}credits/`]) {
+        const where = `${path} at ${width} px`;
+        await page.goto(path);
+        const link = takeDown(page).locator('a');
+        await link.scrollIntoViewIfNeeded();
+        const met = await link.evaluate((element) => {
+          const box = element.getBoundingClientRect();
+          const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+          // A link on two rows has no middle to press: that is said first, so that it is not taken
+          // for something lying over the link.
+          return { rows: element.getClientRects().length, link: at === element, onScreen: box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth };
+        });
+        expect(met.rows, `${where}: "say so" on one row`).toBe(1);
+        expect(met, where).toEqual({ rows: 1, link: true, onScreen: true });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${where}: the page is no wider than the screen`).toBeLessThanOrEqual(0);
       }
     }
   });
@@ -1358,13 +1548,11 @@ test.describe('what the page a visitor goes on to is told', () => {
   const standIn =
     '<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><title>The next page, played</title><p id="came-from"></p><script>document.getElementById("came-from").textContent = document.referrer;</script>';
 
-  test('while the address holds what was looked for, the next page is told the host and no more', async ({ browser }, testInfo) => {
-    expect(game.site.otherSites.length, 'the row "More card searches"').toBeGreaterThan(0);
-    for (const other of game.site.otherSites) expect(new URL(other.url).origin, `${other.name} is on this site's host`).toBe(game.site.origin);
-    expect(new URL(game.site.sourceUrl).origin, 'the source code is on another host').not.toBe(game.site.origin);
-
-    // Nothing leaves the machine: the site's own files come from dist/, every other page is the stand-in,
-    // and any other request is refused and counted.
+  /**
+   * A browser from which nothing leaves the machine: the site's own files come from dist/ under the live
+   * name, every other page is the stand-in, and any other request is refused and counted.
+   */
+  async function played(browser: Browser, testInfo: TestInfo) {
     const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
     await context.route(ANALYTICS, (route) => route.abort());
     const told: (string | undefined)[] = [];
@@ -1385,16 +1573,32 @@ test.describe('what the page a visitor goes on to is told', () => {
       return route.fulfill({ status: 200, contentType: types[extname(file)] ?? 'application/octet-stream', body: readFileSync(file) });
     });
     const page = await context.newPage();
-    const sisters = page.locator('.kit-footer nav a');
-    const sister = (name: string) => sisters.filter({ hasText: new RegExp(`^${name}$`) });
-    const source = page.locator(`.kit-footer__links a[href="${game.site.sourceUrl}"]`);
-    /** Follows a link and says what the page it leads to was told: the header, and what its script reads. */
-    const follow = async (link: Locator) => {
+    /**
+     * Follows a link, by a click or with the keyboard, and says what the page it leads to was told: the
+     * header, and what its script reads.
+     */
+    const follow = async (link: Locator, how: 'click' | 'keyboard' = 'click') => {
       told.length = 0;
-      await link.click();
+      if (how === 'click') await link.click();
+      else {
+        await link.focus();
+        await page.keyboard.press('Enter');
+      }
       await page.waitForURL((url) => url.origin !== game.site.origin || !url.pathname.startsWith(basePath));
       return { header: told.at(-1), script: await page.locator('#came-from').textContent() };
     };
+    return { context, page, refused, follow };
+  }
+
+  test('while the address holds what was looked for, the next page is told the host and no more', async ({ browser }, testInfo) => {
+    expect(game.site.otherSites.length, 'the row "More card searches"').toBeGreaterThan(0);
+    for (const other of game.site.otherSites) expect(new URL(other.url).origin, `${other.name} is on this site's host`).toBe(game.site.origin);
+    expect(new URL(game.site.sourceUrl).origin, 'the source code is on another host').not.toBe(game.site.origin);
+
+    const { context, page, refused, follow } = await played(browser, testInfo);
+    const sisters = page.locator('.kit-footer nav a');
+    const sister = (name: string) => sisters.filter({ hasText: new RegExp(`^${name}$`) });
+    const source = page.locator(`.kit-footer__links a[href="${game.site.sourceUrl}"]`);
     const open = async (query: string) => {
       await page.goto(`${live}${query}`);
       await expect(sisters).toHaveCount(game.site.otherSites.length);
@@ -1465,6 +1669,69 @@ test.describe('what the page a visitor goes on to is told', () => {
     expect(searched).toContain(search);
     await sister('Wyrmsearch').evaluate((link) => link.setAttribute('referrerpolicy', 'unsafe-url'));
     expect(await follow(sister('Wyrmsearch'))).toEqual({ header: searched, script: searched });
+
+    expect(refused, 'requests other than for a page').toEqual([]);
+    await context.close();
+  });
+
+  test('"say so" in the line for the publisher leads to the page for a new issue, by a click and by the keyboard, and tells it what the link to the source code tells', async ({ browser }, testInfo) => {
+    // The line is a part of the site's own, and its link is a plain one: the kit's word speaks for the links
+    // a part draws as for its own. The page for a new issue is on the host of the source code, so whatever
+    // the link "Source code" tells that host is the measure: from a search, from a game, from the credits
+    // and from the plain address, "say so" tells it the same and no more.
+    expect(new URL(SAY_SO).origin, 'the page for a new issue is on the host of the source code').toBe(new URL(game.site.sourceUrl).origin);
+    const { context, page, refused, follow } = await played(browser, testInfo);
+    const saySo = takeDown(page).locator('a');
+    const source = page.locator(`.kit-footer__links a[href="${game.site.sourceUrl}"]`);
+    const open = async (path: string) => {
+      await page.goto(`${live}${path}`);
+      await expect(saySo).toHaveCount(1);
+    };
+    const onlyTheHost = { header: host, script: host };
+    const search = `?find=${game.e2e.search.query}`;
+
+    for (const [from, path] of [
+      ['a search', search],
+      ['a game with a filter', '?game=everdell&kind=forest'],
+      ['an entry opened by its address', `${cardPath('base:harvester').slice(basePath.length)}?game=everdell`],
+      ['the credits', 'credits/'],
+    ] as const) {
+      await open(path);
+      if (path.startsWith('card/')) {
+        // The footer is behind the entry: a visitor closes it first, and the address is then the list's.
+        await page.keyboard.press('Escape');
+        await expect(dialog(page)).toHaveCount(0);
+      }
+      const bySource = await follow(source);
+      expect(bySource, `${from}: what the link to the source code tells`).toEqual(onlyTheHost);
+      for (const how of ['click', 'keyboard'] as const) {
+        await open(path);
+        if (path.startsWith('card/')) {
+          await page.keyboard.press('Escape');
+          await expect(dialog(page)).toHaveCount(0);
+        }
+        expect(await follow(saySo, how), `${from}: what "say so" tells, by ${how}`).toEqual(bySource);
+        expect(page.url(), `${from}: where "say so" leads, by ${how}`).toBe(SAY_SO);
+      }
+    }
+    // The plain address, as a first visit shows it: the address holds nothing that was looked for, and
+    // another host is told the host alone by the browser's own rule.
+    await open('');
+    await page.evaluate(() => localStorage.clear());
+    await open('');
+    expect(page.url()).toBe(live);
+    const plainly = await follow(source);
+    expect(plainly).toEqual(onlyTheHost);
+    await open('');
+    expect(await follow(saySo), 'the plain address').toEqual(plainly);
+
+    // The control: the stand-in does say what it is told, on this host too. A link that says for itself
+    // that it names the whole address is taken at its word, and the page for a new issue reads the search.
+    await open(search);
+    const searched = page.url();
+    expect(searched).toContain(search);
+    await saySo.evaluate((link) => link.setAttribute('referrerpolicy', 'unsafe-url'));
+    expect(await follow(saySo)).toEqual({ header: searched, script: searched });
 
     expect(refused, 'requests other than for a page').toEqual([]);
     await context.close();
@@ -1806,7 +2073,8 @@ function contrastFailures(): string[] {
     '.es-info__about h2',
     '.es-info__about p',
     '.es-info__about a',
-    '.es-ai',
+    '.es-foot',
+    '.es-foot a',
     '.es-band__box',
     '.es-colour',
     '.es-linked',

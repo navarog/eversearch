@@ -1166,14 +1166,28 @@ body {
   color: var(--kit-ink);
 }
 
-/* The line about the drawings, in the kit's place for a part of the footer: the sentence that the round
-   button at the top of the page opens, word for word. The mark before it is a letter of the page's type
-   in a ring. */
-.kit-footer p.es-ai {
-  margin: 10px auto 0;
+/* The site's lines in the footer stand in the kit's place for them (parts.tsx), between the row of the
+   other card searches and the row of links: paragraphs in the footer's own type and ink, as wide as the
+   notice's. The row above them ends without room under it, so the place brings the 10 px that stand
+   between the footer's other lines. */
+.kit-footer .kit-part[data-part='footer'] {
+  margin-top: 10px;
 }
 
-/* For the eye only, as the plus before "what is missing" is: the second `content` gives the letter an
+.kit-footer p.es-foot {
+  max-width: 96ch;
+}
+
+/* "say so" stays on one row. A link whose words end one row and begin the next is two boxes: its focus
+   ring is in two pieces, and the middle of the box around both lies between the rows, where a press
+   meets no link. The rule is for this line's two short words; a long link of another line has to break. */
+.kit-footer p.es-foot[data-foot='take-down'] a {
+  white-space: nowrap;
+}
+
+/* The line about the drawings is the second of those lines: the sentence that the round button at the
+   top of the page opens, word for word. The mark before it is a letter of the page's type in a ring,
+   for the eye only, as the plus before "what is missing" is: the second `content` gives the letter an
    empty spoken text, and a browser that does not know that form reads the letter aloud. */
 .es-ai::before {
   content: 'i';
