@@ -18,8 +18,9 @@ import { PRINTS_COPIES, linkName, type Card } from './config.ts';
 import { DOCUMENTS } from './generated.ts';
 import { entryIndex } from './index.ts';
 import { cardToken } from './relations.ts';
-// The parts of the page that are this site's own start with the first card module: the kit loads no
-// other file of the game that may draw something.
+// The parts that stand beside the kit's page start with the first card module, and the first card's
+// layout effect places them (mount.ts). The game's other file that the kit loads and that draws
+// something is parts.tsx: the parts for the kit's own places, which the kit puts into the page itself.
 import { ensurePlaced } from './mount.ts';
 
 /** The colour family of the card's band: the card colour where it is known, else the kind. */
