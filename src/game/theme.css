@@ -1453,14 +1453,6 @@ body {
   }
 }
 
-.es-links__all {
-  margin: 12px 0 0;
-  font-size: 0.95rem;
-}
-
-.es-note {
-  padding: 10px 12px;
-  border-radius: 8px;
 /* "Reset" is 44 px high under a finger on a wide screen as well. Its row keeps the height that the
    controls beside it have: the button reaches 2 px into the space above the row and 2 px into the
    space under it, which are 4 px or more. So the row is as high under a finger as with a mouse: the
@@ -1476,6 +1468,14 @@ body {
   }
 }
 
+.es-links__all {
+  margin: 12px 0 0;
+  font-size: 0.95rem;
+}
+
+.es-note {
+  padding: 10px 12px;
+  border-radius: 8px;
   background: var(--es-note);
   font-size: 0.9rem;
 }
