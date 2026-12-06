@@ -592,11 +592,13 @@ opened, and in a list that has the room for one. Every other entry is words on a
   entries are its few forest locations keeps the low place (Pearlbrook has 4 among 46 entries,
   Bellfaire 4 among 29, Newleaf 3 among 74): there a forest location is words on a sheet, as the
   entries around it, and its board is in the opened entry. `CardFace.tsx` asks the same rule
-  (`tallHere`), so a board is never drawn into a low place. In a list of Everdell with every box,
-  which holds the 48, an entry of words stands in a place as high as a printed card: 449 px against
-  232 px on a wide screen and 546 px on a phone, for 451 entries. A wider card
-  is never lower: the kit's test of the height walks the whole list once for every width from which a
-  card would get less, and on the phone of the tests one such walk more does not fit the test's time.
+  (`tallHere`), so a board is never drawn into a low place; `e2e/cards.spec.ts` opens the three
+  boxes, and goes from a list of forest locations to the whole box and back in the page. In a list
+  of Everdell with every box, which holds the 48, an entry of words stands in a place as high as a
+  printed card: 449 px against 232 px on a wide screen and 546 px on a phone, for 451 entries. A
+  wider card is never lower: the kit's test of the height walks the whole list once for every width
+  from which a card would get less, and on the phone of the tests one such walk more does not fit
+  the test's time.
 - In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
   (`useLinesThatFit` in `PrintedCard.tsx`) and is whole in the opened card. On the wide test screen
   that is eight of the 48 (the Cemetery, the Chapel, the Clock Tower, the Crane, the Dungeon, the
@@ -611,7 +613,9 @@ opened, and in a list that has the room for one. Every other entry is words on a
   a list and makes the words wider after the cards are drawn, and finds no text under its sheet.
 - The name is the heading and, in the list, the link that opens the card. The heading is a line
   without a height at the band's middle and the name lies across it, so the link has the name's box:
-  the kit's tests press a card's link at its middle.
+  the kit's tests press a card's link at its middle. `e2e/cards.spec.ts` holds the name inside its
+  band, its middle at the band's, and the words of the text inside their sheet: the frame's own
+  sheet is held by a data test, a rule of `theme.css` or a font is not.
 - A forest location has no name in the publisher's documents. The import names each by the kind's
   words and what it gives ("Forest location: 3 berries"; `forestName` in `frame/forest.ts`, called
   from `transform.ts`), which is its heading, its address and its name for "previous" and "next". Its
