@@ -7,7 +7,7 @@ import { cards } from '../../data/printed.json';
 import { cards as words } from '../../data/picture-words.json';
 import type { Resource } from './frame/text.ts';
 
-export { RESOURCES, pieces, splitPrinted, type Piece, type PrintedText, type Resource } from './frame/text.ts';
+export { RESOURCES, SHORT_FOR, pieces, splitPrinted, type Piece, type PrintedText, type Resource } from './frame/text.ts';
 
 export type Colour = 'tan' | 'green' | 'red' | 'blue' | 'purple';
 

@@ -484,6 +484,10 @@ export const game = defineGame({
       'frame.printed.as': 'Printed on the card as',
       'frame.printed.short': 'printed:',
       'frame.worker': 'worker space',
+      // Two symbols of a printed text that the site has no drawing for, in the few words the frame shows
+      // for each (frame/text.ts has which symbol): what the symbol looks like, and nothing of what it means.
+      'frame.symbol.card-down': 'card, arrow down',
+      'frame.symbol.card-down.ranger': 'card, arrow down, padlock: Ranger',
       'frame.worker.second': 'second worker space, with 4 or more players',
       'frame.open': 'Sign OPEN with a point token 1. {sentence}',
       'frame.animal': 'Its animal: {animal}',

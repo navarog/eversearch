@@ -573,7 +573,12 @@ Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has th
   `data/picture-words.json` has one short line of what each picture shows.
 - A printed text is taken apart by `frame/text.ts`: the small line in italics, a worker space or a
   point token that stands above the text, and each symbol in square brackets. Four symbols have no
-  drawing and stand as their words in a small box (`test/cards.test.mjs` lists them with the reason).
+  drawing and stand as words in a small box (`test/cards.test.mjs` lists them with the reason). The
+  words are the record's, but for two that the record describes in a sentence ("symbol: a card with an
+  arrow pointing down", on the Ranger and the Dungeon): set into a card's text, a sentence reads as
+  words of the card. The frame shows a few words of the site's for each (`SHORT_FOR` in
+  `frame/text.ts`, the texts `frame.symbol.…`), made of words the record has for the symbol, and a
+  screen reader and the pointer are given the record's words. The record is not changed for it.
 - An opened card is the frame as large as the window allows, growing with its text, the link
   "Original card" to the card's page (`rel="noreferrer"`), and under it a sheet (`.es-sheet`) with
   what the entry has on every other card: its own text from the publisher's list, the links, the
@@ -586,8 +591,11 @@ Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has th
   is never lower: the kit's test of the height walks the whole list once for every width from which a
   card would get less, and on the phone of the tests one such walk more does not fit the test's time.
 - In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
-  (`useLinesThatFit` in `PrintedCard.tsx`; the Dungeon at every width, a few more on a narrow card)
-  and is whole in the opened card. The lines that fit are counted when the card is drawn, and again
+  (`useLinesThatFit` in `PrintedCard.tsx`) and is whole in the opened card. On the wide test screen
+  that is eight of the 48 (the Cemetery, the Chapel, the Clock Tower, the Crane, the Dungeon, the
+  Monastery, the Post Office, the University; the Cemetery and the Monastery keep one line), on the
+  phone's five (`CUT` in `e2e/cards.spec.ts`, which fails when a changed size of the type or of the
+  sheet costs or gains a card). The lines that fit are counted when the card is drawn, and again
   when the text's part of the sheet or anything in it changes its height: a text counted for one
   height and drawn at another is cut through the middle of a line, with no ellipsis. So what stands
   above a text has its height from the style sheet before its picture is there (the sign of a worker

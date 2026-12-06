@@ -21,7 +21,7 @@ import type { Card } from './config.ts';
 import { BANNER_EDGED } from './frame/edge.ts';
 import { LOBE_CENTRE, TYPE, bannerSize, crossBar, kindSize, marksOf, nameFit, postSize } from './frame/fit.ts';
 import { KIND_WORDS, givesOf, type Item } from './frame/forest.ts';
-import { RESOURCES, pictureWords, pieces, splitPrinted, type Printed } from './printed.ts';
+import { RESOURCES, SHORT_FOR, pictureWords, pieces, splitPrinted, type Printed } from './printed.ts';
 import './frame.css';
 
 /** The widths a card's picture is kept in, and the picture's own size. */
@@ -126,9 +126,11 @@ function Token({ name, t }: { name: string; t: T }) {
       </span>
     );
   }
+  // The record's words, or the few words the site has for a symbol that the record describes in a sentence.
+  const short = SHORT_FOR[name];
   return (
-    <span className="ec-any" role="img" aria-label={name}>
-      {name}
+    <span className="ec-any" role="img" aria-label={name} title={short ? name : undefined}>
+      {short ? t(short) : name}
     </span>
   );
 }

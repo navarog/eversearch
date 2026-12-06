@@ -17,6 +17,8 @@
  *   - a press on the credit under a card, which is no control, and then Tab goes on from that card: the
  *     kit's test of it finds no card whole on a phone's screen at the place it scrolls a list of printed
  *     cards to. With the art off a card has no credit, every place of it is its link, and nothing is pressed.
+ *   - a symbol the frame has no drawing for and the record describes in a sentence stands as a few
+ *     words in its box, inside the text sheet, with the record's words for a screen reader.
  *   - a text of the list that needs more room than its sheet has is cut at a whole line, never through
  *     one: in a list opened by its address while the sign above a text is still on its way, after a
  *     reload far down the list, and when the words grow after the card is drawn.
@@ -33,6 +35,7 @@ import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { BANNER_EDGED } from '../src/game/frame/edge.ts';
 import { HEIGHT, U } from '../src/game/frame/geometry.ts';
+import { SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
 import { isFramed } from '../src/game/place.ts';
 import type { SiteCard } from '../src/game/transform.ts';
 import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openGrid } from './fixtures.ts';
@@ -40,7 +43,7 @@ import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
 const json = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
-const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
+const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string; text: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
 const pictureWords = json<{ cards: Record<string, string> }>('data/picture-words.json').cards;
 
 /** The 48, and the list a first visit shows, which holds them: Everdell's base game. */
@@ -435,6 +438,17 @@ function workerSigns(): { id: string; there: boolean; width: number; height: num
   });
 }
 
+/**
+ * The cards whose text is cut in the list, on each test screen: the printed text needs more room than
+ * the sheet of a card in the list has, at the size its words are readable at. Each is whole in the
+ * opened card. The list is here so that whoever changes a size of the frame's type or of the sheet
+ * sees which cards it costs or gains, and so that what the site's guide says of it stays true.
+ */
+const CUT = {
+  wide: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:crane', 'base:dungeon', 'base:monastery', 'base:post-office', 'base:university'],
+  phone: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:dungeon', 'base:university'],
+};
+
 /** The count of lines of each text of the list, which is what cuts a text at a whole line: one line for all of them, to compare. */
 const counted = () => [...document.querySelectorAll<HTMLElement>('.kit-grid__item figure.ec:not(.ft) .ec-words')].map((words) => `${words.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId}=${words.style.getPropertyValue('-webkit-line-clamp') || 'all'}`).join(' ');
 
@@ -710,6 +724,31 @@ test.describe('the cards in the printed card\'s frame', () => {
     else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before.y);
   });
 
+  test('a symbol that the record describes in a sentence stands in the frame as a few words in a box, inside the text sheet, and a screen reader is told the record\'s words', async ({ page }) => {
+    // The record's words for such a symbol are a sentence for whoever reads the record. Set into a
+    // card's text they read as words of the card, so the frame shows the site's few words for the symbol.
+    const withOne = [...printed.values()]
+      .map((card) => ({ id: card.id, tokens: pieces(splitPrinted(card.text).main).flatMap((piece) => ('token' in piece && piece.token in SHORT_FOR ? [piece.token] : [])) }))
+      .filter((card) => card.tokens.length > 0);
+    expect(withOne.map((card) => card.id).sort(), 'the cards whose text has such a symbol').toEqual(['base:dungeon', 'base:ranger']);
+    for (const { id, tokens } of withOne) {
+      await page.goto(cardPath(id));
+      const boxes = page.locator('dialog.kit-dialog figure.ec .ec-main .ec-any');
+      await expect(boxes, id).toHaveCount(tokens.length);
+      for (const [at, token] of tokens.entries()) {
+        await expect(boxes.nth(at), id).toHaveText(text(SHORT_FOR[token]!));
+        await expect(boxes.nth(at), id).toHaveAttribute('aria-label', token);
+        await expect(boxes.nth(at), id).toHaveAttribute('title', token);
+      }
+      // Every piece of a box that breaks into two lines lies inside the text sheet.
+      const out = await page.evaluate(() => {
+        const sheet = document.querySelector('dialog.kit-dialog figure.ec .ec-box')!.getBoundingClientRect();
+        return [...document.querySelectorAll('dialog.kit-dialog figure.ec .ec-main .ec-any')].flatMap((box) => [...box.getClientRects()].filter((piece) => piece.left < sheet.left - 0.5 || piece.right > sheet.right + 0.5 || piece.top < sheet.top - 0.5 || piece.bottom > sheet.bottom + 0.5).map((piece) => `${box.textContent}: ${Math.round(piece.left)} to ${Math.round(piece.right)}, the sheet ${Math.round(sheet.left)} to ${Math.round(sheet.right)}`));
+      });
+      expect(out, `${id}: words in a box that reach out of the text sheet`).toEqual([]);
+    }
+  });
+
   test('a text of the list is cut at a whole line, never through one: with the sign above it still on its way, after a reload far down the list, and when the words grow after the card is drawn', async ({ page }) => {
     // The sign of a worker space stands above a text, and the lines that fit under it are counted when
     // the card is drawn. A sign without a height of its own until its picture is there lets the count
@@ -785,6 +824,25 @@ test.describe('the cards in the printed card\'s frame', () => {
     await signsAreThere();
     await frames(page);
     for (const one of await page.evaluate(cutThrough)) problems.push(`after a reload ${there} px down: ${one}`);
+
+    // Which texts are cut on this screen, the whole list through: the ones on the list above, and each
+    // of them at a whole line.
+    await page.evaluate(() => scrollTo(0, 0));
+    const cut = new Set<string>();
+    for (let step = 0; step < 80; step++) {
+      await settled(page, '.kit-grid');
+      await signsAreThere();
+      await frames(page);
+      for (const one of (await page.evaluate(counted)).split(' ')) if (one !== '' && !one.endsWith('=all')) cut.add(one.slice(0, one.lastIndexOf('=')));
+      for (const one of await page.evaluate(cutThrough)) problems.push(`the list, ${await page.evaluate(() => scrollY)} px down: ${one}`);
+      const more = await page.evaluate(() => {
+        const before = scrollY;
+        scrollBy(0, innerHeight - 120);
+        return scrollY > before;
+      });
+      if (!more) break;
+    }
+    expect([...cut].sort(), 'the cards whose text is cut in the list on this screen').toEqual(wide ? CUT.wide : CUT.phone);
 
     // The words grow after the card is drawn, as they do when a font comes late: wider letters and
     // spaces, so a text wraps into more lines (far wider than a font makes them: on a phone the first

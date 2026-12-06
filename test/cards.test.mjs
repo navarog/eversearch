@@ -17,7 +17,7 @@ import { iconFile } from '../src/kit/core/text.ts';
 import { forestName, givesOf, KIND_WORDS } from '../src/game/frame/forest.ts';
 import { TINT } from '../src/game/frame/fit.ts';
 import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
-import { RESOURCES, pieces, splitPrinted } from '../src/game/frame/text.ts';
+import { RESOURCES, SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
 import { MODEL, RULING } from '../src/game/make-drawn.mjs';
 import { DAY, SHAPES, STYLE_SHEET, entry, frameCss, isFrame } from '../src/game/make-frame.mjs';
 import { FACE_RATIO, FRAMED, SHEET_HEIGHT, framedHeight, holdsFramed, isFramed, placeHeight } from '../src/game/place.ts';
@@ -219,6 +219,24 @@ test('a printed text is taken apart whole: the small line, the signs above it, a
     }
   }
   assert.deepEqual([...inWords].sort(), Object.keys(IN_WORDS).sort(), 'a symbol in words that is not on the list: decide whether the frame draws it');
+  // The words in the box are a symbol's name, a few words: a sentence there reads as words of the card.
+  // Where the record describes a symbol in a sentence, the frame shows a text of the site in its place
+  // (SHORT_FOR), made of words the record has for that symbol, and the record's words stay what a
+  // screen reader is told. "The same symbol" is the one named before it.
+  const MOST = 36;
+  const wordsOf = (line) => line.toLowerCase().match(/[a-z]+/g);
+  const before = 'symbol: a card with an arrow pointing down';
+  for (const token of inWords) {
+    const key = SHORT_FOR[token];
+    const shown = key ? game.texts.en[key] : token;
+    assert.ok(typeof shown === 'string' && shown.length > 0 && shown.length <= MOST, `[${token}] stands in the frame as "${shown}": more than ${MOST} characters, or no text`);
+    if (!key) continue;
+    const has = new Set([...wordsOf(token), ...(token.startsWith('the same symbol') ? wordsOf(before) : [])]);
+    for (const word of wordsOf(shown)) assert.ok(has.has(word), `"${shown}" for [${token}]: the record does not say "${word}" of that symbol`);
+  }
+  for (const token of Object.keys(SHORT_FOR)) assert.ok(inWords.has(token), `SHORT_FOR names [${token}], which no printed text has as a symbol in words`);
+  // The record keeps the reading's words.
+  assert.ok(printed.cards.some((card) => card.text.includes(`[${before}]`)), 'data/printed.json has the symbol as it was read');
   // Two cards have a small line and worker spaces between it and the text, with no mark for the text.
   assert.deepEqual(splitPrinted('(small italic line) Stays. [worker space] [worker space, marked with a padlock and the word MONK] Give 2.'), {
     small: 'Stays.',

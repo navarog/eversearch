@@ -39,6 +39,19 @@ export function splitPrinted(text: string): PrintedText {
   return { small, lead, main };
 }
 
+/**
+ * A symbol the frame has no drawing for stands as words in a small box: the record's own words for it.
+ * For two symbols the record's words are a sentence for whoever reads the record ("symbol: a card with
+ * an arrow pointing down"), and in a card's text such a sentence reads as words of the card. The frame
+ * shows a few words in its place, the text of the site that is named here: what the symbol looks like,
+ * in words the record has, and no more. A screen reader and the pointer are given the record's words.
+ * The record stays as it was read.
+ */
+export const SHORT_FOR: Readonly<Record<string, string>> = {
+  'symbol: a card with an arrow pointing down': 'frame.symbol.card-down',
+  'the same symbol with a padlock and the word RANGER': 'frame.symbol.card-down.ranger',
+};
+
 /** A piece of a printed text: words, or a symbol with the number before it and the stop after it. */
 export type Piece =
   | { readonly words: string }
