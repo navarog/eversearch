@@ -743,17 +743,23 @@ the light page's colours and no trees ("What may be shown" above).
     the count changes with it.
 
   `README.md` says it to a reader in two places ("What it shows of the games, and what it does not",
-  "Publishing"). `test/publish.test.mjs` holds the address, that there is no second one, the README's
-  sentences and the footer's line as both files quote it, and fails when the line is taken out of the
-  config while the two files still speak of the count. `e2e/everdell.spec.ts` shows the build under
-  its live name with a stand-in for the counter: a first visit at the plain address sends one request,
-  with its fields and nothing else; the switch between the games, "works with", a search, an opened
-  entry, "Reset", Back, Forward and ten seconds of the page's timers send no second; the footer has
-  the line on a list, an opened entry, the credits and the page "not found", in both themes; and the
-  two tests of what the next page is told keep the count's requests apart from the ones they refuse,
-  and hold what each was sent. No test and no command of this repository asks the counter. To switch
-  the count off, take the line out of the config (`docs/KIT.md` has the steps) and bring `README.md`
-  and this point in line.
+  "Publishing"). `test/publish.test.mjs` holds the line and the two files to each other, both ways.
+  With the line: the address, that there is no second one, the README's sentences and the footer's
+  line as both files quote it. With the line out, or its address emptied: that neither file names
+  GoatCounter. Another address fails it whatever the files say: the test names the address too
+  (`COUNTED_AT`). `e2e/everdell.spec.ts` shows the build under its live name with a stand-in for the
+  counter: a first visit at the plain address sends one request, with its fields and nothing else; the
+  switch between the games, "works with", a search, an opened entry, "Reset", Back, Forward and ten
+  seconds of the page's timers send no second; a reload sends the second, without a cookie, though the
+  stand-in's answer to the first offered one, and the browser holds none; an entry opened in a new tab
+  from the list of a first visit, and a reload of that tab, is counted with the site's host in `r`;
+  the footer has the line on a list, an opened entry, the credits and the page "not found", in both
+  themes; and the two tests of what the next page is told keep the count's requests apart from the
+  ones they refuse, and hold what each was sent (they refuse the request, so no cookie is on offer
+  there). No test and no command of this repository asks the counter. To switch the count off, take
+  the line out of the config (`docs/KIT.md` has the steps) and, in the same commit, what `README.md`
+  and this point say of the count: until both are out `npm run test:data` fails, and a run that fails
+  publishes nothing. With the line, and with the line and those words out, every test passes.
 - Google Analytics is off (`analytics: null`). Whether it is switched on is the owner's to decide, and no
   setting to change alone: `test/publish.test.mjs` fails when `analytics` is set. The kit keeps what a
   visitor looks for out of what Google's tag learns (`docs/KIT.md`, "count visits with Google

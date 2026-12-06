@@ -13,6 +13,7 @@ import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { othersUse } from '../src/game/used.ts';
+import { countAddresses } from '../src/kit/core/define.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
 import { count as countTexts } from '../src/kit/i18n/count.ts';
@@ -122,14 +123,20 @@ test('visits are counted without cookies, Google Analytics is off, and README.md
   // The kit has two ways to count (docs/KIT.md). The count without cookies is on: a page of the
   // published site sends GoatCounter one request for a page load, with nothing of what a visitor looked
   // for, and the footer says so. Google Analytics is off, and the next test holds what stands in its
-  // way. README.md says both to a reader, and neither is a setting to change alone: with the `count`
-  // line taken out, another address put in or a second one added for page views, this fails until
-  // README.md and CLAUDE.md ("Publishing") say what is then the case.
+  // way. README.md says both to a reader, and the `count` line is no setting to change alone. This
+  // holds the line and the two documents to each other, both ways:
+  // - with the line, README.md and CLAUDE.md ("Publishing") name the setting with its address and
+  //   quote the footer's line, and neither says that the site counts nothing;
+  // - with the line taken out, or its address emptied, neither file names GoatCounter: what they say
+  //   of the count goes out with the line, and this fails until it has.
+  // Another address, or a second one for page views, fails here whatever the two files say: the
+  // address is this test's as well (`COUNTED_AT`), and a change of it is made here too.
   assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that Google Analytics is off: CLAUDE.md, "Publishing", has what changes with it');
+  const counted = countAddresses(game).visits !== '';
   assert.deepEqual(
-    game.count,
-    { visits: COUNTED_AT },
-    'count in src/game/config.ts is not the one address for visits. README.md ("What it shows of the games, and what it does not", "Publishing") and CLAUDE.md ("Publishing") say what a page sends there: the setting and those sentences change together',
+    game.count ?? { visits: '' },
+    { visits: counted ? COUNTED_AT : '' },
+    'count in src/game/config.ts is neither the one address for visits nor left out: this test names the address (COUNTED_AT), and README.md and CLAUDE.md ("Publishing") say what a page sends there',
   );
   // The line of the footer is the kit's sentence, which the kit holds to what is sent. The site words
   // none in its place, and both files quote the kit's word for word.
@@ -139,29 +146,38 @@ test('visits are counted without cookies, Google Analytics is off, and README.md
   const readme = read('README.md').replace(/\s+/g, ' ');
   const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
   for (const [file, words] of [['README.md', readme], ['CLAUDE.md', notes]]) {
-    assert.ok(words.includes(`count: { visits: '${COUNTED_AT}' }`), `${file}, "Publishing", names the setting with its address`);
-    assert.ok(words.includes(`"${said}"`), `${file}, "Publishing", quotes the line of the footer word for word`);
-    assert.doesNotMatch(words, /counts no visits|visits are not counted|visit counting is off/i, `${file} says that the site counts nothing`);
+    if (counted) {
+      assert.ok(words.includes(`count: { visits: '${COUNTED_AT}' }`), `${file}, "Publishing", names the setting with its address`);
+      assert.ok(words.includes(`"${said}"`), `${file}, "Publishing", quotes the line of the footer word for word`);
+      assert.doesNotMatch(words, /counts no visits|visits are not counted|visit counting is off/i, `${file} says that the site counts nothing`);
+    } else {
+      // No count line: nothing is sent, and no page has the footer's line. A file that still names
+      // the counter tells a reader of a count that is not there.
+      assert.doesNotMatch(words, /goatcounter/i, `${file} speaks of the count at GoatCounter, and src/game/config.ts has no count address: what the file says of the count goes out with the line`);
+    }
   }
-  for (const sentence of [
-    // "What it shows of the games, and what it does not"
-    'The site is free and has no advertising. Its visits are counted at GoatCounter, without cookies: a page of the published site sends the counter one request for a page load, with the site a visitor came from, and the counter works out the country.',
-    'Nothing of what a visitor looked for is in that request, and nobody is asked, because the count keeps nothing in the browser',
-    // "Publishing"
-    'A page of the published site sends that address one request for a page load, once the page is seen: `POST …/count?p=/`, with no body, no cookie and no `Referer` header.',
-    'Of the page\'s address the sender reads the host name, to tell the published site from a copy of it, and nothing else.',
-    'Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.',
-  ]) {
+  for (const sentence of counted
+    ? [
+        // "What it shows of the games, and what it does not"
+        'The site is free and has no advertising. Its visits are counted at GoatCounter, without cookies: a page of the published site sends the counter one request for a page load, with the site a visitor came from, and the counter works out the country.',
+        'Nothing of what a visitor looked for is in that request, and nobody is asked, because the count keeps nothing in the browser',
+        // "Publishing"
+        'A page of the published site sends that address one request for a page load, once the page is seen: `POST …/count?p=/`, with no body, no cookie and no `Referer` header.',
+        'This site\'s own host is passed on: a page whose address holds a game or a search names its host alone to the next page, so an entry opened in a new tab from a list, and a reload of that tab, is counted with `r=https://navarog.github.io`.',
+        'Of the page\'s address the sender reads the host name, to tell the published site from a copy of it, and nothing else.',
+      ]
+    : []) {
     assert.ok(readme.includes(sentence), `README.md: ${sentence}`);
   }
+  assert.ok(readme.includes('Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.'), 'README.md, "Publishing": the sentence that Google Analytics is off');
   // And nothing of the site's own loads a counter past the kit. Google's hosts are named nowhere. A
-  // host of GoatCounter's is named once, in the line of the config: the address a request is sent to.
-  // A script of the counter's would come from a host of its own.
+  // host of GoatCounter's is named once, in the line of the config: the address a request is sent to
+  // (nowhere, in a site without that line). A script of the counter's would come from a host of its own.
   const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
   for (const file of own) {
     assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names Google's counter`);
     const hosts = read(file).match(/[\w.-]*goatcounter\.com[\w./-]*|gc\.zgo\.at[\w./-]*/gi) ?? [];
-    assert.deepEqual(hosts, file === 'src/game/config.ts' ? [new URL(COUNTED_AT).host + new URL(COUNTED_AT).pathname] : [], `${file} names a host of the counter's`);
+    assert.deepEqual(hosts, counted && file === 'src/game/config.ts' ? [new URL(COUNTED_AT).host + new URL(COUNTED_AT).pathname] : [], `${file} names a host of the counter's`);
   }
 });
 

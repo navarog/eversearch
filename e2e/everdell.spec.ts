@@ -1653,9 +1653,11 @@ test.describe('what the page a visitor goes on to is told', () => {
    *
    * Under the live name the page counts its visits (`count` in the config): each page load sends the
    * count address one request. It is refused here like every other, and kept apart (`counted`, each
-   * with the headers that could name the page) from the requests that nothing accounts for (`refused`),
+   * with the header that could name the page) from the requests that nothing accounts for (`refused`),
    * beside the number of pages of the site that were loaded (`loads`): `expectTheCountAlone` holds what
-   * the counter would have been sent.
+   * the counter would have been sent. A request that is refused gets no answer, so no cookie is ever
+   * on offer here: that the count keeps none and sends none is held where a stand-in answers ("the
+   * count of visits without cookies, as this site meets it", below).
    */
   async function played(browser: Browser, testInfo: TestInfo) {
     const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
@@ -1663,7 +1665,7 @@ test.describe('what the page a visitor goes on to is told', () => {
     await keepAtHome(context, testInfo.project.use.baseURL);
     const told: (string | undefined)[] = [];
     const refused: string[] = [];
-    const counted: { url: string; referer: string | undefined; cookie: string | undefined }[] = [];
+    const counted: { url: string; referer: string | undefined }[] = [];
     const loads = { pages: 0 };
     await context.route('**/*', async (route) => {
       const request = route.request();
@@ -1672,8 +1674,8 @@ test.describe('what the page a visitor goes on to is told', () => {
         if (!request.isNavigationRequest()) {
           if (countAt.visits !== '' && request.url().startsWith(`${countAt.visits}?`)) {
             // A page that is left may take its request with it before the browser has said what it sent.
-            const { referer, cookie } = await request.allHeaders().catch(() => request.headers());
-            counted.push({ url: request.url(), referer, cookie });
+            const { referer } = await request.allHeaders().catch(() => request.headers());
+            counted.push({ url: request.url(), referer });
           } else refused.push(request.url());
           return route.abort();
         }
@@ -1706,16 +1708,20 @@ test.describe('what the page a visitor goes on to is told', () => {
   /**
    * What the count was sent while a test walked the site under its live name: for a page load one
    * request at the most, each with the fixed word for a page, the mark of an automated browser and at
-   * the most the host a visitor came from. Nothing of what was looked for is a field of it, and no
-   * header names the page: the request has no `Referer` and no cookie.
+   * the most the page a visitor came from: by its host and no more, or, where it is one of the owner's
+   * other card searches, by that site's folder. Nothing of what was looked for is a field of it, and
+   * no header names the page: the request has no `Referer`. The two tests that use this open every
+   * page of the site by its address, so none of their requests names a page a visitor came from: the
+   * one that this site's own pages pass on is held by the test of an entry in a new tab, below.
    */
-  function expectTheCountAlone(counted: { url: string; referer: string | undefined; cookie: string | undefined }[], loads: { pages: number }) {
-    for (const { url, referer, cookie } of counted) {
+  function expectTheCountAlone(counted: { url: string; referer: string | undefined }[], loads: { pages: number }) {
+    const sisters = game.site.otherSites.map((other) => other.url);
+    for (const { url, referer } of counted) {
       const fields = Object.fromEntries(new URL(url).searchParams);
       expect(Object.keys(fields).sort().join(), url).toMatch(/^b,p(,r)?$/);
       expect([fields.p, fields.b], url).toEqual(['/', '153']);
-      if (fields.r !== undefined) expect(`${new URL(fields.r).search}${new URL(fields.r).hash}`, `${url}: the page a visitor came from, by its host`).toBe('');
-      expect([referer, cookie], `${url}: its Referer header and its cookie`).toEqual([undefined, undefined]);
+      if (fields.r !== undefined) expect([new URL(fields.r).origin, ...sisters], `${url}: the page a visitor came from, by its host or by a sister site's folder`).toContain(fields.r);
+      expect(referer, `${url}: its Referer header`).toBeUndefined();
     }
     // A page that is left at once may not have sent its request yet: never more than the pages loaded.
     expect(counted.length, 'requests to the count address, against the pages of the site that were loaded').toBeLessThanOrEqual(loads.pages);
@@ -1921,6 +1927,14 @@ test.describe('the count of visits without cookies, as this site meets it', () =
   /** What a page load sends from the browser of the tests, which says that it is automated (`b=153`). */
   const A_VISIT = `POST ${VISITS}?p=%2F&b=153`;
   const frames = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  /**
+   * The count keeps no cookie and sends none, and no header of it names the page. It says something
+   * from the second request of a browser on: the stand-in's answer to each request offers a cookie.
+   */
+  const noCookie = async (page: Page, counted: readonly { url: string; headers: Record<string, string> }[]) => {
+    for (const request of counted) expect([request.headers.cookie, request.headers.referer], `${request.url}: its cookie and its Referer header`).toEqual([undefined, undefined]);
+    expect((await page.context().cookies()).map((cookie) => `${cookie.name} (${cookie.domain})`), 'the cookies the browser holds').toEqual([]);
+  };
 
   test('a first visit is counted once, with nothing of the address, and what the site does with the address after it sends nothing: the games, "works with", a search, an entry, "Reset", Back and Forward', async ({ page, watch }) => {
     // The page's timers are Playwright's from here on, so that what the page would send in the next ten
@@ -1937,7 +1951,7 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await expect.poll(sent, { message: 'what the counter was sent by a first visit' }).toEqual(loaded(1));
     for (const request of watch.counted) {
       expect(request.fields, request.url).toEqual({ p: '/', b: '153' });
-      expect([request.body, request.headers.cookie, request.headers.referer], 'no body, no cookie, no Referer header').toEqual([null, undefined, undefined]);
+      expect([request.body, request.headers.referer], 'no body, no Referer header').toEqual([null, undefined]);
       // What the browser adds by itself names the host, never the page.
       expect(JSON.stringify(request.headers), 'the headers of the request').not.toMatch(/everdell|game=|box=|eversearch\//);
     }
@@ -1978,6 +1992,41 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await page.clock.runFor(10_000);
     await frames(page);
     expect(sent(), 'and ten seconds after the reload').toEqual(loaded(2));
+
+    // No cookie. The first request of a browser can carry none, so this is looked at here: the
+    // stand-in's answer to the first visit offered a cookie (the kit's fixture), and a count that took
+    // cookies would have kept it and sent it with the second request.
+    await noCookie(page, watch.counted);
+  });
+
+  test('an entry opened in a new tab from the list of a first visit is counted with this site\'s host as the site a visitor came from, and so is a reload of that tab', async ({ page, context, watch }) => {
+    // Every address of a list holds a view here: a first visit is given its game and its box by the
+    // site, before the kit starts. A page whose address holds a view names its host alone to the next
+    // page (docs/KIT.md, "know what a link tells the next page"), and the count is told what the page
+    // is told. The host is no page of this site, which is a folder of it, so it is passed on: the
+    // count of such a tab names `https://navarog.github.io`, and nothing of the list it was opened
+    // from. README.md and CLAUDE.md ("Publishing") say so.
+    const fields = () => watch.counted.map((request) => request.fields);
+    const loaded = (...requests: Record<string, string>[]) => (VISITS === '' ? [] : requests);
+    const first = { p: '/', b: '153' };
+    const fromThisHost = { p: '/', r: game.site.origin, b: '153' };
+    await page.goto(publishedHome);
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await expect(page).toHaveURL(`${publishedHome}?game=everdell&box=base`);
+    await expect.poll(fields, { message: 'what the counter was sent by a first visit' }).toEqual(loaded(first));
+
+    const opened = context.waitForEvent('page');
+    await page.locator('.kit-grid__item .kit-card__title a').first().click({ button: 'middle' });
+    const tab = await opened;
+    await expect(dialog(tab)).toBeVisible();
+    expect(await tab.evaluate(() => document.referrer), 'what the new tab is told of the page it was opened from').toBe(`${game.site.origin}/`);
+    await expect.poll(fields, { message: 'what the counter was sent, after the entry in a new tab' }).toEqual(loaded(first, fromThisHost));
+
+    await tab.reload();
+    await expect(dialog(tab)).toBeVisible();
+    await expect.poll(fields, { message: 'what the counter was sent, after a reload of that tab' }).toEqual(loaded(first, fromThisHost, fromThisHost));
+    await noCookie(tab, watch.counted);
+    await tab.close();
   });
 
   test('the footer of every page of the published site says what is counted, once: after the notice and before the other card searches, in the notice\'s type and ink, in both themes; the build on this machine says nothing and sends nothing', async ({ page, watch, baseURL }) => {
@@ -2054,6 +2103,8 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     const sent = () => watch.counted.map(({ method, url }) => `${method} ${url}`);
     const counted = VISITS === '' ? [] : Array.from({ length: loads }, () => A_VISIT);
     await expect.poll(sent, { message: 'what the counter was sent by those page loads' }).toEqual(counted);
+    // And each without a cookie, though the stand-in's answer to every one before it offered one.
+    await noCookie(page, watch.counted);
 
     // The same build on this machine's address, where the other specs open it: no such line, and
     // nothing is sent.

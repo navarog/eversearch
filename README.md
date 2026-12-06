@@ -375,10 +375,13 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
     the page is seen: `POST …/count?p=/`, with no body, no cookie and no `Referer` header. `p` is `/`
     for every page. `r` comes with it where the browser names the page a visitor came from, and is that
     page's host and no more: `https://forum.example`, one of the four other card searches by its folder
-    on this host, and never a page of this site. `b=153` comes from a browser that says it is
-    automated, which the counter leaves out of its numbers. The browser adds what it adds to a request
-    of this kind (its name and system, the languages it asks for, `Origin: https://navarog.github.io`),
-    and the counter works out the country from the internet address the request comes from.
+    on this host, and never a page of this site. This site's own host is passed on: a page whose
+    address holds a game or a search names its host alone to the next page, so an entry opened in a
+    new tab from a list, and a reload of that tab, is counted with `r=https://navarog.github.io`.
+    `b=153` comes from a browser that says it is automated, which the counter leaves out of its
+    numbers. The browser adds what it adds to a request of this kind (its name and system, the
+    languages it asks for, `Origin: https://navarog.github.io`), and the counter works out the country
+    from the internet address the request comes from.
   - **What is not.** Of the page's address the sender reads the host name, to tell the published site
     from a copy of it, and nothing else. The game, a search, a filter, "works with", the sort order and
     the entry that is open are in no request, and a change of them sends none: the switch between the
@@ -392,9 +395,12 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   - **No test asks the counter.** The browser tests show the build under its published name on this
     machine. A stand-in answers for the counter, or the request is refused, and what was sent is kept
     and looked at.
-  - **To switch the count off**, take the `count` line out of the config and publish. This point and
-    the sentence about the count under "What it shows of the games, and what it does not" go with it:
-    `npm run test:data` fails until they have.
+  - **To switch the count off**, take the `count` line out of the config and, in the same commit, what
+    is said of the count: this point, the sentence about it under "What it shows of the games, and what
+    it does not", and the point about it in `CLAUDE.md` ("Publishing"). While the line is out and
+    either file still names GoatCounter, `npm run test:data` fails, and a run that fails publishes
+    nothing: the count stays on. With the line and those words out the tests pass, and the published
+    pages send nothing and say nothing of a count.
 - Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.
   The kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of
   what Google's tag learns where it changes the address itself (`docs/KIT.md`, "count visits with Google
