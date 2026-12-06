@@ -306,6 +306,56 @@ test('the site is published from main: on a push to it or a run by hand there, a
   assert.equal(count(workflow, 'pages: write'), 1);
 });
 
+/**
+ * The seconds that GitHub's runner took for one browser test in the slowest run measured, two browsers
+ * side by side: on 6 Dec 2026 a run was at test 517 after 15 minutes (900 / 517 = 1.74). Two other runs of
+ * that day took 1.1 and 1.6 seconds a test. A run that is slower than this is the reason to change the
+ * number, and the limit with it.
+ */
+const SLOWEST_SECONDS_A_TEST = 1.75;
+
+test('the browser tests have time: twice what the slowest run measured would take for the tests there are', () => {
+  // GitHub ends a step at its limit, whatever the tests in it say. A run in which no test fails is then a
+  // failed check: a pull request that cannot be merged, and on main a run that publishes nothing. So the
+  // limit goes by the number of tests, and this test fails well before a run meets it: as soon as a runner
+  // as slow as the slowest measured would fill more than half of it.
+  const workflow = read('.github/workflows/site.yml');
+  const build = workflow.slice(workflow.indexOf('\n  build:\n'), workflow.indexOf('\n  deploy:\n'));
+  const limitOf = (lines, indent) => Number(new RegExp(`^ {${indent}}timeout-minutes: (\\d+)$`, 'm').exec(lines)?.[1] ?? NaN);
+  const steps = build.split('\n      - ').slice(1).map((step) => ({ name: /^name: (.+)$/m.exec(step)?.[1], limit: limitOf(step, 8), run: /^ {8}run: (.+)$/m.exec(step)?.[1] }));
+  const browserTests = steps.filter((step) => step.run === 'npm run test:e2e');
+  assert.deepEqual(browserTests.map((step) => step.name), ['Browser tests against the production build'], 'one step runs the browser tests');
+  const limit = browserTests[0].limit;
+  assert.ok(limit > 0, 'the step of the browser tests has timeout-minutes');
+
+  // Playwright lists the tests without starting a browser or a server; "--reporter=list" keeps the
+  // answer the same on GitHub's runner, where the configuration names a second reporter.
+  const listed = execFileSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list', '--reporter=list'], { cwd: root, encoding: 'utf8' });
+  const tests = Number(/^Total: (\d+) tests? in \d+ files?$/m.exec(listed)?.[1] ?? NaN);
+  assert.ok(tests > 0, `the browser tests are counted: "${listed.trim().split('\n').at(-1)}"`);
+  const slowest = (tests * SLOWEST_SECONDS_A_TEST) / 60;
+  assert.ok(
+    limit >= 2 * slowest,
+    `${tests} browser tests take ${Math.ceil(slowest)} minutes at ${SLOWEST_SECONDS_A_TEST} s a test, and their step has ${limit}: ` +
+      `give it ${Math.ceil(2 * slowest)} or more (.github/workflows/site.yml, with the numbers in the comment above the jobs), or split the tests over several jobs`,
+  );
+
+  // The job's limit is above its steps' limits together: no step that is inside its own limit is ended
+  // by the job's. What is left over is for the steps that have none, which take under a minute together.
+  const job = limitOf(build, 4);
+  const together = steps.reduce((sum, step) => sum + (step.limit || 0), 0);
+  assert.ok(job > together, `the job "build" has ${job} minutes and its steps' limits are ${together} together`);
+
+  // The comment above the jobs gives the reasons with the numbers: a limit that is changed and not the
+  // comment would leave reasons for limits that the file does not have.
+  const comment = workflow.slice(workflow.indexOf('\n# Every job has a time limit'), workflow.indexOf('\njobs:\n')).replace(/\n# /g, ' ');
+  const enoughFor = Math.floor((limit * 60) / (2 * SLOWEST_SECONDS_A_TEST));
+  assert.ok(comment.includes(`${limit} minutes are that for ${enoughFor} tests`), `the comment says how many tests ${limit} minutes are enough for: ${enoughFor}`);
+  const limits = steps.map((step) => step.limit).filter(Boolean).sort((a, b) => b - a);
+  const said = `${limits.slice(0, -1).join(', ')} and ${limits.at(-1)}`;
+  assert.ok(comment.includes(`its steps' limits together (${said})`), `the comment names the limits of the job's steps: ${said}`);
+});
+
 test('the addresses of the site are the ones it is published at', () => {
   const { site } = game;
   assert.equal(`${site.origin}${site.basePath}`, 'https://navarog.github.io/eversearch/');
