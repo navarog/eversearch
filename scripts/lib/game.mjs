@@ -1,14 +1,26 @@
 // Loads the game's config and data for Node scripts and tests.
 // Node 22.18+ runs the TypeScript files as they are (types are stripped).
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
+/**
+ * The game: `game` of src/game/config.ts, with the settings that only the build and the workflow read
+ * when the site keeps them in src/game/build.ts (`deploy`, `robots`), where the page does not get them.
+ */
 export async function loadGame() {
   const { game } = await import(path.join(root, 'src/game/config.ts'));
-  return game;
+  const { withBuild } = await import(path.join(root, 'src/kit/core/define.ts'));
+  return withBuild(game, await loadBuild());
+}
+
+/** `build` of src/game/build.ts; undefined for a site without that file. */
+export async function loadBuild() {
+  const file = path.join(root, 'src/game/build.ts');
+  if (!existsSync(file)) return undefined;
+  return (await import(file)).build;
 }
 
 /** The name under which the site keeps the visitor's answer about visit counting (src/kit/core/storage.ts). */
@@ -25,6 +37,17 @@ export function hasFile(relative) {
   return existsSync(path.join(root, relative));
 }
 
+/** The kit's files in this site, as kit.json lists them; none in the kit's own repository, which has no kit.json. */
+export function kitFiles() {
+  return hasFile('kit.json') ? Object.keys(readJson('kit.json').files ?? {}) : [];
+}
+
+/** The text of a file of the repository; null when there is no such file. */
+export function textOf(relative) {
+  const file = path.join(root, relative);
+  return existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null;
+}
+
 /** The cards as they are on disk (not yet checked). */
 export function loadCards() {
   return readJson('data/cards.json').cards;
@@ -32,7 +55,8 @@ export function loadCards() {
 
 export async function loadCore() {
   const at = (name) => path.join(root, 'src/kit/core', name);
-  const [validate, schema, slugs, text, view, url, search, pages, i18n, sources] = await Promise.all([
+  const [define, validate, schema, slugs, text, view, url, search, pages, i18n, sources, drawings] = await Promise.all([
+    import(at('define.ts')),
     import(at('validate.ts')),
     import(at('schema.ts')),
     import(at('slugs.ts')),
@@ -43,6 +67,7 @@ export async function loadCore() {
     import(at('pages.ts')),
     import(at('i18n.ts')),
     import(at('sources.ts')),
+    import(at('drawings.ts')),
   ]);
-  return { ...validate, ...schema, ...slugs, ...text, ...view, ...url, ...search, ...pages, ...i18n, ...sources };
+  return { ...define, ...validate, ...schema, ...slugs, ...text, ...view, ...url, ...search, ...pages, ...i18n, ...sources, ...drawings };
 }

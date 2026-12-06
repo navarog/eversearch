@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnyGame } from '../core/define.ts';
-import { fixtureCards, fixtureGame, sectionedGame } from '../core/fixture.ts';
+import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from '../core/fixture.ts';
 import { placeHref } from '../core/url.ts';
 import { EMPTY_VIEW, sectionFacts } from '../core/view.ts';
-import { consentState, readConsent, storeConsent } from './consent.ts';
+import { consentNow, consentState, readConsent, storeConsent } from './consent.ts';
 import { createStore, rememberSection } from './store.ts';
 
 /** An event as the fake window sends it: what the store asks of one. */
@@ -20,6 +20,8 @@ interface FakeTab {
   storage: Map<string, string>;
   /** Local storage: one for the host, whichever tab asks. Left out: a browser that gives none. */
   local?: Map<string, string>;
+  /** The languages the browser asks for. Left out: English. */
+  asks?: readonly string[];
 }
 
 /**
@@ -118,6 +120,11 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     location,
     history,
     document,
+    navigator: {
+      get languages() {
+        return tab.asks ?? ['en'];
+      },
+    },
     sessionStorage: {
       getItem: (key: string) => tab.storage.get(key) ?? null,
       setItem: (key: string, value: string) => void tab.storage.set(key, value),
@@ -219,7 +226,7 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     /** The visitor reloads the page: the same tab, a new window at the top of the page. */
     reload() {
       fire('pagehide');
-      return fakeWindow(start, { entries, at, storage: tab.storage, local: tab.local });
+      return fakeWindow(start, { entries, at, storage: tab.storage, local: tab.local, asks: tab.asks });
     },
     /** The visitor follows a link to a place in this page: the browser adds an entry, says so, then moves the page. */
     followFragment(y: number) {
@@ -253,7 +260,7 @@ function fakeWindow(start: string, tab: FakeTab = { entries: [{ url: start, stat
     },
     /** The browser drops the hidden tab from memory, and loads it again when the visitor returns. */
     dropAndReturn() {
-      return fakeWindow(start, { entries, at, storage: tab.storage, local: tab.local });
+      return fakeWindow(start, { entries, at, storage: tab.storage, local: tab.local, asks: tab.asks });
     },
     runTimers() {
       const pending = [...timers.values()];
@@ -1447,3 +1454,237 @@ for (const how of ['throws', 'drops'] as const) {
     assert.equal(fake.url(), '/fixture/');
   });
 }
+
+// ---- the language of the page
+
+/** A visitor arrives: a new tab, with the host's storage (none for a browser that gives none) and the languages the browser asks for. */
+function visit(url: string, asks: readonly string[] = ['en'], local: Map<string, string> | null = new Map()) {
+  return fakeWindow(url, { entries: [{ url, state: null }], at: 0, storage: new Map(), ...(local ? { local } : {}), asks });
+}
+const LANGUAGE_KEY = 'kit:/fixture/:language';
+const spokenCounting: AnyGame = { ...spokenGame, analytics: { provider: 'ga4', id: 'G-TEST123' } };
+
+test('an address is read in the language it names, with a search text and no language in the first, else in the visitor\'s own', () => {
+  // 1. `lang`: that language, whatever the visitor picked before and whatever the browser asks for.
+  const kept = new Map([[LANGUAGE_KEY, 'qaa']]);
+  const named = createStore(spokenGame, visit('/fixture/?lang=qab', ['qaa'], kept).win);
+  assert.equal(named.language(), 'qab');
+  assert.equal(named.languageCame(), 'address');
+  assert.equal(kept.get(LANGUAGE_KEY), 'qaa', "a link's language never changes what the visitor picked");
+  // 2. A search text and no `lang`: the first language. The link was made where the words were English.
+  const searched = createStore(spokenGame, visit('/fixture/?find=drum', ['qaa'], new Map([[LANGUAGE_KEY, 'qab']])).win);
+  assert.equal(searched.language(), 'en');
+  assert.equal(searched.languageCame(), 'first');
+  assert.equal(createStore(spokenGame, visit('/fixture/?q=drum', ['qaa']).win).language(), 'en', 'under its old name too');
+  // 3. Neither: what the visitor picked,
+  const own = createStore(spokenGame, visit('/fixture/?kind=toy', ['en'], new Map([[LANGUAGE_KEY, 'qab']])).win);
+  assert.equal(own.language(), 'qab');
+  assert.equal(own.languageCame(), 'choice');
+  // else the browser's, for a language the site begins a visit in,
+  const asked = createStore(spokenGame, visit('/fixture/', ['qaa-QM', 'en']).win);
+  assert.equal(asked.language(), 'qaa');
+  assert.equal(asked.languageCame(), 'browser');
+  // and not for one it does not: the page is in the first language, and the store says what the browser asked for.
+  const offered = createStore(spokenGame, visit('/fixture/', ['qab', 'en']).win);
+  assert.equal(offered.language(), 'en');
+  assert.equal(offered.languageCame(), 'first');
+  assert.equal(offered.browserLanguage(), 'qab');
+  // A language the game does not have is no language of the address.
+  const unknown = visit('/fixture/?lang=xx&kind=toy');
+  assert.equal(createStore(spokenGame, unknown.win).language(), 'en');
+  assert.equal(unknown.url(), '/fixture/?lang=xx&kind=toy', 'and the address is left as it came');
+});
+
+test('a game in one language reads no language, writes none, and leaves an address that names one alone', () => {
+  const fake = visit('/fixture/?lang=en&kind=toy', ['qaa']);
+  const store = createStore(fixtureGame, fake.win);
+  assert.equal(store.language(), 'en');
+  assert.equal(store.get().view.lang, undefined);
+  assert.equal(fake.url(), '/fixture/?lang=en&kind=toy');
+  store.setLanguage('qaa');
+  assert.equal(store.language(), 'en');
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum', lang: 'qaa' });
+  assert.equal(fake.url(), '/fixture/?find=drum');
+});
+
+test('the address names the language wherever it would be read as another without it, and nowhere else', () => {
+  // The visitor's own language, nothing searched: no `lang`.
+  const fake = visit('/fixture/', ['en'], new Map([[LANGUAGE_KEY, 'qaa']]));
+  const store = createStore(spokenGame, fake.win);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  assert.equal(fake.url(), '/fixture/?kind=toy');
+  // A search text would be read in the first language: the address says that it is not.
+  store.type({ ...store.get().view, q: 'drum' });
+  fake.runTimers();
+  assert.equal(fake.url(), '/fixture/?find=drum&kind=toy&lang=qaa');
+  assert.equal(store.get().view.lang, 'qaa', 'the view carries it, so every link made from the view says it');
+  // A card over that list, and the way back to the plain list.
+  store.openCard('hammer');
+  assert.equal(fake.url(), '/fixture/card/hammer/?find=drum&kind=toy&lang=qaa');
+  store.go({ name: 'grid' }, EMPTY_VIEW);
+  assert.equal(fake.url(), '/fixture/');
+  assert.deepEqual(store.speak({ ...EMPTY_VIEW, q: 'ball' }), { ...EMPTY_VIEW, q: 'ball', lang: 'qaa' }, 'a link made from nothing asks the store');
+  assert.equal(store.speak(EMPTY_VIEW), EMPTY_VIEW, 'and a view that needs no language is handed back as it is');
+
+  // A language that came with the address and is not the visitor's own: every address of the visit says it.
+  const guest = visit('/fixture/?lang=qab');
+  const linked = createStore(spokenGame, guest.win);
+  linked.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  assert.equal(guest.url(), '/fixture/?kind=toy&lang=qab');
+  linked.go({ name: 'credits' }, EMPTY_VIEW);
+  assert.equal(guest.url(), '/fixture/credits/?lang=qab');
+  // And one that says what the address would be read as anyway is taken out of it on arrival.
+  const same = visit('/fixture/?lang=qaa&kind=toy', ['en'], new Map([[LANGUAGE_KEY, 'qaa']]));
+  createStore(spokenGame, same.win);
+  assert.equal(same.url(), '/fixture/?kind=toy');
+  // A page the kit does not know keeps its path.
+  const lost = visit('/fixture/nowhere/?lang=qaa', ['en'], new Map([[LANGUAGE_KEY, 'qaa']]));
+  createStore(spokenGame, lost.win);
+  assert.equal(lost.url(), '/fixture/nowhere/');
+});
+
+test('a pick is kept in the browser, rewrites the entry it was made in, and holds on Back, Forward and a reload', () => {
+  const local = new Map<string, string>();
+  const fake = visit('/fixture/', ['en'], local);
+  const store = createStore(spokenGame, fake.win);
+  let told = 0;
+  store.subscribe(() => told++);
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum' });
+  store.openCard('hammer');
+  assert.equal(fake.length(), 3);
+  store.setLanguage('qab');
+  assert.equal(store.language(), 'qab');
+  assert.equal(store.languageCame(), 'choice');
+  assert.equal(local.get(LANGUAGE_KEY), 'qab');
+  assert.equal(fake.length(), 3, 'a pick adds no entry: Back does not undo it');
+  assert.equal(fake.url(), '/fixture/card/hammer/?find=drum&lang=qab', 'with a search text the address says the language');
+  assert.equal(told, 3);
+  // Back: the entry was written in English and says nothing of it. The page stays in the language picked,
+  // and the entry says so from now on, so that a reload there does not go back to English.
+  fake.win.history.back();
+  assert.equal(store.language(), 'qab');
+  assert.equal(fake.url(), '/fixture/?find=drum&lang=qab');
+  fake.win.history.back();
+  assert.equal(store.language(), 'qab');
+  assert.equal(fake.url(), '/fixture/', 'the plain address is read in the language that was kept');
+  fake.win.history.forward();
+  assert.equal(fake.url(), '/fixture/?find=drum&lang=qab');
+  const again = fake.reload();
+  assert.equal(createStore(spokenGame, again.win).language(), 'qab');
+  assert.equal(again.url(), '/fixture/?find=drum&lang=qab');
+  // English is picked like any other language: it is kept, and "never picked" is another thing.
+  const back = createStore(spokenGame, again.win);
+  back.setLanguage('en');
+  assert.equal(local.get(LANGUAGE_KEY), 'en');
+  assert.equal(again.url(), '/fixture/?find=drum');
+  // The first language, picked by someone whose browser asks for another, holds on the next visit.
+  assert.equal(createStore(spokenGame, visit('/fixture/', ['qaa'], local).win).language(), 'en');
+  // A language the game does not have is no pick.
+  back.setLanguage('xx');
+  assert.equal(back.language(), 'en');
+});
+
+test('while the question about visit counting stands, a pick rides in the address and nothing is kept; the answer keeps it, either way', () => {
+  for (const answer of ['granted', 'denied'] as const) {
+    const local = new Map<string, string>();
+    // A browser that asks for a language the site begins in: the visit begins in it.
+    const fake = visit('/fixture/', ['qaa'], local);
+    const store = createStore(spokenCounting, fake.win);
+    assert.equal(consentNow(spokenCounting, fake.win), 'ask');
+    assert.equal(store.language(), 'qaa');
+    // "English": the pick cannot be kept, so the address carries it, and the entry says that it is a pick.
+    store.setLanguage('en');
+    assert.equal(fake.url(), '/fixture/?lang=en');
+    assert.equal(local.has(LANGUAGE_KEY), false, 'nothing is kept before the answer');
+    store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+    assert.equal(fake.url(), '/fixture/?kind=toy&lang=en');
+    // A reload: still English, from the address.
+    const again = fake.reload();
+    const reloaded = createStore(spokenCounting, again.win);
+    assert.equal(reloaded.language(), 'en');
+    assert.equal(reloaded.languageCame(), 'choice', 'the entry knows that the language was picked');
+    assert.equal(again.url(), '/fixture/?kind=toy&lang=en');
+    // The same language as the browser's, picked ("keep it"): the address says it all the same.
+    reloaded.setLanguage('qaa');
+    assert.equal(again.url(), '/fixture/?kind=toy&lang=qaa');
+    assert.equal(createStore(spokenCounting, again.reload().win).languageCame(), 'choice');
+    reloaded.setLanguage('en');
+    // The answer, either way: the pick is kept and the address goes plain.
+    storeConsent(spokenCounting, answer, again.win.localStorage);
+    reloaded.answered();
+    assert.equal(local.get(LANGUAGE_KEY), 'en');
+    assert.equal(again.url(), '/fixture/?kind=toy');
+    assert.equal(reloaded.language(), 'en');
+    assert.equal(createStore(spokenCounting, again.reload().win).language(), 'en', 'from the browser now');
+    // Answered first, picked after: kept at once, the address stays plain.
+    reloaded.setLanguage('qab');
+    assert.equal(local.get(LANGUAGE_KEY), 'qab');
+    assert.equal(again.url(), '/fixture/?kind=toy');
+  }
+});
+
+test('before the answer a kept language is not read, and a language that came with a link is no pick', () => {
+  // Asked again after some days: what was picked then is in the browser, and is not read while the question stands.
+  const local = new Map([[LANGUAGE_KEY, 'qab']]);
+  const fake = visit('/fixture/', ['en'], local);
+  const store = createStore(spokenCounting, fake.win);
+  assert.equal(store.language(), 'en');
+  storeConsent(spokenCounting, 'denied', fake.win.localStorage);
+  store.answered();
+  assert.equal(store.language(), 'qab', 'read once the question is answered');
+  assert.equal(store.languageCame(), 'choice');
+  assert.equal(fake.url(), '/fixture/');
+
+  // A link with a language, opened before the answer: the page is in it, the address keeps it, and the
+  // answer keeps nothing: nobody picked it.
+  const other = new Map<string, string>();
+  const guest = visit('/fixture/?lang=qab', ['en'], other);
+  const linked = createStore(spokenCounting, guest.win);
+  assert.equal(linked.languageCame(), 'address');
+  storeConsent(spokenCounting, 'granted', guest.win.localStorage);
+  linked.answered();
+  assert.equal(other.has(LANGUAGE_KEY), false);
+  assert.equal(guest.url(), '/fixture/?lang=qab');
+  assert.equal(linked.language(), 'qab');
+
+  // A browser that sends Global Privacy Control is never asked: a pick is kept at once.
+  const signalled = visit('/fixture/', ['en']);
+  (signalled.win.navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl = true;
+  const quiet = createStore(spokenCounting, signalled.win);
+  quiet.setLanguage('qaa');
+  assert.equal(signalled.url(), '/fixture/');
+});
+
+test('a browser without storage: the pick lasts as long as the address carries it', () => {
+  const fake = visit('/fixture/', ['en'], null);
+  const store = createStore(spokenGame, fake.win);
+  store.setLanguage('qab');
+  assert.equal(fake.url(), '/fixture/?lang=qab');
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  assert.equal(fake.url(), '/fixture/?kind=toy&lang=qab');
+  assert.equal(createStore(spokenGame, fake.reload().win).language(), 'qab');
+  // Also a pick of the language the browser asks for anyway: the address says that someone picked it.
+  const asked = visit('/fixture/', ['qaa'], null);
+  const kept = createStore(spokenGame, asked.win);
+  assert.equal(kept.languageCame(), 'browser');
+  kept.setLanguage('qaa');
+  assert.equal(asked.url(), '/fixture/?lang=qaa');
+  const again = asked.reload();
+  assert.equal(createStore(spokenGame, again.win).languageCame(), 'choice');
+  assert.equal(again.url(), '/fixture/?lang=qaa');
+});
+
+test('a change of language is not heard by what counts visits: the entry is rewritten by the browser\'s own method', () => {
+  const fake = visit('/fixture/?find=drum', ['en']);
+  storeConsent(spokenCounting, 'granted', fake.win.localStorage);
+  const store = createStore(spokenCounting, fake.win);
+  const seen = listening(fake);
+  store.setLanguage('qab');
+  assert.equal(fake.url(), '/fixture/?find=drum&lang=qab');
+  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  fake.win.history.back();
+  assert.deepEqual(seen, []);
+  // What the counting is told is the address without the view, and the language is part of the view.
+  assert.equal(store.counted(), 'https://example.org/fixture/');
+  assert.equal(createStore(spokenCounting, visit('/fixture/card/hammer/?lang=qab&utm_source=x').win).counted(), 'https://example.org/fixture/card/hammer/?utm_source=x');
+});

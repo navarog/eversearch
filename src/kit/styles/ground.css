@@ -1,0 +1,19 @@
+/*
+ * For a site that shows a file on a ground of its own (an entry of data/sources.json with "ground").
+ * The build adds these rules to the kit's style sheet in such a site, and in no other (vite.config.ts).
+ */
+@layer kit {
+  /* What nobody licensed and nobody permitted: apart from the lists that name a licence. */
+  .kit-credits__ground {
+    margin: 16px 0 24px;
+    padding: 0 16px 16px;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+  }
+
+  /* Whose a file is, as the site's record has it: it runs the way it is written, like a credit line. */
+  .kit-credits__owner {
+    unicode-bidi: plaintext;
+  }
+}

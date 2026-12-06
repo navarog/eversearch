@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { siteIcon, type AnyGame } from './define.ts';
 import { fixtureCards, fixtureGame } from './fixture.ts';
 import { makeTranslator, pickLanguage, translateCards, valueLabel } from './i18n.ts';
 import {
@@ -16,6 +17,7 @@ import {
   notFoundMeta,
   noticeHtml,
   picturesSavedAhead,
+  savedOnFirstVisit,
   robotsForHost,
   robotsNote,
   robotsTxt,
@@ -36,6 +38,22 @@ test('the head of the front page', () => {
   assert.match(head, /<link rel="icon" href="\/fixture\/favicon\.svg"/);
   assert.match(head, /twitter:card" content="summary"/, 'no preview picture: the small card');
   assert.doesNotMatch(head, /og:image/);
+});
+
+test('the site icon: favicon.svg when the config says nothing, the file it names, or none', () => {
+  const head = (icon?: string | false) => headHtml({ ...fixtureGame, site: { ...fixtureGame.site, icon } }, homeMeta(fixtureGame));
+  const tags = (html: string) => html.split('\n').filter((line) => line.includes('rel="icon"')).map((line) => line.trim());
+  // Nothing said: the tag every site has had.
+  assert.deepEqual(tags(headHtml(fixtureGame, homeMeta(fixtureGame))), ['<link rel="icon" href="/fixture/favicon.svg" type="image/svg+xml">']);
+  assert.equal(siteIcon(fixtureGame), 'favicon.svg');
+  // A file of the site's own, named with the type of its kind.
+  assert.deepEqual(tags(head('mark.png')), ['<link rel="icon" href="/fixture/mark.png" type="image/png">']);
+  assert.deepEqual(tags(head('site/icon.ico')), ['<link rel="icon" href="/fixture/site/icon.ico" type="image/x-icon">']);
+  assert.equal(siteIcon({ site: { icon: 'mark.png' } }), 'mark.png');
+  // None: the page says so, with an address that holds nothing, and names no file.
+  assert.deepEqual(tags(head(false)), ['<link rel="icon" href="data:,">']);
+  assert.doesNotMatch(head(false), /favicon/);
+  assert.equal(siteIcon({ site: { icon: false } }), null);
 });
 
 test('a card page has its own title, description and address', () => {
@@ -98,6 +116,25 @@ test('robots.txt: the crawlers a site asks to stay out come first, then the kit\
   assert.equal(robotsTxt(asked), `User-agent: ExampleBot\nUser-agent: Another-Bot\nDisallow: /\n\n${kitLines}`);
 });
 
+test('robots.txt: the site\'s note stands above the group of its crawlers, every line of it a comment', () => {
+  const kitLines = 'User-agent: *\nAllow: /\n\nSitemap: https://example.org/fixture/sitemap.xml\n';
+  const note = '  Crawlers that gather text to train models.\n\nExampleBot: Example Corp\r\nUser-agent: *\n  Disallow: /  \n';
+  const asked = { ...fixtureGame, robots: { disallow: ['ExampleBot', 'Another-Bot'], note } };
+  const comments = '# Crawlers that gather text to train models.\n#\n# ExampleBot: Example Corp\n# User-agent: *\n# Disallow: /\n';
+  assert.equal(robotsTxt(asked), `${comments}User-agent: ExampleBot\nUser-agent: Another-Bot\nDisallow: /\n\n${kitLines}`);
+  // No line of the note is read as a rule: each begins with "#", and no line of the file is empty inside the group.
+  assert.equal(robotsForHost(asked), `${comments}User-agent: ExampleBot\nUser-agent: Another-Bot\nDisallow: /fixture/\n\nSitemap: https://example.org/fixture/sitemap.xml\n`);
+  assert.match(robotsNote(asked)!, /\n {2}# Crawlers that gather text to train models\.\n {2}#\n {2}# ExampleBot: Example Corp\n/);
+  // A line of the note ends wherever some reader of the file may end one: at a lone carriage return, and
+  // at the rarer ends of a line. What follows is a comment line of its own, never a rule.
+  for (const end of ['\r', '\u2028', '\u2029', '\u0085', '\u000b', '\u000c', '\u001c']) {
+    const written = robotsTxt({ ...fixtureGame, robots: { disallow: ['ExampleBot'], note: `Why.${end}User-agent: *${end}Disallow: /` } });
+    assert.equal(written, `# Why.\n# User-agent: *\n# Disallow: /\nUser-agent: ExampleBot\nDisallow: /\n\n${kitLines}`, `a line ended by ${JSON.stringify(end)}`);
+  }
+  // Without a note the file is what it was.
+  assert.equal(robotsTxt({ ...fixtureGame, robots: { disallow: ['ExampleBot'] } }), `User-agent: ExampleBot\nDisallow: /\n\n${kitLines}`);
+});
+
 test('a site in a folder of a host is told that no crawler reads its robots.txt, with the lines for the host\'s file', () => {
   const asked = { ...fixtureGame, robots: { disallow: ['ExampleBot'] } };
   // In the host's file the site speaks for its own folder only.
@@ -122,6 +159,23 @@ test('the credits page written at build time shows each credit line', () => {
   ]);
   assert.match(body, /<li>Harbour at dawn, A\. Painter, CC-BY-4\.0<br>&quot;Harbour at dawn&quot; by A\. Painter &lt;CC BY 4\.0&gt;<\/li>/);
   assert.match(body, /<li>An old entry, Someone, CC0-1\.0<\/li>/);
+});
+
+test('files with the same author, licence and credit line are one entry of the credits page, with the line once', () => {
+  const plate = (title: string) => ({ title, author: 'A. Painter', licence: 'Public-Domain', credit: 'A. Painter, Birds of the Coast (1842). Public domain.' });
+  const body = creditsBody(fixtureGame, [
+    plate('Plate 1'),
+    { title: 'Harbour at dawn', author: 'A. Painter', licence: 'CC-BY-4.0', credit: 'A. Painter, Birds of the Coast (1842). Public domain.' },
+    plate('Plate 2'),
+    { title: 'Coin', author: 'I. Drew', licence: 'Public-Domain', credit: 'A. Painter, Birds of the Coast (1842). Public domain.' },
+    plate('Plate <3>'),
+    { title: 'Letter', author: 'A. Painter', permission: { by: 'A. Painter', record: 'https://example.org/letter' }, credit: 'A. Painter, Birds of the Coast (1842). Public domain.' },
+  ]);
+  // The three plates stand where the first of them stood; another licence or another author is another entry.
+  assert.match(body, /<li>Plate 1; Plate 2; Plate &lt;3&gt;, A\. Painter, Public-Domain<br>A\. Painter, Birds of the Coast \(1842\)\. Public domain\.<\/li><li>Harbour at dawn, A\. Painter, CC-BY-4\.0<br>/);
+  assert.match(body, /<li>Coin, I\. Drew, Public-Domain<br>/);
+  // The line: once for the plates, once each for the two others, once for the file shown with permission.
+  assert.equal(body.split('A. Painter, Birds of the Coast (1842). Public domain.').length - 1, 4);
 });
 
 test('the credits page written at build time keeps what is shown with permission apart from what is open', () => {
@@ -255,4 +309,114 @@ test('pictures are saved for offline use ahead of time only while they are few',
   assert.deepEqual(picturesSavedAhead(many), [], '12 MB: saved as they are shown instead');
   assert.deepEqual(picturesSavedAhead([{ file: 'art/a.webp', bytes: PICTURES_AHEAD_LIMIT }]), ['art/a.webp']);
   assert.deepEqual(picturesSavedAhead([{ file: 'art/a.webp', bytes: PICTURES_AHEAD_LIMIT + 1 }]), []);
+});
+
+test('what is saved on the first visit is listed once, however many of the lists name it', () => {
+  // The site icon is one of the game's icons here, and a preloaded font is named twice.
+  assert.deepEqual(
+    savedOnFirstVisit(['', 'app/index.js'], ['icons/star.svg', 'icons/coin.svg'], ['fonts/a.woff2', 'fonts/a.woff2'], ['icons/star.svg'], ['art/a.svg']),
+    ['', 'app/index.js', 'icons/star.svg', 'icons/coin.svg', 'fonts/a.woff2', 'art/a.svg'],
+  );
+  assert.deepEqual(savedOnFirstVisit(['', 'app/index.js'], [], [], [], []), ['', 'app/index.js']);
+});
+
+test('the credits page written at build time keeps the pictures a model made apart from what is open and from what is shown with permission', () => {
+  const ruling = { by: 'A. Owner', record: 'docs/rulings/2026-12-04-pictures.md', terms: 'Made for this site; not offered for reuse.' };
+  const picture = (title: string) => ({ title, author: 'Brush 2.1', madeByModel: { model: 'Brush 2.1' }, permission: ruling, credit: 'Made by an AI model. Not the game\'s art.' });
+  const lines = [
+    { title: 'Harbour at dawn', author: 'A. Painter', licence: 'CC-BY-4.0' },
+    picture('Baker'),
+    { title: 'Box front', author: 'B. Drawer', permission: { by: 'Nobody Games', record: 'https://example.org/fan' }, credit: 'Box front © Nobody Games' },
+    picture('Miller <2>'),
+    { title: 'The bevel of the bar', author: 'Quill 5', madeByModel: { model: 'Quill 5', code: true }, permission: ruling, credit: 'An ornament written as code.' },
+  ];
+  const body = creditsBody(fixtureGame, lines);
+  const where = '(docs/rulings/2026-12-04-pictures.md, a file in the repository of this site). Made for this site; not offered for reuse.';
+  assert.ok(
+    body.includes(
+      '<h1>Credits</h1><section data-permission><h2>Shown with permission, not open</h2>' +
+        '<p>The owners of these files allowed this site to show them. That is no licence: nobody else may copy or reuse them.</p>' +
+        '<ul><li>Box front, B. Drawer. Shown with the permission of Nobody Games (<a href="https://example.org/fan">https://example.org/fan</a>)<br>Box front © Nobody Games</li></ul></section>' +
+        '<section data-model><h2>Made by an AI model</h2>' +
+        '<p>An AI model made these pictures; no person drew them. The owner of this site decided to show them. They are not offered for reuse.</p>' +
+        // The two pictures of one model stand together, with the line once; what the other model wrote as code stands by itself.
+        `<ul><li>Baker; Miller &lt;2&gt;, generated by the AI model Brush 2.1. Shown by the decision of A. Owner ${where}<br>Made by an AI model. Not the game&#39;s art.</li>` +
+        `<li>The bevel of the bar, written as code by the AI model Quill 5. Shown by the decision of A. Owner ${where}<br>An ornament written as code.</li></ul></section>` +
+        '<h2>Under an open licence</h2><ul><li>Harbour at dawn, A. Painter, CC-BY-4.0</li></ul></main>',
+    ),
+    body,
+  );
+  // A field that holds no record makes no picture a model's: such an entry stands where its permission puts it.
+  const unsaid = creditsBody(fixtureGame, [{ title: 'Box back', author: 'B. Drawer', madeByModel: null as unknown as undefined, permission: ruling, credit: 'Box back' }]);
+  assert.ok(unsaid.includes('<section data-permission>') && !unsaid.includes('data-model'), unsaid);
+  assert.ok(unsaid.endsWith(`</main>${noticeHtml(fixtureGame, 1, 0)}`), unsaid.slice(-300));
+  // The page's notice has a sentence for each: one file shown with permission, three pictures made by a model.
+  assert.ok(body.endsWith(`</main>${noticeHtml(fixtureGame, 1, 3)}`), body.slice(-400));
+  // With such pictures alone there is no word of permission, and the open list still has its heading.
+  const alone = creditsBody(fixtureGame, [lines[0]!, lines[1]!]);
+  assert.ok(!alone.includes('data-permission'), alone);
+  assert.match(alone, /<h1>Credits<\/h1><section data-model>.*<\/section><h2>Under an open licence<\/h2><ul><li>Harbour at dawn/);
+  assert.ok(alone.endsWith(`</main>${noticeHtml(fixtureGame, 0, 1)}`));
+  // A site with no such picture has no such section, as it never had.
+  assert.ok(!creditsBody(fixtureGame, [lines[0]!, lines[2]!]).includes('data-model'));
+});
+
+test('the notice of a site that shows pictures made by a model says so on every page, in a sentence of its own, and leads to the credits', () => {
+  const said = '<p data-model-notice>Some pictures on this site were made by an AI model. The credits name them. <a href="/fixture/credits/">Credits</a></p>';
+  const plain = noticeHtml(fixtureGame);
+  assert.ok(!plain.includes('data-model-notice'), 'a site that shows no such picture says nothing of the kind');
+  assert.equal(noticeHtml(fixtureGame, 0, 0), plain);
+  assert.equal(noticeHtml(fixtureGame, 0, 2), plain.replace('</footer>', `${said}</footer>`));
+  // Beside the sentence about files shown with permission, after it; neither stands for the other.
+  assert.match(noticeHtml(fixtureGame, 1, 2), /<p data-permission-notice>[^<]*<a [^>]*>Credits<\/a><\/p><p data-model-notice>[^<]*<a [^>]*>Credits<\/a><\/p><\/footer>$/);
+  assert.ok(!noticeHtml(fixtureGame, 1, 0).includes('data-model-notice'));
+  for (const body of [homeBody(fixtureGame, 0, 4), cardBody(fixtureGame, fixtureCards[0]!, 0, 4)]) {
+    assert.ok(body.endsWith(`</main>${noticeHtml(fixtureGame, 0, 4)}`), body.slice(-300));
+  }
+  // The site words the sentence; it stands before the site's links.
+  const own = { ...fixtureGame, site: { ...fixtureGame.site, links: [{ name: 'Rules', url: 'https://example.org/rules' }] }, texts: { en: { ...fixtureGame.texts.en, 'footer.model': 'Pictures here are AI-made. None is the game\'s art.' } } };
+  assert.match(noticeHtml(own, 0, 1), /<\/p><p data-model-notice>Pictures here are AI-made\. None is the game&#39;s art\. <a href="\/fixture\/credits\/">Credits<\/a><\/p><ul><li>/);
+});
+
+test('the credits page written at build time lists the files on a ground under a heading of the site, in no other list and with no word of a licence or a permission', () => {
+  // The heading and the sentence under it are texts of the site: the kit has none for them.
+  const worded: AnyGame = {
+    ...fixtureGame,
+    texts: { en: { ...fixtureGame.texts.en!, 'credits.ground.title': 'Pictures of the game <shown without a licence>', 'credits.ground.intro': 'Nobody gave a licence for these & nobody allowed it.' } },
+  };
+  const ground = { words: 'Shown by the owner of this site; taken down the same day if <Nobody> asks.', owner: 'Nobody & Sons' };
+  const panel = (title: string) => ({ title, author: 'C. Inker', ground, credit: 'Art: C. Inker / Nobody.' });
+  const lines = [
+    { title: 'Harbour at dawn', author: 'A. Painter', licence: 'CC-BY-4.0' },
+    panel('Quay'),
+    { title: 'Box front', author: 'B. Drawer', permission: { by: 'Nobody Games', record: 'https://example.org/fan' }, credit: 'Box front © Nobody Games' },
+    panel('Quay, small'),
+    { title: 'Mole', author: 'D. Etcher', ground: { words: 'Shown until someone asks.' }, credit: 'Art: D. Etcher.' },
+  ];
+  const body = creditsBody(worded, lines);
+  const section =
+    '<section data-ground><h2>Pictures of the game &lt;shown without a licence&gt;</h2><p>Nobody gave a licence for these &amp; nobody allowed it.</p><ul>' +
+    // Files that share author, owner, line and ground are one entry, and the ground is read once.
+    '<li>Quay; Quay, small, C. Inker, © Nobody &amp; Sons<br>Art: C. Inker / Nobody.<br>Shown by the owner of this site; taken down the same day if &lt;Nobody&gt; asks.</li>' +
+    '<li>Mole, D. Etcher<br>Art: D. Etcher.<br>Shown until someone asks.</li>' +
+    '</ul></section>';
+  assert.ok(body.includes(section), body);
+  // After what is shown with permission, before the list that names a licence, and in neither.
+  assert.match(body, /<h1>Credits<\/h1><section data-permission>.*<\/section><section data-ground>.*<\/section><h2>Under an open licence<\/h2><ul><li>Harbour at dawn, A. Painter, CC-BY-4\.0<\/li><\/ul><\/main>/);
+  const permitted = /<section data-permission>.*?<\/section>/.exec(body)![0];
+  assert.ok(!/Quay|Mole/.test(permitted), permitted);
+  // The kit says nothing of its own about such a file: no word of a permission, of a licence, of a model.
+  const said = section.replace(/Pictures of the game.*?<ul>/, '');
+  assert.ok(!/permission|permitted|allowed|licen[cs]e|open|model/i.test(said), said);
+  // Nobody permitted these files: the notice counts them as it counts what is open.
+  assert.ok(body.endsWith(`</main>${noticeHtml(worded, 1, 0)}`), body.slice(-300));
+  const alone = creditsBody(worded, [lines[0]!, lines[1]!]);
+  assert.ok(!alone.includes('data-permission') && alone.endsWith(`</main>${noticeHtml(worded, 0, 0)}`), alone);
+  assert.match(alone, /<h1>Credits<\/h1><section data-ground>.*<\/section><h2>Under an open licence<\/h2>/);
+  // A site with no such file has no such section, as it never had: the page is what it was.
+  const without = creditsBody(worded, [lines[0]!, lines[2]!]);
+  assert.ok(!without.includes('data-ground'), without);
+  assert.equal(without, creditsBody(fixtureGame, [lines[0]!, lines[2]!]));
+  // A field that holds no record puts no file under the heading.
+  assert.ok(!creditsBody(worded, [{ title: 'Pier', author: 'C. Inker', licence: 'CC0-1.0', ground: null as unknown as undefined }]).includes('data-ground'));
 });

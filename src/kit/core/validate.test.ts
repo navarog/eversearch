@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnyGame } from './define.ts';
-import { fixtureCards, fixtureGame } from './fixture.ts';
+import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from './fixture.ts';
 import { cardsSchema } from './schema.ts';
 import { cardSlugs } from './slugs.ts';
-import { checkCards, checkGame, checkSnapshot, checkTranslations } from './validate.ts';
+import { checkCards, checkGame, checkSnapshot, checkTranslations, checkWhole } from './validate.ts';
 
 const first = fixtureCards[0]!;
 const withCard = (change: Record<string, unknown>) => [{ ...first, ...change }, ...fixtureCards.slice(1)];
@@ -118,6 +118,56 @@ test('a broken config is reported', () => {
   for (const file of ['../art/coin.svg', 'marks/coin.svg', 'coin', 'coin.txt', '', 7]) {
     assert.match(broken({ icons: { coin: { alt: 'coin', file: file as string } } }).join('\n'), /icon "coin": file is .*the name of a picture in public\/icons\//, String(file));
   }
+  // An icon may be a word in place of a picture, or a picture drawn in the colour of the text.
+  assert.deepEqual(broken({ icons: { coin: { alt: 'coin', word: '4+' }, star: { alt: 'to', word: '→' } } }), []);
+  assert.deepEqual(broken({ icons: { coin: { alt: 'coin', ink: true }, star: { alt: 'star', file: 'star-mark.svg', ink: false } } }), []);
+  for (const word of ['', ' ', ' open', 'a word that is far too long', 'two\nlines', 7, null]) {
+    assert.match(broken({ icons: { coin: { alt: 'coin', word: word as string } } }).join('\n'), /icon "coin": word is [\s\S]*a letter, a number or a short word/, String(word));
+  }
+  assert.match(broken({ icons: { coin: { alt: 'coin', word: 'C', file: 'coin.svg' } } }).join('\n'), /icon "coin": an icon is a word or a picture/);
+  assert.match(broken({ icons: { coin: { alt: 'coin', word: 'C', ink: true } } }).join('\n'), /icon "coin": an icon is a word or a picture/);
+  assert.match(broken({ icons: { coin: { alt: 'coin', ink: 'yes' as never } } }).join('\n'), /icon "coin": ink is "yes"/);
+  assert.match(broken({ icons: { coin: { alt: ' ', word: 'C' } } }).join('\n'), /icon "coin" has no text alternative/, 'a word still says what it stands for');
+});
+
+test('the address of the list the browser tests work on (e2e.whole) turns filters on and nothing else, is written as the site writes it, and shows every card', () => {
+  const withWhole = (whole: unknown, change: Partial<AnyGame> = {}) =>
+    checkWhole({ ...fixtureGame, ...change, e2e: { ...fixtureGame.e2e, filter: { id: 'tag', value: 'loud' }, ...change.e2e, whole: whole as string } }, fixtureCards).join('\n');
+  // A game that names none has nothing to check, whatever else it sets.
+  assert.deepEqual(checkWhole(fixtureGame, fixtureCards), []);
+  assert.deepEqual(checkWhole(sectionedGame, fixtureCards), []);
+  assert.deepEqual(checkWhole(spokenGame, fixtureCards), []);
+  // The list with every kind chosen is the whole list: every card has a kind.
+  assert.equal(withWhole('?kind=tool,toy,treat'), '');
+  // A query, and no more than one.
+  for (const whole of ['', '?', 'kind=tool,toy,treat', '/fixture/?kind=tool,toy,treat', '?kind=tool,toy,treat#cards', '?kind=tool?kind=toy', 7, null]) {
+    assert.match(withWhole(whole), /^e2e\.whole is .*: the address of the whole list as a query/, String(whole));
+  }
+  // Filters and nothing else: no search, no sort order, no language, nothing the game does not know.
+  for (const [whole, name] of [['?find=hammer', 'find'], ['?kind=tool,toy,treat&sort=size', 'sort'], ['?kind=tool,toy,treat&lang=en', 'lang'], ['?kind=tool,toy,treat&from=a+friend', 'from']] as const) {
+    assert.match(withWhole(whole), new RegExp(`e2e\\.whole: "${name}" is no filter of the game`), whole);
+  }
+  assert.match(withWhole('?kind=tool&kind=toy,treat'), /e2e\.whole: "kind" stands in it more than once/);
+  // As the site writes it: the values in the order of the field, the filters in the order of the config.
+  assert.match(withWhole('?kind=toy,tool,treat'), /e2e\.whole is "\?kind=toy,tool,treat", and the site writes that view as "\?kind=tool,toy,treat"/);
+  assert.match(withWhole('?kind=tool,toy,treat,gone'), /the site writes that view as "\?kind=tool,toy,treat"/, 'a value the field does not have');
+  assert.match(withWhole('?size=1..6&kind=tool,toy,treat'), /the site writes that view as "\?kind=tool,toy,treat&size=1\.\.6"/);
+  // A range is read as the page reads it, with what the cards hold: one that leaves no card out is no
+  // filter there, and the page writes no parameter for it. The tests would compare with an address
+  // that the page never has.
+  const sized = fixtureCards.filter((card) => typeof card.size === 'number');
+  for (const range of ['0..6', '0..9']) {
+    const named = checkWhole({ ...fixtureGame, e2e: { ...fixtureGame.e2e, filter: { id: 'tag', value: 'loud' }, whole: `?kind=tool,toy,treat&size=${range}` } }, sized).join('\n');
+    assert.match(named, /the site writes that view as "\?kind=tool,toy,treat"/, `a range over every card (${range})`);
+  }
+  // Every card: a list that leaves some out is not the one the tests count on.
+  assert.match(withWhole('?kind=tool,toy'), /e2e\.whole shows 6 of 7 cards/);
+  assert.match(withWhole('?kind=tool,toy,treat&size=1..6'), /e2e\.whole shows 5 of 7 cards/, 'a card without a size, and one below the range');
+  // The filter of the fixtures is turned on and off by itself: not one of the address's own.
+  assert.match(withWhole('?kind=tool,toy,treat', { e2e: { ...fixtureGame.e2e, filter: { id: 'kind', value: 'toy' } } }), /e2e\.filter is "kind", which e2e\.whole turns on/);
+  // Not with sections, and not in more than one language.
+  assert.match(checkWhole({ ...sectionedGame, e2e: { ...fixtureGame.e2e, whole: '?tag=loud' } }, fixtureCards).join('\n'), /e2e\.whole is not for a game with sections/);
+  assert.match(checkWhole({ ...spokenGame, e2e: { ...fixtureGame.e2e, filter: { id: 'tag', value: 'loud' }, whole: '?kind=tool,toy,treat' } }, fixtureCards).join('\n'), /e2e\.whole is not for a game in more than one language/);
 });
 
 test('the settings a game may leave out are checked when it sets them', () => {
@@ -144,6 +194,12 @@ test('the settings a game may leave out are checked when it sets them', () => {
   assert.match(groups([{ id: 'more', filters: ['tag'] }, { id: 'rest', filters: ['rare', 'tag'] }]), /filterGroups "rest": the filter "tag" is in "more" already/);
   assert.match(groups([{ id: 'more', filters: ['tag'], open: 'yes' }]), /filterGroups "more": open is "yes"/);
 
+  // The site icon: a picture in public/, false for none, or nothing said.
+  for (const icon of ['mark.png', 'favicon.ico', 'site/icon-192.webp', false] as const) assert.equal(broken({ site: { ...fixtureGame.site, icon } }), '', String(icon));
+  for (const icon of ['', 'mark', 'mark.txt', '/mark.png', '../mark.png', 'https://example.org/mark.png', true, null]) {
+    assert.match(broken({ site: { ...fixtureGame.site, icon: icon as never } }), /site\.icon is .*: a picture in public\//, String(icon));
+  }
+
   assert.equal(broken({ site: { ...fixtureGame.site, idShown: false } }), '');
   assert.match(broken({ site: { ...fixtureGame.site, idShown: 'no' as never } }), /site\.idShown is "no"/);
 
@@ -158,6 +214,26 @@ test('the settings a game may leave out are checked when it sets them', () => {
   assert.match(broken({ robots: { disallow: ['Example Bot'] } }), /"Example Bot" is not a crawler's name/);
   assert.match(broken({ robots: { disallow: ['ExampleBot\nDisallow: /'] } }), /is not a crawler's name/, 'nothing reaches the file as a line of its own');
   assert.match(broken({ robots: { disallow: ['ExampleBot', 'examplebot'] } }), /names a crawler twice/);
+  // A note is a text, and it has a group to stand above.
+  assert.equal(broken({ robots: { disallow: ['ExampleBot'], note: 'Crawlers that gather text.\n\nUser-agent: * is no rule here.' } }), '');
+  for (const note of ['', '  \n', 7, null]) assert.match(broken({ robots: { disallow: ['ExampleBot'], note: note as string } }), /robots\.note is .*a text for whoever reads robots\.txt/s, String(note));
+  assert.match(broken({ robots: { disallow: [], note: 'Nobody is asked to stay out.' } }), /robots\.note stands above the group .* there is no group/);
+});
+
+test('the switch for the files on a ground says yes or no, and nothing else', () => {
+  // The game as the scripts read it: the config with the settings of src/game/build.ts.
+  const withSwitch = (ground: unknown) => checkGame({ ...fixtureGame, ground } as AnyGame);
+  assert.deepEqual(withSwitch({ show: true }), []);
+  assert.deepEqual(withSwitch({ show: false }), []);
+  assert.deepEqual(withSwitch(undefined), [], 'a site without such a file names none');
+  // A switch that is read as "shown" because it does not say "false" would show what the owner took off.
+  for (const wrong of [{ show: 'false' }, { show: 0 }, {}, { hide: true }, { show: false, files: ['public/art/quay.webp'] }, false, null, 'off', [false]]) {
+    assert.deepEqual(
+      withSwitch(wrong),
+      [`ground is ${JSON.stringify(wrong)}: { show: true } shows the files that stand on a ground, { show: false } takes every one of them off the site`],
+      JSON.stringify(wrong),
+    );
+  }
 });
 
 test('the JSON Schema says what the config says', () => {
@@ -172,4 +248,48 @@ test('the JSON Schema says what the config says', () => {
   assert.equal(card.properties.rare!.const, true);
   assert.equal(card.additionalProperties, false);
   assert.match(String(card.properties.text!.description), /\[coin\] \[star\]/);
+});
+
+test('a game in more than one language names each: its code, its own name, what the first language calls it, what is said of it', () => {
+  assert.deepEqual(checkGame(spokenGame), []);
+  const spoken = (change: Partial<AnyGame>): AnyGame => ({ ...spokenGame, ...change });
+  const found = (game: AnyGame, words: RegExp) => assert.ok(checkGame(game).some((problem) => words.test(problem)), `${String(words)} in\n${checkGame(game).join('\n')}`);
+  // The code stands in the address and in `<html lang>`.
+  found(spoken({ languages: ['en', 'de_AT'], texts: { ...spokenGame.texts, de_AT: { 'language.de_AT': 'x' } } }), /language "de_AT": a language is named by its code/);
+  found(spoken({ languages: ['en', 'qaa', 'QAA'] }), /language "QAA" is in languages twice/);
+  // The choice of languages shows two names for each.
+  found(spoken({ texts: { ...spokenGame.texts, qab: {} } }), /texts\.qab has no "language\.qab": the language's own name/);
+  found(spoken({ texts: { ...spokenGame.texts, en: { ...spokenGame.texts.en, 'language.qab': '' } } }), /texts\.en has no "language\.qab": what the first language calls it/);
+  // English names itself in the kit's own table, wherever it stands in the list.
+  assert.deepEqual(checkGame(spoken({ languages: ['qaa', 'en'], languageSettings: {}, texts: { qaa: { ...spokenGame.texts.en, 'language.qaa': 'Longishaeno' }, en: {} } })), []);
+  // A game in one language needs none of it.
+  assert.deepEqual(checkGame(fixtureGame), []);
+  // What is said of a language.
+  const settings = (languageSettings: unknown) => spoken({ languageSettings: languageSettings as AnyGame['languageSettings'] });
+  found(settings({ xx: { dir: 'rtl' } }), /languageSettings: "xx" is not in languages/);
+  found(settings({ qab: { dir: 'right' } }), /languageSettings\.qab: dir is "right"/);
+  found(settings({ qab: { locale: 'en GB' } }), /languageSettings\.qab: locale is "en GB"/);
+  found(settings({ qab: { fromBrowser: 'yes' } }), /languageSettings\.qab: fromBrowser is "yes"/);
+  found(settings({ en: { fromBrowser: true } }), /languageSettings\.en: fromBrowser .* the first needs no saying/);
+  found(settings({ qab: { partial: 1 } }), /languageSettings\.qab: partial is 1/);
+  found(settings({ qab: { rtl: true } }), /languageSettings\.qab: "rtl" is no setting of a language/);
+  found(settings(['qab']), /languageSettings is /);
+  assert.deepEqual(checkGame(settings({ en: { locale: 'en-GB' }, qab: { dir: 'rtl', partial: true }, qaa: { fromBrowser: true } })), []);
+  // The mark on the button is an icon of the game.
+  assert.deepEqual(checkGame(spoken({ marks: { language: 'coin' } })), []);
+  found(spoken({ marks: { language: 'globe' } }), /marks\.language: "globe" is no icon of this game/);
+  found(spoken({ marks: { note: 'coin' } as AnyGame['marks'] }), /marks: "note" is no place for a mark/);
+});
+
+test('a file of card texts may say what each of its texts is from, and of no other text', () => {
+  assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, { f1: { name: 'Kladivo', text: 'Zaplať 1 [coin].', $from: { text: 'machine', name: 'printed' } } }), []);
+  assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, { f1: { name: 'Kladivo', $from: { text: 'machine' } } }), [
+    'translation of "f1": "$from" speaks of "text", which this entry does not translate',
+  ]);
+  assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, { f1: { name: 'Kladivo', $from: 'machine' } }), [
+    'translation of "f1": "$from" is "machine": an object of text field → what the text is from',
+  ]);
+  assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, { f1: { name: 'Kladivo', $from: { name: '' } } }), [
+    'translation of "f1": "$from.name" is "": a word of the site\'s own for where the text is from',
+  ]);
 });

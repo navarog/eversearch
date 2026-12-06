@@ -3,12 +3,19 @@
  * data. Both return a list of problems in plain words; an empty list is a pass.
  * The data test, the build and `npm run data:check` all call these.
  */
-import { RESERVED_PARAMS, SEARCH_TERM_PARAMS, gridCardHeight, type AnyGame, type FieldDef } from './define.ts';
+import { RESERVED_PARAMS, SEARCH_TERM_PARAMS, gridCardHeight, isIconFile, type AnyCard, type AnyGame, type FieldDef } from './define.ts';
+import { FROM_KEY } from './i18n.ts';
+import { LANGUAGE_CODE } from './language.ts';
+import { en } from '../i18n/en.ts';
 import { cardSlugs } from './slugs.ts';
 import { iconTokens } from './text.ts';
+import { parseView, viewQuery } from './url.ts';
+import { prepare, rangeBounds, runView } from './view.ts';
 
 const VALUE = /^[A-Za-z0-9_-]+$/;
 const PARAM = /^[a-z][a-z0-9]*$/;
+/** The longest a word may be that stands in place of an icon's picture. */
+const WORD_LENGTH = 16;
 const SEARCH_TERM = 'visit counting reads a parameter of this name as a search term: take another name';
 /** A branch name as the workflow gets it: parts of letters, digits, ".", "_" and "-", with "/" between them. */
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
@@ -82,10 +89,77 @@ export function checkGame(game: AnyGame): string[] {
     if (file !== undefined && (typeof file !== 'string' || !/^[A-Za-z0-9._-]+\.(svg|png|webp|avif|jpe?g|gif)$/.test(file))) {
       problems.push(`icon "${token}": file is ${describe(file)}: the name of a picture in public/icons/, such as "${token}.webp", or leave it out for ${token}.svg`);
     }
+    const { word, ink }: { word?: unknown; ink?: unknown } = game.icons[token]!;
+    if (word !== undefined) {
+      if (typeof word !== 'string' || word.trim() === '' || word !== word.trim() || /[\r\n\t]/.test(word) || [...word].length > WORD_LENGTH) {
+        problems.push(`icon "${token}": word is ${describe(word)}: a letter, a number or a short word (${WORD_LENGTH} characters at the most), shown in place of a picture`);
+      }
+      if (file !== undefined || ink !== undefined) problems.push(`icon "${token}": an icon is a word or a picture: with "word" it has no "file" and no "ink"`);
+    }
+    if (ink !== undefined && typeof ink !== 'boolean') problems.push(`icon "${token}": ink is ${describe(ink)}: true, false, or leave it out`);
   }
 
+  const seen = new Set<string>();
   for (const language of game.languages) {
     if (!game.texts[language]) problems.push(`language "${language}" has no table in texts`);
+    // The code stands in the address (`lang=`), in `<html lang>` and in the name of the language's file of card texts.
+    if (typeof language !== 'string' || !LANGUAGE_CODE.test(language)) {
+      problems.push(`language ${describe(language)}: a language is named by its code, such as "de", "pt-BR" or "zh-Hant"`);
+    }
+    if (seen.has(String(language).toLowerCase())) problems.push(`language "${language}" is in languages twice`);
+    seen.add(String(language).toLowerCase());
+  }
+  if (game.languages.length > 1) {
+    // The choice of languages names each one twice: as its speakers write it, and as the first language calls it.
+    // (The kit's own table knows what English calls itself.)
+    const kit: Readonly<Record<string, string>> = en;
+    for (const language of game.languages) {
+      const key = `language.${language}`;
+      if (!(game.texts[language]?.[key] ?? kit[key])) {
+        problems.push(`texts.${language} has no "${key}": the language's own name for itself, as the choice of languages shows it`);
+      }
+      if (language !== game.languages[0] && !(game.texts[game.languages[0]]?.[key] ?? kit[key])) {
+        problems.push(`texts.${game.languages[0]} has no "${key}": what the first language calls it, shown beside its own name`);
+      }
+    }
+  }
+  if (game.languageSettings !== undefined) {
+    const settings: unknown = game.languageSettings;
+    if (typeof settings !== 'object' || settings === null || Array.isArray(settings)) {
+      problems.push(`languageSettings is ${describe(settings)}: an object of language → { dir, locale, fromBrowser, partial }`);
+    } else {
+      for (const [language, said] of Object.entries(settings as Record<string, unknown>)) {
+        if (!game.languages.includes(language)) {
+          problems.push(`languageSettings: "${language}" is not in languages`);
+          continue;
+        }
+        if (typeof said !== 'object' || said === null || Array.isArray(said)) {
+          problems.push(`languageSettings.${language} is ${describe(said)}: { dir, locale, fromBrowser, partial }, each of which may be left out`);
+          continue;
+        }
+        const { dir, locale, fromBrowser, partial, ...more } = said as Record<string, unknown>;
+        for (const name of Object.keys(more)) problems.push(`languageSettings.${language}: "${name}" is no setting of a language (there are: dir, locale, fromBrowser, partial)`);
+        if (dir !== undefined && dir !== 'ltr' && dir !== 'rtl') problems.push(`languageSettings.${language}: dir is ${describe(dir)}: "ltr" or "rtl", or leave it out`);
+        if (locale !== undefined && (typeof locale !== 'string' || !LANGUAGE_CODE.test(locale))) {
+          problems.push(`languageSettings.${language}: locale is ${describe(locale)}: a tag such as "en-GB", or leave it out`);
+        }
+        if (fromBrowser !== undefined && typeof fromBrowser !== 'boolean') problems.push(`languageSettings.${language}: fromBrowser is ${describe(fromBrowser)}: true, false, or leave it out`);
+        if (fromBrowser === true && language === game.languages[0]) {
+          problems.push(`languageSettings.${language}: fromBrowser says that a visit may begin in a language other than the first; the first needs no saying`);
+        }
+        if (partial !== undefined && typeof partial !== 'boolean') problems.push(`languageSettings.${language}: partial is ${describe(partial)}: true, false, or leave it out`);
+      }
+    }
+  }
+  if (game.marks !== undefined) {
+    const marks: unknown = game.marks;
+    if (typeof marks !== 'object' || marks === null || Array.isArray(marks)) problems.push(`marks is ${describe(marks)}: { language: '<icon token>' }`);
+    else {
+      for (const [place, token] of Object.entries(marks as Record<string, unknown>)) {
+        if (place !== 'language') problems.push(`marks: "${place}" is no place for a mark (there is: language)`);
+        else if (typeof token !== 'string' || !game.icons[token]) problems.push(`marks.${place}: ${describe(token)} is no icon of this game: name a token of "icons"`);
+      }
+    }
   }
   // The default language must name everything the game adds to the screen.
   const table = game.texts[game.languages[0]] ?? {};
@@ -189,6 +263,9 @@ export function checkGame(game: AnyGame): string[] {
       }
     }
   }
+  if (site.icon !== undefined && site.icon !== false && !isIconFile(site.icon)) {
+    problems.push(`site.icon is ${describe(site.icon)}: a picture in public/, such as "mark.png"; false for a site without an icon; left out for favicon.svg`);
+  }
   if (site.idShown !== undefined && typeof site.idShown !== 'boolean') {
     problems.push(`site.idShown is ${describe(site.idShown)}: true, false, or leave it out`);
   }
@@ -211,13 +288,30 @@ export function checkGame(game: AnyGame): string[] {
       const lower = names.filter((name) => typeof name === 'string').map((name) => name.toLowerCase());
       if (new Set(lower).size !== lower.length) problems.push('robots.disallow names a crawler twice (crawlers do not tell capitals from small letters)');
     }
+    const note: unknown = game.robots.note;
+    if (note !== undefined) {
+      if (typeof note !== 'string' || note.trim() === '') problems.push(`robots.note is ${describe(note)}: a text for whoever reads robots.txt, written above the group as comment lines; or leave it out`);
+      else if (!Array.isArray(names) || names.length === 0) problems.push('robots.note stands above the group of the crawlers that robots.disallow names: with none named there is no group to write it above');
+    }
+  }
+  // The switch for the files on a ground stands in src/game/build.ts only: the game as the scripts read it has it.
+  const ground: unknown = (game as { ground?: unknown }).ground;
+  if (ground !== undefined) {
+    const { show, ...rest } = (typeof ground === 'object' && ground !== null && !Array.isArray(ground) ? ground : {}) as Record<string, unknown>;
+    if (typeof show !== 'boolean' || Object.keys(rest).length > 0) {
+      problems.push(`ground is ${JSON.stringify(ground)}: { show: true } shows the files that stand on a ground, { show: false } takes every one of them off the site`);
+    }
   }
   if (game.grid.minCardWidth > 296) {
     problems.push('grid.minCardWidth must be 296 or less, so one card fits a 320 px wide screen');
   }
-  for (const width of [game.grid.minCardWidth, 296, 360, 600]) {
-    const height = gridCardHeight(game.grid, width);
-    if (!Number.isFinite(height) || height < 80) problems.push(`grid.cardHeight gives ${height} for a card ${width} px wide`);
+  for (const language of game.languages) {
+    for (const width of [game.grid.minCardWidth, 296, 360, 600]) {
+      const height = gridCardHeight(game.grid, width, language);
+      if (!Number.isFinite(height) || height < 80) {
+        problems.push(`grid.cardHeight gives ${height} for a card ${width} px wide${game.languages.length > 1 ? ` on a page in "${language}"` : ''}`);
+      }
+    }
   }
   return problems;
 }
@@ -360,10 +454,59 @@ export function checkTranslations(game: AnyGame, cards: readonly { id: string }[
       continue;
     }
     for (const [key, value] of Object.entries(own as Record<string, unknown>)) {
+      if (key === FROM_KEY) {
+        // Where each text is from, in the site's own words: about texts of this entry, and nothing else.
+        if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+          problems.push(`translation of "${id}": "${FROM_KEY}" is ${describe(value)}: an object of text field → what the text is from`);
+          continue;
+        }
+        for (const [field, from] of Object.entries(value as Record<string, unknown>)) {
+          if (field === FROM_KEY || !(field in (own as Record<string, unknown>))) problems.push(`translation of "${id}": "${FROM_KEY}" speaks of "${field}", which this entry does not translate`);
+          if (typeof from !== 'string' || from.trim() === '') problems.push(`translation of "${id}": "${FROM_KEY}.${field}" is ${describe(from)}: a word of the site's own for where the text is from`);
+        }
+        continue;
+      }
       const def = game.fields[key];
       if (!def || def.kind !== 'text') problems.push(`translation of "${id}": "${key}" is not a text field`);
       else for (const problem of checkValue(key, def, value, game)) problems.push(`translation of "${id}": ${problem}`);
     }
   }
+  return problems;
+}
+
+/**
+ * Checks `e2e.whole`, the address of the list the inherited browser tests work on, where a site names
+ * one: it is a query that turns filters on and nothing else, is written as the site writes it, and
+ * shows every card. The tests open it in place of the plain address, read the number on the "Filters"
+ * button with its filters in it, and turn `e2e.filter` on and off beside them. Not for a game with
+ * sections (each section has its own address already) or with more than one language (the tests of
+ * the languages are about plain addresses). Nothing to check for a game that names no address.
+ */
+export function checkWhole(game: AnyGame, cards: readonly AnyCard[]): string[] {
+  const whole: unknown = game.e2e.whole;
+  if (whole === undefined) return [];
+  if (typeof whole !== 'string' || !/^\?[^?#]+$/.test(whole)) {
+    return [`e2e.whole is ${describe(whole)}: the address of the whole list as a query, such as "?set=a,b" (leave it out where the plain address shows the list)`];
+  }
+  const problems: string[] = [];
+  if (game.sections) problems.push('e2e.whole is not for a game with sections: the tests open the first section, and every section has an address of its own');
+  if (game.languages.length > 1) problems.push('e2e.whole is not for a game in more than one language: the tests of the languages are about the plain address');
+  const names = [...new URLSearchParams(whole).keys()];
+  for (const name of new Set(names)) {
+    if (!game.filters.some((filter) => filter.id === name)) problems.push(`e2e.whole: "${name}" is no filter of the game: the address turns filters on and nothing else (no search, no sort order, no language)`);
+    else if (names.filter((other) => other === name).length > 1) problems.push(`e2e.whole: "${name}" stands in it more than once`);
+  }
+  if (problems.length > 0) return problems;
+  // Read as the page reads it, with what the cards hold: a range that leaves no card out is no filter
+  // there, and the page writes no parameter for it.
+  const view = parseView(game, whole, rangeBounds(game, cards));
+  const written = viewQuery(game, view);
+  if (written !== whole) {
+    problems.push(`e2e.whole is "${whole}", and the site writes that view as "${written}": the tests compare addresses, so name it as the site writes it`);
+    return problems;
+  }
+  const shown = runView(prepare(game, cards), view).cards.length;
+  if (shown !== cards.length) problems.push(`e2e.whole shows ${shown} of ${cards.length} cards: it is the address of the list with every card`);
+  if (names.includes(game.e2e.filter.id)) problems.push(`e2e.filter is "${game.e2e.filter.id}", which e2e.whole turns on: the tests turn e2e.filter on and off by itself, so take a filter the address leaves alone`);
   return problems;
 }

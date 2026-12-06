@@ -5,9 +5,9 @@
  * of every card, the credits page, `404.html`, the sitemap and `robots.txt`.
  */
 import { en } from '../i18n/en.ts';
-import type { AnyCard, AnyGame } from './define.ts';
+import { SITE_ICON_TYPES, siteIcon, type AnyCard, type AnyGame } from './define.ts';
 import { makeTranslator, type Translator } from './i18n.ts';
-import type { Permission } from './sources.ts';
+import { GROUND_TEXTS, creditGroups, groundGroups, madeByModel, noticeCounts, onGround, type Ground, type Permission } from './sources.ts';
 import { noticeParagraphs, plainText, truncate } from './text.ts';
 
 export const HEAD_START = '<!--kit:head-->';
@@ -59,6 +59,18 @@ export function themeScript(game: AnyGame): string {
   );
 }
 
+/**
+ * The tag that names the site's icon. A site without one says so with an address that holds
+ * nothing: a page that names no icon at all sends the browser to the top of the host for
+ * `favicon.ico`, which is another site's file where the site is a folder of a host.
+ */
+function iconTag(game: AnyGame): string {
+  const file = siteIcon(game);
+  if (file === null) return '<link rel="icon" href="data:,">';
+  const type = SITE_ICON_TYPES[(file.split('.').pop() ?? '').toLowerCase()];
+  return `<link rel="icon" href="${escapeHtml(game.site.basePath + file)}"${type ? ` type="${type}"` : ''}>`;
+}
+
 export function headHtml(game: AnyGame, page: PageMeta): string {
   const { site } = game;
   const base = site.basePath;
@@ -68,7 +80,7 @@ export function headHtml(game: AnyGame, page: PageMeta): string {
     `<meta name="description" content="${escapeHtml(page.description)}">`,
     page.noindex ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href="${escapeHtml(url)}">`,
     `<meta name="theme-color" content="${escapeHtml(site.themeColor.light)}">`,
-    `<link rel="icon" href="${base}favicon.svg" type="image/svg+xml">`,
+    iconTag(game),
     '<meta property="og:type" content="website">',
     `<meta property="og:site_name" content="${escapeHtml(site.name)}">`,
     `<meta property="og:title" content="${escapeHtml(page.title)}">`,
@@ -109,9 +121,11 @@ export function homeMeta(game: AnyGame): PageMeta {
  * with its paragraphs and links) and the site's own links. The app's footer says the same once it
  * runs; a crawler, a link preview and a visitor without JavaScript read it here. `permitted` is the
  * number of files the site shows with permission (see sources.ts): with one or more, the notice says
- * that not everything here is open, and leads to the credits, which name them.
+ * that not everything here is open, and leads to the credits, which name them. `model` is the number
+ * of pictures a model made: with one or more, the notice says that the site shows such pictures, in
+ * a sentence of its own, and leads to the credits as well.
  */
-export function noticeHtml(game: AnyGame, permitted = 0): string {
+export function noticeHtml(game: AnyGame, permitted = 0, model = 0): string {
   const { site } = game;
   const t = pageTexts(game);
   const notice = t('footer.notice', { publisher: site.publisher, game: site.game });
@@ -121,19 +135,20 @@ export function noticeHtml(game: AnyGame, permitted = 0): string {
       return `<p>${inner.join('')}</p>`;
     })
     .join('');
-  const notOpen =
-    permitted > 0 ? `<p data-permission-notice>${escapeHtml(t('footer.permission'))} <a href="${site.basePath}credits/">${escapeHtml(t('footer.credits'))}</a></p>` : '';
+  const credits = `<a href="${site.basePath}credits/">${escapeHtml(t('footer.credits'))}</a>`;
+  const notOpen = permitted > 0 ? `<p data-permission-notice>${escapeHtml(t('footer.permission'))} ${credits}</p>` : '';
+  const byModel = model > 0 ? `<p data-model-notice>${escapeHtml(t('footer.model'))} ${credits}</p>` : '';
   const links = (site.links ?? []).map((link) => `<li><a href="${escapeHtml(link.url)}">${escapeHtml(link.name)}</a></li>`).join('');
-  return `<footer class="kit-static kit-static--notice" data-notice>${paragraphs}${notOpen}${links ? `<ul>${links}</ul>` : ''}</footer>`;
+  return `<footer class="kit-static kit-static--notice" data-notice>${paragraphs}${notOpen}${byModel}${links ? `<ul>${links}</ul>` : ''}</footer>`;
 }
 
 /** What a visitor without JavaScript, and a crawler, reads on the front page. */
-export function homeBody(game: AnyGame, permitted = 0): string {
+export function homeBody(game: AnyGame, permitted = 0, model = 0): string {
   return (
     `<main class="kit-static"><h1>${escapeHtml(game.site.name)}</h1>` +
     `<p>${escapeHtml(game.site.description)}</p>` +
     `<noscript><p>${escapeHtml(pageTexts(game)('page.noScript'))}</p></noscript></main>` +
-    noticeHtml(game, permitted)
+    noticeHtml(game, permitted, model)
   );
 }
 
@@ -180,13 +195,13 @@ export function cardMeta(game: AnyGame, card: AnyCard, slug: string): PageMeta {
   };
 }
 
-export function cardBody(game: AnyGame, card: AnyCard, permitted = 0): string {
+export function cardBody(game: AnyGame, card: AnyCard, permitted = 0, model = 0): string {
   const facts = cardFacts(game, card).map((fact) => `<li>${escapeHtml(fact)}</li>`).join('');
   const texts = cardTexts(game, card).map((text) => `<p>${escapeHtml(text)}</p>`).join('');
   return (
     `<main class="kit-static"><p><a href="${game.site.basePath}">${escapeHtml(game.site.name)}</a></p>` +
     `<h1>${escapeHtml(card.name)}</h1>${facts ? `<ul>${facts}</ul>` : ''}${texts}</main>` +
-    noticeHtml(game, permitted)
+    noticeHtml(game, permitted, model)
   );
 }
 
@@ -211,38 +226,67 @@ export interface CreditLine {
   readonly licence?: string;
   /** In place of a licence: who allowed the site to show the file, and where that is written down. */
   readonly permission?: Permission;
+  /** A model made the picture: the model, and whether it wrote the picture as code (`madeByModel` of the entry). */
+  readonly madeByModel?: { readonly model: string; readonly code?: boolean };
+  /** In place of a licence and of a permission: the ground the site shows the file on (`ground` of the entry). */
+  readonly ground?: Ground;
   /** The line the asset asks to be credited with (`credit` in `data/sources.json`). */
   readonly credit?: string;
 }
 
 /**
  * The credits page as written at build time. What the site shows with permission stands first, under
- * its own heading, and is in no list that names a licence.
+ * its own heading, then the pictures a model made, under theirs, then the files the site shows on a
+ * ground of its own, under a heading the site words: none of the three is in a list that names a
+ * licence, and no file on a ground stands under the heading of the files shown with permission.
  */
 export function creditsBody(game: AnyGame, credits: readonly CreditLine[]): string {
   const t = pageTexts(game);
-  const item = (c: CreditLine, how: string) => {
-    const line = c.credit ? `<br>${escapeHtml(c.credit)}` : '';
-    return `<li>${escapeHtml(c.title)}, ${escapeHtml(c.author)}${how}${line}</li>`;
+  const line = (c: CreditLine) => (c.credit ? `<br>${escapeHtml(c.credit)}` : '');
+  const item = (c: CreditLine, how: string, titles: readonly string[] = [c.title]) => `<li>${titles.map(escapeHtml).join('; ')}, ${escapeHtml(c.author)}${how}${line(c)}</li>`;
+  /** Who allowed it, where that is written down, what was allowed: of a permission, or of the ruling a model's picture is shown on. */
+  const allowed = (c: CreditLine, words: string) => {
+    if (!c.permission) return '';
+    const { by, record, terms } = c.permission;
+    // A file of the repository is not served with the site: the page says where it is.
+    const where = record.startsWith('https://') ? `<a href="${escapeHtml(record)}">${escapeHtml(record)}</a>` : escapeHtml(t('credits.permission.file', { file: record }));
+    return `. ${escapeHtml(t(words, { by }))} (${where})${terms ? `. ${escapeHtml(terms)}` : ''}`;
   };
-  const permitted = credits.filter((c) => c.permission);
-  const open = credits.filter((c) => !c.permission).map((c) => item(c, `, ${escapeHtml(c.licence ?? '')}`)).join('');
-  const notOpen = permitted
-    .map((c) => {
-      const { by, record, terms } = c.permission!;
-      // A file of the repository is not served with the site: the page says where it is.
-      const where = record.startsWith('https://') ? `<a href="${escapeHtml(record)}">${escapeHtml(record)}</a>` : escapeHtml(t('credits.permission.file', { file: record }));
-      return item(c, `. ${escapeHtml(t('credits.permission.by', { by }))} (${where})${terms ? `. ${escapeHtml(terms)}` : ''}`);
+  const made = credits.filter(madeByModel);
+  const permitted = credits.filter((c) => c.permission && !madeByModel(c));
+  // Files with the same author, licence and credit line are one entry: their titles, then the line once.
+  const open = creditGroups(credits.filter((c) => !c.permission && !madeByModel(c) && !onGround(c)))
+    .map((group) => item(group[0]!, `, ${escapeHtml(group[0]!.licence ?? '')}`, group.map((c) => c.title)))
+    .join('');
+  const notOpen = permitted.map((c) => item(c, allowed(c, 'credits.permission.by'))).join('');
+  // The pictures one model made the same way, with one line and on one ruling, are one entry as well.
+  // The model stands where an author would: such a picture has none.
+  const byModel = creditGroups(made)
+    .map((group) => {
+      const c = group[0]!;
+      const how = t(c.madeByModel!.code ? 'credits.model.written' : 'credits.model.generated', { model: c.madeByModel!.model });
+      return `<li>${group.map((member) => escapeHtml(member.title)).join('; ')}, ${escapeHtml(how)}${allowed(c, 'credits.model.ruling')}${line(c)}</li>`;
     })
     .join('');
-  const lists = notOpen
-    ? `<section data-permission><h2>${escapeHtml(t('credits.permission.title'))}</h2><p>${escapeHtml(t('credits.permission.intro'))}</p><ul>${notOpen}</ul></section>` +
-      `<h2>${escapeHtml(t('credits.open'))}</h2><ul>${open}</ul>`
-    : `<ul>${open}</ul>`;
+  // The files on a ground: the author, whose the file is, the credit line and the ground, once for the
+  // files that share all four. Every word of it is the site's; the kit adds the sign before the owner.
+  const grounded = groundGroups(credits.filter(onGround))
+    .map((group) => {
+      const c = group[0]!;
+      const { owner, words } = c.ground!;
+      return `<li>${group.map((member) => escapeHtml(member.title)).join('; ')}, ${escapeHtml(c.author)}${owner ? `, © ${escapeHtml(owner)}` : ''}${line(c)}<br>${escapeHtml(words)}</li>`;
+    })
+    .join('');
+  const apart =
+    (notOpen ? `<section data-permission><h2>${escapeHtml(t('credits.permission.title'))}</h2><p>${escapeHtml(t('credits.permission.intro'))}</p><ul>${notOpen}</ul></section>` : '') +
+    (byModel ? `<section data-model><h2>${escapeHtml(t('credits.model.title'))}</h2><p>${escapeHtml(t('credits.model.intro'))}</p><ul>${byModel}</ul></section>` : '') +
+    (grounded ? `<section data-ground><h2>${escapeHtml(t(GROUND_TEXTS.title))}</h2><p>${escapeHtml(t(GROUND_TEXTS.intro))}</p><ul>${grounded}</ul></section>` : '');
+  const lists = apart ? `${apart}<h2>${escapeHtml(t('credits.open'))}</h2><ul>${open}</ul>` : `<ul>${open}</ul>`;
+  const counts = noticeCounts(credits);
   return (
     `<main class="kit-static"><p><a href="${game.site.basePath}">${escapeHtml(game.site.name)}</a></p>` +
     `<h1>${escapeHtml(t('credits.title'))}</h1>${lists}</main>` +
-    noticeHtml(game, permitted.length)
+    noticeHtml(game, counts.permitted, counts.model)
   );
 }
 
@@ -257,13 +301,46 @@ function namedCrawlers(game: AnyGame): string {
 }
 
 /**
+ * Where a line ends for some reader of `robots.txt`: at a line feed, at a carriage return with or
+ * without one, and at the rarer marks that a reader which splits a text into lines takes for an end
+ * (a form feed, a line separator). What follows any of them in the note begins a comment line of its own.
+ */
+const LINE_ENDS = new Set(['\n', '\r', '\u000b', '\u000c', '\u001c', '\u001d', '\u001e', '\u0085', '\u2028', '\u2029']);
+
+/** The lines of a text, for any reader's idea of a line. */
+function linesOf(text: string): string[] {
+  const lines: string[] = [];
+  let line = '';
+  for (let at = 0; at < text.length; at += 1) {
+    const ch = text[at]!;
+    if (!LINE_ENDS.has(ch)) line += ch;
+    else {
+      lines.push(line);
+      line = '';
+      if (ch === '\r' && text[at + 1] === '\n') at += 1;
+    }
+  }
+  return [...lines, line];
+}
+
+/**
+ * The site's note on the crawlers it names (`robots.note`), as the comment lines that stand above their
+ * group: every line of it after a "#", so that nothing of it is read as a rule.
+ */
+function crawlersNote(game: AnyGame): string {
+  const note = game.robots?.note?.trim();
+  if (!note) return '';
+  return `${linesOf(note).map((line) => (line.trim() ? `# ${line.trim()}` : '#')).join('\n')}\n`;
+}
+
+/**
  * `robots.txt`: first the crawlers the site asks to stay out, when it names any, then the kit's own lines:
  * everyone else is welcome, and here is the sitemap. A crawler keeps to the group that names it and
  * does not read on to the one for everyone.
  */
 export function robotsTxt(game: AnyGame): string {
   const named = namedCrawlers(game);
-  const out = named ? `${named}Disallow: /\n\n` : '';
+  const out = named ? `${crawlersNote(game)}${named}Disallow: /\n\n` : '';
   return `${out}User-agent: *\nAllow: /\n\nSitemap: ${pageUrl(game, 'sitemap.xml')}\n`;
 }
 
@@ -276,7 +353,7 @@ export function robotsForHost(game: AnyGame): string | null {
   const base = game.site.basePath;
   if (base === '/') return null;
   const named = namedCrawlers(game);
-  const out = named ? `${named}Disallow: ${base}\n\n` : '';
+  const out = named ? `${crawlersNote(game)}${named}Disallow: ${base}\n\n` : '';
   return `${out}Sitemap: ${pageUrl(game, 'sitemap.xml')}\n`;
 }
 
@@ -321,4 +398,14 @@ export function picturesSavedAhead(
 ): string[] {
   const total = pictures.reduce((sum, picture) => sum + picture.bytes, 0);
   return total <= limit ? pictures.map((picture) => picture.file) : [];
+}
+
+/**
+ * The list of what the service worker saves right after the first visit, each file once and in the
+ * order given. A file may be named by two of the lists (a site icon that is also one of the game's
+ * icons or one of its pictures, a preloaded font), and a worker that is handed one address twice
+ * saves nothing at all: its install fails.
+ */
+export function savedOnFirstVisit(...lists: readonly (readonly string[])[]): string[] {
+  return [...new Set(lists.flat())];
 }

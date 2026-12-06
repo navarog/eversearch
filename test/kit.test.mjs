@@ -116,6 +116,24 @@ test("every browser context the kit's browser tests open themselves has Google's
   }
 });
 
+test('the inherited browser tests open the list through the door a site may set (e2e.whole)', () => {
+  // A site whose plain address shows a first visit a part of its cards names the address of its whole
+  // list, and the tests work on that one: `openList` and `listQuery` of the fixtures. A test that
+  // opened the plain address itself would run on another list there, and pass or fail by what that
+  // list happens to hold. The tests of sections are about the plain address: a game with sections
+  // names no such address.
+  const lines = readFileSync(path.join(root, 'e2e/site.spec.ts'), 'utf8').split('\n');
+  const from = lines.findIndex((line) => line.startsWith("test.describe('sections'"));
+  const to = lines.findIndex((line, at) => at > from && line.startsWith('test.describe('));
+  assert.ok(from > 0 && to > from, 'the tests of sections are found');
+  // The forms such a line is written in: the plain address by itself, with options, or with a query
+  // written straight after it. An address put together in a variable first is not seen: this catches a slip.
+  const plain = /\bopenGrid\(|\.goto\(\s*basePath\s*[),]|\.goto\(\s*basePath\s*\+\s*['"`]\?|\.goto\(\s*`\$\{basePath\}(\?|`)/;
+  const direct = lines.flatMap((line, at) => ((at < from || at >= to) && plain.test(line) ? [`e2e/site.spec.ts:${at + 1}: ${line.trim()}`] : []));
+  assert.deepEqual(direct, [], 'the plain address opened by a test: open the list with openList(page), or with listQuery() in the address');
+  assert.ok(lines.filter((line) => line.includes('await openList(page')).length > 20, 'the tests that open the list are found');
+});
+
 test("a site's package.json and its links to the kit", () => {
   const kit = { name: 'cardsearch-kit', version: '9.9.9', scripts: { test: 'npm run lint && npm run test:new-site', 'new-site': 'x' } };
   // A kit that is not public has no address, and nothing links to it.

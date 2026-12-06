@@ -10,16 +10,21 @@ export type ThemeChoice = 'system' | 'light' | 'dark';
 
 const listeners = new Set<() => void>();
 
+/**
+ * The choice the browser kept. A browser may refuse a page its storage, and it refuses where the
+ * storage is named, before any call of it (`typeof localStorage` throws there as well): so nothing
+ * names the storage outside the `try`. This line runs as the script loads, before the first draw.
+ */
 function read(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_KEY);
     return stored === 'light' || stored === 'dark' ? stored : 'system';
   } catch {
-    return 'system';
+    return 'system'; // no storage, or one that refuses: as the system has it
   }
 }
 
-let choice: ThemeChoice = typeof localStorage === 'undefined' ? 'system' : read();
+let choice: ThemeChoice = read();
 
 function systemTheme(): 'light' | 'dark' {
   return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';

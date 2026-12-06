@@ -5,12 +5,13 @@
  *   <base>card/<slug>/           the grid with one card's details open
  *   <base>credits/               the credits page
  *
- * and, on any of them, `?<section>=…&find=…&<filter>=…&sort=…`:
+ * and, on any of them, `?<section>=…&find=…&<filter>=…&sort=…&lang=…`:
  *   section  set=gale             (a game with sections; the default section is not named)
  *   search   find=lantern         (`q=lantern` in an address from before kit 0.5.0 is read the same)
  *   chips    type=vessel,crew
  *   range    renown=2..4
  *   toggle   starter=1
+ *   language lang=de              (a game with more than one; only where the address needs it: language.ts)
  */
 import { RESERVED_PARAMS, type AnyGame } from './define.ts';
 import { EMPTY_VIEW, defaultSection, fitView, sectionOf, sectionSorts, sectionValues, type SectionFacts, type ViewState } from './view.ts';
@@ -23,6 +24,8 @@ import { EMPTY_VIEW, defaultSection, fitView, sectionOf, sectionSorts, sectionVa
 export const SEARCH_PARAM = 'find';
 /** What the search text was called up to kit 0.4.0. Still read, for good; never written. */
 export const OLD_SEARCH_PARAM = 'q';
+/** The language in the address. */
+export const LANGUAGE_PARAM = 'lang';
 
 export type Route =
   | { readonly name: 'grid' }
@@ -74,6 +77,13 @@ export function parseSection(game: AnyGame, query: string): string | undefined {
   return asked !== null && sectionValues(game).includes(asked) ? asked : undefined;
 }
 
+/** The language a query string names (`lang`); undefined when it names none the game has, or the game has one language. */
+export function parseLanguage(game: Pick<AnyGame, 'languages'>, query: string): string | undefined {
+  if (game.languages.length < 2) return undefined;
+  const asked = new URLSearchParams(query).get(LANGUAGE_PARAM);
+  return asked !== null && game.languages.includes(asked) ? asked : undefined;
+}
+
 /**
  * Reads the view out of a query string. Anything it does not understand is
  * dropped. With `known`, a range is cut to what the data holds, and a range
@@ -121,12 +131,14 @@ export function parseView(game: AnyGame, query: string, known?: Known, section?:
   }
 
   const sort = params.get('sort');
+  const lang = parseLanguage(game, query);
   const view: ViewState = {
     q: params.get(SEARCH_PARAM) ?? params.get(OLD_SEARCH_PARAM) ?? '',
     sort: sort !== null && sectionSorts(game, inSection).some((s) => s.id === sort) ? sort : null,
     chips,
     ranges,
     toggles,
+    ...(lang === undefined ? {} : { lang }),
   };
   if (!game.sections) return view;
   // What the section does not have is no part of a view of it.
@@ -184,6 +196,8 @@ function queryOf(game: AnyGame, view: ViewState, nameDefault: boolean): string {
   }
   // The first sort order is the default; it only needs saying while searching.
   if (view.sort && !(view.sort === sectionSorts(game, section)[0]!.id && view.q.trim() === '')) add('sort', view.sort);
+  // The language last: it says how to read the rest, and is there only where the address needs it.
+  if (view.lang !== undefined && game.languages.length > 1 && game.languages.includes(view.lang)) add(LANGUAGE_PARAM, view.lang);
   return parts.length > 0 ? `?${parts.join('&')}` : '';
 }
 

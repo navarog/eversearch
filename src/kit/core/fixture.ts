@@ -96,4 +96,20 @@ const cards: FixtureCard[] = [
   { id: 'f7', name: 'Ball Bearing', kind: 'tool', size: 0, tags: ['round'], text: 'Rolls under the bench.' },
 ];
 
+/**
+ * The same game in three languages. The two beside English are made up (their codes are of the
+ * range kept for private use): a visit may begin in `qaa` where the browser asks for it, and `qab`
+ * is written from right to left.
+ */
+export const spokenGame: AnyGame = {
+  ...config,
+  languages: ['en', 'qaa', 'qab'],
+  languageSettings: { qaa: { fromBrowser: true }, qab: { dir: 'rtl' } },
+  texts: {
+    en: { ...config.texts.en, 'language.qaa': 'Longish', 'language.qab': 'Rightish' },
+    qaa: { 'language.qaa': 'Longishaeno', 'filter.kind': 'Kindaeno' },
+    qab: { 'language.qab': 'تثق' },
+  },
+};
+
 export const fixtureCards: readonly AnyCard[] = cards;

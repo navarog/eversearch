@@ -8,7 +8,9 @@ test('a push publishes nothing until the owner switches it on', () => {
   assert.deepEqual(deployOf({}), { branch: 'main', onPush: false }, 'a config that says nothing');
   const off = publishes(DEFAULT_DEPLOY, 'push', main);
   assert.equal(off.publish, false);
-  assert.match(off.why, /deploy\.onPush/, 'the reason names the setting');
+  assert.match(off.why, /deploy\.onPush in src\/game\/config\.ts is true/, 'the reason names the setting, and the file when nothing says where it is');
+  assert.match(publishes(DEFAULT_DEPLOY, 'push', main, 'src/game/build.ts').why, /deploy\.onPush in src\/game\/build\.ts is true/, 'and the file the site keeps it in');
+  assert.match(publishes(DEFAULT_DEPLOY, 'push', 'refs/heads/other', 'src/game/build.ts').why, /\(deploy\.branch in src\/game\/build\.ts\)/);
   assert.equal(publishes({ branch: 'main', onPush: true }, 'push', main).publish, true);
 });
 

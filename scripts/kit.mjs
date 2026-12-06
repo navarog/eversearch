@@ -7,7 +7,7 @@
 // `update` hands over to the script of the newer kit (`apply`), so the kit
 // being moved to decides how the move is made.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HANDED_OVER, MANIFEST, buildManifest, checkSite, hashFile, readManifest, sitePackage } from './lib/kit-files.mjs';
@@ -42,20 +42,64 @@ async function check(siteRoot) {
 /**
  * What the site shows with permission and is not open: named every time the site is checked, each file
  * with who allowed it and where that is written down. A record that does not say so fails the check.
+ * The pictures a model made are named as well, with the ruling of the site's owner that they are shown
+ * on; without that ruling on record the check fails. And so are the files the site shows on a ground
+ * of its own, with neither a licence nor a permission; an entry that is not whole fails the check.
  */
 async function checkPermissions(siteRoot) {
   const file = path.join(siteRoot, 'data/sources.json');
   if (!existsSync(file)) return;
-  const { checkSources, permissionLine, permittedAssets } = await import(path.join(siteRoot, 'src/kit/core/sources.ts'));
-  const permitted = permittedAssets(readJson(file).assets ?? []);
-  if (permitted.length === 0) return;
-  console.log(
-    `\nshown with permission, not open: ${permitted.length} file${permitted.length === 1 ? '' : 's'}\n` +
-      permitted.map((entry) => `  ${permissionLine(entry)}`).join('\n'),
+  const { atTheDoor, checkSources, entriesToCheck, groundAssets, groundLine, madeByModel, modelAssets, modelLine, permissionLine, permittedAssets, readRuling, rulingLine } = await import(
+    path.join(siteRoot, 'src/kit/core/sources.ts')
   );
-  const problems = checkSources(permitted, (relative) => existsSync(path.join(siteRoot, relative)));
+  const record = readJson(file);
+  const at = (relative) => path.join(siteRoot, relative);
+  const manifest = readManifest(siteRoot);
+  const { ruling, problems: unruled } = readRuling(
+    record.modelPictures,
+    (relative) => (existsSync(at(relative)) && statSync(at(relative)).isFile() ? readFileSync(at(relative), 'utf8') : null),
+    Object.keys(manifest?.files ?? {}),
+  );
+  const byModel = modelAssets(record.assets ?? []);
+  const permitted = permittedAssets(record.assets ?? []).filter((entry) => !madeByModel(entry));
+  if (permitted.length > 0) {
+    console.log(
+      `\nshown with permission, not open: ${permitted.length} file${permitted.length === 1 ? '' : 's'}\n` +
+        permitted.map((entry) => `  ${permissionLine(entry)}`).join('\n'),
+    );
+  }
+  if (byModel.length > 0) {
+    console.log(
+      `\nmade by a model: ${byModel.length} picture${byModel.length === 1 ? '' : 's'}${ruling ? `, shown on ${rulingLine(ruling)}` : ''}\n` +
+        byModel.map((entry) => `  ${modelLine(entry)}`).join('\n'),
+    );
+  }
+  const onGround = groundAssets(record.assets ?? []);
+  if (onGround.length > 0) {
+    console.log(
+      `\non a ground, with neither a licence nor a permission: ${onGround.length} file${onGround.length === 1 ? '' : 's'} ` +
+        '(shown while "ground.show" in src/game/build.ts is true)\n' +
+        onGround.map((entry) => `  ${groundLine(entry)}`).join('\n'),
+    );
+  }
+  // Every entry with a permission, every entry at the door for pictures made by a model and every entry
+  // with a ground: also one whose field holds no record, or that names an open licence, which is in none
+  // of the lists above.
+  const problems = [...unruled, ...checkSources(entriesToCheck(record.assets ?? []), (relative) => existsSync(at(relative)), ruling)];
   if (problems.length > 0) {
-    fail(`\n${problems.join('\n')}\n\nA file that is not open needs its permission on record: who allowed it and where that is written down (data/sources.json).`);
+    // A site that names no ruling and no picture made by a model is told what it always was.
+    const models = (record.assets ?? []).some(atTheDoor) || record.modelPictures !== undefined;
+    const grounds = (record.assets ?? []).some((entry) => entry.ground !== undefined);
+    // A site with a file on a ground is told of that form first: its problems are most likely about it,
+    // and the sentence about a permission must not read as the way on for such a file.
+    fail(
+      `\n${problems.join('\n')}\n\n` +
+        (grounds ? "A card's picture that has neither a licence nor a permission names the ground it is shown on, and nothing that reads as either. " : '') +
+        (grounds
+          ? 'A file that someone allowed the site to show needs that permission on record: who allowed it and where that is written down (data/sources.json).'
+          : 'A file that is not open needs its permission on record: who allowed it and where that is written down (data/sources.json).') +
+        (models ? " A picture made by a model needs the ruling of the site's owner on record, and says how it was made." : ''),
+    );
   }
 }
 
@@ -133,18 +177,22 @@ function apply(kitRoot, siteRoot, force) {
   const own = readJson(packageFile);
   const wanted = sitePackage(readJson(path.join(kitRoot, 'package.json')), { name: own.name, version: own.version });
   const packageChanges = [];
+  // A changed script needs no install. A changed package or engine does: the lock file follows package.json.
+  let install = false;
   for (const group of ['scripts', 'dependencies', 'devDependencies']) {
     own[group] ??= {};
     for (const [key, value] of Object.entries(wanted[group] ?? {})) {
       if (own[group][key] !== value) {
         packageChanges.push(`${group}.${key}: ${own[group][key] ?? '(new)'} → ${value}`);
         own[group][key] = value;
+        if (group !== 'scripts') install = true;
       }
     }
   }
   if (wanted.engines && JSON.stringify(own.engines) !== JSON.stringify(wanted.engines)) {
     packageChanges.push(`engines: ${JSON.stringify(own.engines)} → ${JSON.stringify(wanted.engines)}`);
     own.engines = wanted.engines;
+    install = true;
   }
   if (packageChanges.length > 0) writeJson(packageFile, own);
 
@@ -159,7 +207,9 @@ function apply(kitRoot, siteRoot, force) {
   );
   const notes = changesSince(kitRoot, before.version);
   if (notes) console.log(`\nWhat changed in the kit:\n\n${notes}`);
-  console.log(`\nNow run: ${packageChanges.length > 0 ? 'npm install && ' : ''}npm test`);
+  // "npm install" only where there is something to install: on a machine whose registry does not
+  // answer, an install nobody needs is a way to break a tree that works.
+  console.log(`\nNow run: ${install ? 'npm install && ' : ''}npm test${!install && packageChanges.length > 0 ? '  (package.json changed in its scripts only: nothing to install)' : ''}`);
 }
 
 if (command === 'check') {

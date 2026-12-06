@@ -98,7 +98,9 @@ function Group({
     <div className="kit-group" data-group={group.id}>
       <h2 className="kit-group__head">
         <button type="button" className="kit-group__button" aria-expanded={open} aria-controls={id} onClick={onToggle}>
-          <span className="kit-group__mark" aria-hidden="true" />
+          <span className="kit-group__mark" aria-hidden="true">
+            {open ? '−' : '+'}
+          </span>
           <span>{name}</span>
           {chosen > 0 ? (
             <span className="kit-badge" aria-label={t.plural('group.chosen', chosen)}>
@@ -195,7 +197,8 @@ function Range({
         <div className="kit-range__track" aria-hidden="true">
           <div
             className="kit-range__fill"
-            style={{ left: `${((low - min) / span) * 100}%`, right: `${((max - high) / span) * 100}%` }}
+            // From the side the sliders begin at: a slider runs the way the page is read.
+            style={{ insetInlineStart: `${((low - min) / span) * 100}%`, insetInlineEnd: `${((max - high) / span) * 100}%` }}
           />
         </div>
         <input

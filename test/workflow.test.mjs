@@ -1,7 +1,7 @@
 // The workflow in .github/workflows/ is the site's own file: no kit file, and the kit's tests of the
 // copy a site starts with do not run in a site. What it must keep to, whatever else the site makes of it:
 // nothing hands the site over or puts it out but on the answer of scripts/publish.mjs, which reads
-// `deploy` in src/game/config.ts. A site that has no workflow publishes nothing this way, and passes.
+// `deploy` in src/game/build.ts. A site that has no workflow publishes nothing this way, and passes.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';

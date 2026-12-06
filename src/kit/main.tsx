@@ -9,7 +9,7 @@
  *   data/cards.json         the cards
  *   data/sources.json       where every asset comes from
  */
-import { StrictMode, useEffect, useMemo, useState, type ComponentType } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { createRoot } from 'react-dom/client';
 import cardData from '../../data/cards.json';
 import sourceData from '../../data/sources.json';
@@ -21,9 +21,9 @@ import { KitContext, type AssetSource, type CardFaceProps, type Kit, type Parts 
 import { referrerGuard } from './app/leaving.ts';
 import { createStore } from './app/store.ts';
 import type { AnyCard, AnyGame } from './core/define.ts';
-import { makeTranslator, pickLanguage, translateCards, type CardTranslations } from './core/i18n.ts';
+import { makeTranslator, translateCards, translatedTexts, type CardTranslations } from './core/i18n.ts';
+import { languageDir, languageLocale } from './core/language.ts';
 import { cardSlugs } from './core/slugs.ts';
-import { siteKey } from './core/storage.ts';
 import { sectionFacts } from './core/view.ts';
 import { en } from './i18n/en.ts';
 import './styles/kit.css';
@@ -31,8 +31,6 @@ import '../game/theme.css';
 
 // The data test (npm run test:data) vouches for these shapes.
 const game: AnyGame = config;
-// The language is picked from this site's list: another site on the same host keeps its own pick.
-const LANGUAGE_KEY = siteKey(game, 'language');
 const baseCards = (cardData as { cards: readonly AnyCard[] }).cards;
 const sources = (sourceData as { assets: readonly AssetSource[] }).assets;
 const face = CardFace as ComponentType<CardFaceProps<AnyCard>>;
@@ -58,61 +56,75 @@ const store = createStore(
   referrerGuard(game),
 );
 
-function firstLanguage(): string {
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(LANGUAGE_KEY);
-  } catch {
-    // No storage: go by the browser.
-  }
-  return pickLanguage(game.languages, stored ? [stored] : navigator.languages);
+const firstLanguage = game.languages[0];
+const translatorOf = (language: string) =>
+  makeTranslator(language, [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en], {
+    locale: languageLocale(game, language),
+    dir: languageDir(game, language),
+  });
+const first = translatorOf(firstLanguage);
+const originalOf = new Map(baseCards.map((card) => [card.id, card]));
+
+/**
+ * The page says which language it is in and which way that is written: a browser picks the font
+ * for Chinese, Japanese and Korean by `lang`, and lays the page out by `dir`. The page as the build
+ * wrote it is in the first language; a page in that language is left as it was written.
+ */
+function speakPage(language: string): void {
+  const page = document.documentElement;
+  const dir = languageDir(game, language);
+  if (page.lang !== language) page.lang = language;
+  if (dir === 'rtl' || page.hasAttribute('dir')) page.dir = dir;
 }
+// Before the first draw: what is drawn first is laid out the right way round.
+speakPage(store.language());
 
 function Root() {
-  const [language, setLanguageState] = useState(firstLanguage);
-  const [translated, setTranslated] = useState<{ language: string; cards: readonly AnyCard[] } | null>(null);
+  // The language is the store's: it reads the address, and the address follows a pick.
+  const language = useSyncExternalStore(store.subscribe, store.language);
+  const languageCame = useSyncExternalStore(store.subscribe, store.languageCame);
+  const [loaded, setLoaded] = useState<{ language: string; translations: CardTranslations } | null>(null);
 
+  useLayoutEffect(() => speakPage(language), [language]);
   useEffect(() => {
-    document.documentElement.lang = language;
     const load = loaders[language];
     if (!load) return;
     let current = true;
     void load().then((module) => {
-      if (current) setTranslated({ language, cards: translateCards(baseCards, module.default as CardTranslations) });
+      if (current) setLoaded({ language, translations: module.default as CardTranslations });
     });
     return () => {
       current = false;
     };
   }, [language]);
 
-  const cards = translated && translated.language === language ? translated.cards : baseCards;
-  const kit = useMemo<Kit>(() => {
-    const t = makeTranslator(language, [
-      game.texts[language] ?? {},
-      game.texts[game.languages[0]] ?? {},
-      en,
-    ]);
-    return {
+  // The card texts of the language shown, once they are in: until then, and where the language has none, the first language's.
+  const texts = loaded && loaded.language === language ? loaded.translations : null;
+  // Whether the cards are as they will stay for this language: its texts are in, or it has none to bring.
+  const settled = texts !== null || !loaders[language];
+  const cards = useMemo(() => (texts ? translateCards(baseCards, texts) : baseCards), [texts]);
+  const kit = useMemo<Kit>(
+    () => ({
       game,
-      t,
+      t: language === firstLanguage ? first : translatorOf(language),
+      first,
       language,
-      setLanguage(next) {
-        try {
-          localStorage.setItem(LANGUAGE_KEY, next);
-        } catch {
-          // The choice lasts for this visit only.
-        }
-        setLanguageState(next);
-      },
+      languageCame,
+      browserLanguage: store.browserLanguage(),
+      setLanguage: store.setLanguage,
       cards,
+      cardTexts: settled,
+      originalOf,
+      translated: (id) => translatedTexts(texts, id),
       slugOf,
       cardOf: new Map(cards.map((card) => [card.id, card])),
       sources,
       CardFace: face,
       parts,
       store,
-    };
-  }, [language, cards]);
+    }),
+    [language, languageCame, cards, texts, settled],
+  );
 
   return (
     <KitContext.Provider value={kit}>
@@ -130,6 +142,15 @@ createRoot(document.getElementById('root')!).render(
 // Offline after the first visit (scripts/build-pages.mjs writes sw.js).
 if (import.meta.env.PROD && game.offline && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    void navigator.serviceWorker.register(`${game.site.basePath}sw.js`, { scope: game.site.basePath });
+    // A browser that refuses a page its storage refuses it a worker too: with all site data blocked
+    // the registration is rejected, and in a frame without `allow-same-origin` the read of
+    // `navigator.serviceWorker` throws. The site then needs the network, as it does on a first visit.
+    try {
+      navigator.serviceWorker.register(`${game.site.basePath}sw.js`, { scope: game.site.basePath }).catch(() => {
+        // no worker: nothing is saved for offline use
+      });
+    } catch {
+      // no worker either
+    }
   });
 }

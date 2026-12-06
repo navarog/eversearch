@@ -7,7 +7,7 @@
  * the phone's address bar hides as usual.
  */
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { CardLinkContext, useKit, type CardLink } from '../app/context.tsx';
+import { CardLinkContext, CardTextsContext, useKit, type CardLink, type CardTexts } from '../app/context.tsx';
 import { GRID_GAP as GAP, gridCardHeight, gridColumns, type AnyCard } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import type { ViewState } from '../core/view.ts';
@@ -27,7 +27,7 @@ function sameLayout(a: Layout, b: Layout): boolean {
 }
 
 export function Grid({ cards, view }: { cards: readonly AnyCard[]; view: ViewState }) {
-  const { game, t } = useKit();
+  const { game, t, language } = useKit();
   const { minCardWidth } = game.grid;
   const list = useRef<HTMLUListElement>(null);
   const [layout, setLayout] = useState<Layout>({ columns: 1, cardWidth: minCardWidth, first: 0, last: 3 });
@@ -37,13 +37,13 @@ export function Grid({ cards, view }: { cards: readonly AnyCard[]; view: ViewSta
     if (!element) return;
     const box = element.getBoundingClientRect();
     const { columns, cardWidth } = gridColumns(game.grid, box.width);
-    const rowHeight = gridCardHeight(game.grid, cardWidth) + GAP;
+    const rowHeight = gridCardHeight(game.grid, cardWidth, language) + GAP;
     // box.top is where the list starts, measured from the top of the screen.
     const first = Math.max(0, Math.floor(-box.top / rowHeight) - SPARE_ROWS);
     const last = Math.ceil((window.innerHeight - box.top) / rowHeight) + SPARE_ROWS;
     const next = { columns, cardWidth, first, last };
     setLayout((before) => (sameLayout(before, next) ? before : next));
-  }, [game]);
+  }, [game, language]);
 
   // After every render: the filters above may have changed height.
   useLayoutEffect(measure);
@@ -74,7 +74,7 @@ export function Grid({ cards, view }: { cards: readonly AnyCard[]; view: ViewSta
   }, [measure]);
 
   const { columns, cardWidth } = layout;
-  const cardHeight = gridCardHeight(game.grid, cardWidth);
+  const cardHeight = gridCardHeight(game.grid, cardWidth, language);
   const rowHeight = cardHeight + GAP;
   const rows = Math.ceil(cards.length / columns);
   const from = Math.min(layout.first, Math.max(0, rows - 1)) * columns;
@@ -92,7 +92,8 @@ export function Grid({ cards, view }: { cards: readonly AnyCard[]; view: ViewSta
         view={view}
         position={index + 1}
         total={cards.length}
-        x={Math.round(column * (cardWidth + GAP))}
+        // The first card of a row stands where reading begins: at the right in a language written from right to left.
+        x={Math.round(column * (cardWidth + GAP)) * (t.dir === 'rtl' ? -1 : 1)}
         y={row * rowHeight}
         width={cardWidth}
         height={cardHeight}
@@ -127,6 +128,7 @@ interface GridItemProps {
 const GridItem = memo(function GridItem({ card, view, position, total, x, y, width, height }: GridItemProps) {
   const { game, slugOf, store, CardFace } = useKit();
   const slug = slugOf.get(card.id)!;
+  const texts = useMemo<CardTexts>(() => ({ card, marked: [] }), [card]);
   const link = useMemo<CardLink>(
     () => ({
       href: placeHref(game, { name: 'card', slug }, view),
@@ -150,7 +152,9 @@ const GridItem = memo(function GridItem({ card, view, position, total, x, y, wid
       style={{ transform: `translate(${x}px, ${y}px)`, width, height }}
     >
       <CardLinkContext.Provider value={link}>
-        <CardFace card={card} variant="grid" />
+        <CardTextsContext.Provider value={texts}>
+          <CardFace card={card} variant="grid" />
+        </CardTextsContext.Provider>
       </CardLinkContext.Provider>
     </li>
   );
