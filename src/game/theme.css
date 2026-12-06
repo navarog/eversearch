@@ -171,8 +171,11 @@ body[data-es-ai-said] {
 /* ------------------------------------------------------------------ a card */
 
 /* A card is parchment on both pages, with an ink, a line and an accent of its own. What stands inside it
-   (the details of an opened card too) takes them through the kit's properties. */
-.kit-card {
+   (the details of an opened card too) takes them through the kit's properties. A card in the printed
+   card's frame has no sheet (frame.css): what is said under it stands on the page and keeps the page's
+   inks, and its details stand on a sheet of their own, which is a card's parchment. */
+.kit-card:not([data-tone='frame']),
+.es-sheet {
   --kit-surface: var(--es-card);
   --kit-raised: var(--es-card-2);
   --kit-ink: var(--es-card-ink);
@@ -186,6 +189,13 @@ body[data-es-ai-said] {
   color: var(--kit-ink);
 }
 
+.es-sheet {
+  margin: 4px 0 0;
+  padding: 8px 0 4px;
+  border: 1px solid var(--kit-line);
+  border-radius: var(--kit-radius);
+  background: var(--kit-surface);
+}
 
 /* The band of a card: its colour where the official list gives one, else its kind. White text on each passes AA. */
 .kit-card[data-tone='tan'] {

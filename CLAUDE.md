@@ -12,14 +12,15 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## This site
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
+  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
   `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`, and `home.ts`, which
   the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
-  In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`):
+  In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
+  `frame:make`, `printed:pull`):
   `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only. Record where each batch came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
@@ -397,8 +398,10 @@ page. What follows is how that works:
   lower than the kit's (`theme.css`), and on a phone a game alone, or a game with its boxes, shows its
   count on the line of the sort order. First card at 1280×800: 501 px with Everdell chosen, 466 px with
   its base game alone, 326 px for Duo and Emerland; at 390×844: 406 px with a game chosen, 408 px with
-  all three. The first row of cards is whole on the first screen in every game
-  (`e2e/everdell.spec.ts`). "Reset" begins the row of "works with": from about 800 px the two and the
+  all three. The first row of cards begins on the first screen with the name of each card on it; it
+  is whole there where the cards are words on a sheet (Duo, Emerland), and not where a list has the
+  printed card's height ("The cards in the printed card's frame" below; `e2e/everdell.spec.ts`).
+  "Reset" begins the row of "works with": from about 800 px the two and the
   way to the note share that row, and under that width "Reset" costs a row of 44 to 48 px.
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
   of their own, and at 1000 px Everdell's first card begins at 651 px with a mouse. The place changes
@@ -465,6 +468,58 @@ page. What follows is how that works:
   both test screens: the base game's five groups, all of Everdell, Duo, "previous" and "next", the menu,
   a search, and a browser that speaks Slovak, which has a letter "ch" after "h" (the names are sorted by
   the site's language, not the browser's). Its views are opened by their address, with the game in it.
+
+## The cards in the printed card's frame
+
+The 48 critters and constructions of Everdell's base game are drawn in the frame of the printed card,
+in the list and opened, and every forest location (22 entries, in four boxes) as a board on its post.
+Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
+
+- The frame is a style sheet, `src/game/frame.css`, which `npm run frame:make`
+  (`src/game/make-frame.mjs`) writes from numbers: the places of the parts as shares of the card's
+  width (`frame/geometry.ts`), the print's colours and copy marks (`frame/spec.ts`), the sizes of the
+  type and what is worked out for one card (`frame/fit.ts`: the size and the middle of its name, its
+  pairing, its marks). Edit no rule of `frame.css`. The script writes the frame's entry in
+  `data/sources.json` as well: one ornament with every shape of the sheet named, on the record as
+  written by a model after the look of the printed card, with the colours that are the print's own
+  (`printColours`). The component (`PrintedCard.tsx`) draws nothing: a sign is a file of
+  `public/icons/`, a shape a rule of the sheet.
+- What a card's frame shows and the publisher's lists leave out (colour, cost, points, Unique or
+  Common, pairing, the number in the deck, the words printed on the card, what its picture shows) is
+  in `data/printed.json`: one record for each card, read from the card's own page on the publisher's
+  rules site, with the page and the day. `npm run printed:pull -- <the reading's file>`
+  (`src/game/import-printed.mjs`) writes it and its checksum; never by hand. No picture and no address
+  of one is in it. `data/cards.json` is not changed by it: an opened card says under the frame what the
+  lists leave out, as on every other entry, and that the frame's values were read from the card's page, with the day.
+  `data/picture-words.json` has one short line of what each picture shows.
+- A printed text is taken apart by `frame/text.ts`: the small line in italics, a worker space or a
+  point token that stands above the text, and each symbol in square brackets. Four symbols have no
+  drawing and stand as their words in a small box (`test/cards.test.mjs` lists them with the reason).
+- An opened card is the frame as large as the window allows, growing with its text, the link
+  "Original card" to the card's page (`rel="noreferrer"`), and under it a sheet (`.es-sheet`) with
+  what the entry has on every other card: its own text from the publisher's list, the links, the
+  note, what is missing, the source.
+- The kit gives every card of a list one height. A list that can hold a framed card or a board has
+  the printed card's (1024 of 733, a little more on a card narrower than 300 px, and the room for the
+  credit under it); a list that cannot keeps 232 px. `placeHeight` (`place.ts`) reads which from the
+  list's address (the game, the boxes, the kinds) when the kit asks for the height. So in a list of
+  Everdell with every box, an entry of words stands in a place as high as a printed card. A wider card
+  is never lower: the kit's test of the height walks the whole list once for every width from which a
+  card would get less, and on the phone of the tests one such walk more does not fit the test's time.
+- In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
+  (`useLinesThatFit` in `PrintedCard.tsx`; the Dungeon at every width, a few more on a narrow card)
+  and is whole in the opened card.
+- The name is the heading and, in the list, the link that opens the card. The heading is a line
+  without a height at the band's middle and the name lies across it, so the link has the name's box:
+  the kit's tests press a card's link at its middle.
+- A forest location has no name in the publisher's documents. The import names each by the kind's
+  words and what it gives ("Forest location: 3 berries"; `forestName` in `frame/forest.ts`, called
+  from `transform.ts`), which is its heading, its address and its name for "previous" and "next". Its
+  board shows what it gives in signs where the whole text is gains, and in words otherwise; the text
+  stands on the sheet under it.
+- `test/cards.test.mjs` holds the style sheet and its entry to the script, the record of the 48 to
+  its checksum and to the entries, the texts taken apart, the inks of the frame against their parts,
+  the forest names, and which addresses get the taller place.
 
 ## The look: two pages, the trees, the wood
 

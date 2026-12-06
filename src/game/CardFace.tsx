@@ -4,8 +4,14 @@
  * details show `full`: everything the official documents give, the entries it
  * works with as links, what no official list has, and where it comes from.
  *
+ * Two kinds of entry are drawn another way (PrintedCard.tsx): the 48 critters and
+ * constructions of Everdell's base game in the frame of the printed card, from
+ * what is printed on each (data/printed.json), and a forest location as its
+ * board. Their details stand under the card, on a sheet of their own.
+ *
  * Nothing here shows a field the data does not have. A printed field that is
- * missing is named as missing, never guessed.
+ * missing from the official lists is named as missing there, never guessed; what
+ * the frame shows of it is read off the printed card, and the details say so.
  */
 import { useLayoutEffect, type ReactNode } from 'react';
 import type { CardFaceProps } from '../kit/app/context.tsx';
@@ -22,6 +28,8 @@ import { cardToken } from './relations.ts';
 // layout effect places them (mount.ts). The game's other file that the kit loads and that draws
 // something is parts.tsx: the parts for the kit's own places, which the kit puts into the page itself.
 import { ensurePlaced } from './mount.ts';
+import { ForestBoard, PrintedCard } from './PrintedCard.tsx';
+import { printedOf, type Printed } from './printed.ts';
 
 /** The colour family of the card's band: the card colour where it is known, else the kind. */
 function toneOf(card: Card): string {
@@ -57,6 +65,31 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
   const colour = card.colour && card.colour !== 'unknown' ? card.colour : undefined;
   const text = card.text ?? (card.promo ? promoText(card, t) : card.unknown?.includes('text') ? t('card.unknown.why.text') : undefined);
 
+  // A card of the base deck stands in the printed card's frame, a forest location is its board.
+  const printed = printedOf(card.id);
+  if (printed) {
+    return (
+      <PrintedCard card={card} printed={printed} variant={variant}>
+        {variant === 'full' ? (
+          <div className="es-sheet" data-details>
+            <Details card={card} text={text} printed={printed} />
+          </div>
+        ) : null}
+      </PrintedCard>
+    );
+  }
+  if (card.kind === 'forest') {
+    return (
+      <ForestBoard card={card} variant={variant}>
+        {variant === 'full' ? (
+          <div className="es-sheet" data-details>
+            <Details card={card} />
+          </div>
+        ) : null}
+      </ForestBoard>
+    );
+  }
+
   if (variant === 'grid') {
     const linked = card.with?.length ?? 0;
     return (
@@ -90,6 +123,23 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
         <span className="es-band__box">{box}</span>
       </CardBand>
       <CardTitle>{card.name}</CardTitle>
+      <Details card={card} text={text} />
+    </CardFrame>
+  );
+}
+
+type T = ReturnType<typeof useKit>['t'];
+
+/**
+ * The details of an opened entry, under its name: where it is from, its text, what the official
+ * documents give of it, what it works with, what no official list has, and its source. An entry whose
+ * text stands on its board has none here; an entry drawn from its printed card says where the printed
+ * values are from.
+ */
+function Details({ card, text, printed }: { card: Card; text?: string; printed?: Printed }) {
+  const { t } = useKit();
+  return (
+    <>
       <p className="es-sub">
         {[t(`value.game.${card.game}`), card.game === 'everdell' ? t(`value.box.${card.box}`) : '', card.group ?? ''].filter(Boolean).join(' · ')}
       </p>
@@ -115,12 +165,15 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
         </p>
       ) : null}
       <Unknown card={card} />
+      {printed ? (
+        <p className="es-unknown" data-printed>
+          {t('frame.read', { day: t.date(printed.read) })}
+        </p>
+      ) : null}
       <Source card={card} />
-    </CardFrame>
+    </>
   );
 }
-
-type T = ReturnType<typeof useKit>['t'];
 
 function promoText(card: Card, t: T): string {
   if (card.promo === 'version' && card.of) return t('card.promo.version', { name: linkName(card.of) });

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
+import { SHEET_HEIGHT, holdsFramed } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
 import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
@@ -1072,17 +1073,23 @@ test.describe('the publisher\'s documents on the credits page', () => {
 });
 
 test.describe('the look', () => {
-  test('a page shows no picture but the symbols and the drawings: no card has one, and the games, the note and an empty search are words', async ({ page }) => {
-    // Every picture a page asks for, by its address. The symbols of a text are files of public/icons, the
-    // drawings are files of public/drawn (e2e/theme.spec.ts holds each to its record), and public/ has
-    // no other picture that a page shows.
+  test('a page shows no picture but the symbols, the drawings and the art of a framed card: the games, the note and an empty search are words', async ({ page }) => {
+    // Every picture a page asks for, by its address. The symbols of a text and the signs of a card's
+    // frame are files of public/icons, the drawings are files of public/drawn (e2e/theme.spec.ts holds
+    // each to its record), and a card's own art is a file of public/art with its entry
+    // (e2e/cards.spec.ts). public/ has no other picture that a page shows.
     const asked: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
       if (request.resourceType() === 'image' || /\.(svg|png|jpe?g|webp|avif|gif)$/.test(pathname)) asked.push(pathname);
     });
     await openGrid(page, '?game=everdell');
-    await expect(page.locator('.kit-card img:not(.kit-icon)')).toHaveCount(0);
+    /** The pictures inside cards that are neither a symbol of a text nor a file of the two folders a frame draws from. */
+    const others = (within: Locator) =>
+      within.locator('img:not(.kit-icon)').evaluateAll((images, base) => images.map((image) => new URL((image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src).pathname).filter((path) => !path.startsWith(`${base}icons/`) && !path.startsWith(`${base}art/`)), basePath);
+    expect(await others(page.locator('.kit-card'))).toEqual([]);
+    // A card of words has no picture at all.
+    await expect(page.locator('.kit-card:not([data-tone="frame"]) img:not(.kit-icon)')).toHaveCount(0);
     // The games are their names and their counts; the note is its words.
     for (const id of ['everdell', 'duo', 'emerland']) {
       await expect(tile(page, id)).toBeVisible();
@@ -1093,6 +1100,9 @@ test.describe('the look', () => {
     await expect(page.locator('#es-top img')).toHaveCount(0);
     await page.goto(`${cardPath('base:historian')}?game=everdell`);
     await expect(dialog(page)).toBeVisible();
+    expect(await others(dialog(page))).toEqual([]);
+    await page.goto(`${cardPath('pearlbrook:ferry-ferret')}?game=everdell`);
+    await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator('img:not(.kit-icon)')).toHaveCount(0);
     // A search that finds nothing: its words, and nothing drawn before them.
     await page.goto(`${basePath}?game=everdell&find=zzqxjv`);
@@ -1101,7 +1111,8 @@ test.describe('the look', () => {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content)).toBe('none');
     await page.waitForLoadState('networkidle');
     expect(asked.length).toBeGreaterThan(0);
-    expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`)), 'pictures asked for beside the drawings and the symbols').toEqual([]);
+    const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
+    expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`) && !art.has(path)), 'pictures asked for beside the drawings, the symbols and the art on the record').toEqual([]);
     // The build has no folder of pictures.
     expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(false);
   });
@@ -1362,17 +1373,26 @@ test.describe('the look', () => {
     await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
   });
 
-  test('the first row of cards is whole on the first screen, with a game chosen too', async ({ page }, testInfo) => {
+  test('the first row of cards is on the first screen with the name of each, and whole where the cards are words on a sheet', async ({ page }, testInfo) => {
     const screen = page.viewportSize()!.height;
-    const firstCard = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().toJSON() as { top: number; height: number });
+    const firstCard = () =>
+      page.locator('.kit-grid__item').first().evaluate((item) => {
+        const box = item.getBoundingClientRect();
+        return { top: box.top, height: box.height, name: item.querySelector('.kit-card__title a')!.getBoundingClientRect().bottom };
+      });
     for (const query of [ALL_THREE, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.evaluate(() => document.fonts.ready);
       const card = await firstCard();
-      // What a player came for is the cards. Everdell has the most filters above them and the least room:
-      // on the wide screen its first row ends 67 px above the edge, with the games in the header's row.
-      // Two more rows of chips push it off.
-      expect(card.top + card.height, `where the first card ends at ${query || 'the plain address'}`).toBeLessThanOrEqual(screen);
+      // What a player came for is the cards. A list that can hold a card in the printed card's frame
+      // gives every card the printed card's height (src/game/place.ts), which is more than the screen
+      // has left under the filters: there the first row shows each card's picture and its name, and
+      // its text is a scroll away. Everdell has the most filters above the list and the least room.
+      const tall = card.height > SHEET_HEIGHT;
+      expect(tall, `the taller place at ${query}`).toBe(holdsFramed(query));
+      expect(card.name, `where the name of the first card ends at ${query}`).toBeLessThanOrEqual(screen);
+      // A list of words on sheets has its first row whole on the first screen.
+      if (!tall) expect(card.top + card.height, `where the first card ends at ${query}`).toBeLessThanOrEqual(screen);
       if (testInfo.project.name !== 'phone') continue;
       // On a phone a game takes no more room above the list than all three do: the count shares a line with the order.
       expect(await page.locator('.kit-results').evaluate((row) => row.getBoundingClientRect().height), query).toBeLessThan(60);

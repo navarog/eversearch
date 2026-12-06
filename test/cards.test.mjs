@@ -1,0 +1,243 @@
+// What holds for the cards that are drawn in the printed card's frame, and for the forest locations
+// that are drawn as boards: the style sheet of the frame and its place on the record, what is printed
+// on the 48 cards and where it was read, and which lists give their cards the taller place.
+//
+// The frame is a drawing that a model wrote as code after the look of the printed card. That the style
+// sheets draw nothing but what is on the record is the kit's rule (test/assets.test.mjs); this file
+// holds the record to the script that writes it. What a card's picture is and what is said under it is
+// in test/art.test.mjs.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { test } from 'node:test';
+import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
+import { gridTightWidths } from '../src/kit/core/define.ts';
+import { iconFile } from '../src/kit/core/text.ts';
+import { forestName, givesOf, KIND_WORDS } from '../src/game/frame/forest.ts';
+import { TINT } from '../src/game/frame/fit.ts';
+import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
+import { RESOURCES, pieces, splitPrinted } from '../src/game/frame/text.ts';
+import { MODEL, RULING } from '../src/game/make-drawn.mjs';
+import { DAY, SHAPES, STYLE_SHEET, entry, frameCss, isFrame } from '../src/game/make-frame.mjs';
+import { FACE_RATIO, FRAMED, SHEET_HEIGHT, framedHeight, holdsFramed, isFramed, placeHeight } from '../src/game/place.ts';
+
+const game = await loadGame();
+const cards = loadCards();
+const sources = readJson('data/sources.json').assets;
+const printed = readJson('data/printed.json');
+const words = readJson('data/picture-words.json');
+const text = (file) => readFileSync(path.join(root, file), 'utf8');
+
+/** The 48: the critters and the constructions of Everdell's base game. */
+const framed = cards.filter((card) => isFramed(card) && card.kind !== 'forest');
+const boards = cards.filter((card) => card.kind === 'forest');
+
+test('the frame is the style sheet frame:make writes, on the record as written by a model after the look of the printed card', () => {
+  assert.equal(text(STYLE_SHEET), frameCss(), `${STYLE_SHEET} is not the file frame:make writes: run "npm run frame:make"`);
+  // One entry, the script's, with every shape of the style sheet named in it: the kit's test then takes
+  // a shape in a rule about a named element for the frame, and names every other.
+  assert.deepEqual(sources.filter(isFrame), [entry()], 'data/sources.json: run "npm run frame:make"');
+  const made = entry();
+  assert.deepEqual(
+    { kind: made.kind, author: made.author, source: made.source, ornament: made.ornament, permission: made.permission, licence: made.licence, file: made.file },
+    { kind: 'site', author: MODEL, source: 'original', ornament: { styleSheet: STYLE_SHEET, selectors: SHAPES }, permission: RULING, licence: undefined, file: undefined },
+    "the model in an author's place, the ruling as its permission, and no licence",
+  );
+  assert.deepEqual({ model: made.madeByModel.model, day: made.madeByModel.day, code: made.madeByModel.code }, { model: MODEL, day: DAY, code: true });
+  // What the page says of it, and what it must not say: drawn after the print, and no file of the game in it.
+  assert.match(made.credit, /^AI-made for this site: written as code by an AI model after the look of the printed card, which is the publisher's design\. No file of the game is in it\.$/);
+  // The colours that are the print's own are named as such on the record: the dark tone of each type's
+  // gem and the middle of the green one. A colour changed in spec.ts changes the record, and fails here.
+  assert.deepEqual(made.madeByModel.printColours.gemDark, { blue: '#25404d', green: '#3b4d27', purple: '#362550', red: '#512027', tan: '#4e4430' });
+  assert.equal(made.madeByModel.printColours.band.green, '#65823e');
+  assert.deepEqual(made.madeByModel.printColours.gemDark, PRINT.gemDark);
+  for (const colour of Object.values(PRINT.gemDark)) assert.ok(frameCss().includes(colour), `${STYLE_SHEET} draws no gem in ${colour}`);
+  // The style sheet names no file: a sign is a file of public/icons/ that the card's component puts into
+  // the page, and a card's picture a file of public/art/.
+  assert.doesNotMatch(frameCss(), /url\(|@import/, `${STYLE_SHEET} names a file`);
+  // The card's component draws nothing itself (the kit's test reads it for a drawing): every sign it
+  // asks for is an icon of the config.
+  const component = text('src/game/PrintedCard.tsx');
+  const asked = [...component.matchAll(/<Sign id="([\w-]+)"/g)].map((found) => found[1]);
+  assert.ok(asked.length > 5, 'the pattern does not fit PrintedCard.tsx');
+  for (const id of [...asked, ...RESOURCES, 'any', 'card', ...Object.keys(PRINT.gemDark).map((colour) => `symbol-${colour}`)]) {
+    assert.ok(game.icons[id], `the frame asks for the sign "${id}", which is no icon of config.ts`);
+    assert.equal(iconFile(game.icons, id), `icons/${id}.svg`);
+  }
+});
+
+test('every ink of the frame reads on the part it stands on: words 4.5:1, a mark 3:1', () => {
+  // The frame's colours are numbers of spec.ts, measured on the print or the site's own. A word of the
+  // frame stands on a part of the frame and beside the card's picture, so a test that reads the pixels
+  // around a word (e2e/theme.spec.ts) cannot hold it: the pairs are worked out here.
+  const channels = (colour) => [1, 3, 5].map((at) => Number.parseInt(colour.slice(at, at + 2), 16));
+  const light = (colour) => {
+    const [red, green, blue] = channels(colour).map((value) => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const ratio = (a, b) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
+  const WORDS = [
+    ...Object.entries(DRAWN.band).map(([colour, band]) => [`the name on the ${colour} band`, DRAWN.name, band]),
+    ['Unique or Common on the text sheet', DRAWN.kind, DRAWN.parchment],
+    ['the text on its sheet', OURS.ink, DRAWN.parchment],
+    ['the small line and the line in italics on the sheet', OURS.inkSoft, DRAWN.parchment],
+    ['a number on a cost board', DRAWN.costDigit, DRAWN.plank],
+    ['the words of a symbol in their box', '#ffffff', DRAWN.plank],
+    ['the points on the coin', DRAWN.coinDigit, DRAWN.coin],
+    ['the pairing on the signpost', DRAWN.postLetters, DRAWN.post],
+    ['the pairing on the banner', DRAWN.bannerLetters, DRAWN.banner],
+    // Where the picture is not shown: its words on the card's tint.
+    ...Object.entries(TINT).flatMap(([colour, tint]) => [
+      [`what the picture shows, on the ${colour} tint`, OURS.ink, tint],
+      [`"Picture not shown" on the ${colour} tint`, OURS.inkSoft, tint],
+    ]),
+  ];
+  for (const [what, ink, ground] of WORDS) assert.ok(ratio(ink, ground) >= 4.5, `${what}: ${ink} on ${ground} is ${ratio(ink, ground).toFixed(2)}:1`);
+  assert.ok(ratio(DRAWN.marks, DRAWN.lobe) >= 3, `the copy marks on their root: ${ratio(DRAWN.marks, DRAWN.lobe).toFixed(2)}:1`);
+  // The print's own green band and root would not hold them, which is why the drawn ones differ (spec.ts).
+  assert.ok(ratio(PRINT.name, PRINT.band.green) < 4.5 && ratio(PRINT.marks, PRINT.lobe) < 3);
+  // The style sheet takes each colour from those numbers.
+  for (const colour of [...Object.values(DRAWN.band), DRAWN.parchment, DRAWN.plank, DRAWN.coin, DRAWN.post, DRAWN.banner, DRAWN.lobe, OURS.ink, OURS.inkSoft]) assert.ok(frameCss().includes(colour), `${STYLE_SHEET} has no ${colour}`);
+});
+
+test('what is printed on the 48 is the record printed:pull wrote: a record for each critter and construction of the base game, each with its page and the day it was read, and no picture', () => {
+  assert.equal(printed.written, createHash('sha256').update(JSON.stringify(printed.cards)).digest('hex'), 'data/printed.json was changed by hand: run "npm run printed:pull" with the reading');
+  assert.deepEqual(printed.cards.map((card) => card.id).sort(), framed.map((card) => card.id).sort(), 'a record for each of the 48, and for no other entry');
+  assert.deepEqual(printed.sums, { cards: 48, copies: 128 });
+  assert.equal(printed.cards.reduce((sum, card) => sum + card.copies, 0), printed.sums.copies, 'the cards of the base deck, counted from the marks');
+  const byId = new Map(framed.map((card) => [card.id, card]));
+  const names = new Set(printed.cards.map((card) => card.name));
+  for (const card of printed.cards) {
+    const mine = byId.get(card.id);
+    assert.equal(card.type, mine.kind, card.id);
+    // The name on the card is the entry's, or one the entry gives as another name (Husband, Wife).
+    const plain = (name) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    assert.ok([mine.name, ...(mine.aka ?? '').split(/,\s*/)].some((name) => plain(name) === plain(card.name)), `${card.id}: "${card.name}" is no name of the entry`);
+    assert.ok(['tan', 'green', 'red', 'blue', 'purple'].includes(card.colour), `${card.id}: colour`);
+    assert.equal(card.line, `${card.unique ? 'UNIQUE' : 'COMMON'} ${card.type.toUpperCase()}`, card.id);
+    // The Fool is worth less than nothing.
+    assert.ok(Number.isInteger(card.points) && card.points >= -2 && Number.isInteger(card.copies) && card.copies >= 1, `${card.id}: points and copies`);
+    for (const [resource, count] of Object.entries(card.cost)) assert.ok(RESOURCES.includes(resource) && Number.isInteger(count) && count > 0, `${card.id}: cost ${resource}`);
+    // The pairing names a printed card of the other kind, or says "Any".
+    for (const name of card.pairing.split(' / ')) assert.ok(name === 'Any' || (names.has(name) && printed.cards.find((other) => other.name === name).type !== card.type), `${card.id}: pairing "${name}"`);
+    // Where it was read: the card's own page, and the day. A page's address, never a picture's.
+    assert.match(card.page, /^https:\/\/rules\.dized\.com\/game\/[\w-]+\/[\w-]+\/[a-z0-9-]+$/, `${card.id}: its page`);
+    assert.ok(card.read >= printed.read.first && card.read <= printed.read.last && /^\d{4}-\d\d-\d\d$/.test(card.read), `${card.id}: the day it was read`);
+    assert.ok(card.shows.length > 20, `${card.id}: what its picture shows`);
+  }
+  assert.equal(new Set(printed.cards.map((card) => card.page)).size, 48, 'a page for each card');
+  // No picture is in the record and no address of one: the only addresses are the 48 pages.
+  const file = text('data/printed.json');
+  assert.doesNotMatch(file, /\.(?:webp|png|jpe?g|gif|avif|svg|bmp)\b/i, 'data/printed.json names a picture file');
+  assert.equal(file.split('https://').length - 1, 48, 'an address beside the pages');
+  // The details of an opened card say where the frame's values were read, with the day.
+  assert.match(game.texts.en['frame.read'], /\{day\}/);
+});
+
+test('a printed text is taken apart whole: the small line, the signs above it, and every symbol as a drawing or as the words listed here', () => {
+  // A symbol the frame has no drawing for stands as the record's words in a small box. The four, and why:
+  const IN_WORDS = {
+    'green Production symbol': 'the type symbol is white, for the gem; on the text sheet it would not show',
+    'purple Prosperity symbol': 'the same',
+    'symbol: a card with an arrow pointing down': 'the set of signs has no drawing of it',
+    'the same symbol with a padlock and the word RANGER': 'the same',
+  };
+  const inWords = new Set();
+  for (const card of printed.cards) {
+    const { small, lead, main } = splitPrinted(card.text);
+    // The record's marks for the small line are no words of the card.
+    for (const part of [small ?? '', main]) assert.doesNotMatch(part, /\(small italic line\)|\(main text\)/, `${card.id}: a mark of the record in the text`);
+    assert.ok(main.length > 0, `${card.id}: no text`);
+    if (small !== null) assert.ok(small.length > 0 && !small.includes('['), `${card.id}: the small line is words`);
+    if (lead && 'second' in lead) assert.match(lead.second, /^worker space, marked with a padlock and the word [A-Z]+$/, `${card.id}: the second worker space`);
+    for (const piece of [...pieces(small ?? ''), ...pieces(main)]) {
+      if (!('token' in piece)) {
+        assert.doesNotMatch(piece.words, /[[\]]/, `${card.id}: a bracket left in "${piece.words}"`);
+        continue;
+      }
+      const drawn = RESOURCES.includes(piece.token) || ['any resource', 'card'].includes(piece.token) || /^point token(?: \d+)?$/.test(piece.token) || piece.token.startsWith('worker space');
+      if (!drawn) inWords.add(piece.token);
+    }
+  }
+  assert.deepEqual([...inWords].sort(), Object.keys(IN_WORDS).sort(), 'a symbol in words that is not on the list: decide whether the frame draws it');
+  // Two cards have a small line and worker spaces between it and the text, with no mark for the text.
+  assert.deepEqual(splitPrinted('(small italic line) Stays. [worker space] [worker space, marked with a padlock and the word MONK] Give 2.'), {
+    small: 'Stays.',
+    lead: { worker: true, second: 'worker space, marked with a padlock and the word MONK' },
+    main: 'Give 2.',
+  });
+  assert.deepEqual(splitPrinted('(small italic line) May share. (main text) [point token 3] if paired.'), { small: 'May share.', lead: { points: 3 }, main: 'if paired.' });
+  assert.deepEqual(splitPrinted('Draw 2 [card].'), { small: null, lead: null, main: 'Draw 2 [card].' });
+});
+
+test('the words of what a picture shows: one short line for each of the 48, shown where the picture is not', () => {
+  assert.deepEqual(Object.keys(words.cards).sort(), framed.map((card) => card.id).sort());
+  for (const [id, line] of Object.entries(words.cards)) {
+    assert.ok(typeof line === 'string' && line.length >= 20 && line.length <= 140, `${id}: "${line}"`);
+    assert.doesNotMatch(line, /\n|https?:/, id);
+  }
+  assert.ok(game.texts.en['frame.picture.off'].length > 0);
+});
+
+test('a forest location is named by what it gives, and its board shows that in signs where the whole text is gains', () => {
+  // No document of the publisher names a forest location: the import names each by the kind's words and
+  // what it gives (transform.ts), so that a heading, an address and "previous" and "next" tell them apart.
+  for (const card of boards) {
+    assert.equal(card.name, forestName(card.text), `${card.id}: its name is not the one the import writes: pull the data again`);
+    assert.ok(card.name.startsWith(`${KIND_WORDS}: `) && card.name.length <= 80, `${card.id}: "${card.name}"`);
+    const { signs, label } = givesOf(card.text);
+    assert.ok(label.length > 0, card.id);
+    // Signs only where they say all of it: every sign is an icon of the config, and no way is empty.
+    for (const way of signs ?? []) {
+      assert.ok(way.length > 0, card.id);
+      for (const item of way) assert.ok(game.icons[item.what] && item.n >= 1, `${card.id}: ${item.n} ${item.what}`);
+    }
+    assert.ok(signs === null || signs.length <= 2, `${card.id}: more than two ways`);
+    assert.ok(isFramed(card), `${card.id}: a forest location of a box that place.ts does not know: its list would keep the lower place`);
+  }
+  assert.deepEqual(givesOf('Gain 2 twigs and 1 resin.'), { signs: [[{ n: 2, what: 'twig' }, { n: 1, what: 'resin' }]], label: '2 twigs and 1 resin' });
+  assert.deepEqual(givesOf('Gain either 2 berries or 1 pebble.').label, '2 berries or 1 pebble');
+  assert.equal(givesOf('Copy any Basic location (as if you were there). Draw 1 card from the main deck.').signs, null);
+  assert.equal(forestName('Copy any Basic location (as if you were there). Draw 1 card from the main deck.'), 'Forest location: copy any Basic location');
+  // In the game of the 48 the names stay apart, so that an address leads to one board.
+  const mine = boards.filter((card) => card.game === 'everdell').map((card) => card.name);
+  assert.equal(mine.length, 22);
+});
+
+test('a list that can hold a framed card or a board gives every card the taller place, and no other list does', () => {
+  // The boxes and kinds of place.ts are the ones the data has: the 48 and every forest location.
+  const have = {};
+  for (const card of cards.filter(isFramed)) (have[card.box] ??= new Set()).add(card.kind);
+  assert.deepEqual(Object.fromEntries(Object.entries(have).map(([box, kinds]) => [box, [...kinds].sort()])), Object.fromEntries(Object.entries(FRAMED).map(([box, kinds]) => [box, [...kinds].sort()])), 'FRAMED of place.ts and the entries');
+  assert.equal(framed.length, 48);
+  assert.equal(cards.filter((card) => card.kind === 'forest' && !isFramed(card)).length, 0);
+  // Read from the address a list has: the game, the boxes and the kinds. A search and the other filters change nothing.
+  const tall = ['', '?game=everdell', '?game=everdell&box=base', '?game=everdell,duo,emerland', '?game=everdell&box=base&kind=critter', '?game=everdell&box=bellfaire', '?game=everdell&kind=forest', '?game=everdell&box=base&find=farm&trait=open&sort=name', '?find=farm'];
+  const low = ['?game=duo', '?game=emerland', '?game=everdell&box=spirecrest', '?game=everdell&box=base&kind=event', '?game=everdell&box=bellfaire&kind=critter', '?game=everdell&box=mistwood,promo', '?game=duo&find=farm'];
+  for (const query of tall) assert.equal(holdsFramed(query), true, `"${query}" can hold a framed card`);
+  for (const query of low) assert.equal(holdsFramed(query), false, `"${query}" holds no framed card`);
+  // Checked against the entries: an address is tall exactly when one of its entries is framed.
+  const held = (query) => {
+    const params = new URLSearchParams(query);
+    const named = (name) => (params.get(name) ?? '').split(',').filter(Boolean);
+    const [games, boxes, kinds] = [named('game'), named('box'), named('kind')];
+    return cards.some((card) => isFramed(card) && (games.length === 0 || games.includes(card.game)) && (boxes.length === 0 || boxes.includes(card.box)) && (kinds.length === 0 || kinds.includes(card.kind)));
+  };
+  for (const query of [...tall, ...low]) assert.equal(holdsFramed(query), held(query), `"${query}" against the entries`);
+  // The taller place is the printed card's 1024 : 733 and the room for the credit; a narrow card gets a
+  // little more. The lower one is the place of words on a sheet. Where no address is (here), the taller.
+  assert.equal(game.grid.cardHeight, placeHeight);
+  assert.equal(placeHeight(366), framedHeight(366));
+  assert.equal(framedHeight(733), 1024 + 4 + 15);
+  assert.equal(framedHeight(366), Math.ceil((366 * 1024) / 733) + 4 + 30);
+  assert.deepEqual(FACE_RATIO.at(-1), [300, 1024 / 733]);
+  // A wider card is never lower: the kit's test of the list's height walks every width from which a
+  // card gets less, and each walk is the whole list once more.
+  for (let width = 240; width < 800; width += 1) {
+    assert.ok(framedHeight(width) > SHEET_HEIGHT, `${width} px`);
+    assert.ok(framedHeight(width + 1) >= framedHeight(width), `a card of ${width + 1} px is lower than one of ${width} px`);
+  }
+  assert.deepEqual(gridTightWidths(game.grid, 'en'), [game.grid.minCardWidth]);
+  assert.equal(SHEET_HEIGHT, 232);
+});

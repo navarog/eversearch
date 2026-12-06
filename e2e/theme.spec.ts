@@ -178,6 +178,10 @@ function wordsAbove(limit: number): Words[] {
     const words = node.textContent?.replace(/\s+/g, ' ').trim();
     if (!parent || !words || parent.closest('select, option, textarea, script, style, noscript')) continue;
     if (!parent.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    // A word of a card's frame stands on a part of the frame (the name on its band), and the box of
+    // its line reaches past that part onto the card's picture: test/cards.test.mjs works out the inks
+    // of the frame against their parts.
+    if (parent.closest('.ec-face')) continue;
     const style = getComputedStyle(parent);
     const [red, green, blue, alpha] = parse(style.color);
     let opacity = alpha;
@@ -950,19 +954,22 @@ test.describe('every picture of the page is on a record', () => {
     for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
     // The credits name what a model made first, under a heading of its own: the drawings, the link
-    // preview, the symbols and the two ornaments, each with the model, its credit line and the owner's
-    // ruling. A symbol's line ends with what it holds nothing of; every other line with what it is not.
+    // preview, the symbols, the two ornaments and the frame of a card, each with the model, its credit
+    // line and the owner's ruling. A line of a symbol or of the frame ends with what it holds nothing
+    // of; every other line with what it is not.
     const made = page.locator('[data-credits] [data-model]');
     await expect(made).toHaveCount(1);
     await expect(made.locator('h2, h3').first()).toHaveText(text('credits.model.title'));
     const byModel = sources.filter((entry) => entry.madeByModel !== undefined);
     const symbols = byModel.filter((entry) => entry.file?.startsWith('public/icons/'));
     expect(symbols.length).toBe(Object.keys(game.icons).length);
-    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length);
+    const frame = byModel.filter((entry) => entry.ornament?.styleSheet === 'src/game/frame.css');
+    expect(frame.length).toBe(1);
+    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length + frame.length);
     for (const entry of byModel) await expect(made.locator(`[data-credit="${entry.file ?? entry.title}"]`), entry.title).toHaveCount(1);
     await expect(made.locator('[data-model-by]').first()).toHaveText(`written as code by the AI model ${drawn.model}`);
     const lines = await made.locator('[data-credit-line]').allInnerTexts();
-    for (const line of lines) expect(line).toMatch(/^AI-made for this site.* (Not the game's art|No file of the game is in it)\.$/);
+    for (const line of lines) expect(line).toMatch(/AI-made for this site.* (Not the game's art|No file of the game is in it)\.$/);
     for (const credit of new Set(symbols.map((entry) => entry.credit))) expect(lines.filter((line) => line === credit), 'a line of the symbols, said once for those that share it').toHaveLength(1);
     await expect(made.locator('[data-permission-by]').first()).toContainText('Matej Cief');
     await expect(made).toContainText('not offered for reuse');

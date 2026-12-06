@@ -1,0 +1,1055 @@
+/* Written by src/game/make-frame.mjs (npm run frame:make) from the numbers of src/game/frame/: change those, not this file. */
+
+/* ================================================================ the card */
+
+.ec {
+  container-type: inline-size;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  --ec-display: var(--kit-font-display);
+  --ec-body: var(--kit-font-body);
+  --ec-ink: #2b2014;
+  --ec-ink-soft: #4d3d28;
+  --ec-parchment: #debe8d;
+  --ec-roll: #ead3a6;
+  --ec-roll-crease: #b9955f;
+  --ec-root: #54301a;
+  --ec-lobe: #9c6c48;
+  --ec-marks: #3b1f08;
+  --ec-coin: #d5a828;
+  --ec-coin-ring: #9c7418;
+  --ec-coin-digit: #5a3114;
+  --ec-kind: #562b04;
+  --ec-plank: #432a2b;
+  --ec-post: #6e403c;
+  --ec-post-letters: #f2d3af;
+  --ec-banner: #825233;
+  --ec-banner-letters: #f7e6cf;
+  --ec-banner-edge: #ead3a6;
+}
+.ec[data-colour='blue'] { --ec-band: #2a5a74; --ec-gem-dark: #25404d; --ec-tint: #b8c0b4; }
+.ec[data-colour='green'] { --ec-band: #617d3c; --ec-gem-dark: #3b4d27; --ec-tint: #c9caa4; }
+.ec[data-colour='purple'] { --ec-band: #553c82; --ec-gem-dark: #362550; --ec-tint: #c5b7b9; }
+.ec[data-colour='red'] { --ec-band: #712d30; --ec-gem-dark: #512027; --ec-tint: #cdb2a0; }
+.ec[data-colour='tan'] { --ec-band: #7a6b51; --ec-gem-dark: #4e4430; --ec-tint: #d0c5aa; }
+
+.ec-face {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  /* the print's proportions (733 : 1024); a text too long for its sheet makes the sheet, and the card, taller */
+  min-height: 139.700cqw;
+  border-radius: 3.274cqw;
+  /* the copy marks' floors: none on a card 500 px wide or wider (see the step below) */
+  --ec-u: calc(100cqw / 733);
+  --ec-f-w: 0px;
+  --ec-f-l: 0px;
+  --ec-f-p: 0px;
+  --ec-f-gap: 0px;
+  --ec-f-pad: 0px;
+  --ec-print: 1;
+  --ec-pic-top: 14.188cqw;
+  --ec-lobe-up: 0px;
+  background: var(--ec-tint);
+  box-shadow: 0 0 0 1px var(--es-card-line);
+  color: var(--ec-ink);
+  font-family: var(--ec-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-align: left;
+}
+.ec-face *,
+.ec-face *::before,
+.ec-face *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.ec[data-type='construction'] .ec-face { --ec-pic-top: 5.457cqw; }
+.ec[data-aka] .ec-face { --ec-pic-top: 14.188cqw; }
+.ec-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- no picture (the art is switched off): the card's tint, and in small type the words of what the
+   picture shows, right of the post and above the band */
+.ec-pic {
+  position: absolute;
+  z-index: 1;
+  left: 25.375cqw;
+  right: 4.638cqw;
+  top: var(--ec-pic-top);
+  /* down to y 536, above the lobe; where the lobe has grown upward (a narrow card), that much less */
+  height: calc(73.124cqw - var(--ec-pic-top) - var(--ec-lobe-up));
+  overflow: hidden;
+  font-size: max(11px, 2.497cqw);
+  line-height: 1.22;
+}
+.ec-pic__label {
+  display: block;
+  margin-bottom: 0.25em;
+  color: var(--ec-ink-soft);
+  font-size: max(10px, 0.8em);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ec-pic__short {
+  display: none;
+}
+.ec-pic__long + .ec-pic__long {
+  margin-top: 0.4em;
+}
+/* a card with the sign OPEN and without its picture: the words begin right of the sign */
+.ec[data-open] .ec-pic {
+  left: 35.660cqw;
+}
+
+/* ---- the card's own art: one picture for the whole card. On the print the picture runs to the card's
+   four edges behind every part of the frame, and so does this one: as wide as the card and as high as
+   the print (1024 of 733), from the card's top. Its middle is the printed picture at the print's place and
+   scale (x 186 to 733 on a critter, x 196 to 733 on a construction; y 0 to 584); around it the picture is
+   extended. It lies under every part of the frame. */
+.ec-art {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  width: 100cqw;
+  height: 139.700cqw;
+  max-width: none;
+  display: block;
+  border: 0;
+  /* until the picture has loaded its place has the card's tint. The tint is the picture's own ground and
+     not the face's: a ground on the face would show through the soft edge of the card's rounded corners */
+  background: var(--ec-tint);
+}
+.ec[data-art='shown'] .ec-face {
+  background: none;
+}
+/* a card that its text makes taller than the print, or that stands in a taller place: under the picture
+   lies the same picture once more, upside down, so that it goes on from its own lower edge (its mirror
+   image) and no ground shows. It begins two real pixels higher than the first ends and lies under the
+   first: a turned picture's edge is drawn soft where it falls on a fraction of a pixel, and under the
+   first picture, whose own edge is drawn hard, that row is covered. */
+.ec-more {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: calc(139.700cqw - 2px);
+  width: 100cqw;
+  height: 139.700cqw;
+  max-width: none;
+  display: block;
+  border: 0;
+  transform: scaleY(-1);
+}
+
+/* ---- the post (a vine on a critter, a trunk on a construction): a straight bar whose middle is the
+   middle of the cost boards, x 99 */
+.ec-stem {
+  position: absolute;
+  z-index: 2;
+  left: 11.869cqw;
+  top: -2.729cqw;
+  width: 3.274cqw;
+  height: 87.312cqw;
+  border-radius: 1.637cqw;
+  background: var(--ec-root);
+}
+.ec[data-type='construction'] .ec-stem {
+  left: 9.959cqw;
+  width: 7.094cqw;
+  border-radius: 2.729cqw;
+}
+
+/* ---- the sign OPEN with its point token (Inn, Post Office): the drawing in its square box, x 107.6 to
+   255.39, y 420 to 567.8, where the print's sign hangs on the trunk. It lies over the post and the
+   picture and under the gem, the roots and the lobe. */
+.ec-open,
+.ec-open-rim {
+  position: absolute;
+  z-index: 2;
+  left: 14.679cqw;
+  top: 57.299cqw;
+  width: 20.162cqw;
+  height: 20.164cqw;
+}
+.ec-open img,
+.ec-open-rim img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the sign's rim, a layer of its own under the board: thin, in the colour of the text sheet's crease,
+   and it can only lighten what lies under it, channel by channel: on a ground lighter than its tone in
+   every channel there is no rim; on a dark ground it is a thin tan line */
+.ec-open-rim {
+  mix-blend-mode: lighten;
+  pointer-events: none;
+}
+
+/* ---- the name band: y 587 to 654; seen from x 217 (the roots) to x 558 (the coin's ring) */
+.ec-band {
+  position: absolute;
+  z-index: 3;
+  left: 20.464cqw;
+  top: 80.082cqw;
+  width: 65.784cqw;
+  height: 9.141cqw;
+  background: var(--ec-band);
+}
+/* the name is the entry's heading, and in the list the link that opens it. It stands on the band: its
+   middle at the place worked out for its length (frame/fit.ts). The heading is a line without a height
+   at the band's middle, and the name lies across it, so the link has the name's own box: a link around
+   a name that is placed by itself would have no box, and nothing could be pressed at its middle. The
+   link's ground (the kit's) is the whole face, above every part of it. */
+.ec .ec-face .kit-card__title {
+  position: static;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 0;
+  overflow: visible;
+  margin: 84.243cqw 0 -84.243cqw;
+  /* the name's middle is right of the card's: the line begins as far from the left edge as its middle is from the right one */
+  padding: 0 0 0 calc((2 * var(--ec-name-middle, 411) - 733) * 100cqw / 733);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.ec .ec-face .kit-card__title a {
+  flex: none;
+}
+.ec .ec-face .kit-card__title a::after {
+  border-radius: 3.274cqw;
+}
+.ec-name {
+  flex: none;
+  color: #fff;
+  font-family: var(--ec-display);
+  font-size: calc(var(--ec-name-size, 47.1) * 100cqw / 733);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 0.205cqw 0.409cqw rgb(0 0 0 / 0.4);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ec-cap {
+  font-size: 1.244em;
+  line-height: 1;
+}
+
+/* ---- the text box: a sheet x 46 to 689, from the band (y 654) down; flat to y 943, then its rolled
+   lower edge to y 982. On a construction the sheet stops at y 950 right of x 430 and the roll ends at
+   x 426. Drawn as the sheet down to y 950 and the roll hung under it. The sheet is the one part in the
+   flow: it grows with a long text and with a taller place. */
+.ec-box {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-height: 40.382cqw;
+  margin: 89.222cqw 6.003cqw 10.095cqw 6.276cqw;
+  padding: 6.617cqw 3.547cqw 5.048cqw;
+  border-radius: 1.091cqw 1.091cqw 0 0;
+  background: var(--ec-parchment);
+}
+.ec[data-type='construction'] .ec-box {
+  padding-bottom: 7.913cqw;
+}
+.ec-roll {
+  position: absolute;
+  left: 0;
+  top: calc(100% - 0.819cqw);
+  width: 100%;
+  height: 5.184cqw;
+  border-top: max(1px, 0.273cqw) solid var(--ec-roll-crease);
+  border-radius: 0 0 2.183cqw 2.183cqw;
+  background: var(--ec-roll);
+}
+.ec[data-type='construction'] .ec-roll {
+  width: 51.842cqw;
+  border-radius: 0 2.592cqw 2.592cqw 2.183cqw;
+}
+.ec-kind {
+  position: absolute;
+  left: 49.659cqw;
+  top: 3.411cqw;
+  transform: translate(-50%, -50%);
+  color: var(--ec-kind);
+  font-size: max(10px, calc(var(--ec-kind-size, 29.1) * 100cqw / 733));
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ec-text {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  text-align: center;
+}
+.ec-small {
+  flex: none;
+  margin-bottom: 0.805cqw;
+  font-size: max(11px, 3.138cqw);
+  font-style: italic;
+  line-height: 1.2;
+}
+.ec-main {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: max(11px, 5.293cqw);
+  line-height: 1.13;
+}
+.ec-main b {
+  font-weight: 700;
+}
+.ec-flavour {
+  flex: none;
+  padding-top: 1.160cqw;
+  border-top: max(1px, 0.273cqw) dashed var(--ec-kind);
+  font-size: max(11px, 3.001cqw);
+  font-style: italic;
+  line-height: 1.2;
+}
+
+/* ---- signs set in a line of text: as high as the line's letters, and at least 12 px */
+.ec-sign {
+  display: inline-block;
+  width: max(12px, 1.05em);
+  height: max(12px, 1.05em);
+  vertical-align: -0.2em;
+}
+.ec-sign--any,
+.ec-sign--card {
+  width: max(14px, 1.3em);
+  height: max(14px, 1.3em);
+  vertical-align: -0.3em;
+}
+/* a symbol the site has no drawing for: its words, in a small box */
+.ec-any {
+  display: inline-block;
+  padding: 0.12em 0.5em 0.14em;
+  border-radius: 999px;
+  background: var(--ec-plank);
+  color: #fff;
+  font-size: max(10px, 0.7em);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+  vertical-align: 0.14em;
+}
+/* a point token: the coin's drawing under its number */
+.ec-token {
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  color: var(--ec-coin-digit);
+  font-family: var(--ec-display);
+  font-size: max(10px, 0.95em);
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: -0.28em;
+}
+.ec-token .ec-sign {
+  position: absolute;
+  z-index: -1;
+  left: -5%;
+  top: -5%;
+  width: 110%;
+  height: 110%;
+}
+.ec-token b {
+  font: inherit;
+}
+.ec-token.ec-lead {
+  display: grid;
+  margin: 0 auto 0.12em;
+  font-size: max(13px, 5.866cqw);
+}
+.ec-nb {
+  white-space: nowrap;
+}
+/* a worker space: the paw print in its oval, above a text that begins with it (two side by side where the
+   print has two), or in a line */
+.ec-workersign {
+  display: block;
+  width: max(48px, 20.464cqw);
+  margin: 0 auto 0.3em;
+  line-height: 0;
+}
+.ec-spaces {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  gap: 2.456cqw;
+}
+.ec-spaces .ec-workersign {
+  margin: 0 0 0.3em;
+}
+.ec-workersign .ec-sign {
+  display: block;
+  width: 100%;
+  height: auto;
+  vertical-align: 0;
+}
+.ec-workersign--inline {
+  display: inline-block;
+  width: 2.6em;
+  margin: 0;
+  vertical-align: -0.3em;
+}
+
+/* ---- the roots under the gem: by eye; they end at x 217, where the band begins to show */
+.ec-roots {
+  position: absolute;
+  z-index: 5;
+  left: 3.547cqw;
+  top: 81.310cqw;
+  width: 26.057cqw;
+  height: 11.733cqw;
+  border-radius: 48% 52% 58% 42% / 62% 46% 54% 38%;
+  background: var(--ec-root);
+}
+/* the root that carries the lobe: one plain shape in the roots' colour between the gem and the lobe; it
+   ends at x 217, as the roots do, and lies under the gem and the lobe. By eye. */
+.ec-roots::before {
+  content: '';
+  position: absolute;
+  left: 16.371cqw;
+  top: -6.276cqw;
+  width: 9.686cqw;
+  height: 8.458cqw;
+  border-radius: 46% 54% 30% 40% / 62% 56% 44% 38%;
+  background: var(--ec-root);
+}
+
+/* ---- the type symbol: the gem x 68 to 164, y 522 to 640; the symbol x 84 to 152, y 537 to 613 */
+.ec-gem {
+  position: absolute;
+  z-index: 6;
+  left: 9.277cqw;
+  top: 71.214cqw;
+  width: 13.097cqw;
+  height: 16.098cqw;
+  border-radius: 50% 50% 50% 50% / 56% 56% 44% 44%;
+  background: var(--ec-band);
+  box-shadow: inset 0 0 0 0.682cqw var(--ec-gem-dark);
+}
+.ec-gem .ec-sign {
+  position: absolute;
+  left: 2.183cqw;
+  top: 2.046cqw;
+  width: 9.277cqw;
+  height: 10.368cqw;
+}
+
+/* ---- the copy marks: strokes on a lobe right of the gem (lobe x 202 to 256, y 542 to 588). Each stroke
+   has its measured place, lean, length and width (frame/fit.ts, marksOf). The lobe keeps its lower left
+   corner and grows up and to the right where the strokes are at their floors. Its foot is placed from
+   the card's top, as the band, the gem and the coin are. */
+.ec-lobe {
+  position: absolute;
+  z-index: 7;
+  left: 27.558cqw;
+  top: 80.218cqw;
+  transform: translateY(-100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 8.186cqw;
+  min-height: 6.276cqw;
+  padding: max(var(--ec-f-pad), 0.409cqw) max(var(--ec-f-pad) * 1.6, 1.010cqw) max(var(--ec-f-pad), 1.228cqw) max(var(--ec-f-pad) * 1.6, 1.501cqw);
+  border-radius: 46% 54% 44% 56% / 58% 60% 40% 42%;
+  background: var(--ec-lobe);
+}
+.ec-marks {
+  display: flex;
+  align-items: center;
+  min-height: max(var(--ec-f-l), 2.729cqw);
+  transform: translateX(calc(var(--cx, 0) * var(--ec-u) * var(--ec-print)));
+}
+/* a stroke's place in the row: a point; from one point to the next is the measured step, or the floor */
+.ec-at,
+.ec-five {
+  position: relative;
+  flex: none;
+  margin-left: calc(max(var(--ec-f-p), var(--p, 0) * var(--ec-u)) + var(--g, 0) * var(--ec-f-gap));
+}
+.ec-at {
+  width: 0;
+  height: 0;
+}
+.ec-five {
+  display: flex;
+  align-items: center;
+  height: 0;
+}
+.ec-marks > :first-child,
+.ec-five > .ec-at:first-child {
+  margin-left: 0;
+}
+/* the stroke itself: its middle on the point, moved up or down to its height in the row, then leant (top to the left) */
+.ec-stroke {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max(var(--ec-f-w), var(--w) * var(--ec-u));
+  height: max(var(--ec-f-l), var(--l) * var(--ec-u));
+  border-radius: 999px;
+  background: var(--ec-marks);
+  transform: translate(-50%, -50%) translateY(calc(var(--y) * var(--ec-u))) rotate(calc(var(--a) * -1deg));
+}
+/* the stroke laid across four (a tally): a bar from the lower left to the upper right corner of its box
+   around the four. Its length and its turn are worked out for the card (frame/fit.ts, crossBar). */
+.ec-cross {
+  position: absolute;
+  left: calc(var(--cl) * var(--ec-u) * -1);
+  top: calc((var(--ct) + var(--ch)) * var(--ec-u));
+  width: calc(var(--clen) * var(--ec-u));
+  height: max(var(--ec-f-w), 3 * var(--ec-u));
+  border-radius: 999px;
+  background: var(--ec-marks);
+  transform-origin: 0 50%;
+  transform: translateY(-50%) rotate(calc(var(--cturn) * -1deg));
+}
+
+/* ---- the points: a coin, middle x 632.2 y 621.7; the gold 141 across, the rim around it 4 wide */
+.ec-coin {
+  position: absolute;
+  z-index: 8;
+  left: 76.630cqw;
+  top: 75.198cqw;
+  display: grid;
+  place-items: center;
+  width: 19.236cqw;
+  height: 19.236cqw;
+  border-radius: 50%;
+  background: var(--ec-coin);
+  box-shadow: 0 0 0 0.546cqw var(--ec-coin-ring);
+  color: var(--ec-coin-digit);
+}
+.ec-coin__digit {
+  font-family: var(--ec-display);
+  font-size: 14.734cqw;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(0.382cqw);
+}
+
+/* ---- the pairing of a critter: a signpost, x 29 to its point at 277 (the tip at y 50), y 27 to 79;
+   it narrows from x 240. It keeps its left end and grows to the right with a longer name. */
+.ec-post {
+  position: absolute;
+  z-index: 9;
+  left: 3.956cqw;
+  top: 3.683cqw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 33.834cqw;
+  height: max(16px, 7.094cqw);
+  padding: 0.819cqw 4.638cqw 0 6.276cqw;
+  background: var(--ec-post);
+  clip-path: polygon(0 0, calc(100% - 5.048cqw) 0.00%, calc(100% - 0.000cqw) 44.23%, calc(100% - 5.048cqw) 100.00%, 0 100%);
+  color: var(--ec-post-letters);
+  font-size: max(10px, calc(var(--ec-post-size, 30.6) * 100cqw / 733));
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- the cost: planks x 38 to 160; a critter's one plank y 315 to 382; a construction's in three fixed slots */
+.ec-plank {
+  position: absolute;
+  z-index: 9;
+  left: 5.184cqw;
+  top: 42.974cqw;
+  width: 16.644cqw;
+  height: 9.141cqw;
+  border-radius: 1.091cqw;
+  background: var(--ec-plank);
+  color: #fff;
+}
+.ec-plank b {
+  position: absolute;
+  left: 5.252cqw;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-family: var(--ec-display);
+  font-size: 7.749cqw;
+  font-weight: 700;
+  line-height: 1;
+}
+/* the sign: at its printed place; on a narrow card at least 12 px, and then in the middle of the plank's height */
+.ec-plank .ec-sign {
+  position: absolute;
+  left: min(8.322cqw, calc(100% - 13px));
+  top: min(1.637cqw, calc(50% - 6px));
+  width: max(12px, 6.139cqw);
+  height: max(12px, 5.457cqw);
+}
+.ec-plank--twig { top: 7.231cqw; height: 9.277cqw; }
+.ec-plank--resin { top: 20.055cqw; height: 9.823cqw; }
+.ec-plank--pebble { top: 30.696cqw; height: 9.550cqw; }
+.ec[data-type='construction'] .ec-plank b {
+  left: 4.980cqw;
+}
+.ec[data-type='construction'] .ec-plank .ec-sign {
+  left: 8.458cqw;
+  top: calc(50% - 4.093cqw);
+  width: 8.186cqw;
+  height: 8.186cqw;
+}
+
+/* ---- the pairing of a construction: a banner whose point is at x 605.5, y 959.5 to 983, and which begins at
+   x 433.5 or further left for a longer name; beside it the round portrait, x 604 to 706, y 896 to 998. Both hang
+   from the card's foot. */
+.ec-banner {
+  position: absolute;
+  z-index: 9;
+  isolation: isolate;
+  right: 17.394cqw;
+  bottom: 5.593cqw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 23.465cqw;
+  height: max(15px, 3.206cqw);
+  padding: 0 2.865cqw 0 1.364cqw;
+  background: var(--ec-banner);
+  clip-path: polygon(0 0, calc(100% - 1.774cqw) 0, 100% 50%, calc(100% - 1.774cqw) 100%, 0 100%);
+  color: var(--ec-banner-letters);
+  font-size: max(10px, calc(var(--ec-banner-size, 20.9) * 100cqw / 733));
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* a banner whose brown stands on a picture of nearly its own tone gets a thin light edge: the banner's
+   shape in the colour of the text sheet's roll, 2.5 px of the print wider all round, with the banner's
+   own shape in its brown laid over it (data/art.json names the cards, by its measure) */
+.ec[data-edge] .ec-banner {
+  right: 17.053cqw;
+  bottom: 5.252cqw;
+  min-width: calc(23.465cqw + 2 * max(1px, 0.341cqw));
+  height: calc(max(15px, 3.206cqw) + 2 * max(1px, 0.341cqw));
+  padding: 0 calc(2.865cqw + max(1px, 0.341cqw)) 0 calc(1.364cqw + max(1px, 0.341cqw));
+  background: var(--ec-banner-edge);
+}
+.ec[data-edge] .ec-banner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: max(1px, 0.341cqw);
+  background: var(--ec-banner);
+  clip-path: polygon(0 0, calc(100% - 1.774cqw) 0, 100% 50%, calc(100% - 1.774cqw) 100%, 0 100%);
+}
+.ec-portrait {
+  position: absolute;
+  z-index: 10;
+  left: 82.401cqw;
+  bottom: 3.547cqw;
+  width: 13.915cqw;
+  height: 13.915cqw;
+  border: 0.819cqw solid var(--ec-root);
+  border-radius: 50%;
+  background: var(--ec-tint);
+}
+/* the paired critter's face in the disc. The cut is the square round the whole disc, so the face fills
+   the disc and the ring is drawn over it: no ground lies between the two */
+.ec-portrait--face {
+  overflow: hidden;
+  border: 0;
+  background: none;
+}
+.ec-portrait--face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ec-portrait--face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0.819cqw solid var(--ec-root);
+  border-radius: 50%;
+}
+
+/* ---- the printed name, where the site's name on the band is another: a small sheet in the upper right corner */
+.ec-aka {
+  position: absolute;
+  z-index: 9;
+  right: 3.820cqw;
+  top: 3.820cqw;
+  padding: 0.955cqw 1.501cqw;
+  border-radius: 1.091cqw;
+  background: var(--ec-parchment);
+  color: var(--ec-kind);
+  font-size: max(10px, 2.729cqw);
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* ---- a card narrower than 500 px: the copy marks are sturdier than the print's, so that they can be
+   counted. A stroke is at least 2 px wide and 11 px long, two strokes' middles are at least 4.6 px apart, a
+   tally has 1.5 px more after its five, and the stroke laid across lies in the strokes' upper half, so
+   that their feet stand free. */
+@container (max-width: 499.98px) {
+  .ec-face {
+    --ec-f-w: 2px;
+    --ec-f-l: 11px;
+    --ec-f-p: 4.6px;
+    --ec-f-gap: 1.5px;
+    --ec-f-pad: 3.5px;
+    --ec-print: 0;
+    /* how far the lobe's top stands above its printed place (y 542) when its strokes and its padding are at their floors */
+    --ec-lobe-up: max(0px, max(11px, 2.729cqw) + max(3.5px, 0.409cqw) + max(3.5px, 1.228cqw) - 6.276cqw);
+  }
+  /* the box of the stroke across: 2.5 px left of the first stroke to 1 px right of the fourth, 6.1 px
+     high; the bar from its lower left to its upper right corner (19.4 degrees at the strokes' floor) */
+  .ec-cross {
+    left: -2.5px;
+    top: 1.5px;
+    width: calc((100% + 3.5px) * 1.0603);
+    transform: translateY(-50%) rotate(-19.4deg);
+  }
+}
+
+/* ---- a card narrower than 340 px (the list): the picture's words are the short ones; the line in italics
+   at the bottom of a critter is left to the large card */
+@container (max-width: 339.98px) {
+  .ec-flavour,
+  .ec-pic__long {
+    display: none;
+  }
+  .ec-pic__short {
+    display: block;
+  }
+  .ec-box {
+    padding-bottom: 1.364cqw;
+  }
+}
+
+/* ---- a card narrower than 300 px: the Unique/Common line is at or near its floor and its longest wording
+   no longer fits between the roots and the coin, so it stands under the coin, in the middle of the box */
+@container (max-width: 299.98px) {
+  .ec-kind {
+    left: 50%;
+    top: calc(5.894cqw + 6px);
+  }
+  .ec-box {
+    padding-top: calc(5.894cqw + 14px);
+  }
+}
+
+/* ---- a card narrower than 240 px: the small line in italics and the round portrait are left to the large
+   card; a construction's text ends above its banner */
+@container (max-width: 239.98px) {
+  .ec-box {
+    padding-left: 1.637cqw;
+    padding-right: 1.637cqw;
+  }
+  .ec[data-type='construction'] .ec-box {
+    padding-bottom: max(1.364cqw, calc(18px - 4.502cqw));
+  }
+  .ec-small,
+  .ec-portrait {
+    display: none;
+  }
+  .ec-banner,
+  .ec[data-edge] .ec-banner {
+    right: 6.003cqw;
+  }
+  .ec-main {
+    line-height: 1.12;
+  }
+}
+
+/* ---- in the list every card has one height (the kit's list), and it is the printed card's: 1024 of 733,
+   a little more on a narrow card (place.ts). The face fills its place. A text that needs more room than
+   its sheet then has is cut at a whole line with an ellipsis (PrintedCard.tsx counts the lines that fit),
+   and is whole in the opened card, which grows with its text. */
+.kit-card--grid .ec-face,
+.kit-card--grid .ft-face {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.kit-card--grid .ec-box,
+.kit-card--grid .ec-text,
+.kit-card--grid .ec-main {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.kit-card--grid .ec-main {
+  overflow: hidden;
+  justify-content: safe center;
+}
+.kit-card--grid .ec-words {
+  display: -webkit-box;
+  flex: none;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+}
+.kit-card--grid .ft-box {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ---- where the card stands. A framed card has no sheet of the kit's around it: it stands on the page's
+   own ground, with the page's inks for what is said under it (theme.css gives a card its own inks, and
+   leaves this one out). */
+.kit-card[data-tone='frame'] {
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+/* under an opened card: the way to the card's page on the publisher's rules site, a finger high */
+.ec-under {
+  margin: 0;
+}
+.ec-original {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--es-link);
+  font-size: 15px;
+  font-weight: 600;
+  text-underline-offset: 0.15em;
+}
+.ec-original:focus-visible {
+  outline: 3px solid var(--kit-focus);
+  outline-offset: 2px;
+}
+
+/* ---- under the card: the credit of its picture. In the list one short line (two on a narrow card), 12 px
+   on lines of 15; under an opened card the line and the sentence about the ground, 14 px on lines of 18.
+   Whole pixels, so that the rows of the list stand on whole pixels. */
+.ec figcaption {
+  flex: none;
+  margin: 4px 0 0;
+  color: var(--kit-ink-soft);
+  font-family: var(--kit-font-body);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 15px;
+  text-align: left;
+}
+.ec figcaption[data-ground='full'] {
+  margin-top: 6px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+/* ================================================================ the board of a forest location
+   As wide and as high as a card (733 : 1024), so that it stands in the list's rows with the cards. Its upper
+   part has the printed tile's shape (400 : 280) with the tile's parts at their shares (frame/forest.ts);
+   its lower part is the card frame's sheet with the kind's line and the entry's words. Every colour is
+   one of the card frame's, but the ground: the green band's colour laid over the site's card colour at 45 %. */
+.ft {
+  --ft-ground: #b2ba8d;
+}
+.ft-face {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 139.700cqw;
+  border-radius: 3.274cqw;
+  background: var(--ft-ground);
+  box-shadow: 0 0 0 1px var(--es-card-line);
+  color: var(--ec-ink);
+  font-family: var(--ec-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: normal;
+  text-align: left;
+}
+.ft-face *,
+.ft-face *::before,
+.ft-face *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.ec .ft-face .kit-card__title {
+  position: static;
+  overflow: visible;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  white-space: normal;
+}
+.ec .ft-face .kit-card__title a::after {
+  z-index: 20;
+  border-radius: 3.274cqw;
+}
+.ft-scene {
+  position: relative;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 70.000cqw;
+}
+/* the board: x 0.21 to 0.75, y 0.3 to 0.545 of the tile. It keeps its foot on the post and its middle, and
+   grows upward and to both sides where what it says needs more room (words, on a narrow board) */
+.ft-board {
+  position: absolute;
+  z-index: 2;
+  left: 48.000cqw;
+  bottom: 31.850cqw;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.819cqw 2.183cqw;
+  width: max-content;
+  min-width: 54.000cqw;
+  max-width: 90.000cqw;
+  min-height: 17.150cqw;
+  padding: 1.910cqw 3.001cqw;
+  border-radius: 1.364cqw;
+  background: var(--ec-plank);
+  color: var(--ec-post-letters);
+  font-size: max(11px, 4.911cqw);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+.ft-way {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.091cqw;
+}
+.ft-or {
+  font-size: max(10px, 4.093cqw);
+  font-weight: 600;
+}
+.ft-words {
+  display: block;
+  max-width: 100%;
+  white-space: normal;
+  text-wrap: balance;
+}
+.ft-n {
+  font-family: var(--ec-display);
+  font-size: max(13px, 9.550cqw);
+  line-height: 1;
+}
+.ft-board .ec-sign {
+  width: max(14px, 12.551cqw);
+  height: max(14px, 12.551cqw);
+  vertical-align: middle;
+}
+.ft-board .ec-sign--any,
+.ft-board .ec-sign--card {
+  width: max(16px, 14.188cqw);
+  height: max(16px, 14.188cqw);
+}
+/* the post: x 0.46 to 0.54, from the board's foot (y 0.545) to y 0.69 */
+.ft-post {
+  position: absolute;
+  z-index: 1;
+  left: 46.000cqw;
+  top: calc(38.150cqw - 1px);
+  width: 8.000cqw;
+  height: calc(10.150cqw + 1px);
+  border-radius: 0 0 1.091cqw 1.091cqw;
+  background: var(--ec-root);
+}
+/* the two worker spaces: x 0.09 to 0.48 and x 0.52 to 0.91, y 0.71 to 0.91: the drawing of a worker space in each.
+   The second is for four players or more, and its mark stands at its upper right, where the print has its own */
+.ft-space {
+  position: absolute;
+  z-index: 1;
+  top: 49.700cqw;
+  width: 39.000cqw;
+  height: 14.000cqw;
+}
+.ft-space--1 { left: 9.000cqw; }
+.ft-space--2 { left: 52.000cqw; }
+.ft-space .ec-sign {
+  display: block;
+  width: 100%;
+  height: 100%;
+  vertical-align: 0;
+}
+.ft-four {
+  position: absolute;
+  z-index: 3;
+  right: 7.000cqw;
+  top: 44.800cqw;
+  width: max(20px, 11.733cqw);
+}
+.ft-four .ec-sign {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* the sheet: the card frame's, x 46 to 689, with the kind's line and the entry's words */
+.ft-box {
+  flex: 1 0 auto;
+  margin: 1.364cqw 6.003cqw 5.730cqw 6.276cqw;
+  padding: 4.093cqw 4.093cqw 4.638cqw;
+  border-radius: 1.091cqw 1.091cqw 2.183cqw 2.183cqw;
+  background: var(--ec-parchment);
+  text-align: center;
+  white-space: normal;
+}
+.ft-kind {
+  color: var(--ec-kind);
+  font-family: var(--ec-body);
+  font-size: max(10px, 3.970cqw);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.ft-text {
+  margin-top: 3.274cqw;
+  font-size: max(11px, 5.293cqw);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}

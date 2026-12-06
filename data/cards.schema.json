@@ -88,17 +88,17 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
           },
           "foil": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
           },
           "note": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
           },
           "points": {
             "type": "number",
@@ -507,6 +507,11 @@
           "page": {
             "type": "number",
             "minimum": 1
+          },
+          "picture": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "description": "A file in public/art/."
           }
         },
         "required": [

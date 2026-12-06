@@ -30,6 +30,7 @@ import { cardBody, creditsBody, homeBody } from '../src/kit/core/pages.ts';
 import { noticeCounts } from '../src/kit/core/sources.ts';
 import { AUTHOR, DAY, FOLDER, MODEL, ORNAMENTS, PREVIEW, RULING, STYLE_SHEET, isDrawn, made } from '../src/game/make-drawn.mjs';
 import { AFTER_PRINT, CREDIT, FRAME_SIGNS, IN_FILE, OPEN_RIM, OWN_FIGURE, TOKENS, TYPES, creditOf, isSign, DAY as SIGNS_DAY, FOLDER as SIGNS_FOLDER, made as madeSigns } from '../src/game/make-signs.mjs';
+import { isFrame } from '../src/game/make-frame.mjs';
 import { SIGNS } from '../src/game/signs.mjs';
 import { textTokens } from '../src/game/transform.ts';
 
@@ -239,8 +240,9 @@ test('the drawings are the files drawn:make writes, each on the record as writte
   }
   assert.deepEqual(ornaments.map((entry) => entry.ornament), ORNAMENTS.map(({ selector }) => ({ styleSheet: STYLE_SHEET, selectors: [selector] })));
   assert.match(RULING.terms, /^Made for this site\. Shown here by the owner's ruling; not offered for reuse\.$/);
-  // No entry beside these and the signs (icons:make) says that a model made it: a new one is written by a script of the site, with its record.
-  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset) && !isSign(asset)), []);
+  // No entry beside these, the signs (icons:make) and the frame of a card (frame:make; test/cards.test.mjs
+  // holds it) says that a model made it: a new one is written by a script of the site, with its record.
+  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset) && !isSign(asset) && !isFrame(asset)), []);
 
   // The site's icon is the drawing made for the tab, a file of public/ that every page names.
   const tab = Object.values(lines).filter((drawing) => drawing.where === 'tab').map((drawing) => drawing.file);
@@ -256,7 +258,7 @@ test('the drawings are the files drawn:make writes, each on the record as writte
   assert.equal((parts.match(/t\('es\.info\.sentence'\)/g) ?? []).length, 1, 'parts.tsx shows the sentence above the search box');
   assert.match(parts, /aboveSearch: Info,\n {2}footer: Foot,/);
   const counts = noticeCounts(sources);
-  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length + sources.filter(isSign).length });
+  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length + sources.filter(isSign).length + sources.filter(isFrame).length });
   const credits = creditsBody(game, sources);
   const written = [['the front page and 404.html', homeBody(game, counts.permitted, counts.model)], ['the credits', credits], ...loadCards().map((card) => [`the page of ${card.id}`, cardBody(game, card, counts.permitted, counts.model)])];
   const said = game.texts.en['footer.model'].replace(/'/g, '&#39;');

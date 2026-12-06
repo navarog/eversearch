@@ -17,6 +17,7 @@
  */
 import { defineGame, field, type CardOf } from '../kit/core/define.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
+import { placeHeight } from './place.ts';
 import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
 
 export const fields = {
@@ -62,6 +63,12 @@ export const fields = {
   /** The official document the entry comes from, and the page of its PDF. */
   doc: field.oneOf(['archive', 'duo-index', 'emerland-index', 'promo-page']),
   page: field.number({ optional: true, min: 1 }),
+  /**
+   * The card's own art, a file of public/art/: the 48 critters and constructions of Everdell's base game
+   * have one while the switch for the art is on (shown.ts). The import writes the name from the record
+   * of the pictures (data/art.json); the build takes the field out of every card when the switch is off.
+   */
+  picture: field.picture(),
 };
 
 export type Card = CardOf<typeof fields>;
@@ -250,7 +257,9 @@ export const game = defineGame({
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.
   // One height at every width: the name keeps to one line and the text to five (theme.css), so a narrow card needs no more.
-  grid: { minCardWidth: 264, cardHeight: 232 },
+  // A list that can hold a card in the printed card's frame, or a forest board, gives every card the
+  // taller place those need; every other list keeps the lower one (place.ts).
+  grid: { minCardWidth: 264, cardHeight: placeHeight },
   texts: {
     en: {
       // ---- the kit's own texts, reworded for this site
@@ -429,6 +438,44 @@ export const game = defineGame({
       'card.source.page': '{title}, PDF page {page}',
       'card.linked.one': 'works with {count}',
       'card.linked.other': 'works with {count}',
+
+      // ---- a card in the printed card's frame, and a forest board (src/game/PrintedCard.tsx)
+      'frame.cost': 'Cost: {cost}',
+      'frame.cost.nothing': 'nothing',
+      'frame.twig.one': '{count} twig',
+      'frame.twig.other': '{count} twigs',
+      'frame.resin.one': '{count} resin',
+      'frame.resin.other': '{count} resin',
+      'frame.pebble.one': '{count} pebble',
+      'frame.pebble.other': '{count} pebbles',
+      'frame.berry.one': '{count} berry',
+      'frame.berry.other': '{count} berries',
+      'frame.points.one': '{count} point',
+      'frame.points.other': '{count} points',
+      'frame.token': 'point token',
+      'frame.copies.one': '{count} copy in the deck',
+      'frame.copies.other': '{count} copies in the deck',
+      'frame.gem.tan': 'Traveler card, tan',
+      'frame.gem.green': 'Production card, green',
+      'frame.gem.red': 'Destination card, red',
+      'frame.gem.blue': 'Governance card, blue',
+      'frame.gem.purple': 'Prosperity card, purple',
+      'frame.printed.as': 'Printed on the card as',
+      'frame.printed.short': 'printed:',
+      'frame.worker': 'worker space',
+      'frame.worker.second': 'second worker space, with 4 or more players',
+      'frame.open': 'Sign OPEN with a point token 1. {sentence}',
+      'frame.animal': 'Its animal: {animal}',
+      'frame.portrait': 'Portrait: {name}, from the picture on its own card.',
+      'frame.portrait.none': 'The round portrait of its critter, {name}, is not shown.',
+      'frame.portrait.is': 'The round portrait: {words}',
+      'frame.portrait.copy': 'A small copy of the picture on the card of its critter, {name}.',
+      'frame.picture.off': 'Picture not shown',
+      'frame.original': 'Original card',
+      'frame.original.where': ': {name}, on the publisher\'s rules site',
+      'frame.or': 'or',
+      'frame.read':
+        'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the publisher\'s rules site on {day}.',
 
       // ---- the parts of the page that are this site's own (src/game/Site.tsx)
       'es.switch.label': 'Game',

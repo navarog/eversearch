@@ -501,6 +501,65 @@
     },
     {
       "kind": "site",
+      "title": "The frame of a card and the board of a forest location: the name band, the gem of the type symbol, the copy marks on their root, the post with the cost boards, the coin of the points, the text sheet with its rolled edge, the signpost and the banner of the pairing; a forest location's board on its post",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-06",
+        "code": true,
+        "after": "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width; no pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
+        "printColours": {
+          "note": "Medians of the pixels of the printed cards' pictures, taken over as measured. The six of the type symbols are the dark tone of each gem and the green of the name band; the frame draws that green 4 % darker, so that white letters read on it.",
+          "gemDark": {
+            "blue": "#25404d",
+            "green": "#3b4d27",
+            "purple": "#362550",
+            "red": "#512027",
+            "tan": "#4e4430"
+          },
+          "band": {
+            "blue": "#2a5a74",
+            "green": "#65823e",
+            "purple": "#553c82",
+            "red": "#712d30",
+            "tan": "#7a6b51"
+          },
+          "bandGreenDrawn": "#617d3c",
+          "coin": "#d5a828",
+          "coinDigit": "#5a3114",
+          "kind": "#562b04",
+          "parchment": "#debe8d",
+          "plank": "#432a2b",
+          "post": "#6e403c",
+          "postLetters": "#f2d3af",
+          "banner": "#825233",
+          "root": "#54301a",
+          "marks": "#3b1f08"
+        }
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "ornament": {
+        "styleSheet": "src/game/frame.css",
+        "selectors": [
+          ".ec-roll",
+          ".ec-roots",
+          ".ec-gem",
+          ".ec-lobe",
+          ".ec-stroke",
+          ".ec-cross",
+          ".ec-post",
+          ".ec-banner"
+        ]
+      },
+      "credit": "AI-made for this site: written as code by an AI model after the look of the printed card, which is the publisher's design. No file of the game is in it."
+    },
+    {
+      "kind": "site",
       "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it",
       "author": "Claude Fable 5.2",
       "source": "original",
