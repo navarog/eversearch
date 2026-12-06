@@ -427,6 +427,6 @@ test('the place of a list is read from its address as the kit reads it: a game, 
     }
   }
   assert.equal(read, games.length * boxes.length * kinds.length);
-  // Both kinds of list are among them: 432 of the 6720 hold printed cards as the lists stand here.
+  // Both kinds of list are among them, each many times.
   assert.ok(printedLists >= 400 && printedLists < read - 400, `${printedLists} of ${read} addresses show printed cards`);
 });
