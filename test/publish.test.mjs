@@ -643,7 +643,9 @@ function listOf(shard) {
 
 /** The list of every shard the workflow has, in the order of the shards. */
 function listedParts(workflow) {
-  const shards = jobsOf(workflow).find((job) => job.matrix.shard !== undefined).matrix.shard.replace(/^\[|\]$/g, '').split(',').map((shard) => shard.trim());
+  const cut = jobsOf(workflow).find((job) => job.matrix.shard !== undefined);
+  assert.ok(cut, 'a job of the workflow has a matrix of shards');
+  const shards = cut.matrix.shard.replace(/^\[|\]$/g, '').split(',').map((shard) => shard.trim());
   return Promise.all(shards.map((shard) => listOf(`${shard}/${shards.length}`)));
 }
 
@@ -698,9 +700,9 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * far from alike. Timed on 6 Dec 2026 with two browsers side by side on four processors, each test by
  * its own time (the list reporter and the JSON reporter give it), a test of e2e/theme.spec.ts took 15.5
  * seconds on the wide screen and one of e2e/site.spec.ts 0.9. Each number here is the file's seconds a
- * test on the slower of its two screens, halved for the two browsers, times 1.24: the 534 tests that
- * the run above was timed on took 1.42 seconds a test in that timing, and 1.75 in that run. A spec
- * file that is not named is reckoned at the pace of the whole list.
+ * test on the slower of its two screens, halved for the two browsers, times 1.24: the tests that
+ * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
+ * that is not named is reckoned at the pace of the whole list.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,

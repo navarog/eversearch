@@ -47,9 +47,9 @@ concurrency:
 # slowest job, so the list is cut into six parts, each in a job of its own, side by side.
 #
 # Why six. Playwright cuts by the number of tests, not by their time, and the tests are not
-# alike. Timed on 6 Dec 2026 (602 tests, two browsers on four processors, 13.4 minutes as one
-# job), e2e/cards.spec.ts and e2e/theme.spec.ts were 76 of the tests and 59 of every 100
-# seconds, and the 25 theme tests of the wide screen, which stand together in the list, a
+# alike. Timed on 6 Dec 2026 (two browsers on four processors, 13.4 minutes as one job),
+# e2e/cards.spec.ts and e2e/theme.spec.ts were an eighth of the tests and 59 of every 100
+# seconds, and the theme tests of the wide screen, which stand together in the list, a
 # quarter of the time. The part they are in is the slowest, however many parts there are. By
 # each test's own time in that run it takes 7.5 minutes with two parts, 4.2 with four, 3.7
 # with six, 3.7 with eight and 3.4 with ten. An odd number is worse (5.8 with three, 5.0 with
