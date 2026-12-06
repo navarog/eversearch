@@ -1,0 +1,598 @@
+/**
+ * The cards in the printed card's frame, in a browser, on the production build.
+ *
+ * The 48 critters and constructions of Everdell's base game are drawn in the frame of the printed card,
+ * with the card's own picture behind every part of it (src/game/PrintedCard.tsx, frame.css), and a forest
+ * location as a board on its post. This spec reads the cards as they are painted, in the list and
+ * opened, on the light and on the dark page, at the width of each test screen:
+ *   - every part of the frame at its place, by the table of the printed card (frame/geometry.ts), as a
+ *     share of the card's width;
+ *   - no part of a face shows the ground: the page is pictured with the ground under the picture in one
+ *     colour and in another, and inside a card's outline the two pictures are the same;
+ *   - no picture and no words outside their card;
+ *   - under every card the credit of its picture, and under an opened card the sentence after it, in
+ *     an ink that reads; the way to the card's own page;
+ *   - the sign OPEN's rim shows, by a floor, and darkens nothing;
+ *   - a picture is asked for when its card comes near the screen, and is a file on the record.
+ * And with the art switched off (src/game/shown.ts): no page asks for a file of art/, the build has
+ * none, and each card shows the words of what its picture shows in the picture's place.
+ *
+ * Two pictures of one page are never held to each other to the pixel. A browser paints a card with a
+ * blended part (the sign's rim, on the Inn and the Post Office) through a layer of its own, and a pixel
+ * beside such a card can differ by 1 or 2 of 255 from one picture to the next; a long list of pictures
+ * is painted a little differently each time. So every limit here is coarse (a ground that shows differs
+ * by all of 255), and a place that shows the ground is pictured again before it counts.
+ */
+import { readFileSync } from 'node:fs';
+import type { Page } from '@playwright/test';
+import { BANNER_EDGED } from '../src/game/frame/edge.ts';
+import { HEIGHT, U } from '../src/game/frame/geometry.ts';
+import { isFramed } from '../src/game/place.ts';
+import type { SiteCard } from '../src/game/transform.ts';
+import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openGrid } from './fixtures.ts';
+import { keepAtHome, test, text } from './home.ts';
+import { pixelsOf, type Picture } from './png.ts';
+
+const json = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
+const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
+const pictureWords = json<{ cards: Record<string, string> }>('data/picture-words.json').cards;
+
+/** The 48, and the list a first visit shows, which holds them: Everdell's base game. */
+const entries = cards as unknown as readonly SiteCard[];
+const framed = entries.filter((card) => isFramed(card) && card.kind !== 'forest');
+const LIST = '?game=everdell&box=base';
+const boards = entries.filter((card) => card.game === 'everdell' && card.box === 'base' && card.kind === 'forest');
+/** Whether this build shows the art: the kit hands the entries of the pictures on only then. */
+const SHOWN = onGround.length > 0;
+const creditOf = (file: string) => onGround.find((entry) => entry.file === `public/art/${file}`);
+
+const THEMES = ['light', 'dark'] as const;
+/** The window while the cards are read: as wide as the test screen, and tall, so that few pictures of the page show every card whole. */
+const TALL = 1800;
+const STEP = 1100;
+
+/** What is held, as numbers of the test's own. */
+const TOLERANCE = 0.002; // of the card's width: 1.5 px of the printed card's picture, half a pixel on a card 264 px wide
+const FLOORS = { signpostHigh: 16, bannerHigh: 15 }; // real px: 10 px capitals and their room
+const EDGE = 0.00341; // the banner's light edge, of the card's width (2.5 px of the print), and 1 px at the least
+const SHOWS = 96; // of 255: a pixel whose red or green differs by more between the two grounds shows the ground
+const INSET = 1.5; // px: on a card's outermost pixels a browser blends its edge with the page
+const TAKES = 3; // a place that shows the ground is pictured again, so many times in all
+/** The sign's rim: where it lies on a picture, so many of the pixels of the sign's box are lighter with it by more than `by` of 255. */
+const RIM = { by: 32, least: 0.04, darker: 8 };
+const INK = 4.5; // the credit's ink on its ground
+
+type Place = { left: number; top: number; width: number; height: number };
+type Box = { left: number; right: number; top: number; bottom: number; footToTop: number; footToBottom: number } | null;
+interface Frame {
+  id: string;
+  type: string;
+  art: string;
+  edged: boolean;
+  width: number;
+  high: number;
+  /** The face in the window, in px. */
+  at: Place;
+  clips: boolean;
+  inCard: boolean;
+  picture: Box;
+  more: Box;
+  pictures: { src: string; loaded: boolean; lazy: boolean }[];
+  words: string | null;
+  stem: Box;
+  post: Box;
+  planks: (NonNullable<Box> & { resource: string })[];
+  gem: Box;
+  symbol: Box;
+  roots: Box;
+  lobe: Box;
+  open: Box;
+  openSign: Box;
+  openAt: Place | null;
+  rim: Box;
+  rimBlend: string | null;
+  band: Box;
+  coin: Box;
+  box: Box;
+  roll: Box;
+  banner: Box;
+  portrait: Box;
+  face: boolean;
+  outside: string[];
+  credit: string | null;
+  creditKind: string | null;
+  ink: [string, string] | null;
+  original: { href: string; rel: string; height: number; hit: boolean } | null;
+}
+
+/** Runs in the page: every framed card of a place, its parts as shares of the card's width counted from the face's upper left corner. */
+function readFrames(scope: string): Frame[] {
+  const root = document.querySelector(scope);
+  if (!root) return [];
+  return [...root.querySelectorAll<HTMLElement>('figure.ec:not(.ft)')].map((card) => {
+    const face = card.querySelector<HTMLElement>('.ec-face')!;
+    const fr = face.getBoundingClientRect();
+    const w = fr.width;
+    const drawn = (el: Element | null): el is HTMLElement => !!el && getComputedStyle(el).display !== 'none';
+    const box = (el: Element | null) => {
+      if (!drawn(el)) return null;
+      const r = el.getBoundingClientRect();
+      return { left: (r.left - fr.left) / w, right: (r.right - fr.left) / w, top: (r.top - fr.top) / w, bottom: (r.bottom - fr.top) / w, footToTop: (fr.bottom - r.top) / w, footToBottom: (fr.bottom - r.bottom) / w };
+    };
+    const q = (selector: string) => card.querySelector(selector);
+    const sheet = (card.closest('.kit-card') ?? card).getBoundingClientRect();
+    const within = (r: DOMRect, of: DOMRect) => r.left >= of.left - 0.5 && r.right <= of.right + 0.5 && r.top >= of.top - 0.5 && r.bottom <= of.bottom + 0.5;
+    const lettered = '.ec-name, .ec-post, .ec-banner, .ec-kind, .ec-small, .ec-words, .ec-flavour, .ec-coin, .ec-aka, .ec-pic, figcaption';
+    const sign = q('.ec-open');
+    const signAt = drawn(sign) ? sign.getBoundingClientRect() : null;
+    const rim = q('.ec-open-rim');
+    const caption = drawn(q('figcaption')) ? q('figcaption') : null;
+    /** The first ground under an element that is a colour. */
+    const groundOf = (el: Element) => {
+      for (let at: Element | null = el; at; at = at.parentElement) {
+        const colour = getComputedStyle(at).backgroundColor;
+        if (!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(colour)) return colour;
+      }
+      return getComputedStyle(document.documentElement).backgroundColor;
+    };
+    const link = (card.closest('.kit-card') ?? card).querySelector<HTMLAnchorElement>('a.ec-original');
+    const linkAt = link?.getBoundingClientRect();
+    const under = linkAt ? document.elementFromPoint(linkAt.left + linkAt.width / 2, linkAt.top + linkAt.height / 2) : null;
+    return {
+      id: card.dataset.card ?? '',
+      type: card.dataset.type ?? '',
+      art: card.dataset.art ?? '',
+      edged: card.hasAttribute('data-edge'),
+      width: w,
+      high: fr.height / w,
+      at: { left: fr.left, top: fr.top, width: fr.width, height: fr.height },
+      // A picture reaches past the face's foot on purpose (its second copy): the face cuts it off, and stands inside its card.
+      clips: getComputedStyle(face).overflowX === 'hidden' && getComputedStyle(face).overflowY === 'hidden',
+      inCard: within(fr, sheet),
+      picture: box(q('img.ec-art')),
+      more: box(q('img.ec-more')),
+      pictures: [...card.querySelectorAll<HTMLImageElement>('img.ec-art, img.ec-more, .ec-portrait--face img')].map((img) => ({ src: new URL(img.currentSrc || img.src).pathname, loaded: img.complete && img.naturalWidth > 0, lazy: img.loading === 'lazy' })),
+      words: q('.ec-pic__short')?.textContent ?? null,
+      stem: box(q('.ec-stem')),
+      post: box(q('.ec-post')),
+      planks: [...card.querySelectorAll<HTMLElement>('.ec-plank')].map((plank) => ({ resource: plank.dataset.resource ?? '', ...box(plank)! })),
+      gem: box(q('.ec-gem')),
+      symbol: box(q('.ec-gem img')),
+      roots: box(q('.ec-roots')),
+      lobe: box(q('.ec-lobe')),
+      open: box(sign),
+      openSign: box(q('.ec-open img')),
+      openAt: signAt ? { left: signAt.left, top: signAt.top, width: signAt.width, height: signAt.height } : null,
+      rim: box(rim),
+      rimBlend: rim ? getComputedStyle(rim).mixBlendMode : null,
+      band: box(q('.ec-band')),
+      coin: box(q('.ec-coin')),
+      box: box(q('.ec-box')),
+      roll: box(q('.ec-roll')),
+      banner: box(q('.ec-banner')),
+      portrait: box(q('.ec-portrait')),
+      face: !!q('.ec-portrait--face img'),
+      outside: [...card.querySelectorAll<HTMLElement>(lettered)].filter(drawn).filter((el) => el.getBoundingClientRect().width > 0 && !within(el.getBoundingClientRect(), sheet)).map((el) => el.className || el.tagName.toLowerCase()),
+      credit: caption?.textContent ?? null,
+      creditKind: caption?.getAttribute('data-ground') ?? null,
+      ink: caption ? [getComputedStyle(caption).color, groundOf(caption)] : null,
+      original: link && linkAt ? { href: link.href, rel: link.rel, height: linkAt.height, hit: !!under && link.contains(under) } : null,
+    };
+  });
+}
+
+/** Every part of one card that is not at its place: the table of the printed card, held to TOLERANCE of the card's width. */
+function misplaced(c: Frame): string[] {
+  const found: string[] = [];
+  const critter = c.type === 'critter';
+  const w = c.width;
+  const hold = (piece: string, edge: string, want: number, got: number, mode: 'at' | 'least' | 'most' = 'at') => {
+    const off = got - want;
+    const holds = mode === 'at' ? Math.abs(off) <= TOLERANCE : mode === 'least' ? off >= -TOLERANCE : off <= TOLERANCE;
+    if (!holds) found.push(`${c.id} at ${Math.round(w)} px: ${piece}, ${edge}: ${got.toFixed(4)} of the card's width, held ${mode === 'at' ? 'at' : `${mode} at`} ${want.toFixed(4)}`);
+  };
+  const four = (piece: string, got: Box, want: { left: number; right: number; top: number; bottom: number }) => {
+    if (!got) return void found.push(`${c.id} at ${Math.round(w)} px: ${piece}: not drawn`);
+    for (const edge of ['left', 'right', 'top', 'bottom'] as const) hold(piece, edge, want[edge], got[edge]);
+  };
+  // The picture: the whole card, and under it the same picture once more, from two real pixels above the first one's end to the card's foot.
+  if (c.art === 'shown') {
+    four('the picture', c.picture, { left: 0, right: 1, top: 0, bottom: HEIGHT });
+    if (!c.more) found.push(`${c.id}: the picture's second copy is not drawn`);
+    else {
+      hold("the picture's second copy", 'top', HEIGHT - 2 / w, c.more.top);
+      hold("the picture's second copy", "reaches the card's foot", c.high, c.more.bottom, 'least');
+    }
+  } else if (c.picture || c.more) found.push(`${c.id}: a picture is drawn while the art is off`);
+  const wide = U.stem.wide[critter ? 'critter' : 'construction'];
+  four('the post', c.stem, { left: U.stem.middle - wide / 2, right: U.stem.middle + wide / 2, top: U.stem.top, bottom: U.stem.bottom });
+  if (critter) {
+    // The signpost keeps its left end and its top, is 16 px high at the least and grows to the right with a longer name.
+    if (!c.post) found.push(`${c.id}: the signpost is not drawn`);
+    else {
+      hold('the signpost', 'left', U.post.left, c.post.left);
+      hold('the signpost', 'top', U.post.top, c.post.top);
+      hold('the signpost', 'bottom', U.post.top + Math.max(FLOORS.signpostHigh / w, U.post.bottom - U.post.top), c.post.bottom);
+      hold('the signpost', 'right', U.post.right, c.post.right, 'least');
+    }
+    if (c.planks.length !== 1) found.push(`${c.id}: ${c.planks.length} cost boards on a critter`);
+    for (const plank of c.planks) four('the cost board', plank, U.costCritter.plank);
+  } else {
+    const cost = U.costConstruction;
+    for (const plank of c.planks) {
+      const slot = cost.slots[plank.resource as keyof typeof cost.slots];
+      if (!slot) found.push(`${c.id}: a cost board for "${plank.resource}", which has no place on a construction`);
+      else four(`the cost board (${plank.resource})`, plank, { left: cost.plank.left, right: cost.plank.right, top: slot.top - cost.plankPad, bottom: slot.bottom + cost.plankPad });
+    }
+  }
+  four('the gem', c.gem, U.gem);
+  four('the type symbol in the gem', c.symbol, U.symbol);
+  four('the roots', c.roots, U.roots);
+  // The sign OPEN: on the two cards whose print has it, with its rim under it in the same box; on no other.
+  if (printed.get(c.id)?.open) {
+    four('the sign OPEN', c.open, U.open);
+    four("the sign OPEN's drawing", c.openSign, U.open);
+    four("the sign OPEN's rim", c.rim, U.open);
+    if (c.rimBlend !== 'lighten') found.push(`${c.id}: the sign's rim is blended "${c.rimBlend}": it is to show the lighter of its tone and what lies under it`);
+  } else if (c.open || c.rim) found.push(`${c.id}: the sign OPEN on a card whose print has none`);
+  // The lobe keeps its lower left corner; on a narrow card it grows up and to the right.
+  if (!c.lobe) found.push(`${c.id}: the lobe is not drawn`);
+  else {
+    hold('the lobe', 'left', U.lobe.left, c.lobe.left);
+    hold('the lobe', 'bottom', U.lobe.bottom, c.lobe.bottom);
+    hold('the lobe', 'right', U.lobe.right + U.own.lobe.wider, c.lobe.right, 'least');
+    hold('the lobe', 'top', U.lobe.top, c.lobe.top, 'most');
+  }
+  four("the name's band", c.band, { left: U.band.drawnFrom, right: U.coin.cx, top: U.band.top, bottom: U.band.bottom });
+  four('the coin', c.coin, { left: U.coin.left, right: U.coin.right, top: U.coin.top, bottom: U.coin.bottom });
+  // The text sheet: its sides and its top; its foot and its rolled edge hang from the card's foot.
+  if (!c.box || !c.roll) found.push(`${c.id}: the text sheet is not drawn`);
+  else {
+    hold('the text sheet', 'left', U.box.left, c.box.left);
+    hold('the text sheet', 'right', U.box.right, c.box.right);
+    hold('the text sheet', 'top', U.box.top, c.box.top);
+    hold('the text sheet', "its foot, from the card's foot", HEIGHT - U.box.constructionStopsAt, c.box.footToBottom);
+    hold('the text sheet', "the crease of its rolled edge, from the card's foot", HEIGHT - U.box.crease, c.roll.footToTop);
+    hold('the text sheet', "the roll's end, from the card's foot", HEIGHT - U.box.bottom, c.roll.footToBottom);
+  }
+  if (!critter) {
+    // The pairing of a construction hangs from the card's foot: the banner, 15 px high at the least, and the round portrait.
+    // A banner with the light edge is wider and higher by the edge, all round.
+    const edge = c.edged ? EDGE : 0;
+    const around = c.edged ? Math.max(1 / w, EDGE) : 0;
+    if (c.edged !== BANNER_EDGED.includes(c.id) && c.art === 'shown') found.push(`${c.id}: the banner's light edge is ${c.edged ? 'drawn' : 'missing'}`);
+    if (!c.banner) found.push(`${c.id}: the banner is not drawn`);
+    else {
+      const high = Math.max(FLOORS.bannerHigh / w, U.banner.bottom - U.banner.top) + 2 * around;
+      hold('the banner', 'right', U.banner.right + edge, c.banner.right);
+      hold('the banner', "bottom, from the card's foot", HEIGHT - U.banner.bottom - edge, c.banner.footToBottom);
+      hold('the banner', "top, from the card's foot", HEIGHT - U.banner.bottom - edge + high, c.banner.footToTop);
+      hold('the banner', 'left', U.banner.left - edge, c.banner.left, 'most');
+    }
+    if (!c.portrait) found.push(`${c.id}: the portrait is not drawn`);
+    else {
+      hold('the portrait', 'left', U.portrait.left, c.portrait.left);
+      hold('the portrait', 'right', U.portrait.right, c.portrait.right);
+      hold('the portrait', "top, from the card's foot", HEIGHT - U.portrait.top, c.portrait.footToTop);
+      hold('the portrait', "bottom, from the card's foot", HEIGHT - U.portrait.bottom, c.portrait.footToBottom);
+    }
+  }
+  // No picture and no words outside the card: the face cuts off what reaches past it and stands inside its card.
+  if (!c.clips) found.push(`${c.id}: the face does not cut off what reaches past it`);
+  if (!c.inCard) found.push(`${c.id}: the face reaches out of its card`);
+  if (c.outside.length > 0) found.push(`${c.id}: outside the card: ${c.outside.join(', ')}`);
+  return found;
+}
+
+const lightness = (colour: string) => {
+  const [red, green, blue] = (colour.match(/[\d.]+/g) ?? []).map(Number);
+  const channel = (value: number) => (value / 255 <= 0.04045 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channel(red!) + 0.7152 * channel(green!) + 0.0722 * channel(blue!);
+};
+const contrast = (one: string, other: string) => (Math.max(lightness(one), lightness(other)) + 0.05) / (Math.min(lightness(one), lightness(other)) + 0.05);
+
+/** What a card says of its picture, and what it does not: the credit under it, the pictures it asks for, or the words in the picture's place. */
+function said(c: Frame, variant: 'grid' | 'full'): string[] {
+  const found: string[] = [];
+  const card = framed.find((one) => one.id === c.id)!;
+  if (!SHOWN) {
+    if (c.art !== 'off' || c.pictures.length > 0 || c.credit !== null) found.push(`${c.id}: the art is off, and the card has a picture or a credit`);
+    if (!c.words || c.words !== pictureWords[c.id]) found.push(`${c.id}: in the picture's place stand the words "${c.words}", not what its picture shows`);
+    return found;
+  }
+  const entry = creditOf(String(card.picture));
+  if (!entry?.ground) return [`${c.id}: its picture has no entry on a ground`];
+  if (c.art !== 'shown' || c.words !== null) found.push(`${c.id}: the art is shown, and the card has words in the picture's place`);
+  // Under the card: the credit, and under an opened card the sentence about the ground after it. Word for word the entry's.
+  const want = variant === 'grid' ? entry.credit : `${entry.credit} ${entry.ground.words}`;
+  if (c.credit !== want || c.creditKind !== variant) found.push(`${c.id}: under the card stands "${c.credit}", not "${want}"`);
+  if (c.ink && contrast(...c.ink) < INK) found.push(`${c.id}: the credit's ink ${c.ink[0]} on ${c.ink[1]} is ${contrast(...c.ink).toFixed(2)}:1`);
+  // Every picture of the card is a file of art/ with its entry; in the list it waits until the card is near the screen.
+  for (const picture of c.pictures) {
+    const file = picture.src.startsWith(`${basePath}art/`) ? picture.src.slice(`${basePath}art/`.length) : null;
+    if (!file || !creditOf(file)) found.push(`${c.id}: a picture that is no file of art/ on the record: ${picture.src}`);
+    if (picture.lazy !== (variant === 'grid')) found.push(`${c.id}: ${picture.src} is ${picture.lazy ? '' : 'not '}loaded late`);
+  }
+  if (c.pictures.length < 2) found.push(`${c.id}: ${c.pictures.length} pictures, where the card has its picture and its second copy`);
+  if (c.face !== (creditOf(`${String(card.picture).replace(/-\d+\.webp$/, '')}-face.webp`) !== undefined)) found.push(`${c.id}: the portrait ${c.face ? 'shows a face that is not on the record' : 'does not show its face'}`);
+  if (variant === 'full') {
+    // The way to the card's own page: a link under the opened card that tells that page nothing, 44 px high under a finger.
+    const page = printed.get(c.id)!.page;
+    if (!c.original || c.original.href !== page || c.original.rel !== 'noreferrer') found.push(`${c.id}: the link "${text('frame.original')}" is missing, or leads elsewhere than to the card's page`);
+    else {
+      if (!c.original.hit) found.push(`${c.id}: the link "${text('frame.original')}" is not hit at its middle`);
+      if (c.original.height < 44 - 0.5) found.push(`${c.id}: the link "${text('frame.original')}" is ${c.original.height} px high`);
+    }
+  }
+  return found;
+}
+
+const frames = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+
+/** Waits until the pictures of the cards that are in the window have loaded and are ready to be painted. */
+async function settled(page: Page, scope: string): Promise<void> {
+  await page.waitForFunction((place) => {
+    const inWindow = [...document.querySelectorAll<HTMLImageElement>(`${place} figure.ec .ec-face img`)].filter((img) => {
+      const at = img.closest('.ec-face')!.getBoundingClientRect();
+      return at.bottom > 0 && at.top < innerHeight;
+    });
+    return inWindow.every((img) => img.complete && img.naturalWidth > 0);
+  }, scope);
+  await page.evaluate(async (place) => {
+    await Promise.all([...document.querySelectorAll<HTMLImageElement>(`${place} figure.ec .ec-face img`)].filter((img) => img.complete).map((img) => img.decode().catch(() => null)));
+  }, scope);
+  await frames(page);
+}
+
+/** A picture of the window, or of a part of it, with where its first pixel lies in the window. */
+type Shot = Picture & { x: number; y: number };
+
+/** The window, or a part of it, pictured with a rule of the test's own in the page. */
+async function pictured(page: Page, rule: string, part?: Place): Promise<Shot> {
+  await page.evaluate((css) => {
+    const style = document.getElementById('cards-spec') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cards-spec' }));
+    style.textContent = css;
+  }, rule);
+  await frames(page);
+  // A part is pictured with a pixel's room around it, on whole pixels.
+  const clip = part ? { x: Math.max(0, Math.floor(part.left) - 1), y: Math.max(0, Math.floor(part.top) - 1), width: Math.ceil(part.width) + 3, height: Math.ceil(part.height) + 3 } : undefined;
+  return { ...pixelsOf(await page.screenshot({ scale: 'css', animations: 'disabled', caret: 'hide', ...(clip ? { clip } : {}) })), x: clip?.x ?? 0, y: clip?.y ?? 0 };
+}
+
+/**
+ * The ground in a colour: the page, the card's sheet, and the card's tint, which is the colour under its
+ * picture. The disc of a construction that has no face to show is a part of the frame filled with the
+ * tint: it gets a colour of its own, so that it does not count as ground.
+ */
+const ground = (colour: string) =>
+  `html, body, .kit-card, figure.ec { background: ${colour} !important; } .ec { --ec-tint: ${colour} !important; } .ec-portrait:not(.ec-portrait--face) { background: #808080 !important; }`;
+
+/** How many pixels inside a face's outline (its box with its rounded corners, INSET px smaller) differ between two pictures by more than SHOWS in red or green. */
+function showing(one: Shot, other: Shot, at: Place, corner: number): number {
+  const [left, top, right, bottom] = [at.left - one.x + INSET, at.top - one.y + INSET, at.left - one.x + at.width - INSET, at.top - one.y + at.height - INSET];
+  const round = Math.max(0, corner - INSET);
+  const inside = (x: number, y: number) => {
+    if (x < left || x > right || y < top || y > bottom) return false;
+    const [cx, cy] = [x < left + round ? left + round : x > right - round ? right - round : x, y < top + round ? top + round : y > bottom - round ? bottom - round : y];
+    return (x - cx) ** 2 + (y - cy) ** 2 <= round * round;
+  };
+  let count = 0;
+  for (let y = Math.max(0, Math.floor(top)); y < Math.min(one.height, Math.ceil(bottom)); y++) {
+    for (let x = Math.max(0, Math.floor(left)); x < Math.min(one.width, Math.ceil(right)); x++) {
+      if (!inside(x, y) || !inside(x + 1, y + 1)) continue;
+      const [a, b] = [(y * one.width + x) * one.channels, (y * other.width + x) * other.channels];
+      if (Math.abs(one.data[a]! - other.data[b]!) > SHOWS || Math.abs(one.data[a + 1]! - other.data[b + 1]!) > SHOWS) count += 1;
+    }
+  }
+  return count;
+}
+
+/** The cards, of those given, whose face shows the ground in every one of TAKES pictures. */
+async function bare(page: Page, faces: readonly Frame[], part?: Place): Promise<string[]> {
+  let found: string[] = [];
+  for (let take = 0; take < TAKES; take++) {
+    const [cyan, magenta] = [await pictured(page, ground('#00ffff'), part), await pictured(page, ground('#ff00ff'), part)];
+    found = faces.flatMap((face) => {
+      const count = showing(cyan, magenta, face.at, U.own.corner * face.width);
+      return count > 0 ? [`${face.id} at ${Math.round(face.width)} px: ${count} px of its face show the ground`] : [];
+    });
+    if (found.length === 0) break;
+  }
+  await pictured(page, '');
+  return found;
+}
+
+const wholeInWindow = (frame: Frame, height: number) => frame.at.top >= 0 && frame.at.top + frame.at.height <= height;
+
+test.describe('the cards in the printed card\'s frame', () => {
+  for (const theme of THEMES) {
+    test(`the list, ${theme} page: each of the 48 has every part of its frame at its place, its picture over its whole face and its credit under it, and a forest location is a board`, async ({ page }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: page.viewportSize()!.width, height: TALL });
+      await openGrid(page, LIST);
+      const read = new Set<string>();
+      const whole = new Set<string>();
+      const seenBoards = new Set<string>();
+      const problems: string[] = [];
+      for (let stop = 0; stop < 120; stop++) {
+        await settled(page, '.kit-grid');
+        const found = await page.evaluate(readFrames, '.kit-grid');
+        for (const frame of found) {
+          if (read.has(frame.id)) continue;
+          read.add(frame.id);
+          problems.push(...misplaced(frame), ...said(frame, 'grid'));
+        }
+        // The cards that stand whole in the window: their pictures are in, and no pixel of a face shows the ground.
+        const inWindow = found.filter((frame) => wholeInWindow(frame, TALL) && !whole.has(frame.id));
+        for (const frame of inWindow) {
+          whole.add(frame.id);
+          if (SHOWN && !frame.pictures.every((picture) => picture.loaded)) problems.push(`${frame.id}: a picture of a card in the window has not loaded`);
+        }
+        if (SHOWN && inWindow.length > 0) problems.push(...(await bare(page, inWindow)));
+        // A forest location: a board with its name, and no picture.
+        for (const board of await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.kit-grid figure.ec.ft')].map((one) => ({ id: one.closest('[data-card-id]')?.getAttribute('data-card-id') ?? '', board: !!one.querySelector('.ft-board'), name: one.querySelector('.kit-card__title')?.textContent ?? '', pictures: one.querySelectorAll('img:not(.kit-icon):not(.ec-sign)').length })))) {
+          if (seenBoards.has(board.id)) continue;
+          seenBoards.add(board.id);
+          if (!board.board || board.pictures > 0 || board.name !== entries.find((card) => card.id === board.id)?.name) problems.push(`${board.id}: a forest location that is no board with its name, or has a picture`);
+        }
+        const moved = await page.evaluate((step) => {
+          const from = window.scrollY;
+          window.scrollBy(0, step);
+          return window.scrollY - from;
+        }, STEP);
+        if (moved < 1) break;
+        await frames(page);
+      }
+      expect(problems).toEqual([]);
+      expect([...read].sort()).toEqual(framed.map((card) => card.id).sort());
+      expect([...whole].sort(), 'every card stood whole in the window once').toEqual(framed.map((card) => card.id).sort());
+      expect([...seenBoards].sort()).toEqual(boards.map((card) => card.id).sort());
+    });
+
+    test(`opened, ${theme} page: each of the 48 has every part of its frame at its place, its picture over its whole face, the credit with its sentence under it and the way to the card's own page`, async ({ page }) => {
+      test.setTimeout(240_000);
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: page.viewportSize()!.width, height: TALL });
+      await openGrid(page, LIST);
+      // The first entries of the list are the 48: critters, then constructions. "Next" leads through them.
+      await page.locator('.kit-grid__item .kit-card__title a').first().click();
+      const dialog = page.locator('dialog.kit-dialog');
+      const next = dialog.getByRole('button', { name: text('dialog.next') });
+      const read: string[] = [];
+      const problems: string[] = [];
+      for (let step = 0; step < framed.length; step++) {
+        const figure = dialog.locator('figure.ec:not(.ft)');
+        await expect(figure).toHaveCount(1);
+        const id = await figure.getAttribute('data-card');
+        await figure.locator('.ec-face').evaluate((face) => face.scrollIntoView({ block: 'start' }));
+        await settled(page, 'dialog.kit-dialog');
+        const [frame] = await page.evaluate(readFrames, 'dialog.kit-dialog');
+        read.push(frame!.id);
+        problems.push(...misplaced(frame!), ...said(frame!, 'full'));
+        if (SHOWN) {
+          if (!frame!.pictures.every((picture) => picture.loaded)) problems.push(`${id}: a picture of the opened card has not loaded`);
+          if (!wholeInWindow(frame!, TALL)) problems.push(`${id}: the opened card's face is not whole in a window ${TALL} px high`);
+          else problems.push(...(await bare(page, [frame!], frame!.at)));
+        }
+        if (step + 1 < framed.length) {
+          await next.click();
+          await expect(dialog.locator(`figure.ec[data-card="${id}"]`)).toHaveCount(0);
+        }
+      }
+      expect(problems).toEqual([]);
+      expect([...read].sort()).toEqual(framed.map((card) => card.id).sort());
+    });
+
+    test(`the sign OPEN on the Inn and the Post Office, ${theme} page: its rim shows where it lies on the picture, and darkens nothing`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.emulateMedia({ colorScheme: theme });
+      await page.setViewportSize({ width: page.viewportSize()!.width, height: TALL });
+      const signed = framed.filter((card) => printed.get(card.id)?.open);
+      expect(signed.map((card) => card.id).sort()).toEqual(['base:inn', 'base:post-office']);
+      const problems: string[] = [];
+      /** The sign's box pictured with the rim's drawing and without it: the pixels the rim makes lighter by more than RIM.by, and darker by more than RIM.darker. */
+      const rim = async (frame: Frame, where: string) => {
+        // The drawing is hidden, not the rim's element: the element carries the blend, and without it a browser paints the card another way.
+        const [withRim, without] = [await pictured(page, '', frame.openAt!), await pictured(page, '.ec-open-rim img { visibility: hidden !important; }', frame.openAt!)];
+        await pictured(page, '', frame.openAt!);
+        const at = { left: frame.openAt!.left - withRim.x, top: frame.openAt!.top - withRim.y, width: frame.openAt!.width, height: frame.openAt!.height };
+        let [lighter, darker, of] = [0, 0, 0];
+        for (let y = Math.floor(at.top); y < Math.ceil(at.top + at.height); y++) {
+          for (let x = Math.floor(at.left); x < Math.ceil(at.left + at.width); x++) {
+            const [a, b] = [(y * withRim.width + x) * withRim.channels, (y * without.width + x) * without.channels];
+            const by = [0, 1, 2].map((channel) => withRim.data[a + channel]! - without.data[b + channel]!);
+            of += 1;
+            if (Math.max(...by) > RIM.by) lighter += 1;
+            if (Math.min(...by) < -RIM.darker) darker += 1;
+          }
+        }
+        // With the art off the sign lies on the card's light tint, where its rim is not to show at all.
+        if (SHOWN && lighter < RIM.least * of) problems.push(`${frame.id}, ${where}: the sign's rim makes ${lighter} of the ${of} px of the sign's box lighter by more than ${RIM.by} of 255 (held: ${RIM.least} of them)`);
+        if (darker > 0) problems.push(`${frame.id}, ${where}: the sign's rim makes ${darker} px darker by more than ${RIM.darker} of 255`);
+      };
+      for (const card of signed) {
+        // In the list, which is searched for the card so that it stands at the top.
+        await openGrid(page, `${LIST}&find=${encodeURIComponent(card.name)}`);
+        const item = page.locator(`.kit-grid__item[data-card-id="${card.id}"]`);
+        await expect(item).toHaveCount(1);
+        await item.evaluate((one) => one.scrollIntoView({ block: 'center' }));
+        await settled(page, '.kit-grid');
+        const listed = (await page.evaluate(readFrames, '.kit-grid')).find((frame) => frame.id === card.id)!;
+        expect(listed.openAt, `${card.id}: the sign in the list`).not.toBeNull();
+        await rim(listed, 'in the list');
+        // Opened.
+        await item.locator('.kit-card__title a').click();
+        const dialog = page.locator('dialog.kit-dialog');
+        await expect(dialog.locator(`figure.ec[data-card="${card.id}"]`)).toHaveCount(1);
+        await dialog.locator('.ec-open').evaluate((sign) => sign.scrollIntoView({ block: 'center' }));
+        await settled(page, 'dialog.kit-dialog');
+        const [opened] = await page.evaluate(readFrames, 'dialog.kit-dialog');
+        await rim(opened!, 'opened');
+      }
+      expect(problems).toEqual([]);
+    });
+  }
+
+  test('a picture is asked for when its card comes near the screen, and every file asked for is a picture on the record; with the art off none is asked for and the build has none', async ({ page }) => {
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith(`${basePath}art/`)) asked.push(pathname.slice(`${basePath}art/`.length));
+    });
+    await openGrid(page, LIST);
+    await page.waitForLoadState('networkidle');
+    if (SHOWN) {
+      // The first view: the cards near the screen, not the list's 48.
+      expect(asked.length).toBeGreaterThan(0);
+      expect(new Set(asked).size, `asked for at the first view: ${[...new Set(asked)].join(', ')}`).toBeLessThan(framed.length / 2);
+      for (const file of asked) expect(creditOf(file), `${file} has no entry on a ground`).toBeDefined();
+    } else {
+      // Down the whole list and into a card: nothing of art/ is asked for.
+      for (let stop = 0; stop < 200; stop++) {
+        const moved = await page.evaluate(() => {
+          const from = window.scrollY;
+          window.scrollBy(0, window.innerHeight);
+          return window.scrollY - from;
+        });
+        if (moved < 1) break;
+        await frames(page);
+      }
+      await page.goto(cardPath(framed[0]!.id));
+      await expect(page.locator('dialog.kit-dialog figure.ec')).toHaveCount(1);
+      await expect(page.locator('dialog.kit-dialog .ec-pic__short')).toHaveText(pictureWords[framed[0]!.id]!);
+      await expect(page.locator('dialog.kit-dialog figcaption')).toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+      expect(asked).toEqual([]);
+    }
+    // A file of art/ is in the build while the art is shown, and in no build with the art off.
+    const record = json<{ cards: Record<string, { files: Record<string, unknown>; face?: { file: string } }> }>('data/art.json');
+    const all = Object.values(record.cards).flatMap((card) => [...Object.keys(card.files), ...(card.face ? [card.face.file] : [])]);
+    expect(all.length).toBeGreaterThan(framed.length);
+    for (const file of all) expect((await page.request.get(`${basePath}art/${file}`)).status(), file).toBe(SHOWN ? 200 : 404);
+  });
+
+  test('the way to the card\'s own page is hit at its middle in a window 1000 px wide, and an opened forest location is a board', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
+    await context.route(ANALYTICS, (route) => route.abort());
+    await keepAtHome(context, baseURL);
+    const page = await context.newPage();
+    for (const card of [framed.find((one) => printed.get(one.id)!.type === 'critter')!, framed.find((one) => printed.get(one.id)!.type === 'construction')!]) {
+      await page.goto(cardPath(card.id));
+      const link = page.locator('dialog.kit-dialog a.ec-original');
+      await expect(link).toHaveCount(1);
+      await link.scrollIntoViewIfNeeded();
+      const [frame] = await page.evaluate(readFrames, 'dialog.kit-dialog');
+      expect(frame!.original, card.id).toMatchObject({ href: printed.get(card.id)!.page, rel: 'noreferrer', hit: true });
+      expect(misplaced(frame!)).toEqual([]);
+    }
+    const board = boards[0]!;
+    await page.goto(cardPath(board.id));
+    const opened = page.locator('dialog.kit-dialog figure.ec.ft');
+    await expect(opened).toHaveCount(1);
+    await expect(opened.locator('.ft-board')).toHaveCount(1);
+    await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(board.name);
+    await expect(page.locator('dialog.kit-dialog img[src*="/art/"]')).toHaveCount(0);
+    await context.close();
+  });
+});

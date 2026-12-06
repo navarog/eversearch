@@ -12,15 +12,15 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## This site
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`, and `home.ts`, which
-  the specs share),
+  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
+  `theme.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
+  `kind-order.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
-  `frame:make`, `printed:pull`):
+  `frame:make`, `printed:pull`, `art:make`):
   `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only. Record where each batch came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
@@ -31,20 +31,40 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 ## What may be shown (the owner's rule for this site)
 
-Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
-from the game, its boxes, its rulebooks or BoardGameGeek, and nothing traced, coloured or lettered after
-them. A picture that a model made is shown on the owner's ruling (`docs/rulings/2026-12-04-pictures.md`),
-in one way only: it is on the record as made by a model and every page says so (the background and the
-ornaments, below; the link preview, which is shown where no page is, says it in the picture). The
-publisher was not asked before the site went up;
+Card names, rules text, traits and links, in a layout that follows the printed card. Three kinds of
+picture may be on a card, each on the record and each told to the visitor. (1) The card's own art: the
+picture panel of a printed card, cut by a program, unchanged in its middle; around it the picture is
+extended for this site, by an image-editing model from the printed picture or by mirroring and blurring
+the card's own art, and the record says which for each card. (2) The frame and the signs: drawings
+written as code by an AI model after the look of the game's own symbols, which are the publisher's
+design; no pixel and no path of a publisher's file is in them. (3) A picture a model made stands in only
+where a card's own art cannot be shown, and says so on the picture. Never: a whole card face, a logo, a
+publisher's file used as an icon, anything from a host that refused us. One setting takes every picture
+off the same day (ruled by the site's owner, 5 Dec 2026).
+
+As it is built: the art is on the 48 critters and constructions of Everdell's base game ("The cards' own
+art" below), no card has a picture of the third kind, and the one setting is `ART_SHOWN` in
+`src/game/shown.ts`. It takes off the cards' art, which is every picture here that is the publisher's;
+the frame and the signs, which are drawings of this site's own, stay. Beside the cards, the page has a
+background and ornaments that a model made. Whatever a model made is shown on the owner's ruling
+(`docs/rulings/2026-12-04-pictures.md`), in one way only: it is on the record as made by a model and
+every page says so (the background and the ornaments, below; the link preview, which is shown where no
+page is, says it in the picture). The publisher was not asked before the site went up;
 the owner writes to it after the publication. What the publisher wants changed or removed is changed or
 removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
 down").
 
-- Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in three
+- Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in four
   paragraphs, and after them the kit's paragraph about what a model made (below). The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
   Tabletop Tycoon site and has no official connection to Everdell."); the second names the publisher and
-  the designers and says whose the names, texts and art are; the third links the publisher's documents.
+  the designers and says whose the names, texts and art are; the third links the publisher's documents;
+  the fourth says what the site shows of the cards (`PICTURES`): "The site shows the art of each card's
+  picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the
+  publisher's permission; the publisher can have it removed the same day. The middle of each picture is
+  the printed picture; its edges are extended for this site. The frame and the symbols are drawn in code
+  by an AI model after the look of the games' own symbols, which are the publisher's design. The site
+  shows no whole card face and no logo." The wording is the owner's. Its first two sentences (`ART_SAID`)
+  stand while the art is shown and go with the switch, which puts "no card's art" into the last.
   The designers are named as the publisher's books credit them (`DESIGNED_BY`; `README.md`, "The data", has
   the pages): a name is added or changed there only with the page that prints it.
   The kit prints it in the footer and at the end of every page it writes at build time (the front page,
@@ -70,7 +90,7 @@ down").
   `src/game/config.ts`): "Tabletop Tycoon: if you want anything here changed or removed, or the site taken
   down, say so and it is done the same day." "say so" leads to the repository's page for a new issue
   (`SAY_SO`). The line publishes nothing of the owner's: an e-mail address or a name goes into it only on
-  the owner's word. It is no paragraph of the notice, which stays three, and says nothing of whose the game
+  the owner's word. It is no paragraph of the notice, which stays four, and says nothing of whose the game
   is. It is a part in the kit's `footer` place (`src/game/parts.tsx`; "Three games in the kit's one list"
   below), so it stands where the kit has that place: under the row "More card searches" and above the row
   of links, with that row between it and the notice. To stand right under the notice it would have to be
@@ -142,12 +162,14 @@ down").
     use the kit's `npm run preview:image` here: it writes a screenshot of the front page over the
     picture, which no record describes.
 
-  A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
-  it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
-  open no picture of the publisher's for it, trace no shape, take no colour and no lettering from the
-  game. A symbol is an icon that a person made, from an open set, fetched and recorded; or it is no
-  picture at all: a word, a character of the page's type, a box that a style rule only colours and
-  rounds. When no open icon fits and words read badly, that is the owner's to decide: do not draw one.
+  A new drawing or ornament of the page goes onto the record first (`drawings` and `ORNAMENTS` in that
+  script), or it is not written. None is a card's picture or a symbol of a text, and none is made after
+  the game: open no picture of the publisher's for it, trace no shape, take no colour and no lettering
+  from the game. What is drawn after the look of the game's own is of the second kind of the rule and
+  has its own scripts and records: the symbols (`icons:make`, below) and the frame of a card
+  (`frame:make`, "The cards in the printed card's frame"). A new symbol or a new part of the frame is a
+  drawing written as code there, on the record as a model's, with what it follows said in its credit
+  line; a publisher's file is never used as one, and nothing is traced.
   The kit's data tests fail for a picture in `public/` whose entry names neither someone else as its
   author nor a model with the ruling, for a picture file elsewhere in the repository that no entry
   names, for a drawing in the site's code, and for a shape of a style sheet that no entry names as an
@@ -189,10 +211,56 @@ down").
   is on, the ring around the mark does it. A pairing is words. The mark before "what is missing" is a
   plus or a minus sign with an empty spoken text (`content: '+' / ''`), so a screen reader says the
   summary's words and no "plus".
-- The site has no picture of a card and no picture that decorates the page: the three games, the note on
-  what is missing and a search that finds nothing are words. The game declares no `picture` field and
-  `public/` has no folder `art/`; `test/everdell.test.mjs` fails when either comes, and
-  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol nor a drawing.
+- The cards' own art (`public/art/`): for each of the 48 critters and constructions of Everdell's base
+  game the picture of its printed card in three widths, and for 22 constructions the face of the paired
+  critter. By Andrew Bosley; they belong to Tabletop Tycoon, Inc. No licence was given for them and
+  nobody was asked: they are shown by the owner's decision (ruled by the site's owner, 5 Dec 2026) and
+  are removed the same day if the publisher asks. So:
+  - an entry of such a file in `data/sources.json` has the kit's form for a picture with neither a
+    licence nor a permission (`ground`; `docs/KIT.md` has the section). It never gets a `permission`
+    and never `madeByModel`: nobody allowed the picture, and it is no model's picture. No sentence of
+    the site, of a file or of a commit may read as if the publisher or its rules site had allowed it;
+  - the files and `data/art.json` are written by a tool that is not in this repository, from records
+    that are not public. `data/art.json` says for each card how its edges were extended (by the
+    image-editing model all round, by the model in part and by mirroring and blurring in the rest, or
+    by mirroring and blurring alone), and has each file's size and SHA-256. `npm run art:make`
+    (`src/game/make-art.mjs`) holds the files to it and writes their entries, and the list of the
+    constructions whose banner gets a thin light edge (`src/game/frame/edge.ts`: where more than half
+    of the pixels around the banner stand less than 1.25:1 from its brown, as the record states).
+    Edit no file of `public/art/`, not `data/art.json`, and no entry of a picture. After the record
+    changed, run `npm run art:make` and `npm run data:pull`: a card names its widest file as its
+    `picture`. No name of a file of the publisher's and no address of a picture comes into the
+    repository: an entry's source is the card's page;
+  - the visitor is told: under every card that shows its picture the entry's credit line ("Art: Andrew
+    Bosley / Tabletop Tycoon; edges extended for this site."), under an opened card the sentence of the
+    ground after it, in the notice its fourth paragraph, behind the round button a second line
+    (`es.info.art`), in the note on what is missing a sentence (`es.missing.art`), and on the credits
+    page the pictures under a heading of the site's own wording (`credits.ground.title`,
+    `credits.ground.intro`). The art is never called AI-made, and its extended edges are told as what
+    they are. The credit lines stand in `make-art.mjs` and reach the page through the entries alone: a
+    file that the page loads does not repeat them (with the switch off the kit builds the page without
+    the entries, and its test looks through the script for their lines);
+  - one switch takes the art off: `ART_SHOWN` in `src/game/shown.ts`, which `src/game/build.ts` hands
+    to the kit (`ground.show`) and the notice follows. Off, the build ships no file of `public/art/`,
+    no page asks for one, and each card shows its tint with the words of what its picture shows
+    (`data/picture-words.json`). Every test holds with the switch on and off: the commit that turns it
+    is published by a green run. `README.md`, "How to take the cards' art off", has the steps and what
+    they do not gain; keep it true.
+
+  `test/art.test.mjs` holds the files, the record, the entries, the switch, and what `NOTICE` and
+  `README.md` say. `e2e/cards.spec.ts` holds the cards on the built page, in the list and opened, on
+  both pages and both test screens: every part of the frame at its place, no pixel of a face showing
+  the ground, nothing outside its card, the credit, the sign OPEN's rim by a floor, and what a page
+  asks for with the art shown and off. It compares no two pictures of a page to the pixel: a browser
+  paints a card with a blended part (the rim, on the Inn and the Post Office) through a layer of its
+  own, a pixel beside such a card differs by 1 or 2 of 255 from one picture to the next, and a long
+  list of pictures is painted a little differently each time. A limit there is coarse, and a place
+  that fails is pictured again before it counts.
+- Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
+  note on what is missing and a search that finds nothing are words. Only a critter or a construction
+  of Everdell's base game has a `picture`; `test/everdell.test.mjs` fails for another, and for a folder
+  of `public/` that is none of the four the site has, and `e2e/everdell.spec.ts` when a page asks for a
+  picture that is neither a symbol, a drawing nor the art of a framed card.
 
 ## The data: never by hand
 

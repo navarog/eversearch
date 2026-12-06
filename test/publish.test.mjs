@@ -44,7 +44,7 @@ test('the notice begins with the line that the site is not official, as the owne
   // 2018-2022 Tabletop Tycoon, Inc.", The Gilded Book, PDF page 85).
   assert.equal(NOT_OFFICIAL, 'This is not an official Tabletop Tycoon site and has no official connection to Everdell.');
   const paragraphs = noticeParagraphs(game.texts.en['footer.notice']);
-  assert.equal(paragraphs.length, 3, 'the line, whose game it is, where the texts come from');
+  assert.equal(paragraphs.length, 4, 'the line, whose game it is, where the texts come from, what the pictures on the cards are');
   assert.deepEqual(paragraphs[0], [{ text: NOT_OFFICIAL }], 'the first paragraph is the line, and nothing else');
 
   // The longer notice follows it, and does not say the line a second time in other words.
@@ -81,14 +81,14 @@ test('every page written at build time ends with the whole notice, the line firs
   // What a crawler, a link preview's reader and a visitor without scripts get. The kit writes the notice
   // at the end of each of these pages, so no label, title or description of the site says it there again.
   // The site shows pictures that a model made: the kit's notice says so in a paragraph of its own, after
-  // the site's three, with the way to the credits.
+  // the site's four, with the way to the credits.
   const { permitted, model } = noticeCounts(sources);
   assert.ok(permitted === 0 && model > 0);
   const notice = noticeHtml(game, permitted, model);
   const first = `<footer class="kit-static kit-static--notice" data-notice><p>${escapeHtml(NOT_OFFICIAL)}</p><p>`;
   assert.ok(notice.startsWith(first), 'the notice of a built page begins with the line');
   assert.ok(notice.endsWith(`<p data-model-notice>${escapeHtml(AI_MADE)} <a href="${game.site.basePath}credits/">${escapeHtml(game.texts.en['footer.credits'] ?? 'Credits')}</a></p></footer>`), 'and ends with what a model made');
-  assert.equal(count(notice, '<p'), 4, 'the three paragraphs of the notice, and the one about what a model made');
+  assert.equal(count(notice, '<p'), 5, 'the four paragraphs of the notice, and the one about what a model made');
   const credits = creditsBody(game, sources);
   const pages = [['the front page and 404.html', homeBody(game, permitted, model)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card, permitted, model)])];
   assert.equal(pages.length, cards.length + 2);
@@ -101,7 +101,11 @@ test('every page written at build time ends with the whole notice, the line firs
   // The places where a second wording of it could stand: the label of an entry's first field, the
   // description of the credits page, the title of the first credit, the text for a visitor without scripts.
   assert.equal(game.texts.en['field.game'], 'Game');
-  assert.equal(game.texts.en['credits.description'], undefined, 'the kit\'s own description of the credits page');
+  // The credits page lists pictures that have no licence, so the kit's own description of it ("with their
+  // authors and licences") would be untrue there and the site words one: what the page lists of every
+  // file, which holds with the cards' art shown and with it switched off.
+  assert.equal(game.texts.en['credits.description'], 'The pictures, symbols, fonts and software used by {site}: who made each, and where it comes from.');
+  assert.doesNotMatch(game.texts.en['credits.description'], /licen[cs]e|official|affiliated|endorsed|publisher|Tabletop/i);
   assert.equal(sources[0].title, 'The trees behind the top of the page, on the light page');
   assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
   // The description of the site is what a search engine shows for the front page: it says what this is.
@@ -209,7 +213,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];

@@ -27,7 +27,7 @@
 // stops there: ids are for ever, and "npm run data:accept" is a decision.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchedDays } from './fetched.ts';
@@ -56,7 +56,16 @@ const json = (relative) => JSON.parse(read(relative).toString('utf8'));
 const write = (relative, text) => writeFileSync(path.join(root, relative), text);
 const pretty = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-const site = buildSite({ city: json('data/cards.json'), other: json('data/other.json'), sources: json('sources.json') });
+// The site's own record of the cards' pictures (data/art.json, which is not the data repository's): a
+// card's picture is the widest of its files. The build leaves the name out of every card while the
+// switch for the art is off (src/game/shown.ts).
+const artFile = path.join(root, 'data/art.json');
+const art = existsSync(artFile) ? JSON.parse(readFileSync(artFile, 'utf8')).cards : {};
+const pictures = Object.fromEntries(
+  Object.entries(art).map(([id, card]) => [id, Object.entries(card.files).sort((a, b) => b[1].width - a[1].width)[0][0]]),
+);
+
+const site = buildSite({ city: json('data/cards.json'), other: json('data/other.json'), sources: json('sources.json') }, pictures);
 
 // The days the publisher's documents were fetched: the earliest and the latest day in the data
 // repository's list of sources. The page says "as the publisher's documents stood on …" with one day when

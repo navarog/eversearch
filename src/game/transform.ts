@@ -191,6 +191,8 @@ export interface SiteCard {
   unknown?: string[];
   doc: string;
   page?: number;
+  /** The file of the card's picture in public/art/. */
+  picture?: string;
 }
 
 export interface SiteData {
@@ -242,7 +244,11 @@ function lean(card: SiteCard): SiteCard {
   return out as unknown as SiteCard;
 }
 
-export function buildSite(data: DataRepository): SiteData {
+/**
+ * `pictures` is the site's own: for each entry that has one, the name of the file of its picture in
+ * public/art/ (the import reads it from data/art.json).
+ */
+export function buildSite(data: DataRepository, pictures: Readonly<Record<string, string>> = {}): SiteData {
   const { cards: city, promos } = data.city;
   const { cards: other, notes } = data.other;
   const noteOf = (section: string) => notes.find((note) => note.section === section)?.text;
@@ -280,6 +286,7 @@ export function buildSite(data: DataRepository): SiteData {
       unknown,
       doc: card.source.doc,
       page: card.source.page,
+      picture: pictures[card.id],
     });
     links.push({
       id: card.id,

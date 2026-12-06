@@ -18,6 +18,7 @@
 import { defineGame, field, type CardOf } from '../kit/core/define.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
 import { placeHeight } from './place.ts';
+import { ART_SHOWN } from './shown.ts';
 import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
 
 export const fields = {
@@ -142,6 +143,18 @@ export const DESIGNED_BY =
   "Everdell was designed by James A. Wilson (Mistwood: Nightweave's Lair by Rob Bell and Chrissy Peske), Everdell Duo and Everdell Emerland by James and Clarissa A. Wilson.";
 
 /**
+ * What the site says on every page of the pictures on its cards: the notice's fourth paragraph (the
+ * wording is the owner's, 6 Dec 2026). Its first two sentences are about the cards' own art and are
+ * said while the art is shown (shown.ts): no licence was given for it, and no sentence of the site
+ * reads as if the publisher or its rules site had allowed it. With the art off the paragraph says what
+ * is drawn and that no art is shown.
+ */
+export const ART_SAID =
+  "The site shows the art of each card's picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the publisher's permission; the publisher can have it removed the same day. The middle of each picture is the printed picture; its edges are extended for this site.";
+export const FRAME_SAID = "The frame and the symbols are drawn in code by an AI model after the look of the games' own symbols, which are the publisher's design.";
+export const PICTURES = ART_SHOWN ? `${ART_SAID} ${FRAME_SAID} The site shows no whole card face and no logo.` : `${FRAME_SAID} The site shows no card's art, no whole card face and no logo.`;
+
+/**
  * The site's notice: an empty line begins a paragraph. The kit shows it in the footer and writes it, whole,
  * at the end of every page it writes at build time (what a crawler, a link preview's reader and a visitor
  * without scripts get), so nothing else of the site says it there a second time.
@@ -150,6 +163,7 @@ const NOTICE = [
   NOT_OFFICIAL,
   `Eversearch is a fan site, not endorsed by the publisher, Tabletop Tycoon, Inc. (Tycoon Games), or by Starling Games, its imprint. ${DESIGNED_BY} The games' names, texts and art belong to the publisher.`,
   `Card names and rules text are the publisher's own, taken from ${docLink('archive')}, the ${docLink('duo-index')}, the ${docLink('emerland-index')} and the ${docLink('promo-page')}.`,
+  PICTURES,
 ].join('\n\n');
 
 /**
@@ -285,7 +299,14 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own symbol, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum.',
+      // The cards' own art on the credits page: the heading and the sentence are the site's (the kit has
+      // no words for a picture shown with neither a licence nor a permission). They say what is the case.
+      'credits.ground.title': 'The cards\' own art: shown without a licence',
+      'credits.ground.intro':
+        'The pictures on the cards of Everdell\'s base game are the art of the printed cards, by Andrew Bosley, and belong to Tabletop Tycoon, Inc. No licence was given for them and nobody was asked. They are shown on this fan site by its owner\'s decision of 5 December 2026, and are removed the same day if the publisher asks. The middle of each picture is the printed picture, cut out by a program; around it the picture is extended for this site, by an image-editing model from the printed picture or by mirroring and blurring the card\'s own art. Nobody may take them from here as free to use.',
+      // What a search engine and a link preview say of the credits page: true with the art shown and with it off.
+      'credits.description': 'The pictures, symbols, fonts and software used by {site}: who made each, and where it comes from.',
       'credits.model.intro':
         'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
       // An entry's author stands after its title, as a name in brackets.
@@ -520,6 +541,8 @@ export const game = defineGame({
       'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
       'es.info.title': 'About the pictures',
       'es.info.sentence': AI_MADE,
+      // Under it while a card's own art is shown: what the pictures on the cards are.
+      'es.info.art': 'The pictures on the cards are the printed cards\' own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; their edges are extended for this site.',
       'es.about.title': 'What goes together',
       'es.about.combine':
         'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
@@ -527,6 +550,10 @@ export const game = defineGame({
       'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
       'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
+      'es.missing.frame':
+        'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the publisher\'s rules site; it is not in the search or the filters.',
+      'es.missing.art':
+        'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says what was done to each.',
       'es.missing.symbols':
         'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 

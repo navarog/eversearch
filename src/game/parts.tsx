@@ -32,7 +32,9 @@ import { useInAppLink } from '../kit/ui/Chrome.tsx';
  * where the visitor put it. The place has no `tabindex` and moves nothing on the page.
  */
 function Info() {
-  const { t } = useKit();
+  const { t, sources } = useKit();
+  // While the cards' own art is shown (the build leaves its entries out otherwise), the button says what it is.
+  const shown = sources.some((entry) => entry.ground !== undefined);
   const link = useInAppLink();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ function Info() {
       <div className="es-info__about" id={about} hidden={!open} data-info-about>
         <h2>{t('es.info.title')}</h2>
         <p data-ai-made>{t('es.info.sentence')}</p>
+        {shown ? <p data-art-said>{t('es.info.art')}</p> : null}
         <p>
           <a {...link({ name: 'credits' })}>{t('footer.credits')}</a>
         </p>

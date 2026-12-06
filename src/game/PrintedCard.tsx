@@ -98,6 +98,9 @@ function Marks({ copies }: { copies: number }) {
 
 type T = ReturnType<typeof useKit>['t'];
 
+/** Whether the site has a drawing for a symbol of a printed text. */
+const drawn = (name: string) => (RESOURCES as readonly string[]).includes(name) || name === 'any resource' || name === 'card' || /^point token(?: \d+)?$/.test(name) || name.startsWith('worker space');
+
 /** A symbol of a printed text: its drawing, or its words in a small box where the site has no drawing for it. */
 function Token({ name, t }: { name: string; t: T }) {
   if ((RESOURCES as readonly string[]).includes(name)) return <Sign id={name} words={name} />;
@@ -142,7 +145,8 @@ function Words({ text, t }: { text: string; t: T }) {
         {piece.after}
       </>
     );
-    return piece.before || piece.after ? (
+    // A sign stays on the line of the number before it. Words in a box break where they must.
+    return (piece.before || piece.after) && drawn(piece.token) ? (
       <span className="ec-nb" key={at}>
         {inner}
       </span>

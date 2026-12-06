@@ -13,7 +13,7 @@ import { DOCUMENTS } from '../src/game/generated.ts';
 import { SHEET_HEIGHT, holdsFramed } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, onGround, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -1200,12 +1200,29 @@ test.describe('the look', () => {
     await context.close();
   });
 
-  test('the credits have no list of pictures: what a model made stands first, under a heading of its own, each as what it is', async ({ page }) => {
+  test('the credits list the cards\' own art under the site\'s heading, with the plain statement that no licence was given, and in no other list; what a model made stands under a heading of its own, each as what it is', async ({ page }) => {
     await page.goto(`${basePath}credits/`);
     await expect(page.locator('[data-credits]')).toContainText('The background and the ornaments are AI-made for this site and are not the game\'s art');
-    // The kit lists the entries of kind "art" under "Pictures": the record has none, and public/ no such folder.
+    // The cards' art: the kit's group for pictures on a ground, under the heading and the sentence the
+    // site words. No licence was given for them, and the group says so; with the art switched off the
+    // page has no such group. They are in no list that names a licence ("Pictures"), in no list of
+    // what is shown with someone's permission, and not among what a model made.
+    const art = page.locator('[data-credits] [data-ground]');
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
-    await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(0);
+    await expect(art).toHaveCount(onGround.length > 0 ? 1 : 0);
+    await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(onGround.length);
+    if (onGround.length > 0) {
+      await expect(art.locator('h2, h3').first()).toHaveText(text('credits.ground.title'));
+      await expect(art).toContainText('No licence was given for them and nobody was asked.');
+      await expect(art).toContainText('removed the same day if the publisher asks');
+      await expect(art.locator('[data-credit^="public/art/"]')).toHaveCount(onGround.length);
+      await expect(art.locator('[data-ground-owner]').first()).toContainText('Tabletop Tycoon, Inc.');
+      // The lines of the entries: the credit of a card's picture and of a critter's face, each said once, and the ground after each.
+      for (const credit of new Set(onGround.map((entry) => entry.credit))) await expect(art.locator('[data-credit-line]').filter({ hasText: credit })).toHaveCount(1);
+      await expect(art.locator('[data-ground-words]').first()).toHaveText(onGround[0]!.ground!.words);
+      await expect(art).not.toContainText(/AI-made|with permission|licensed/i);
+      await expect(page.locator('[data-credits] [data-model] [data-credit^="public/art/"]')).toHaveCount(0);
+    }
     // What a model made is in no list that names a licence: the site's pictures are all of that kind.
     await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
     const made = page.locator('[data-credits] [data-model]');

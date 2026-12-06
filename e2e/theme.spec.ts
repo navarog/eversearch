@@ -17,10 +17,10 @@
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { inflateSync } from 'node:zlib';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { ANALYTICS, basePath, cardPath, expect, game, openGrid, openList, prepareContext, sources, whole } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
+import { pixelsOf, type Picture } from './png.ts';
 
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
 const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
@@ -75,57 +75,6 @@ const SOME_WIDTHS = [320, 390, 600, 768, 1000, 1280, 1600, 1920];
 const WIDER = [1936, 2048, 2560, 3840];
 /** The height of the window while the words are read: the taller drawing (the dark page's at 1920 px) ends above it. */
 const TALL = 900;
-
-interface Picture {
-  readonly width: number;
-  readonly height: number;
-  readonly channels: number;
-  readonly data: Buffer;
-}
-
-/** A PNG as its pixels: eight bits a channel, with or without transparency, not interlaced, as a browser saves a screenshot. */
-function pixelsOf(file: Buffer): Picture {
-  let width = 0;
-  let height = 0;
-  let channels = 0;
-  const packed: Buffer[] = [];
-  for (let at = 8; at < file.length; ) {
-    const length = file.readUInt32BE(at);
-    const name = file.toString('latin1', at + 4, at + 8);
-    const body = file.subarray(at + 8, at + 8 + length);
-    if (name === 'IHDR') {
-      width = body.readUInt32BE(0);
-      height = body.readUInt32BE(4);
-      channels = body[9] === 6 ? 4 : body[9] === 2 ? 3 : 0;
-      if (body[8] !== 8 || channels === 0 || body[12] !== 0) throw new Error(`a PNG of a kind this test does not read: depth ${body[8]}, colour type ${body[9]}, interlace ${body[12]}`);
-    } else if (name === 'IDAT') packed.push(body);
-    at += 12 + length;
-  }
-  const raw = inflateSync(Buffer.concat(packed));
-  const stride = width * channels;
-  const data = Buffer.alloc(stride * height);
-  for (let row = 0; row < height; row += 1) {
-    const filter = raw[row * (stride + 1)]!;
-    const from = row * (stride + 1) + 1;
-    const to = row * stride;
-    for (let at = 0; at < stride; at += 1) {
-      const left = at >= channels ? data[to + at - channels]! : 0;
-      const up = row > 0 ? data[to + at - stride]! : 0;
-      const upLeft = row > 0 && at >= channels ? data[to + at - stride - channels]! : 0;
-      let value = raw[from + at]!;
-      if (filter === 1) value += left;
-      else if (filter === 2) value += up;
-      else if (filter === 3) value += (left + up) >> 1;
-      else if (filter === 4) {
-        const guess = left + up - upLeft;
-        const [byLeft, byUp, byUpLeft] = [Math.abs(guess - left), Math.abs(guess - up), Math.abs(guess - upLeft)];
-        value += byLeft <= byUp && byLeft <= byUpLeft ? left : byUp <= byUpLeft ? up : upLeft;
-      }
-      data[to + at] = value & 255;
-    }
-  }
-  return { width, height, channels, data };
-}
 
 type Rgb = readonly [number, number, number];
 const lightnessOf = ([red, green, blue]: Rgb) => {
@@ -894,7 +843,7 @@ test.describe('what a model made is said on the page', () => {
 // ------------------------------------------------------------------ the pictures of the page
 
 test.describe('every picture of the page is on a record', () => {
-  test('a page asks for files of public/ with their entry, the drawings on the record among them, and for no other picture', async ({ page }) => {
+  test('a page asks for files of public/ with their entry, the drawings on the record and the art of the cards it shows among them, and for no other picture', async ({ page }) => {
     const asked = new Set<string>();
     page.on('request', (sent) => {
       const url = new URL(sent.url());
@@ -948,8 +897,11 @@ test.describe('every picture of the page is on a record', () => {
     // Each drawing of the record is on one of the two pages or in the tab, under its own name in public/.
     const drawings = Object.values(drawn.drawings).map((drawing) => basePath + drawing.file.replace(/^public\//, ''));
     expect(drawings.filter((path) => !all.has(path)), 'a drawing of the record that no page asked for').toEqual([]);
-    // The page asked for no picture of public/ but the symbols, the drawings and, on the credits, the link preview.
-    expect([...all].filter((path) => !path.startsWith(`${basePath}icons/`)).sort(), 'the credits show the link preview, and no page another picture').toEqual([...drawings, `${basePath}${game.site.previewImage}`].sort());
+    // The page asked for no picture of public/ but the symbols, the drawings, the art of the cards it
+    // showed (each a file with an entry on its ground: e2e/cards.spec.ts) and, on the credits, the link preview.
+    const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
+    expect([...all].filter((path) => !path.startsWith(`${basePath}icons/`) && !art.has(path)).sort(), 'the credits show the link preview, and no page another picture').toEqual([...drawings, `${basePath}${game.site.previewImage}`].sort());
+    expect([...all].filter((path) => path.startsWith(`${basePath}art/`) && !art.has(path)), 'a file of art/ that is not on the record on a ground').toEqual([]);
     // The link-preview picture is a file of public/, named with the site's whole address.
     for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
@@ -975,8 +927,10 @@ test.describe('every picture of the page is on a record', () => {
     await expect(made).toContainText('not offered for reuse');
     // Nothing a model made stands in a list that names a licence.
     await expect(page.locator('[data-credits] [data-open] li').filter({ hasText: 'AI-made' })).toHaveCount(0);
-    // No list of pictures and none of symbols: the site has none that a person made.
+    // No list of pictures under a licence and none of symbols: the cards' art stands under its own heading,
+    // with no licence (e2e/everdell.spec.ts), and nothing a model made stands there.
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
+    await expect(page.locator('[data-credits] [data-ground] [data-credit]').filter({ hasText: 'AI-made' })).toHaveCount(0);
     await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
     await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
   });

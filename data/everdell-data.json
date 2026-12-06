@@ -173,7 +173,7 @@
     "all": 599
   },
   "written": {
-    "data/cards.json": "e0b9d3b3a43475247362b4fdbe36acbe25693582c82732c771b0be69bc64ff3e",
+    "data/cards.json": "2d89f3bb3e751fecf29ed32ccfea32fd19dc04e1fce2a17315c83a1301836880",
     "data/expected-counts.json": "81c0a79ff777dfe0ee0263bef1f6be4909846d91b740e374136f4e635c1e2e08",
     "src/game/generated.ts": "c437af29e99e834de4ee9e50cac95744f68ec2a5e13e6ffc09f5ff7339a6bafc"
   }

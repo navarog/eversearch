@@ -51,7 +51,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 4
+      "page": 4,
+      "picture": "architect-733.webp"
     },
     {
       "id": "newleaf:baker",
@@ -96,6 +97,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "bard-733.webp",
       "with": [
         "promo-eric-summerer",
         "special-event-performer-in-residence"
@@ -123,6 +125,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "barge-toad-733.webp",
       "names": [
         "base-farm"
       ],
@@ -181,6 +184,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "chip-sweep-733.webp",
       "names": [
         "colour-production"
       ],
@@ -417,6 +421,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "doctor-733.webp",
       "with": [
         "special-event-flying-doctor-service"
       ]
@@ -465,6 +470,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "fool-733.webp",
       "names": [
         "base-fairgrounds"
       ],
@@ -585,6 +591,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "gatherer-733.webp",
       "names": [
         "base-harvester"
       ],
@@ -619,6 +626,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "harvester-733.webp",
       "names": [
         "base-farm",
         "base-gatherer"
@@ -651,6 +659,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "historian-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -679,6 +688,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "innkeeper-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -760,6 +770,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "judge-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -814,6 +825,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "king-733.webp",
       "names": [
         "kind-event"
       ],
@@ -1021,6 +1033,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "miner-mole-733.webp",
       "names": [
         "colour-production",
         "newleaf-bank",
@@ -1063,6 +1076,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "monk-733.webp",
       "names": [
         "base-monastery"
       ],
@@ -1094,6 +1108,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "peddler-733.webp",
       "with": [
         "special-event-under-new-management"
       ]
@@ -1220,6 +1235,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "postal-pigeon-733.webp",
       "with": [
         "special-event-flying-doctor-service",
         "player-power-starlings"
@@ -1246,6 +1262,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "queen-733.webp",
       "with": [
         "player-power-cats",
         "special-event-tax-relief"
@@ -1272,6 +1289,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "ranger-733.webp",
       "names": [
         "base-cemetery",
         "base-dungeon"
@@ -1425,6 +1443,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "shepherd-733.webp",
       "names": [
         "base-chapel"
       ],
@@ -1481,6 +1500,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "shopkeeper-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -1571,6 +1591,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "teacher-733.webp",
       "with": [
         "special-event-graduation-of-scholars"
       ]
@@ -1619,6 +1640,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "undertaker-733.webp",
       "names": [
         "base-cemetery"
       ],
@@ -1650,6 +1672,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "wanderer-733.webp",
       "with": [
         "newleaf-ever-wall",
         "newleaf-mayor",
@@ -1678,6 +1701,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "woodcarver-733.webp",
       "with": [
         "special-event-pristine-chapel-ceiling"
       ]
@@ -1846,6 +1870,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "castle-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -1876,6 +1901,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "cemetery-733.webp",
       "names": [
         "base-undertaker"
       ],
@@ -1909,6 +1935,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "chapel-733.webp",
       "with": [
         "player-power-cats",
         "newleaf-conductor",
@@ -1993,6 +2020,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "clock-tower-733.webp",
       "names": [
         "kind-critter",
         "kind-forest",
@@ -2107,6 +2135,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "courthouse-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -2134,6 +2163,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "crane-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -2189,6 +2219,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "dungeon-733.webp",
       "names": [
         "kind-critter",
         "kind-construction",
@@ -2251,6 +2282,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "ever-tree-733.webp",
       "names": [
         "colour-prosperity",
         "kind-critter"
@@ -2312,6 +2344,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "fairgrounds-733.webp",
       "with": [
         "base-fool",
         "special-event-masquerade-invitations"
@@ -2339,6 +2372,7 @@
       ],
       "doc": "archive",
       "page": 11,
+      "picture": "farm-733.webp",
       "with": [
         "through-every-season-autumn-farm-i",
         "through-every-season-autumn-farm-ii",
@@ -2688,6 +2722,7 @@
       ],
       "doc": "archive",
       "page": 11,
+      "picture": "general-store-733.webp",
       "names": [
         "base-farm"
       ],
@@ -2811,6 +2846,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "inn-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -2924,6 +2960,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "lookout-733.webp",
       "names": [
         "kind-forest"
       ],
@@ -3007,7 +3044,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 12
+      "page": 12,
+      "picture": "mine-733.webp"
     },
     {
       "id": "base:monastery",
@@ -3030,6 +3068,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "monastery-733.webp",
       "names": [
         "base-monk"
       ],
@@ -3117,6 +3156,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "palace-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -3176,6 +3216,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "post-office-733.webp",
       "with": [
         "special-event-a-brilliant-marketing-plan"
       ]
@@ -3201,7 +3242,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 13
+      "page": 13,
+      "picture": "resin-refinery-733.webp"
     },
     {
       "id": "base:ruins",
@@ -3224,6 +3266,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "ruins-733.webp",
       "names": [
         "kind-construction",
         "base-farm",
@@ -3261,6 +3304,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "school-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -3377,6 +3421,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "storehouse-733.webp",
       "with": [
         "player-power-cats",
         "player-power-foxes",
@@ -3468,6 +3513,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "theater-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -3497,6 +3543,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "twig-barge-733.webp",
       "with": [
         "player-power-otters",
         "special-event-river-race"
@@ -3523,6 +3570,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "university-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"

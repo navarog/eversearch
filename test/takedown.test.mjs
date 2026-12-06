@@ -17,6 +17,8 @@ const read = (file) => readFileSync(path.join(root, file), 'utf8');
 
 /** The line, word for word. */
 const WORDS = 'Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, say so and it is done the same day.';
+/** The end of the line, which no other sentence of the site has. */
+const DONE = 'it is done the same day';
 
 test('the footer tells the publisher that anything is changed or removed the same day, and "say so" leads to a new issue', () => {
   // The README promises the publisher that what it wants changed or removed is changed or removed, and
@@ -34,12 +36,14 @@ test('the footer tells the publisher that anything is changed or removed the sam
 });
 
 test('the line is no paragraph of the notice and no second wording of it', () => {
-  // The notice says whose the game is, once, in three paragraphs (test/publish.test.mjs holds its words).
-  // The line stands under it and says nothing of that.
+  // The notice says whose the game is, once, in three paragraphs, and in a fourth what the pictures on
+  // the cards are (test/publish.test.mjs holds its words). The line stands under it and says nothing of
+  // that. The fourth paragraph says of the cards' art that the publisher can have it removed the same
+  // day: that is about the art, and it is not the line, which is about anything on the site.
   const notice = game.texts.en['footer.notice'];
-  assert.equal(noticeParagraphs(notice).length, 3, 'the notice has its three paragraphs');
+  assert.equal(noticeParagraphs(notice).length, 4, 'the notice has its four paragraphs');
   assert.ok(notice.startsWith(NOT_OFFICIAL), 'and begins with the line that the site is not official');
-  assert.ok(!notice.includes('same day') && !notice.includes(SAY_SO), 'the line for the publisher is not in the notice');
+  assert.ok(!notice.includes(DONE) && !notice.includes('say so') && !notice.includes(SAY_SO), 'the line for the publisher is not in the notice');
   assert.doesNotMatch(WORDS, /official|endorsed|affiliated|belong|fan site/i, 'the notice says that, once');
 });
 
@@ -54,7 +58,7 @@ test('the line is a part in the kit\'s place in the footer, the pages written at
   const written = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
   assert.equal(written.length, cards.length + 2);
   for (const [name, body] of written) {
-    assert.ok(!body.includes('same day') && !body.includes(SAY_SO), `${name}, as written at build time, has the line: README.md and CLAUDE.md say that it has not`);
+    assert.ok(!body.includes(DONE) && !body.includes(SAY_SO), `${name}, as written at build time, has the line: README.md and CLAUDE.md say that it has not`);
   }
   const readme = read('README.md').replace(/\s+/g, ' ');
   for (const sentence of [

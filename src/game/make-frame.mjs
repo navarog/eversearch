@@ -420,11 +420,15 @@ ${colours}
   height: max(${FLOOR.sign + 2}px, 1.3em);
   vertical-align: -0.3em;
 }
-/* a symbol the site has no drawing for: its words, in a small box */
+/* a symbol the site has no drawing for: its words, in a small box. The words break like the words
+   around them: a box that kept to one line would reach out of the text sheet on a narrow card. Each
+   piece of a broken box is a box of its own, with its own round ends. */
 .ec-any {
-  display: inline-block;
+  display: inline;
   padding: 0.12em 0.5em 0.14em;
-  border-radius: 999px;
+  border-radius: 0.7em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
   background: var(--ec-plank);
   color: #fff;
   font-size: max(${FLOOR.capitals}px, 0.7em);

@@ -34,6 +34,7 @@ import { en } from '../kit/i18n/en.ts';
 import { boxesOf, chosenIn, currentView, getSnapshot, keep, kitGame, navigate, subscribe } from './bridge.ts';
 import { game, linkName, type Card, type GameId } from './config.ts';
 import { fetchedDay, fetchedWhen } from './fetched.ts';
+import { ART_SHOWN } from './shown.ts';
 import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
 import { entryIndex, isClassToken } from './index.ts';
 import { START, START_VIEW, isStart } from './kept.ts';
@@ -262,6 +263,10 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         </p>
         <p className="es-missing__data" data-drawn>
           {t('es.missing.drawn')}
+        </p>
+        <p className="es-missing__data" data-frame>
+          {t('es.missing.frame')}
+          {ART_SHOWN ? ` ${t('es.missing.art')}` : null}
         </p>
         <p className="es-missing__data" data-symbols>
           {t('es.missing.symbols')}

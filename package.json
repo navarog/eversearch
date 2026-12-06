@@ -25,6 +25,7 @@
     "data:pull": "node src/game/import.mjs",
     "icons:make": "node src/game/make-signs.mjs",
     "frame:make": "node src/game/make-frame.mjs",
+    "art:make": "node src/game/make-art.mjs",
     "printed:pull": "node src/game/import-printed.mjs",
     "drawn:make": "node src/game/make-drawn.mjs",
     "preview:image": "node scripts/preview-image.mjs",
