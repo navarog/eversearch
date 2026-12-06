@@ -705,21 +705,42 @@ the light page's colours and no trees ("What may be shown" above).
 ## Publishing
 
 - The site is at `https://navarog.github.io/eversearch/`, its repository at
-  `https://github.com/navarog/eversearch`. `.github/workflows/site.yml` (the kit's starting copy, with two
-  things of this site's own: the comment at its head, and the time limits of the job `build` and of its
-  browser tests, with their reasons above the jobs) builds and tests every push and every pull request,
-  and publishes when `scripts/publish.mjs` says so. The config has
+  `https://github.com/navarog/eversearch`. `.github/workflows/site.yml` is the site's own file. It
+  builds and tests every push and every pull request, and publishes when `scripts/publish.mjs` says
+  so. The config has
   `deploy: { branch: 'main', onPush: true }`: a push to `main` publishes, and so does a run of the
   workflow started by hand on `main`. No other branch, no tag and no pull request does.
   `test/publish.test.mjs` holds the setting, the answers of the rule, the workflow's shape and its
   limits. The repository's Pages source is "GitHub Actions".
-- GitHub ends the browser tests at their step's limit, whatever the tests say: a run in which no test
-  fails is then a failed check, and on `main` a run that publishes nothing. So the limit goes by the
-  number of browser tests. `test/publish.test.mjs` has Playwright list them (no browser starts for
-  that) and fails when the step has less than twice what the slowest run measured on GitHub's runner
-  would take for them, which is well before a run meets the limit. Whoever adds browser tests and
-  sees it fail gives the step more minutes, and the job with it (its limit stays above its steps'
-  limits together), or splits the tests over several jobs.
+- A run is three kinds of job. `build` lints, runs the data tests and the unit tests, builds the site
+  and hands `dist/` on. `browser-tests` is several jobs side by side, one for each number in the
+  shards of its matrix, because a run waits for its slowest job: each runs its part of the list
+  (`npm run test:e2e -- --shard=<its number>/<the number of jobs>`). `deploy` puts the site out. On
+  a person's machine nothing is cut: `npm test` and `npm run test:e2e` run the whole list. What makes
+  those jobs the whole test of what is published, each held by `test/publish.test.mjs` with the
+  faults it fails on:
+  - Every test is in exactly one job. The test has Playwright list each part and the whole list (no
+    browser starts for that). The shards are 1, 2, 3 and so on, and the number of parts is GitHub's
+    count of the jobs: a number left out would be a part that no job runs, in a run that is green.
+  - One build. `build` takes a checksum of `dist/` and hands the folder on as a file of the run; its
+    next step uploads the same folder for Pages. A job of the browser tests builds nothing: it
+    fetches that file, stops when its checksum is not the build's, and tests it. So the files the
+    tests ran against are the files that are published. The file is kept one day (`README.md`, "How
+    to take the cards' art off", says what that means for a build with the art in it).
+  - The site waits for every job. `deploy` needs all the others, and its `if` names no status
+    function: by GitHub's rule for a job that needs others, it is then skipped when one of them has
+    not passed. No job and no step has `continue-on-error`. A test cannot run GitHub: the test reads
+    the letters of the workflow, and a run on GitHub shows the jobs.
+  - Time. GitHub ends a job at its limit, whatever the tests say: a run in which no test fails is
+    then a failed check, and on `main` a run that publishes nothing. Playwright cuts the list by the
+    number of tests, and their time is uneven (`e2e/theme.spec.ts` and `e2e/cards.spec.ts` take more
+    than half of it), so the part with a screen's theme tests is the slowest however many parts
+    there are. The test reckons each part from the tests in it, every test at the pace of its file
+    in the slowest run measured on GitHub's runner (`SLOWEST_SECONDS_A_TEST_OF`), and fails when a
+    part would fill more than half of its step's limit, which is well before a run meets the limit.
+    Whoever adds browser tests and sees it fail adds a number to the shards (the comment above the
+    jobs says what a part more gains), or gives the step more minutes and the job with it (its limit
+    stays above its steps' limits together). A new spec file gets its pace in that table.
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
 - Visits are counted without cookies, at GoatCounter (`docs/KIT.md`, "count visits without cookies"):

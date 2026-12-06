@@ -12,6 +12,10 @@
 # run by hand on that branch (Actions, this workflow, "Run workflow"). With "onPush: false" a
 # push would publish nothing. The step "Decide whether this run publishes the site" says which
 # it is. The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, Source).
+#
+# A run is three kinds of job. "build" checks and builds the site once. "browser-tests" is
+# several jobs side by side, each with a part of the browser tests, all on the files that "build"
+# made. "deploy" puts those files out, when the run publishes and every job before it has passed.
 name: Build, test and publish to GitHub Pages
 on:
   push:
@@ -31,21 +35,40 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Every job has a time limit: GitHub's own is six hours, and a step that hangs would hold the
-# runs queued behind it that long. A limit ends a run in which nothing is wrong as well, so
-# each is well above what a sound run takes. Nearly all of a run is the browser tests. On
-# GitHub's runners, two browsers side by side, the slowest of three runs took 1.75 seconds a
-# test (6 Dec 2026: it was at test 517 after 15 minutes; the others took 1.1 and 1.6). The
-# step's limit is twice that or more for every test there is: 45 minutes are that for 771
-# tests. test/publish.test.mjs counts the tests and fails when they are more: give the step
-# more minutes then, or split the tests over several jobs. The job has more than its steps'
-# limits together (45, 10, 5 and 2), so its limit never ends a step that is inside its own.
+# Every job has a time limit: GitHub's own is six hours, and a job that hangs would hold the
+# runs queued behind it that long. A limit ends a job in which nothing is wrong as well, so
+# each is well above what a sound job takes, and every job has more than its steps' limits
+# together ("build" 10, "browser-tests" 15, 10, 5 and 2), so its limit never ends a step that
+# is inside its own.
+#
+# Nearly all of a run is the browser tests. With the whole list in one job, two browsers side
+# by side, the slowest of three runs on GitHub's runners took 1.75 seconds a test (6 Dec 2026:
+# it was at test 517 after 15 minutes; the others took 1.1 and 1.6). A run waits for its
+# slowest job, so the list is cut into six parts, each in a job of its own, side by side.
+#
+# Why six. Playwright cuts by the number of tests, not by their time, and the tests are not
+# alike. Timed on 6 Dec 2026 (602 tests, two browsers on four processors, 13.4 minutes as one
+# job), e2e/cards.spec.ts and e2e/theme.spec.ts were 76 of the tests and 59 of every 100
+# seconds, and the 25 theme tests of the wide screen, which stand together in the list, a
+# quarter of the time. The part they are in is the slowest, however many parts there are. By
+# each test's own time in that run it takes 7.5 minutes with two parts, 4.2 with four, 3.7
+# with six, 3.7 with eight and 3.4 with ten. An odd number is worse (5.8 with three, 5.0 with
+# five, 4.7 with seven): it puts those tests into one part with the cards of the phone. So a
+# part more than six gains next to nothing before the tenth, and every job pays its own start
+# (the checkout, npm ci, the browser, the build).
+#
+# The step of the tests has 15 minutes in each job: three times what the slowest part takes
+# at the slowest pace measured (4.7 minutes, reckoned on 6 Dec 2026). test/publish.test.mjs
+# reckons every part from the tests in it, each at the pace of its file, and fails when one
+# would fill more than half of the limit: add a number to the shards of the matrix then, or
+# give the step more minutes, and the job with it.
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 20
     outputs:
       publish: ${{ steps.publish.outputs.publish }}
+      files: ${{ steps.files.outputs.sha256 }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -76,6 +99,57 @@ jobs:
       - name: Build (type check, bundle, a page per card)
         run: npm run build
 
+      # One line for the whole build: the SHA-256 of the list of its files, each with its own
+      # SHA-256. Every job of the browser tests works the same line out for the files it is
+      # handed, and stops when it is another: what they test is this build, file for file.
+      - name: Take the checksum of the build
+        id: files
+        run: |
+          sum="$(find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
+          echo "The build: $(find dist -type f | wc -l) files, SHA-256 of their list $sum"
+          echo "sha256=$sum" >> "$GITHUB_OUTPUT"
+
+      # The build as a file of this run, which every job of the browser tests fetches. It is
+      # for those jobs and is kept one day: a job run again later than that finds no build, and
+      # the whole run is started again.
+      - name: Hand the build to the browser tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 1
+
+      # The same folder, for GitHub Pages. Nothing is published by this step: the job "deploy"
+      # puts the files out, and it waits for every job of the browser tests.
+      - name: Upload the site
+        if: steps.publish.outputs.publish == 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./dist
+
+  browser-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      # A part that fails does not stop the others: one run names every failing test.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: npm ci
+
       - name: Read the Playwright version
         id: playwright
         run: echo "version=$(npx --no-install playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -105,19 +179,37 @@ jobs:
             exit 1
           fi
 
-      - name: Browser tests against the production build
-        timeout-minutes: 45
-        run: npm run test:e2e
-
-      - name: Upload the site
-        if: steps.publish.outputs.publish == 'true'
-        uses: actions/upload-pages-artifact@v5
+      # Into the folder the tests serve. This job builds nothing: the files are the ones the
+      # job "build" made, which are the ones that are published.
+      - name: Fetch the build
+        uses: actions/download-artifact@v4
         with:
-          path: ./dist
+          name: site
+          path: dist
 
+      - name: Compare the fetched files with the build
+        env:
+          BUILT: ${{ needs.build.outputs.files }}
+        run: |
+          sum="$(find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d ' ' -f 1)"
+          echo "Fetched: $(find dist -type f | wc -l) files, SHA-256 of their list $sum"
+          if [ -z "$BUILT" ] || [ "$sum" != "$BUILT" ]; then
+            echo "::error::The files this job fetched are not the build of the job \"build\", whose checksum is \"$BUILT\". The browser tests run on the files that are published, or not at all."
+            exit 1
+          fi
+
+      # Playwright cuts the list of tests into as many parts as the matrix has jobs, and this
+      # job runs its own. For another number of jobs change the list of the matrix and
+      # nothing else: the number after the slash is GitHub's count of the jobs.
+      - name: Browser tests against the production build
+        timeout-minutes: 15
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+
+  # Without a status function in its "if", a job runs only when every job it needs has
+  # passed: here the build, and each job of the browser tests.
   deploy:
     if: needs.build.outputs.publish == 'true'
-    needs: build
+    needs: [build, browser-tests]
     permissions:
       pages: write
       id-token: write
