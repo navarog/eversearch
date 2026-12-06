@@ -497,7 +497,9 @@ test('a seasonal Farm that says "This Farm" speaks of itself: it is a version of
 });
 
 test('the sort orders the style sheet leaves out for a game are the ones that change nothing there', () => {
-  // theme.css hides: points for Everdell and Duo, box for Duo and Emerland, kind for Emerland.
+  // theme.css hides: points for Everdell and Duo, box for Duo and Emerland, name for Emerland. With one
+  // kind, the order by kind is the order by name; the order by kind is the first of the menu, the one a
+  // list has without a choice, so it is the order by name that is left out.
   const own = (id) => cards.filter((card) => card.game === id);
   const distinct = (id, field) => new Set(own(id).map((card) => card[field])).size;
   const withPoints = (id) => own(id).filter((card) => card.points !== undefined).length;
@@ -511,7 +513,9 @@ test('the sort orders the style sheet leaves out for a game are the ones that ch
   assert.equal(distinct('emerland', 'kind'), 1);
   const css = readFileSync(path.join(root, 'src/game/theme.css'), 'utf8');
   const hidden = [...css.matchAll(/:root\[data-game='([a-z]+)'\] \.kit-results__sort option\[value='([a-z]+)'\]/g)].map((match) => `${match[1]}:${match[2]}`);
-  assert.deepEqual(hidden.sort(), ['duo:box', 'duo:points', 'emerland:box', 'emerland:kind', 'everdell:points']);
+  assert.deepEqual(hidden.sort(), ['duo:box', 'duo:points', 'emerland:box', 'emerland:name', 'everdell:points']);
+  assert.equal(game.sorts[0].id, 'kind', 'the order of a list without a choice is never one that is left out');
+  assert.ok(!hidden.some((rule) => rule.endsWith(`:${game.sorts[0].id}`)));
   // Everdell's promo cards are one box and one kind, the same entries: the style sheet offers the box.
   const promoKind = own('everdell').filter((card) => card.kind === 'promo').map((card) => card.id);
   const promoBox = own('everdell').filter((card) => card.box === 'promo').map((card) => card.id);

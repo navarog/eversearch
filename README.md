@@ -23,6 +23,9 @@ rules, icons and art belong to the publisher.
 - **Search** over names and all rules text, tolerant of typos.
 - **Works with.** For any card, kind of card or card colour: the entries whose text names it, the entries its
   own text names, its pairing, and its other versions. From an entry it is one tap to each of them.
+- **A list in groups.** Critters first, then constructions, special events, basic events, the other kinds
+  of a box, and the forest cards last; inside a group by name. The menu "Sort by" has the plain order by
+  name, and a search puts the best match first.
 - **A page per entry** with its own address, and a link to the page of the official document it comes from.
 - **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry

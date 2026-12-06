@@ -202,9 +202,12 @@ export const game = defineGame({
   ],
   sorts: [
     // The games never mix: in the one view that holds all three, each game's entries stand together.
+    // The first order is the one a visitor gets without choosing: a list stands in groups, one for each
+    // kind, in the order of `KINDS` (transform.ts: critters, constructions, special events, basic events,
+    // every other kind, the forest cards last), and inside a group as the order by name has it.
+    { id: 'kind', by: [{ field: 'game' }, { field: 'kind' }, { field: 'doc' }, { field: 'name' }] },
     // `doc` puts the promo cards (names like "(Blank) (Husband Art)", no text) after the cards of the reference.
     { id: 'name', by: [{ field: 'game' }, { field: 'doc' }, { field: 'name' }] },
-    { id: 'kind', by: [{ field: 'game' }, { field: 'kind' }, { field: 'name' }] },
     { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
     { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
   ],
@@ -267,8 +270,9 @@ export const game = defineGame({
       'filter.trait': 'The text says',
       'filter.trait.hint': 'read from the rules text, all of the chosen',
       'filter.with': 'Works with',
+      // The first is the order of a list that no order was chosen for: its name says what a group keeps inside.
+      'sort.kind': 'Kind, then name',
       'sort.name': 'Name',
-      'sort.kind': 'Kind',
       'sort.box': 'Box',
       'sort.points': 'Points, where known',
 

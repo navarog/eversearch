@@ -67,8 +67,9 @@ test.describe('three games that do not mix', () => {
       await expect(tile(page, id)).not.toHaveAttribute('aria-current', 'true');
       await expect(tile(page, id).locator('.es-switch__count')).toContainText(String(inGame(id).length));
     }
-    // Each game's entries stand together, Everdell first, and each card names its game or box.
-    expect((await shownIds(page))[0]).toBe(inGame('everdell').filter((card) => card.kind !== 'promo').sort((a, b) => a.name.localeCompare(b.name))[0]!.id);
+    // Each game's entries stand together, Everdell first, and each card names its game or box. A game's
+    // list begins with its critters (e2e/kind-order.spec.ts has the order of a list).
+    expect((await shownIds(page))[0]).toBe(inGame('everdell').filter((card) => card.kind === 'critter').sort((a, b) => a.name.localeCompare(b.name))[0]!.id);
   });
 
   test('picking a game shows that game alone; it is in the address and remembered', async ({ page }) => {
@@ -154,11 +155,11 @@ test.describe('three games that do not mix', () => {
     await expect(page).toHaveURL(address('?find=harvester'));
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await expect(page.locator('[data-all-games]')).toBeVisible();
-    await page.locator('.kit-results__sort select').selectOption('kind');
-    await expect(page).toHaveURL(address('?find=harvester&sort=kind'));
+    await page.locator('.kit-results__sort select').selectOption('name');
+    await expect(page).toHaveURL(address('?find=harvester&sort=name'));
     // "Clear all" takes the words away and leaves the order: still all three.
     await page.locator('.kit-results__clear').click();
-    await expect(page).toHaveURL(address('?sort=kind'));
+    await expect(page).toHaveURL(address('?sort=name'));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
   });
@@ -1370,13 +1371,14 @@ test.describe('the look', () => {
       return options.filter(([, display]) => display !== 'none').map(([value]) => value);
     };
     await openGrid(page);
-    expect(await offered()).toEqual(['name', 'kind', 'box', 'points']);
+    expect(await offered()).toEqual(['kind', 'name', 'box', 'points']);
     await openGrid(page, '?game=everdell');
-    expect(await offered()).toEqual(['name', 'kind', 'box']);
+    expect(await offered()).toEqual(['kind', 'name', 'box']);
     await openGrid(page, '?game=duo');
-    expect(await offered()).toEqual(['name', 'kind']);
+    expect(await offered()).toEqual(['kind', 'name']);
+    // One kind: the order by kind, which a list has without a choice, is the order by name there.
     await openGrid(page, '?game=emerland');
-    expect(await offered()).toEqual(['name', 'points']);
+    expect(await offered()).toEqual(['kind', 'points']);
     // Emerland's list gives the points of every card: the order by points is a real one there.
     await page.locator('.kit-results__sort select').selectOption('points');
     await expect(page).toHaveURL(address('?game=emerland&sort=points'));
