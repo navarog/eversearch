@@ -1074,8 +1074,8 @@ test.describe('the publisher\'s documents on the credits page', () => {
 test.describe('the look', () => {
   test('a page shows no picture but the symbols and the drawings: no card has one, and the games, the note and an empty search are words', async ({ page }) => {
     // Every picture a page asks for, by its address. The symbols of a text are files of public/icons, the
-    // drawings are served under names of the build's (e2e/theme.spec.ts holds each to its record), and
-    // public/ has no other picture that a page shows.
+    // drawings are files of public/drawn (e2e/theme.spec.ts holds each to its record), and public/ has
+    // no other picture that a page shows.
     const asked: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
@@ -1101,7 +1101,7 @@ test.describe('the look', () => {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content)).toBe('none');
     await page.waitForLoadState('networkidle');
     expect(asked.length).toBeGreaterThan(0);
-    expect(asked.filter((path) => !path.startsWith(`${basePath}app/`) && !path.startsWith(`${basePath}icons/`)), 'pictures asked for beside the drawings and the symbols').toEqual([]);
+    expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`)), 'pictures asked for beside the drawings and the symbols').toEqual([]);
     // The build has no folder of pictures.
     expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(false);
   });
