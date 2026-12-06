@@ -14,6 +14,8 @@
  *     an ink that reads; the way to the card's own page;
  *   - the sign OPEN's rim shows, by a floor, and darkens nothing;
  *   - a picture is asked for when its card comes near the screen, and is a file on the record.
+ *   - a press on a card at a place that is no control, and then Tab, goes on from that card: the kit's
+ *     test of it finds no card whole on a phone's screen at the place it scrolls a list of printed cards to.
  * And with the art switched off (src/game/shown.ts): no page asks for a file of art/, the build has
  * none, and each card shows the words of what its picture shows in the picture's place.
  *
@@ -594,5 +596,79 @@ test.describe('the cards in the printed card\'s frame', () => {
     await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(board.name);
     await expect(page.locator('dialog.kit-dialog img[src*="/art/"]')).toHaveCount(0);
     await context.close();
+  });
+
+  test('a press on a card that is whole on the screen, at a place that is no control, and then Tab goes on from that card, and the page stays where it is', async ({ page }) => {
+    // The kit's test of this presses a card that is whole on the screen at one place of the list. On a
+    // phone a list of printed cards has no such card at that place (a card is two thirds of the screen
+    // high), and the kit's test finds nothing to press. Here a card is brought under the search bar first.
+    await openGrid(page, LIST);
+    await expect(page.locator('.kit-grid__item figure.ec:not(.ft)').first()).toBeVisible();
+    // The first card of the second row. It is brought up twice: the search bar stays at the top of the
+    // screen once the page has moved, and stands lower before.
+    const id = await page.evaluate(() => {
+      const items = [...document.querySelectorAll<HTMLElement>('.kit-grid__item')];
+      const first = items[0]!.getBoundingClientRect().top;
+      return items.find((item) => item.getBoundingClientRect().top > first + 1)?.dataset.cardId ?? null;
+    });
+    expect(id, 'a card of the second row').not.toBeNull();
+    for (let step = 0; step < 2; step++) {
+      await page.evaluate((card) => {
+        const bar = document.querySelector('.kit-searchbar')!.getBoundingClientRect().bottom;
+        window.scrollBy(0, document.querySelector(`.kit-grid__item[data-card-id="${card}"]`)!.getBoundingClientRect().top - bar - 12);
+      }, id!);
+      await settled(page, '.kit-grid');
+    }
+    const STOPS = 'a[href], button, input, select, textarea, summary, [tabindex]';
+    const CONTROLS = 'a[href], button, input, select, textarea, summary, label';
+    const before = await page.evaluate(
+      ([stops, controls, card]) => {
+        const all = [...document.querySelectorAll<HTMLElement>(stops)].filter(
+          (stop) => stop.tabIndex >= 0 && !stop.matches(':disabled') && stop.getClientRects().length > 0 && getComputedStyle(stop).visibility !== 'hidden',
+        );
+        const item = document.querySelector(`.kit-grid__item[data-card-id="${card}"]`)!;
+        const box = item.getBoundingClientRect();
+        const bar = document.querySelector('.kit-searchbar')!.getBoundingClientRect().bottom;
+        if (!item.querySelector('figure.ec:not(.ft)') || box.top < bar + 8 || box.bottom > window.innerHeight - 8) return null;
+        // The card's edge at its sides, and then every place of it, 12 px apart: the first that is no control.
+        const places = [
+          { x: box.right - 0.5, y: box.top + box.height / 2 },
+          { x: box.left + 0.5, y: box.top + box.height / 2 },
+        ];
+        for (let y = box.top + 6; y < box.bottom; y += 12) for (let x = box.left + 6; x < box.right; x += 12) places.push({ x, y });
+        for (const at of places) {
+          const hit = document.elementFromPoint(at.x, at.y);
+          if (!hit || !item.contains(hit) || hit.closest(controls)) continue;
+          const next = all.findIndex((stop) => Boolean(hit.compareDocumentPosition(stop) & Node.DOCUMENT_POSITION_FOLLOWING));
+          const stop = next < 0 ? null : all[next]!.getBoundingClientRect();
+          return {
+            at,
+            stop: next,
+            name: next < 0 ? '' : (all[next]!.textContent ?? '').trim().slice(0, 40),
+            onScreen: Boolean(stop && stop.top >= 0 && stop.bottom <= window.innerHeight),
+            y: Math.round(window.scrollY),
+          };
+        }
+        return null;
+      },
+      [STOPS, CONTROLS, id!] as const,
+    );
+    expect(before, `${id}: the card is whole on the screen and has a place that is no control`).not.toBeNull();
+    expect(before!.stop, 'a stop after the place pressed').toBeGreaterThanOrEqual(0);
+    await page.mouse.click(before!.at.x, before!.at.y);
+    await expect(page.locator('dialog.kit-dialog'), 'the press opened no card').toHaveCount(0);
+    await page.keyboard.press('Tab');
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+    const after = await page.evaluate((stops) => {
+      const all = [...document.querySelectorAll<HTMLElement>(stops)].filter(
+        (stop) => stop.tabIndex >= 0 && !stop.matches(':disabled') && stop.getClientRects().length > 0 && getComputedStyle(stop).visibility !== 'hidden',
+      );
+      const at = document.activeElement as HTMLElement | null;
+      return { stop: at ? all.indexOf(at) : -1, name: (at?.textContent ?? '').trim().slice(0, 40), y: Math.round(window.scrollY) };
+    }, STOPS);
+    expect({ stop: after.stop, name: after.name }, `${id}: Tab goes on to the next stop after the place pressed`).toEqual({ stop: before!.stop, name: before!.name });
+    // A stop that was on the screen needs no scrolling; one under the screen may bring the page down, never up.
+    if (before!.onScreen) expect(Math.abs(after.y - before!.y), `px the page moved (it stood at ${before!.y})`).toBeLessThanOrEqual(1);
+    else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before!.y);
   });
 });
