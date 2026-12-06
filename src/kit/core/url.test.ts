@@ -139,7 +139,7 @@ test("the kit's parameters, and an address without them", () => {
   for (const search of ['', '?', '?utm_source=a', '?shelf=toy', '?finder=1&kinds=2']) assert.equal(holdsView(fixtureGame, search), false, search);
 });
 
-test('the address visit counting is told: scheme, host name and path, and what is not the view', () => {
+test('the address Google Analytics is told: scheme, host name and path, and what is not the view', () => {
   const at = { protocol: 'https:', hostname: 'example.org', port: '8443', pathname: '/fixture/card/drum/', search: '?find=ball', hash: '#cards' };
   assert.equal(addressWithoutView(at, ''), 'https://example.org/fixture/card/drum/');
   assert.equal(addressWithoutView(at, withoutView(fixtureGame, '?utm_source=a&find=ball&kind=toy')), 'https://example.org/fixture/card/drum/?utm_source=a');
@@ -160,7 +160,7 @@ test('the language is a part of the address: read where the game has it, written
   // Never written for a language the game does not have, or by a game in one language.
   assert.equal(viewQuery(spokenGame, { ...EMPTY_VIEW, lang: 'xx' }), '');
   assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, lang: 'en' }), '');
-  // It is a parameter of the view: an address that has it holds a view, and what counts visits is told the address without it.
+  // It is a parameter of the view: an address that has it holds a view, and Google Analytics is told the address without it.
   assert.ok(viewParams(spokenGame).includes('lang'));
   assert.equal(holdsView(spokenGame, '?lang=qab'), true);
   assert.equal(withoutView(spokenGame, '?utm_source=x&lang=qab'), 'utm_source=x');

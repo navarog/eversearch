@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
-import { consentKey, loadGame, root } from './lib/game.mjs';
+import { consentKey, countsVisits, loadGame, root } from './lib/game.mjs';
 import { BUSY_MACHINE_MS, longestWait, waitSnapshot } from './lib/processor-wait.mjs';
 import { startServer } from './lib/static-server.mjs';
 
@@ -35,7 +35,6 @@ if (!existsSync(path.join(dir, 'index.html'))) {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const SLOW_NETWORK = { offline: false, latency: 562.5, downloadThroughput: (1474.56 * 1024) / 8, uploadThroughput: (675 * 1024) / 8 };
 const SLOW_CPU = 4;
-const ANALYTICS = /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/;
 
 const game = await loadGame();
 const consent = await consentKey(game);
@@ -77,8 +76,8 @@ const browser = await chromium.launch();
 async function openPage({ slowNetwork = false, slowCpu = false } = {}) {
   // A new context each time: nothing cached, as on a first visit.
   const context = await browser.newContext({ ...PHONE, serviceWorkers: 'block' });
-  // No tool of the kit ever sends an analytics hit.
-  await context.route(ANALYTICS, (route) => route.abort());
+  // No tool of the kit ever sends an analytics hit, or is counted as a visit.
+  await context.route(countsVisits(game), (route) => route.abort());
   await context.addInitScript((key) => localStorage.setItem(key, 'denied'), consent);
   const page = await context.newPage();
   const client = await context.newCDPSession(page);

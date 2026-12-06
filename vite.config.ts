@@ -4,10 +4,11 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { game } from './src/game/config.ts';
-import { groundShown, withBuild, type AnyGame } from './src/kit/core/define.ts';
+import { countAddresses, groundShown, withBuild, type AnyGame } from './src/kit/core/define.ts';
 import { languageDir } from './src/kit/core/language.ts';
 import { BODY_END, BODY_START, HEAD_END, HEAD_START, fillBlock, headHtml, homeBody, homeMeta } from './src/kit/core/pages.ts';
 import { groundAssets, noticeCounts, shownSources, withoutPictures } from './src/kit/core/sources.ts';
+import { UNCOUNTED } from './src/kit/core/uncounted.ts';
 
 const fileOf = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
 
@@ -100,6 +101,35 @@ function kitGround(config: AnyGame): Plugin {
   };
 }
 
+/**
+ * Whether the site names an address its visits are counted at without cookies (`count.visits` in
+ * the config). A site that names none, and that is every site that does nothing about it, is built
+ * exactly as without this: the sender, the sentences the page says of the count and the rules for
+ * them (`src/kit/styles/count.css`) are in what a site with an address is sent, and in no other.
+ * Such a site is not built from the count's modules at all: each is read as its stand-in, which
+ * imports nothing, so the build meets the other modules in the order it always did
+ * (`src/kit/core/uncounted.ts`).
+ */
+const counted = countAddresses(game as unknown as AnyGame).visits !== '';
+
+function kitCount(): Plugin {
+  const styles = fileOf('./src/kit/styles/kit.css');
+  const rules = fileOf('./src/kit/styles/count.css');
+  const standIns = new Map(Object.entries(UNCOUNTED).map(([file, code]) => [fileOf(`./${file}`), code]));
+  return {
+    name: 'kit-count',
+    enforce: 'pre',
+    load(id) {
+      return counted ? null : (standIns.get(path.resolve(id.split('?')[0]!)) ?? null);
+    },
+    transform(code, id) {
+      if (!counted || path.resolve(id.split('?')[0]!) !== styles) return null;
+      this.addWatchFile(rules);
+      return `${code}\n${readFileSync(rules, 'utf8')}`;
+    },
+  };
+}
+
 const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
 
 export default defineConfig({
@@ -107,8 +137,10 @@ export default defineConfig({
   base: game.site.basePath,
   // Whether the site shows a file on a ground. Where it does not, the code for such files is cut
   // out of the script as it is built: a site without one is sent nothing of it.
-  define: { KIT_GROUND: JSON.stringify(groundOn) },
-  plugins: [react(), kitHtml(game as unknown as AnyGame), kitSources(), kitGround(game as unknown as AnyGame)],
+  // Whether its visits are counted without cookies: the same way, for the sender and what the page
+  // says of the count.
+  define: { KIT_GROUND: JSON.stringify(groundOn), KIT_COUNT: JSON.stringify(counted) },
+  plugins: [react(), kitHtml(game as unknown as AnyGame), kitSources(), kitGround(game as unknown as AnyGame), kitCount()],
   build: {
     // The oldest browsers the site is built for (spring 2023). The kit's styles need them anyway:
     // cascade layers, dynamic viewport units and color-mix(). docs/DESIGN.md has the versions.

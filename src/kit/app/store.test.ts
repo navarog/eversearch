@@ -1232,7 +1232,7 @@ test('a remembered section that is no more, or a browser without storage: the de
   assert.equal(sectioned(bare.win, remembering).get().view.section, 'toy');
 });
 
-test('visit counting: off without a config, never before a yes, never against the privacy signal', () => {
+test('Google Analytics: off without a config, never before a yes, never against the privacy signal', () => {
   const analytics = { provider: 'ga4', id: 'G-TEST123' } as const;
   assert.equal(consentState(null, 'granted', false), 'off');
   assert.equal(consentState(analytics, null, false), 'ask');
@@ -1242,7 +1242,7 @@ test('visit counting: off without a config, never before a yes, never against th
   assert.equal(consentState(analytics, 'granted', true), 'denied');
 });
 
-test('visit counting: a yes is a yes to one site, not to the others on the same host', () => {
+test('Google Analytics: a yes is a yes to one site, not to the others on the same host', () => {
   // GitHub Pages serves every site of an account from one host, and local storage belongs to the host.
   const analytics = { provider: 'ga4', id: 'G-TEST123' } as const;
   const otherGame = { ...fixtureGame, site: { ...fixtureGame.site, basePath: '/another/' } };
@@ -1269,7 +1269,7 @@ test('visit counting: a yes is a yes to one site, not to the others on the same 
   assert.equal(consentState(analytics, readConsent(fixtureGame, storage), false), 'ask');
 });
 
-test('visit counting: without storage the answer is asked for again, and nothing breaks', () => {
+test('Google Analytics: without storage the answer is asked for again, and nothing breaks', () => {
   const broken = {
     getItem(): string | null {
       throw new Error('storage is off');
@@ -1284,7 +1284,7 @@ test('visit counting: without storage the answer is asked for again, and nothing
   assert.equal(readConsent(fixtureGame, null), null);
 });
 
-// ---- what visit counting may learn of an address
+// ---- what Google Analytics may learn of an address
 
 const counting: AnyGame = { ...fixtureGame, analytics: { provider: 'ga4', id: 'G-TEST123' } };
 
@@ -1307,19 +1307,19 @@ function listening(fake: ReturnType<typeof fakeWindow>) {
   return seen;
 }
 
-test('visit counting is told the address without the view; what else the address held on arrival is passed on', () => {
+test('Google Analytics is told the address without the view; what else the address held on arrival is passed on', () => {
   const fake = fakeWindow('/fixture/card/hammer/?utm_source=a%20b&find=ham&kind=tool&sort=size');
   const store = createStore(counting, fake.win);
   // Scheme, host name and path, as the tag puts an address together itself: no port.
   assert.equal(store.counted(), 'https://example.org/fixture/card/hammer/?utm_source=a%20b');
-  // The store writes its own addresses without the mark; the counting still learns where the visit came from.
+  // The store writes its own addresses without the mark; Google Analytics still learns where the visit came from.
   store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum' });
   assert.equal(fake.url(), '/fixture/?find=drum');
   assert.equal(store.counted(), 'https://example.org/fixture/?utm_source=a%20b');
   // The old name of the search text is the view as well, and so is the section of a game that has them.
   assert.equal(createStore(counting, fakeWindow('/fixture/?q=ham').win).counted(), 'https://example.org/fixture/');
   // A game that remembers the section rewrites the address of its door: the mark is gone from the
-  // address bar, as before, and is told to the counting all the same.
+  // address bar, as before, and is told to Google Analytics all the same.
   const door = arrive('/fixture/?from=newsletter');
   const remembered = sectioned(door.win, { ...remembering, analytics: counting.analytics });
   assert.equal(door.url(), '/fixture/?shelf=toy');
@@ -1327,7 +1327,7 @@ test('visit counting is told the address without the view; what else the address
   assert.equal(sectioned(arrive('/fixture/?shelf=tool&tag=loud').win, { ...sectionedGame, analytics: counting.analytics }).counted(), 'https://example.org/fixture/');
 });
 
-test("in a game that counts visits the address changes by the browser's own methods: what wraps them afterwards hears nothing", () => {
+test("in a game with Google Analytics the address changes by the browser's own methods: what wraps them afterwards hears nothing", () => {
   const fake = fakeWindow('/fixture/');
   const store = createStore(counting, fake.win);
   const seen = listening(fake);
@@ -1347,7 +1347,7 @@ test("in a game that counts visits the address changes by the browser's own meth
   assert.deepEqual(seen, ['replaceState /fixture/?seen=yes']);
 });
 
-test('a game that counts nothing calls the history as before: a wrap of the site hears every change', () => {
+test('a game without Google Analytics calls the history as before: a wrap of the site hears every change', () => {
   const fake = fakeWindow('/fixture/');
   const store = createStore(fixtureGame, fake.win);
   const seen = listening(fake);
@@ -1370,7 +1370,7 @@ test('a game that counts nothing calls the history as before: a wrap of the site
   ]);
 });
 
-test('in a game that counts visits Back, Forward and a link to a place in the page stop at the store', () => {
+test('in a game with Google Analytics Back, Forward and a link to a place in the page stop at the store', () => {
   const fake = fakeWindow('/fixture/');
   const store = createStore(counting, fake.win);
   const seen = listening(fake);
@@ -1398,7 +1398,7 @@ test('in a game that counts visits Back, Forward and a link to a place in the pa
   assert.deepEqual(seen, []);
 });
 
-test('a page shown again from the back/forward cache has the address without the view while the counting looks, and the view right after', () => {
+test('a page shown again from the back/forward cache has the address without the view while the tag looks, and the view right after', () => {
   const fake = fakeWindow('/fixture/?from=a&find=ham&kind=tool');
   const store = createStore(counting, fake.win);
   const seen = listening(fake);
@@ -1408,7 +1408,7 @@ test('a page shown again from the back/forward cache has the address without the
   store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum', chips: { kind: ['toy'] } });
   const state = fake.win.history.state;
   fake.comeBack();
-  // The event is shown, not stopped: the counting reports the return, with an address that says nothing.
+  // The event is shown, not stopped: the tag reports the return, with an address that says nothing.
   assert.deepEqual(seen, ['pageshow /fixture/']);
   assert.deepEqual(early, ['/fixture/']);
   assert.equal(fake.url(), '/fixture/');
@@ -1435,7 +1435,7 @@ test('a page shown again from the back/forward cache has the address without the
 });
 
 for (const how of ['throws', 'drops'] as const) {
-  test(`a page shown again while the browser refuses to change the address is not shown to the counting (${how})`, () => {
+  test(`a page shown again while the browser refuses to change the address is not shown to the tag (${how})`, () => {
     const fake = fakeWindow('/fixture/?kind=tool');
     createStore(counting, fake.win);
     const seen = listening(fake);
@@ -1584,7 +1584,7 @@ test('a pick is kept in the browser, rewrites the entry it was made in, and hold
   assert.equal(back.language(), 'en');
 });
 
-test('while the question about visit counting stands, a pick rides in the address and nothing is kept; the answer keeps it, either way', () => {
+test('while the question about Google Analytics stands, a pick rides in the address and nothing is kept; the answer keeps it, either way', () => {
   for (const answer of ['granted', 'denied'] as const) {
     const local = new Map<string, string>();
     // A browser that asks for a language the site begins in: the visit begins in it.
@@ -1674,7 +1674,7 @@ test('a browser without storage: the pick lasts as long as the address carries i
   assert.equal(again.url(), '/fixture/?lang=qaa');
 });
 
-test('a change of language is not heard by what counts visits: the entry is rewritten by the browser\'s own method', () => {
+test("a change of language is not heard by Google's tag: the entry is rewritten by the browser's own method", () => {
   const fake = visit('/fixture/?find=drum', ['en']);
   storeConsent(spokenCounting, 'granted', fake.win.localStorage);
   const store = createStore(spokenCounting, fake.win);
@@ -1684,7 +1684,7 @@ test('a change of language is not heard by what counts visits: the entry is rewr
   store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
   fake.win.history.back();
   assert.deepEqual(seen, []);
-  // What the counting is told is the address without the view, and the language is part of the view.
+  // What Google Analytics is told is the address without the view, and the language is part of the view.
   assert.equal(store.counted(), 'https://example.org/fixture/');
   assert.equal(createStore(spokenCounting, visit('/fixture/card/hammer/?lang=qab&utm_source=x').win).counted(), 'https://example.org/fixture/card/hammer/?utm_source=x');
 });

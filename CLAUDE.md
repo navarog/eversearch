@@ -722,23 +722,70 @@ the light page's colours and no trees ("What may be shown" above).
   limits together), or splits the tests over several jobs.
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
-- Visit counting is off (`analytics: null`), and `README.md` says that the site counts no visits. Whether
-  it is switched on is the owner's to decide, and no setting to change alone: `test/publish.test.mjs`
-  fails when `analytics` is set, and the README's sentence and that test change with it. The kit keeps
-  what a visitor looks for out of the counting (`docs/KIT.md`, "switch visit counting on"): the search
-  text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and `keyword`
-  there as words typed into a search box, and a site that counts tells the counter the page's address
-  without the view. The kit does that for the changes of the address it makes itself, and this site
-  makes changes of its own: with the kit's guards in, the site's code is not ready for a counter. Two
-  things in `bridge.ts` change before `analytics` is set, and `test/publish.test.mjs` keeps `analytics`
-  at `null` while either stands as it is (and wants its sentence here gone once it is changed):
+- Visits are counted without cookies, at GoatCounter (`docs/KIT.md`, "count visits without cookies"):
+  `count: { visits: 'https://navarog-eversearch.goatcounter.com/count' }` in `config.ts`. It is the
+  address of the site's own GoatCounter site, which keeps "Sessions" on; nothing in the repository can
+  check that setting. The address is no secret and no key, and the count needs none.
+  - A page of the published site sends one request for a page load, once the page is seen:
+    `POST …/count?p=/`, with no body, no cookie and no `Referer` header, and with it at the most `r`,
+    the host of the page a visitor came from (a sister site by its folder), and `b=153` from an
+    automated browser. Every address of a list holds a view here (the game), and a page with a view
+    names its host alone to the next page: an entry opened in a new tab, and a reload of that tab, is
+    counted with `r=https://navarog.github.io`.
+  - Of the address the sender reads the host name and nothing else. It loads no script of the
+    counter's, wraps no History method and listens for no `popstate`. So the site's own changes of the
+    address send nothing: the game that an address without one is given on arrival, the switch between
+    the games, "Reset", "works with". The two things in `bridge.ts` that Google Analytics waits for
+    (next point) are no condition for this count.
+  - Only the published site counts: the page's host name is the one of `site.origin`, and the page
+    stands in no frame. A local build, `npm run preview` and a copy under another host name send
+    nothing and say nothing of a count.
+  - The page says so in one line of the footer, the kit's (`count.said`): "Every visit is counted
+    without cookies by GoatCounter, with the site you came from and your country. That count stores
+    nothing in your browser." It stands after the paragraphs of the notice and before the row "More
+    card searches", in the notice's type and the foot's ink, and only where a count is sent. So a spec
+    that opens the build on this machine sees the footer without it, and a page written at build time
+    does not have it: without the script nothing is counted. It is no paragraph of the notice, and the
+    site words no sentence of its own in its place.
+  - `views`, a second address for page views, is left out. With it a page load sends a second
+    request and the footer's line names the page view (`count.said.views`): what `README.md` says of
+    the count changes with it.
+
+  `README.md` says it to a reader in two places ("What it shows of the games, and what it does not",
+  "Publishing"). `test/publish.test.mjs` holds the line and the two files to each other, both ways.
+  With the line: the address, that there is no second one, the README's sentences and the footer's
+  line as both files quote it. With the line out, or its address emptied: that neither file names
+  GoatCounter. Another address fails it whatever the files say: the test names the address too
+  (`COUNTED_AT`). `e2e/everdell.spec.ts` shows the build under its live name with a stand-in for the
+  counter: a first visit at the plain address sends one request, with its fields and nothing else; the
+  switch between the games, "works with", a search, an opened entry, "Reset", Back, Forward and ten
+  seconds of the page's timers send no second; a reload sends the second, without a cookie, though the
+  stand-in's answer to the first offered one, and the browser holds none; an entry opened in a new tab
+  from the list of a first visit, and a reload of that tab, is counted with the site's host in `r`;
+  the footer has the line on a list, an opened entry, the credits and the page "not found", in both
+  themes; and the two tests of what the next page is told keep the count's requests apart from the
+  ones they refuse, and hold what each was sent (they refuse the request, so no cookie is on offer
+  there). No test and no command of this repository asks the counter. To switch the count off, take
+  the line out of the config (`docs/KIT.md` has the steps) and, in the same commit, what `README.md`
+  and this point say of the count: until both are out `npm run test:data` fails, and a run that fails
+  publishes nothing. With the line, and with the line and those words out, every test passes.
+- Google Analytics is off (`analytics: null`). Whether it is switched on is the owner's to decide, and no
+  setting to change alone: `test/publish.test.mjs` fails when `analytics` is set. The kit keeps what a
+  visitor looks for out of what Google's tag learns (`docs/KIT.md`, "count visits with Google
+  Analytics"): the search text is `find` in the address, because Google Analytics reads `q`, `s`,
+  `search`, `query` and `keyword` there as words typed into a search box, and a site with Google
+  Analytics tells the tag the page's address without the view. The kit does that for the changes of the
+  address it makes itself, and this site makes changes of its own: with the kit's guards in, the site's
+  code is not ready for Google's tag. Two things in `bridge.ts` change before `analytics` is set, and
+  `test/publish.test.mjs` keeps `analytics` at `null` while either stands as it is (and wants its
+  sentence here gone once it is changed):
   - `navigate`, which writes the address for the switch between the games, for "Reset", for "works
     with", for the link to the list of documents and for the game that a list without one is given. It
     calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
     change of the address by a wrap it puts around those two once it is loaded, and the kit's own
     changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,
-    "switch visit counting on", which says nothing of a site's code that writes the address). The site's
-    do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
+    "count visits with Google Analytics", which says nothing of a site's code that writes the address).
+    The site's do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
     wrap heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
     game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
     them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to

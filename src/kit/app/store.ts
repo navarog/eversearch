@@ -13,13 +13,13 @@
  * A place in the list is kept as a distance into the list, not from the top
  * of the page: what stands above the list may be taller or shorter when the
  * visitor returns (a web font that has not arrived yet, something the site
- * puts there after the first draw, the question about visit counting), and
+ * puts there after the first draw, the question about Google Analytics), and
  * the visitor was looking at cards, not at a number of pixels. A place above
  * the list is a distance from the top of the page. Either is kept for a
  * moment after the return, while the page still changes (see `hold`).
  *
- * In a game that counts visits (`analytics` in the config) the store also keeps
- * the view from the counting. Google's tag learns of an address in more ways
+ * In a game with Google Analytics (`analytics` in the config) the store also keeps
+ * the view from Google Analytics. Google's tag learns of an address in more ways
  * than by being told one: it wraps `history.pushState` and `replaceState`, it
  * listens for `popstate` and `hashchange`, and it looks at the address bar when
  * the browser shows a page again from its back/forward cache. So the store
@@ -27,13 +27,13 @@
  * tag is on the page; Back and Forward stop at the store's listener; and a page
  * shown again has the address without the view for as long as the tag looks.
  * The tag is told one address, `counted()`, when it starts (app/consent.ts).
- * A game that counts nothing gets none of this: its history is called as ever.
+ * A game without Google Analytics gets none of this: its history is called as ever.
  *
  * And the store knows the language the page is shown in (core/language.ts has the rule). It is read
  * from the address the visitor arrives at, changes when the visitor picks another, and is the same on
  * every history entry of the page load from then on: Back and Forward keep it. Every address the store
  * writes says `lang` where it has to, and the visitor's pick is kept in the browser when it may be:
- * in a game that counts visits, once the question about that is answered. Until then the pick rides
+ * in a game with Google Analytics, once the question about that is answered. Until then the pick rides
  * in the address, and the history entry says that it is one (`kitPicked`), so a reload still knows.
  */
 import type { AnyGame } from '../core/define.ts';
@@ -59,7 +59,7 @@ export interface PlaceStore {
   /** How the visitor got to this place: by something done on the page, or by Back, Forward or a reload. */
   cameBy(): 'here' | 'history';
   /**
-   * The page's address as visit counting is told it: without the view. What else the address held
+   * The page's address as Google Analytics is told it: without the view. What else the address held
    * when the visitor arrived (a mark of where they came from) is passed on as it came.
    */
   counted(): string;
@@ -83,7 +83,7 @@ export interface PlaceStore {
    */
   setLanguage(language: string): void;
   /**
-   * To be called when the question about visit counting has been answered, either way: a pick that
+   * To be called when the question about Google Analytics has been answered, either way: a pick that
    * rode in the address is kept now and the address goes plain. Where nothing was picked in this page
    * load, what the visitor picked on an earlier visit is read again.
    */
@@ -165,15 +165,15 @@ export function createStore(
   addressed?: () => void,
   /**
    * May the language the visitor picked be kept in the browser, and one kept there be read? Left out:
-   * always in a game that counts no visits, and in one that does once the question is answered.
+   * always in a game without Google Analytics, and in one with it once the question is answered.
    */
   mayKeep: () => boolean = () => consentNow(game, win) !== 'ask',
 ): PlaceStore {
   const read = (): Place => parsePlace(game, win.location.pathname, win.location.search, known, cardSection);
   // What the address holds on arrival that is not the kit's. Read before the store changes anything.
   const arrivedWith = withoutView(game, win.location.search);
-  // A game that counts visits: the browser's own methods, as they are before the tag is on the page.
-  // (A game that counts nothing calls the history as before: a site may have wrapped its methods.)
+  // A game with Google Analytics: the browser's own methods, as they are before the tag is on the page.
+  // (A game without Google Analytics calls the history as before: a site may have wrapped its methods.)
   const guarded = Boolean(game.analytics);
   const own = guarded ? { pushState: win.history.pushState, replaceState: win.history.replaceState } : null;
   const pushState = (state: KitHistoryState, href: string) => {
@@ -187,7 +187,7 @@ export function createStore(
     addressed?.();
   };
   // An address from before kit 0.5.0 calls the search text `q`. It is read as ever, and the address
-  // bar says `find` from the start: before anything else looks there (visit counting takes a `q` in
+  // bar says `find` from the start: before anything else looks there (Google's tag takes a `q` in
   // the address bar for words typed into a search box, see core/url.ts).
   const rename = () => {
     const now = currentQuery(win.location.search);
@@ -466,7 +466,7 @@ export function createStore(
   };
 
   const stepped = (event: Event) => {
-    // Back and Forward stop here in a game that counts visits: the tag, which listens after the
+    // Back and Forward stop here in a game with Google Analytics: the tag, which listens after the
     // store, would report the address bar as a page view.
     if (guarded) event.stopImmediatePropagation();
     if (timer !== undefined) {

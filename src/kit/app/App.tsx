@@ -45,7 +45,7 @@ export function App() {
   }, [place, result, shownView, store]);
 
   // The tab shows where you are: in the site's first language, whatever the page is in. The title is
-  // what the built page of the same address has, and visit counting reads a page's title by itself:
+  // what the built page of the same address has, and Google Analytics reads a page's title by itself:
   // a title in the visitor's language would tell it the language.
   const openCard = route.name === 'card' ? cardOf.get(bySlug(slugOf, route.slug) ?? '') : undefined;
   const titled = openCard ? (originalOf.get(openCard.id) ?? openCard).name : undefined;
@@ -55,7 +55,7 @@ export function App() {
     else document.title = game.site.name;
   }, [titled, route.name, game, first]);
 
-  // Visit counting: only if the game asks for it, and only after a yes.
+  // Google Analytics: only if the game asks for it, and only after a yes.
   const [consent, setConsent] = useState(() => consentNow(game));
   // The question opened again from the footer: a dialog. Unanswered, it stands in the page, and stays
   // there under the dialog: taken out, the page behind the dialog would move up, and down again on Esc.

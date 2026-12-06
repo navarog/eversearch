@@ -87,10 +87,14 @@ Counted from `data/cards.json`:
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, links to the publisher's documents, and what the site shows of the cards' art: on its
   owner's decision and without the publisher's permission.
-- The site is free, has no advertising and counts no visits. What a visitor looked for is in the page's
-  address, and the page they go on to is not told it: while the address holds a search, a game or a
-  filter, a link names only the host a visitor came from ("Publishing" below). Its code is under the MIT
-  licence; the publisher's names and texts are not (see `NOTICE`).
+- The site is free and has no advertising. Its visits are counted at GoatCounter, without cookies: a page
+  of the published site sends the counter one request for a page load, with the site a visitor came
+  from, and the counter works out the country. Nothing of what a visitor looked for is in that request,
+  and nobody is asked, because the count keeps nothing in the browser ("Publishing" below has the
+  request). What a visitor looked for is in the page's address, and the page they go on to is not told
+  it: while the address holds a search, a game or a filter, a link names only the host a visitor came
+  from ("Publishing" below). Its code is under the MIT licence; the publisher's names and texts are not
+  (see `NOTICE`).
 
 The publisher was not asked before the site went up. Its owner writes to Tabletop Tycoon after the
 publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
@@ -364,18 +368,52 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, "Build and deployment",
   "Source"): the workflow hands the built site to GitHub with `actions/upload-pages-artifact` and puts it out
   with `actions/deploy-pages`.
-- Visits are not counted (`analytics: null`), and `npm run test:data` fails when that is switched on. The
-  kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of what
-  is counted where it changes the address itself (`docs/KIT.md`, "switch visit counting on"). This site
-  changes the address as well, with its switch between the games, with "Reset" and with "works with",
-  and that code is not ready for a counter: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps
-  `analytics` at `null` until it has. Whether this site ever counts is its owner's decision, and the
-  sentence above that it counts no visits changes with it.
+- Visits are counted without cookies, at GoatCounter: `count: { visits:
+  'https://navarog-eversearch.goatcounter.com/count' }` in `src/game/config.ts` (`docs/KIT.md`, "count
+  visits without cookies"). The address is no secret, and the count needs no key.
+  - **What is sent.** A page of the published site sends that address one request for a page load, once
+    the page is seen: `POST …/count?p=/`, with no body, no cookie and no `Referer` header. `p` is `/`
+    for every page. `r` comes with it where the browser names the page a visitor came from, and is that
+    page's host and no more: `https://forum.example`, one of the four other card searches by its folder
+    on this host, and never a page of this site. This site's own host is passed on: a page whose
+    address holds a game or a search names its host alone to the next page, so an entry opened in a
+    new tab from a list, and a reload of that tab, is counted with `r=https://navarog.github.io`.
+    `b=153` comes from a browser that says it is automated, which the counter leaves out of its
+    numbers. The browser adds what it adds to a request of this kind (its name and system, the
+    languages it asks for, `Origin: https://navarog.github.io`), and the counter works out the country
+    from the internet address the request comes from.
+  - **What is not.** Of the page's address the sender reads the host name, to tell the published site
+    from a copy of it, and nothing else. The game, a search, a filter, "works with", the sort order and
+    the entry that is open are in no request, and a change of them sends none: the switch between the
+    games, "Reset", a search, an entry opened from the list, Back and Forward load no page. A local
+    build, `npm run preview` and a copy under another host name send nothing.
+  - **Nobody is asked**, because the count loads no script of the counter's and keeps nothing in the
+    browser. The footer of every page of the published site says it in one line, after the notice:
+    "Every visit is counted without cookies by GoatCounter, with the site you came from and your
+    country. That count stores nothing in your browser." The pages written at build time, which a
+    visitor without scripts reads, do not have the line: without the script nothing is counted.
+  - **No test asks the counter.** The browser tests show the build under its published name on this
+    machine. A stand-in answers for the counter, or the request is refused, and what was sent is kept
+    and looked at.
+  - **To switch the count off**, take the `count` line out of the config and, in the same commit, what
+    is said of the count: this point, the sentence about it under "What it shows of the games, and what
+    it does not", and the point about it in `CLAUDE.md` ("Publishing"). While the line is out and
+    either file still names GoatCounter, `npm run test:data` fails, and a run that fails publishes
+    nothing: the count stays on. With the line and those words out the tests pass, and the published
+    pages send nothing and say nothing of a count.
+- Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.
+  The kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of
+  what Google's tag learns where it changes the address itself (`docs/KIT.md`, "count visits with Google
+  Analytics"). This site changes the address as well, with its switch between the games, with "Reset"
+  and with "works with", and that code is not ready for such a tag, which hears every change of the
+  address: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps `analytics` at `null`
+  until it has. The count without cookies waits for neither: it loads no tag, and a change of the
+  address tells it nothing. Whether this site ever has Google Analytics is its owner's decision.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
   to where the visitor came from; to a page of the same host it gives the whole address, and here the
   address holds the search, the game, the filters and the sort order. The four other card searches in
-  the footer are on this host, and they do count visits. So while the address holds any of that, the
-  page says that only the host is to be named, and whatever the visitor goes on to learns
+  the footer are on this host, and they count their visits too. So while the address holds any of that,
+  the page says that only the host is to be named, and whatever the visitor goes on to learns
   `https://navarog.github.io/` and no more. The kit does this, for every link of the page and for a page
   that a script opens (`docs/KIT.md`, "know what a link tells the next page"). From an address that holds
   none of it (the credits; a list and an entry are given their game on arrival) a page of this host is

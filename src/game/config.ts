@@ -566,9 +566,15 @@ export const game = defineGame({
     },
   },
   offline: true,
-  // Visits are not counted, and README.md says so to a reader. Whether they ever are is the owner's to
-  // decide: test/publish.test.mjs holds this at null, and CLAUDE.md ("Publishing") has what changes with
-  // it, two things in bridge.ts first: the site's own changes of the address would reach a counter.
+  // Visits are counted without cookies, at the site's own GoatCounter site (docs/KIT.md, "count visits
+  // without cookies"): a page of the published site sends this address one request for a page load, with
+  // nothing of what was looked for, and says so in its footer. It is an address to send to, no secret
+  // and no key. `views`, a second address for page views, is left out. README.md says to a reader what
+  // is sent, and test/publish.test.mjs holds the setting and those sentences together.
+  count: { visits: 'https://navarog-eversearch.goatcounter.com/count' },
+  // Google Analytics is off. Whether it ever is on is the owner's to decide: test/publish.test.mjs holds
+  // this at null, and CLAUDE.md ("Publishing") has what changes with it, two things in bridge.ts first:
+  // the site's own changes of the address would reach Google's tag.
   analytics: null,
   // The site is published from `main`, on every push to it, as the owner's other sites are; a pull request
   // and a push to any other branch are built and tested, never published (scripts/publish.mjs).

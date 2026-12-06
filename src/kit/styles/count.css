@@ -1,0 +1,19 @@
+/*
+ * For a site whose visits are counted without cookies (`count.visits` in the config). The build
+ * adds these rules to the kit's style sheet in such a site, and in no other (vite.config.ts).
+ */
+@layer kit {
+  /* The question about Google Analytics with the count's line in it: a heading and two paragraphs,
+     which stand as one block beside the answers, where the one paragraph stood. */
+  .kit-consent__words {
+    display: grid;
+    flex: 1 1 30ch;
+    gap: 6px;
+    max-width: 70ch;
+  }
+
+  .kit-consent__title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+}

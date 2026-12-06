@@ -302,7 +302,7 @@ export function siteIcon(game: { readonly site: { readonly icon?: string | false
   return icon === false ? null : (icon ?? 'favicon.svg');
 }
 
-/** An answer about visit counting that a site kept before it moved onto the kit. */
+/** An answer about Google Analytics that a site kept before it moved onto the kit. */
 export interface OldAnswer {
   readonly answer: 'granted' | 'denied';
   /** When it was given, in milliseconds since 1970 (`Date.parse(…)`). Left out: the day it is carried over. */
@@ -325,6 +325,37 @@ export interface AnalyticsConfig {
    * kept under the kit's names from then on. It may remove what it has read.
    */
   readonly oldAnswer?: (storage: Pick<Storage, 'getItem' | 'removeItem'>) => OldAnswer | null;
+}
+
+/**
+ * The count without cookies: every visit to the published site is counted at a GoatCounter count
+ * address, by one small request of the site's own for a page load (`src/kit/app/count.ts`). No
+ * script of the counter's is loaded, nothing is kept in the browser, and nobody is asked: it runs
+ * the same whatever a visitor answered about Google Analytics. Left out of the config, nothing is
+ * counted this way and the page says nothing of it.
+ */
+export interface CountConfig {
+  /**
+   * The count address for visits: `https://<code>.goatcounter.com/count`, a GoatCounter site with
+   * "Sessions" on. One request for a page load goes there. Empty: nothing is counted.
+   */
+  readonly visits: string;
+  /**
+   * A second count address, of a GoatCounter site with "Sessions" off, where every page load is
+   * counted as a page view under the site's name. Left out or empty: no page view is counted, and
+   * the page does not speak of page views.
+   */
+  readonly views?: string;
+}
+
+/**
+ * The count addresses a game names, each `''` where it names none. Page views are counted only
+ * where visits are: a second address alone counts nothing.
+ */
+export function countAddresses(game: { readonly count?: Partial<CountConfig> | null }): { readonly visits: string; readonly views: string } {
+  const visits = typeof game.count?.visits === 'string' ? game.count.visits : '';
+  const views = typeof game.count?.views === 'string' ? game.count.views : '';
+  return { visits, views: visits === '' ? '' : views };
 }
 
 /** How the workflow in `.github/workflows/` publishes the site. Left out: from `main`, by hand only. */
@@ -519,6 +550,8 @@ interface GameBase<Fs, Filter, Sort, Sections> {
   /** Keep the site usable without a network after the first visit. */
   readonly offline: boolean;
   readonly analytics: AnalyticsConfig | null;
+  /** The count without cookies: see `CountConfig`. Left out: nothing is counted this way. */
+  readonly count?: CountConfig;
   /**
    * `deploy` and `robots` are read by the build and the workflow, never by the page. Set here they
    * are part of the script every visitor is sent; set in `src/game/build.ts` they are not (see
@@ -613,7 +646,7 @@ export function defineGame<const Fs extends Fields>(config: GameConfig<Fs>): Gam
 export const RESERVED_PARAMS: readonly string[] = ['find', 'sort', 'lang'];
 
 /**
- * Names no filter and no section may take. Visit counting (Google's tag, with "Site search" on in
+ * Names no filter and no section may take. Google Analytics (its tag, with "Site search" on in
  * the property) reads a parameter of one of these names from the address by itself and reports its
  * value as words the visitor typed into a search box: a filter called so would be counted as a search.
  * (`q` was the kit's own name for the search text up to 0.4.0, which is why it is `find` now.)

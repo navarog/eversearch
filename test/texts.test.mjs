@@ -1,20 +1,23 @@
 // Every text the kit shows is in one table (src/kit/i18n/en.ts), so a site in
 // another language translates the table and nothing else. This checks the
 // table against the code both ways, and looks for words written straight into
-// a component.
+// a component. What the page says of a count without cookies is a table beside
+// it (src/kit/i18n/count.ts), which only a site with such a count is sent; it
+// is read here as a part of the one table.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { root } from '../scripts/lib/game.mjs';
 
-const { en } = await import(path.join(root, 'src/kit/i18n/en.ts'));
+const TABLES = ['src/kit/i18n/en.ts', 'src/kit/i18n/count.ts'];
+const en = { ...(await import(path.join(root, TABLES[0]))).en, ...(await import(path.join(root, TABLES[1]))).count };
 
 function sources(folder) {
   return readdirSync(path.join(root, folder)).flatMap((name) => {
     const relative = `${folder}/${name}`;
     if (statSync(path.join(root, relative)).isDirectory()) return sources(relative);
-    return /\.(ts|tsx)$/.test(name) && !name.endsWith('.test.ts') && relative !== 'src/kit/i18n/en.ts' ? [relative] : [];
+    return /\.(ts|tsx)$/.test(name) && !name.endsWith('.test.ts') && !TABLES.includes(relative) ? [relative] : [];
   });
 }
 const files = sources('src/kit').map((file) => ({ file, code: readFileSync(path.join(root, file), 'utf8') }));
@@ -28,7 +31,7 @@ test('every text of the table is used by the kit', () => {
     const base = key.replace(/\.(zero|one|two|few|many|other)$/, '');
     return !literal.has(key) && !literal.has(base) && !families.some((family) => key.startsWith(family));
   });
-  assert.deepEqual(unused, [], 'texts in src/kit/i18n/en.ts that nothing shows');
+  assert.deepEqual(unused, [], 'texts in src/kit/i18n/en.ts and count.ts that nothing shows');
 });
 
 test('every text the kit asks for by name is in the table', () => {

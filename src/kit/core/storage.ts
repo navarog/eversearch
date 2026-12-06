@@ -7,7 +7,7 @@
  * says to one site is kept for that site: the name carries the base path, as
  * the name of the service worker's cache does (scripts/lib/sw-template.js).
  *
- * - `consent`: the answer about visit counting. A yes to one site is no yes
+ * - `consent`: the answer about Google Analytics. A yes to one site is no yes
  *   to another.
  * - `consent-date`: the day that answer was given, for a site that asks again
  *   after a number of days.

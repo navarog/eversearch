@@ -673,8 +673,8 @@ test.describe('a site in more than one language, on a first visit', () => {
   test.skip(game.languages.length < 2, 'the game has one language');
   test.use({ consent: 'ask' });
 
-  test('with the question about visit counting unanswered, the choice of languages is hit at its middle and works, at the width of this screen and at three between a desk and a phone', async ({ page, isMobile }, testInfo) => {
-    test.skip(!game.analytics, 'the game does not count visits');
+  test('with the question about Google Analytics unanswered, the choice of languages is hit at its middle and works, at the width of this screen and at three between a desk and a phone', async ({ page, isMobile }, testInfo) => {
+    test.skip(!game.analytics, 'the game has no Google Analytics');
     const own = page.viewportSize()!;
     const other = others[0]!;
     // Between a desk and a phone: 1000 px, a tablet held upright, and the narrowest window in which the
@@ -702,8 +702,8 @@ test.describe('a site in more than one language, on a first visit', () => {
     }
   });
 
-  test('on a 320 px screen the question about visit counting keeps its two answers inside it, in every language', async ({ page }, testInfo) => {
-    test.skip(!game.analytics, 'the game does not count visits');
+  test('on a 320 px screen the question about Google Analytics keeps its two answers inside it, in every language', async ({ page }, testInfo) => {
+    test.skip(!game.analytics, 'the game has no Google Analytics');
     test.skip(testInfo.project.name !== 'phone', 'checked once, at the phone size');
     test.slow(); // every language is a page load of its own
     await page.setViewportSize({ width: 320, height: 640 });
@@ -736,7 +736,7 @@ test.describe('a site in more than one language, on a first visit', () => {
   });
 
   test('while the question stands a pick rides in the address and nothing is kept; the answer keeps it and the address goes plain', async ({ page }) => {
-    test.skip(!game.analytics, 'the game does not count visits');
+    test.skip(!game.analytics, 'the game has no Google Analytics');
     const other = others[0]!;
     await openGrid(page);
     const started = (await html(page).getAttribute('lang'))!;

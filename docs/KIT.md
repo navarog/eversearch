@@ -35,7 +35,7 @@ src/kit/        the kit: shared code. NEVER edit it in a site (rule 2).
   core/         pure logic, no React, runs in Node as it is: fields, search, filters, URL, checks, pages
   app/          the app: store (address ↔ state), theme, consent, the shell
   ui/           components: grid, filters, card parts, dialog, credits, footer
-  i18n/en.ts    every text the kit shows, in English
+  i18n/en.ts    every text the kit shows, in English (count.ts: what a site with a count address says of it)
   styles/kit.css
 src/game/       THE GAME: the only source folder a site edits
   config.ts     site names, base path, fields, filters, sorts, sections, icons, texts, test fixtures
@@ -53,7 +53,8 @@ public/         icons/<token>.svg, art/<picture>, fonts/, the site icon and the 
 scripts/        build-pages, serve, data, kit, publish, visual-diff, measure, import-csv (the kit's)
 test/           data, assets and kit tests (the kit's; add your own files beside them)
 e2e/            the inherited browser tests (the kit's; add your own specs beside them):
-                site.spec.ts, and languages.spec.ts for a site in more than one language
+                site.spec.ts, count.spec.ts (the count without cookies, or that there is none),
+                and languages.spec.ts for a site in more than one language
 .github/workflows/site.yml   build, test, publish: THE SITE'S OWN, written once by new-site
 kit.json        the kit's version and the hash of each of its files
 ```
@@ -82,14 +83,18 @@ kit.json        the kit's version and the hash of each of its files
 5. **Icons in text are `[token]`.** A token must be in `icons` of the config and have its file in
    `public/icons/` (`<token>.svg`, or the file the config names), unless the config gives it a word to show
    in place of a picture. An unknown token fails `test:data`; it never renders as a broken image.
-6. **No tracking by default, no third-party requests.** Fonts are served by the site. The browser tests fail on
-   any request to another host. If a game sets `analytics`, nothing loads before the visitor agrees.
+6. **Nothing is counted by default, and nothing is asked of another host.** Fonts are served by the site.
+   A site may name a count address (`count`): its published pages then send the counter one request for a
+   page load, without cookies, and say so on the page. A site may set `analytics` (Google Analytics):
+   nothing loads before the visitor agrees. The browser tests stop every request to another host before it
+   leaves the browser, and fail on it; a test of the count answers in the counter's place.
 7. **Cards are drawn by the site.** Do not add scans of printed cards unless the publisher's rules allow it.
    A card must look right with no picture at all: a picture that does not load is left out, never shown broken.
 8. **Game data comes from the publisher's own material** (rulebooks, official lists, FAQ) and nowhere else.
 9. **`src/game/config.ts`, `src/game/build.ts` and `src/kit/core/` are read by Node as they are:** only erasable
    TypeScript, imports with the `.ts` extension, no imports of styles or pictures.
-10. **Browser tests never send analytics**: the fixtures cut off Google's hosts in the context every test is
+10. **Browser tests never send analytics and are never counted as a visit**: the fixtures cut off Google's
+    hosts, the hosts of a counter and every other host than this machine's in the context every test is
     given. A spec that opens a context of its own (`browser.newContext()`) calls `prepareContext` on it.
 
 ## How to …
@@ -114,7 +119,7 @@ Add an entry to `filters`; the `field` must be of the right kind, or `tsc` fails
 { id: 'promo', kind: 'toggle', field: 'promo' }                               // only cards with the flag
 ```
 The `id` is the URL parameter (lower-case letters and digits; `find`, `sort` and `lang` are taken, and `q`,
-`s`, `search`, `query` and `keyword` are refused: visit counting reads a parameter of such a name as words
+`s`, `search`, `query` and `keyword` are refused: Google Analytics reads a parameter of such a name as words
 typed into a search box). The search text itself is `find` in the address for that reason. An address from
 before kit 0.5.0, which says `q`, opens the same view for good, and the kit rewrites it to `find` in its
 history entry as the page starts; with both in one address `find` is read and `q` goes. Add the labels to
@@ -368,7 +373,7 @@ button's where the window has the room and as near to it as keeps the whole box 
 has not. Esc closes it; with words typed into its box a browser may empty the box at the first Esc and
 close the list at the second. Each row is a link to the page in that language. A pick is
 written over the current address (Back does not step through languages) and kept for this site in the
-browser (`kit:<base path>:language`). In a site that counts visits nothing is kept before the visitor has
+browser (`kit:<base path>:language`). In a site with Google Analytics nothing is kept before the visitor has
 answered the question: until then a pick rides in the address (`?lang=de` on every address of the visit),
 and the answer, either one, keeps it and makes the address plain again.
 
@@ -402,7 +407,7 @@ whatever language they were written: each runs the way it is written and keeps i
 whichever way the page runs.
 
 The tab's title stays in the first language (a card's name as its address has it): it is what the built
-page of that address has, and visit counting reads a page's title by itself.
+page of that address has, and Google Analytics reads a page's title by itself.
 
 **Numbers and dates** follow the language shown: `const { t } = useKit()`, then `t.number(1234)` and
 `t.date('2026-12-04')` (the day, the month by name and the year; other forms with the options of
@@ -429,10 +434,104 @@ which script is the site's `theme.css` (`@font-face` with `unicode-range`); a sc
 drawn in a font of the device. The browser tests look at every language that has texts of its own on a
 320 px screen: nothing wider than the window, no control with a word cut off.
 
-### switch visit counting on
+### count visits without cookies
+A site may have its visits counted at [GoatCounter](https://www.goatcounter.com), which sets no cookie and
+keeps nothing in the browser, so no visitor is asked. The site names the address the counter takes a count
+at, in `src/game/config.ts`:
+
+```ts
+count: { visits: 'https://<code>.goatcounter.com/count' },
+```
+
+`<code>` is the code of the site's own GoatCounter site, which keeps "Sessions" on: there a visitor is
+counted once for a path in eight hours. From then on:
+
+- **One request for a page load.** A page of the published site sends it once it is seen (a tab opened in
+  the background waits until it is looked at): `POST <address>?p=/`, with no body, no cookie and no
+  `Referer` header. `p` is `/` for every page of the site: a card's own address, the credits and an address
+  that leads nowhere are counted as the site, never as themselves. Two fields may come with it: `r`, the
+  site a visitor came from, and `b=153` from a browser that says it is automated, which the counter then
+  leaves out of its numbers. Of the page a visitor came from the host alone is passed on
+  (`https://forum.example`); a sister site on the same host (one of `site.otherSites`) is passed on by its
+  folder (`https://<account>.github.io/<repo>/`), and a page of this site itself is not passed on, where
+  the browser names that page. A browser does not always: a page of the kit names the site's host and no
+  more to the next page while its address holds a view ("know what a link tells the next page"), and
+  the sender is told what the page is told. So in a site that is a folder of its host, a card opened in a
+  new tab from a list with a search or a filter is counted with `r=https://<account>.github.io`, and so
+  is a reload of that tab: the site's own host, as for a visitor from any page of that host that is no
+  sister site's. Where every address of the list holds a view (sections with `remember`, a site that
+  writes a filter into the address of a first visit), that is every such tab. A sister site built on the
+  kit is named by its host alone the same way while its address holds a view. A site with a host of its
+  own passes nothing on from itself.
+- **Nothing of what a visitor looks for.** The request is put together from fixed words. Of the address
+  bar the sender reads the host name and nothing else: no search text, no filter, no section, no language,
+  no fragment, and no title. A search, a filter, a card opened from the list, a change of language, Back
+  and Forward send nothing.
+- **Only the published site counts.** The host name of the page has to be the one of `site.origin`, and
+  the page must not stand inside a frame. `npm run dev`, `npm run preview`, a copy of the site under
+  another host name and a page that another page shows in a frame send nothing, and say nothing of a
+  count.
+- **A counter that is down, slow or blocked changes nothing** for the visitor. The request is tried once.
+  A browser writes a request that failed into its console by itself; nothing else shows.
+- **The page says so.** The footer of every page gets one line (`count.said`): "Every visit is counted
+  without cookies by GoatCounter, with the site you came from and your country. That count stores nothing
+  in your browser." (The country is what the counter makes of the internet address a request comes from;
+  the site sends none.) In a site that has Google Analytics as well, the question says the same line
+  first, under a heading that asks about Google Analytics by name (`count.consent.title`: "May Google
+  Analytics count your visit too?"), and goes on with `count.consent`. "No thanks" then declines Google
+  Analytics; the count without cookies goes on, and the footer keeps saying so. A site may word these
+  texts anew in `texts` and may not empty one: `test:data` fails on an empty one, in any of the site's
+  languages. A sentence of the site's own has to hold for what is sent, and promises no "only" and no
+  "nothing else". The pages as the build writes them, for a visitor without scripts, say nothing of the
+  count: without the script nothing is counted.
+
+**A second address, for page views.**
+`count: { visits: '…', views: 'https://<code>.goatcounter.com/count' }` names a second GoatCounter site, one
+with "Sessions" off, where every request is counted. Several sites may share it: with every page load the
+site sends `p=<its folder>-view-<kind of page>&e=true` there, the kind being one of `list`, `card`,
+`credits` and `notfound` (a site with a host of its own is named by the host). The line on the page then
+names the page view (`count.said.views`). Left out or empty, no page view is counted, and a second address
+without the first counts nothing.
+
+**A site without an address gets nothing of this.** The sender, the texts and the style rules are cut out
+of what such a site is built from, and the build does not read their modules for it at all: it reads a
+stand-in for each, which holds no word of the count and brings no other module along
+(`src/kit/core/uncounted.ts`). Its `dist/` is the same files, byte for byte, as before the kit had this
+setting, and a browser test looks through the built script.
+
+**To switch the count off:**
+
+1. take the `count` line out of `src/game/config.ts` (or empty the address: `count: { visits: '' }`);
+2. `npm run build`, and publish the build the way the site publishes ("publish the site").
+
+Nothing else has to change. The pages then send nothing and say nothing of a count, and the browser tests
+of a site without an address run in place of the others. What was counted so far stays at GoatCounter, and
+is deleted there. A document of the site's own that speaks of the count (a README, a privacy note) is the
+site's to bring in line.
+
+**The tests.** No browser test sends a request to a counter. The fixtures stop every request to another
+host than this machine's before it leaves the browser. `e2e/count.spec.ts` shows the build under the
+published address (`test.use({ published: true })`: this machine's server answers it from `dist/`) and
+answers the count addresses by a stand-in that keeps what it is sent. The tests need nothing of a site but
+its config: the count address, `site.origin`, `site.basePath` and the fixtures of `e2e`. A spec of the
+site's own has the same door: `watch.counted` is what the stand-in was sent,
+`standInForCounter(context, 429)` makes it fail, and `cutOff(context)` has the requests that were stopped.
+A spec that shows the build under the published address keeps the service worker blocked, as every test
+is given its browser (`serviceWorkers: 'block'` in `playwright.config.ts`): a test's routes are not shown
+the requests a service worker takes, and under the published address those would ask the published host.
+A test may end while its page still asks the published address for something (a picture, a font): the
+request is left behind, and fails no test. What the service worker does with a count is held without a
+browser, in `test/kit.test.mjs`: a request that is no `GET`, or goes to another host, it leaves alone.
+
+Three things to know. The count address is in the page's script, as it must be: it is no secret, and
+whoever reads it can send it requests, which the counter's own limits are for. The counter takes four
+requests in a second from one browser, and the sender sends no more than that. And who may see the numbers
+and how long they are kept is set at GoatCounter, not here.
+
+### count visits with Google Analytics
 `analytics: { provider: 'ga4', id: 'G-…' }` in the config. Every visitor is then asked; nothing is loaded
 before a yes, and a browser sending Global Privacy Control is never asked. After a no the kit also deletes the
-cookies the counting left (the site's own, and the shared `_ga` when no other site of the host still has
+cookies Google Analytics left (the site's own, and the shared `_ga` when no other site of the host still has
 one). The question stands in the page,
 right under the header: before the choice of sections, the site's part above the search and the search box.
 It covers nothing, and the keyboard reaches it before any of them. It is asked once, of everyone, about the
@@ -441,12 +540,12 @@ that puts something of its own behind the header puts it into the place `aboveSe
 some other way, it stands before the question, and a browser test says so. After an answer the focus goes on: from the keyboard to the search box, from a pointer to the search bar
 around it, which is no input, so a phone's keyboard stays down. The footer gets a "Privacy choices" button,
 which opens the question again as a small dialog. Esc or a click beside it leaves the answer as it was; a
-click on the dialog's own edge or between its parts does nothing. A yes after a no counts from that moment,
-without a reload; a no after a yes stops the counting at once.
+click on the dialog's own edge or between its parts does nothing. A yes after a no lets Google
+Analytics count from that moment, without a reload; a no after a yes stops it at once.
 
 What the visitor looks for is not counted, and neither is the language they read it in. The view (the
 section, the search text, the filters, the sort order, the language) is in the address, and Google's tag
-learns of an address in more ways than by being told one. So in a site that counts visits:
+learns of an address in more ways than by being told one. So in a site with Google Analytics:
 
 - the tag is told the page's address without the view, once, as it starts: `…/` for the list, `…/card/<slug>/`
   for a card opened by its own address. What else the address held when the visitor arrived (a campaign
@@ -468,7 +567,7 @@ learns of an address in more ways than by being told one. So in a site that coun
 For the site's own code this means, with `analytics` set: a `popstate` or `hashchange` listener on `window`
 is not called (one added in the capturing phase before the kit starts still is), and a wrap put around
 `history.pushState` or `history.replaceState` after the kit has started does not hear the kit's changes. A
-part is given the view and needs neither. A site that counts nothing is not touched by this paragraph.
+part is given the view and needs neither. A site without Google Analytics is not touched by this paragraph.
 
 The answer is kept for this site alone: sites on one host (`<account>.github.io/<repo>/`) share the
 browser's storage, so the names it is kept under carry the base path (`kit:<base path>:consent`, and the
@@ -478,13 +577,16 @@ day of the answer in `…:consent-date`), and each site asks for itself. Two set
 analytics: {
   provider: 'ga4',
   id: 'G-…',
-  askAgainAfterDays: 180,   // ask anew this long after the answer; nothing is counted until then
+  askAgainAfterDays: 180,   // ask anew this long after the answer; nothing is sent to Google until then
   oldAnswer: (storage) => { // for a site that asked before it moved onto the kit
     const answer = storage.getItem('my-old-key');
     return answer === 'yes' ? { answer: 'granted' } : answer === 'no' ? { answer: 'denied' } : null;
   },
 }
 ```
+
+Where the site's visits are counted without cookies as well (`count`), the question says so before it
+asks, and asks about Google Analytics by name: see "count visits without cookies".
 
 `oldAnswer` is called when the kit has no answer of its own; what it returns (`at`, in milliseconds, is the
 day it was given) is kept under the kit's names from then on. The browser tests for the question run when
@@ -992,7 +1094,7 @@ flags as `true`/`yes`/`1`), and writes `data/cards.json`. For anything else, wri
 
 ### keep something in the browser
 What the kit keeps for a visitor (the groups of filters as they left them, the section, the language, the
-answer about visit counting, the places in the list) it keeps under names that carry the base path
+answer about Google Analytics, the places in the list) it keeps under names that carry the base path
 (`kit:<base path>:<name>`), because the sites of one account share a host's storage; the theme alone is
 shared, on purpose. The site's own code names what it keeps the same way, and a browser test reads the names.
 
@@ -1000,7 +1102,7 @@ A browser may refuse a page its storage. Chromium with all site data blocked thr
 `sessionStorage` is named, before any call of it (`typeof localStorage` throws there too), and refuses to
 register a service worker. In a frame without `allow-same-origin` the same throw, and so do `document.cookie`
 and the read of `navigator.serviceWorker`. The kit does without: the page is there and works, nothing is
-kept, a language that was picked rides in the address, and a site that counts visits asks its question again
+kept, a language that was picked rides in the address, and a site with Google Analytics asks its question again
 on every page load. Three browser tests walk the page in such a browser (one for each of the two above, one
 where every call of the storage throws). They fail on an error of the site's own code as well: a part or a
 card face that keeps something reads and writes it inside a `try`, and does without where it throws.
@@ -1056,10 +1158,10 @@ the choice of list is a control of the site's own. The test of a hidden filter l
 site, which puts it back after "Clear all": it looks that the panel has no control for it and that the
 number on "Filters" does not count it, and narrows and clears the site's other hidden filters.
 
-In a site that counts visits such code has one more thing to keep to: it answers to a new history entry,
+In a site with Google Analytics such code has one more thing to keep to: it answers to a new history entry,
 and not to an entry that is written over (a wrap of `history.pushState`, none of `history.replaceState`).
 When the page is shown again from the back/forward cache, the kit writes the address without the view over
-the entry for the moment the tag looks at it ("switch visit counting on"). A rule that answered to that
+the entry for the moment the tag looks at it ("count visits with Google Analytics"). A rule that answered to that
 address would put its list into it and tell the kit, and the kit would then hold a view without the search
 text. The browser test with the stand-in for the tag fails on such a rule, at the step after the return.
 
@@ -1098,7 +1200,9 @@ none). `listed`, `filters` and `sorts` are about that list.
   are told. A site that names no ruling is held to "none".
 - `test/kit.test.mjs`: no kit file edited (line endings aside); the lock file takes every package from the
   public npm registry; `KIT_WORKERS` is read; every browser context the kit's own browser tests open has
-  Google's hosts cut off (rule 10); the inherited browser tests open the list through `openList` and
+  Google's hosts cut off (rule 10); the kit's tools that open the built site in a browser cut off the hosts
+  a visit could be counted at; the service worker takes no request but a `GET` for a file of the site, so
+  a count goes out as the page sends it; the inherited browser tests open the list through `openList` and
   `listQuery`, never the plain address by themselves.
 - `test/workflow.test.mjs`: every workflow of the site hands the site over and puts it out only on the answer
   of `scripts/publish.mjs`; a site with no workflow passes.
@@ -1115,7 +1219,7 @@ none). `listed`, `filters` and `sorts` are about that list.
   direction of a language, numbers and dates), the history behaviour of the store and the place it keeps per
   history entry (also over a reload, as a
   distance into the list, above the list's start, at the foot of the page, as the visitor saw it, and while
-  the list still moves), what a counting site's tag is told and never hears (the address without the view,
+  the list still moves), what the tag of a site with Google Analytics is told and never hears (the address without the view,
   the browser's own History methods, Back and Forward, a return from the back/forward cache), what the next
   page is told while the address holds a view, the grid's columns, page generation (the notice and the
   site's links on every page, what is not open apart on the credits page), `robots.txt`, the settings of
@@ -1127,7 +1231,10 @@ none). `listed`, `filters` and `sorts` are about that list.
   what the page is sent of it and what it is sent with the switch off), the ruling a site shows pictures made by a model on and what the entry of such a picture
   says, the forms of a drawing made in a style sheet or a component, the ornaments on record in a style
   sheet, the consent rule (a yes after a no, the cookies deleted after a no, asking again after
-  some days, an answer kept under an older name), the address a site names for the list the browser tests
+  some days, an answer kept under an older name), the count without cookies (what a page load sends and
+  where to, the page a visitor came from cut to its host, a hidden page, a frame, another host name, a
+  site without an address and the stand-ins it is built from, a counter that fails, no more in a second
+  than the counter takes, what the page says, and the addresses the config check takes), the address a site names for the list the browser tests
   work on (`e2e.whole`), whether a run of the workflow publishes and whether a
   workflow waits for that answer wherever it publishes, and that an answer and the places in the list are one
   site's (two sites on one host). A site's own `src/game/*.test.ts` run with them.
@@ -1162,7 +1269,8 @@ none). `listed`, `filters` and `sorts` are about that list.
   (read from the address, cleared, not in the panel, not counted), `filterGroups` (also a group the config opens
   or closes), parts of the site's own (each in its place, once; a part above the list that grows after the fonts
   are in, and a reload), `site.links`. It also fails on any console error, failed request (one cut short by
-  leaving the page aside), HTTP error or request to another host. The list these tests work on is the plain
+  leaving the page aside), HTTP error or request to another host, which the fixtures stop before it leaves
+  the browser. The list these tests work on is the plain
   address, or the one the site names (`e2e.whole`: see "tell the tests where the whole list is"). For a
   site's own specs, `e2e/fixtures.ts` has
   `walkList` (to see every card), `openFilters` (the panel and every folded group, opened), `listed`, `filters`
@@ -1173,8 +1281,27 @@ none). `listed`, `filters` and `sorts` are about that list.
   with the question unanswered: `test.use({ consent: 'ask' })`), `cardsTooTall` (the cards that need more than
   `grid.cardHeight` gives, as the page comes or in a language), `pickLanguage` (picks a language the way a
   visitor does) and `prepareContext` (for a browser context
-  the spec opens itself: Google's hosts cut off and, in a site that counts visits, the question answered "no"
-  ahead of time, so the page does not ask it; a browser test opens such a context with and without it).
+  the spec opens itself: Google's hosts, a counter's and every other host than this machine's cut off and,
+  in a site with Google Analytics, the question answered "no" ahead of time, so the page does not ask it; a
+  browser test opens such a context with and without it). For a test of the count without cookies:
+  `test.use({ published: true })` shows the build under the site's published address with a stand-in for
+  the counter, `watch.counted` is what the stand-in was sent, `standInForCounter` changes how it answers,
+  `showBuildAt` shows the build under another host name, `cutOff` has the requests the fixtures stopped and
+  `keptInBrowser` what the browser holds for the page.
+- `e2e/count.spec.ts`: the count without cookies. In a site with a count address, with the build shown as
+  the published site and a stand-in for the counter: one request for a page load, with exactly its
+  fields, for the list, a card, the credits and an address that leads nowhere; no cookie and no referrer
+  header with it, and no cookie of the answer kept; no name in the browser's storage that the site does
+  not keep without the count; nothing of the address, the title or the page a visitor came from but that
+  page's host, and of a page of the site itself what the kit's own links tell a new tab (the site's host
+  from an address with a view, nothing from the credits); nothing from a search, a filter, a card, Back
+  and Forward, a language or an answer to the question; a counter that refuses, fails or does not answer;
+  a hidden page; a frame; a browser that is not automated; a copy under another host name and a local
+  build; a request still on its way when its browser closes; what the footer says, on a 320 px
+  screen and in every language, and what the question says and how it stands on a first visit where the
+  site has Google Analytics. In a site without one: nothing is sent anywhere, the page says nothing of a
+  count and the built script holds nothing of the sender. Each has a control that makes the stand-in
+  speak.
 - `e2e/languages.spec.ts`: a site in more than one language (it is skipped in a site with one). The choice of
   languages in the header: by keyboard (reached, opened, a language found by typing and chosen, the focus
   back on the button, Esc with the box empty and with words in it), by touch (a finger's height, a tap

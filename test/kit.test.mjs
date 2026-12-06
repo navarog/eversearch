@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { root } from '../scripts/lib/game.mjs';
 import { HANDED_OVER, MANIFEST, checkSite, hashFile, kitAddress, kitFiles, readManifest, sitePackage } from '../scripts/lib/kit-files.mjs';
 
@@ -114,6 +115,73 @@ test("every browser context the kit's browser tests open themselves has Google's
       `e2e/site.spec.ts:${at + 1}: the context "${name}" is opened and Google's hosts are not cut off in it`,
     );
   }
+});
+
+test('every tool of the kit that opens the built site in a browser cuts off the hosts a visit is counted at', async () => {
+  // The screenshot for link previews, the measurement and the visual comparison open the site on this
+  // machine, where its own count sends nothing. A page may hold more than the kit's count (the tag of
+  // Google Analytics after a yes, a part of the site's own), so each cuts those hosts off by name.
+  // The tools are found by what they do: every script of the kit that starts a browser. A script a
+  // site adds beside them is the site's to hold, and a tool that a kit no longer has is not looked for.
+  const scripts = (manifest ? Object.keys(manifest.files) : kitFiles(root)).filter((file) => /^scripts\/[^/]+\.mjs$/.test(file) && !file.endsWith('.test.mjs'));
+  const tools = scripts.filter((file) => existsSync(path.join(root, file)) && readFileSync(path.join(root, file), 'utf8').includes('chromium.launch('));
+  assert.ok(tools.length > 0, 'the scripts that start a browser are found');
+  for (const file of tools) {
+    const code = readFileSync(path.join(root, file), 'utf8');
+    const opened = code.split('.newContext(').length - 1;
+    // A context that is given a page of the site has the cut-off; the one that compares two pictures loads none.
+    const cut = code.split('.route(countsVisits(game), (route) => route.abort())').length - 1;
+    assert.ok(cut >= 1 && cut >= opened - (file === 'scripts/visual-diff.mjs' ? 1 : 0), `${file}: ${opened} contexts, ${cut} with the hosts cut off`);
+  }
+  // The hosts: Google's, GoatCounter's, the one its script is served from, and the site's own count addresses.
+  const { countsVisits } = await import('../scripts/lib/game.mjs');
+  const cutOff = countsVisits({ count: { visits: 'https://stats.example/count', views: '' } });
+  const is = (address) => cutOff(new URL(address));
+  // No address here is asked: each is a text for the rule to read. The one under GoatCounter's host
+  // has a code that no site there can have.
+  for (const address of [
+    'https://www.googletagmanager.com/gtag/js?id=G-X',
+    'https://region1.google-analytics.com/g/collect',
+    'https://analytics.google.com/g/collect',
+    'https://no.such-site.goatcounter.com/count?p=%2F',
+    'https://goatcounter.com/',
+    'https://gc.zgo.at/count.js',
+    'https://stats.example/count?p=%2F',
+  ]) {
+    assert.equal(is(address), true, address);
+  }
+  for (const address of ['http://127.0.0.1:4173/site/', 'https://example.org/', 'https://notgoatcounter.com/', 'https://goatcounter.com.example/']) assert.equal(is(address), false, address);
+  assert.equal(countsVisits({})(new URL('https://stats.example/count')), false, 'a site that names no count address');
+});
+
+test('the service worker takes no request but a GET for a file of the site: a count goes out as the page sends it', async () => {
+  // A site with `offline: true` has a worker between its pages and the network, and the browser
+  // tests keep it blocked. It answers what it has saved. A request to another host and a request
+  // that is no GET it leaves to the browser, and the count without cookies is both: one POST to the
+  // counter, which the worker neither answers in its place nor sends a second time.
+  const code = readFileSync(path.join(root, 'scripts/lib/sw-template.js'), 'utf8').replace("'__BASE__'", "'/site/'").replace("'__VERSION__'", "'v'").replace('__PRECACHE__', '[]');
+  const listeners = {};
+  const sent = [];
+  runInNewContext(code, {
+    URL,
+    self: { addEventListener: (name, listener) => (listeners[name] = listener), location: { origin: 'https://cards.example' } },
+    caches: { open: async () => ({ match: async () => 'saved' }) },
+    fetch: async (request) => (sent.push(request.url), 'fetched'),
+  });
+  const taken = async (method, url, mode = 'no-cors') => {
+    let answer;
+    listeners.fetch({ request: { method, url, mode }, respondWith: (given) => (answer = given) });
+    return answer === undefined ? 'left to the browser' : await answer;
+  };
+  assert.equal(await taken('POST', 'https://code.counter.example/count?p=%2F'), 'left to the browser', 'a count');
+  assert.equal(await taken('POST', 'https://cards.example/site/count?p=%2F'), 'left to the browser', 'a POST to the site itself');
+  assert.equal(await taken('GET', 'https://code.counter.example/count?p=%2F'), 'left to the browser', 'a GET to another host');
+  assert.equal(await taken('GET', 'https://cards.example/other/app.js'), 'left to the browser', 'another folder of the host');
+  assert.deepEqual(sent, [], 'the worker sent nothing itself');
+  // Control: a file of the site is the worker's to answer, and a page of it the worker's to ask for.
+  assert.equal(await taken('GET', 'https://cards.example/site/app/main.js'), 'saved');
+  assert.equal(await taken('GET', 'https://cards.example/site/', 'navigate'), 'fetched');
+  assert.deepEqual(sent, ['https://cards.example/site/']);
 });
 
 test('the inherited browser tests open the list through the door a site may set (e2e.whole)', () => {
