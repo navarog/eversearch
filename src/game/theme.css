@@ -382,10 +382,38 @@ body {
 }
 
 /* Everdell has 16 kinds beside 12 boxes and 9 traits. Where three equal columns are narrow, the kinds get
-   the widest one: at 1024 px the panel is 50 px lower for it. Wider than that, equal columns are lowest. */
+   the widest one: at 1024 px the panel is 50 px lower for it. */
 @media (min-width: 1000px) and (max-width: 1199px) {
   :root[data-game='everdell'] .kit-filters {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+/* From 1229 px, while all three of Everdell's filters show, the kinds' column is a little wider than the
+   other two. The chips stand in the order of the list, with the forest cards at their end, and in three
+   equal columns that order takes the kinds a row more than the two filters beside them need: the first
+   row of cards would stand a row of chips lower. With these columns the kinds have the rows they need
+   (six with a mouse, seven under a finger) and neither filter beside them needs one more. A chip is
+   wider under a finger, so the columns go by the pointer, as the chips do.
+   The rule names the three filters, each by a chip it still offers. A filter left without values is not
+   drawn (above), and the kit gives its room to the others: three fixed columns would leave the third
+   one empty there, and the two filters that show would wrap in two thirds of their room. A browser
+   without :has() keeps the kit's equal columns.
+   From 1200 to 1228 px the columns stay equal: what gives the kinds their row there takes one from a
+   filter beside them, and a list in which that filter is the tallest (the base game alone) would begin
+   lower. e2e/theme.spec.ts holds the place of the first card at every width, with all three filters
+   and with one of them not drawn. */
+@media (min-width: 1229px) {
+  :root[data-game='everdell']
+    .kit-filters:has(.kit-filter[data-filter='box'] .kit-chip:not(:disabled)):has(.kit-filter[data-filter='kind'] .kit-chip:not(:disabled)):has(.kit-filter[data-filter='trait'] .kit-chip:not(:disabled)) {
+    grid-template-columns: minmax(0, 1.07fr) minmax(0, 1.11fr) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 1229px) and (pointer: fine) {
+  :root[data-game='everdell']
+    .kit-filters:has(.kit-filter[data-filter='box'] .kit-chip:not(:disabled)):has(.kit-filter[data-filter='kind'] .kit-chip:not(:disabled)):has(.kit-filter[data-filter='trait'] .kit-chip:not(:disabled)) {
+    grid-template-columns: minmax(0, 0.965fr) minmax(0, 1.08fr) minmax(0, 1fr);
   }
 }
 

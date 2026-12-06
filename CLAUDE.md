@@ -392,9 +392,10 @@ page. What follows is how that works:
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
   of their own, and at 1000 px Everdell's first card begins at 651 px with a mouse. The place changes
   with the width in steps, as a row above the list wraps or a control gets its own line.
-  `e2e/theme.spec.ts` has those steps for six lists from 320 to 1920 px (`LISTS`: the three games,
-  Everdell's base game, all three, and Everdell with "works with" on), each with the place of the first
-  card as its limit:
+  `e2e/theme.spec.ts` has those steps for eight lists from 320 to 1920 px (`LISTS`: the three games,
+  Everdell's base game, all three, Everdell with "works with" on, and two views of Everdell in which a
+  filter has no value left and is not drawn, its forest cards and its promo cards), each with the place
+  of the first card as its limit:
   what stands above the list may take less room, never more. It has them for three kinds of window,
   because a row wraps by the width of the page and a style sheet changes the page by the width of the
   window: one that keeps 15 px for its scrollbar, which the wide screen of the tests is; one that keeps
@@ -430,7 +431,14 @@ page. What follows is how that works:
   follow.
 - The kit sorts a field of the kind `oneOf` by the order its values are declared in. So the order of
   `KINDS` is the order of the groups and of the chips of the kind filter, both: a new kind goes before
-  `forest`, and a kind moved in that list moves its group and its chip.
+  `forest`, and a kind moved in that list moves its group and its chip. The chips wrap by their order,
+  so a moved kind can cost the open filters a row, and the first row of cards its place: with the forest
+  cards at the end, Everdell's kinds need a column a little wider than the two beside them, and have it
+  from 1229 px (`theme.css`; the widths go by the pointer, as the chips do). They have it while all
+  three filters show: a filter without a value left is not drawn and the kit gives its room to the
+  others, so a rule for three columns that took hold there would leave one empty. The limits of
+  `e2e/theme.spec.ts` are the places measured with the chips in this order: run it with
+  `THEME_WIDTHS=all` after a kind is added or moved.
 - The other orders are the ones their names in an address stand for: `name` (the game, the document, the
   name), `box`, `points`. A search ranks by how well an entry matches until an order is chosen. In
   Emerland, which has one kind, the order by name is the same list as the first and is left out of the
