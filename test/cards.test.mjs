@@ -14,6 +14,8 @@ import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { gridTightWidths } from '../src/kit/core/define.ts';
 import { iconFile } from '../src/kit/core/text.ts';
+import { parseView, viewQuery } from '../src/kit/core/url.ts';
+import { passes } from '../src/kit/core/view.ts';
 import { forestName, givesOf, KIND_WORDS } from '../src/game/frame/forest.ts';
 import { TINT } from '../src/game/frame/fit.ts';
 import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
@@ -281,6 +283,18 @@ test('a forest location is named by what it gives, and its board shows that in s
   assert.equal(mine.length, 22);
 });
 
+/** The game, the boxes and the kinds of an address as the kit reads them, and the entries those three leave in its list. */
+const PLACE_FILTERS = ['game', 'box', 'kind'].map((id) => game.filters.find((filter) => filter.id === id));
+function listOf(query) {
+  const view = parseView(game, query);
+  return { kinds: view.chips.kind ?? [], entries: cards.filter((card) => PLACE_FILTERS.every((filter) => passes(card, filter, view))) };
+}
+/** Whether the list of an address has the taller place by its entries: it holds one of the 48, or it holds forest locations and names no other kind. */
+function held(query) {
+  const { kinds, entries } = listOf(query);
+  return entries.some((card) => isFramed(card) && card.kind !== BOARD_KIND) || (kinds.length > 0 && kinds.every((kind) => kind === BOARD_KIND) && entries.some(isFramed));
+}
+
 test('a list that can hold one of the 48, and a list of forest locations alone, give every card the taller place; a box whose only such entries are a few forest locations keeps the lower one', () => {
   // The boxes and kinds of place.ts are the ones the data has: the 48 and every forest location.
   const have = {};
@@ -307,7 +321,7 @@ test('a list that can hold one of the 48, and a list of forest locations alone, 
     '?game=duo',
     '?game=emerland',
     '?game=everdell&box=spirecrest',
-    '?game=everdell&box=base&kind=event',
+    '?game=everdell&box=base&kind=special-event,basic-event',
     '?game=everdell&box=bellfaire&kind=critter',
     '?game=everdell&box=mistwood,promo',
     '?game=duo&find=farm',
@@ -325,13 +339,6 @@ test('a list that can hold one of the 48, and a list of forest locations alone, 
   for (const query of low) assert.equal(tallList(query), false, `"${query}" keeps the lower place`);
   // Checked against the entries: an address is tall exactly when its list holds one of the 48, or
   // holds forest locations and names no other kind.
-  const held = (query) => {
-    const params = new URLSearchParams(query);
-    const named = (name) => (params.get(name) ?? '').split(',').filter(Boolean);
-    const [games, boxes, kinds] = [named('game'), named('box'), named('kind')];
-    const inList = cards.filter((card) => (games.length === 0 || games.includes(card.game)) && (boxes.length === 0 || boxes.includes(card.box)) && (kinds.length === 0 || kinds.includes(card.kind)));
-    return inList.some((card) => isFramed(card) && card.kind !== BOARD_KIND) || (kinds.length > 0 && kinds.every((kind) => kind === BOARD_KIND) && inList.some(isFramed));
-  };
   for (const query of [...tall, ...low]) assert.equal(tallList(query), held(query), `"${query}" against the entries`);
   // What the lower place saves, in entries: a box alone, with the forest locations it has. Each of
   // them is a few boards among entries of words, and none has one of the 48.
@@ -353,4 +360,73 @@ test('a list that can hold one of the 48, and a list of forest locations alone, 
   }
   assert.deepEqual(gridTightWidths(game.grid, 'en'), [game.grid.minCardWidth]);
   assert.equal(SHEET_HEIGHT, 232);
+});
+
+test('the place of a list is read from its address as the kit reads it: a game, a box or a kind that the site does not have is no filter, and none of the 48 printed cards stands in the lower place whatever an address names', () => {
+  // The kit drops a value of an address that the config does not have (parseView in
+  // src/kit/core/url.ts), and a filter left without a value is no filter: the list is shown without
+  // it. A rule for the place that took such a value for a box or a kind without printed cards would
+  // give the lower place to a list that holds them, and each of them would be cut there at 232 px:
+  // the upper part of its picture, and no name, no points, no text. The lists here are the kit's
+  // own reading of each address (`listOf` above), not a second reading of the test's.
+  assert.equal(PLACE_FILTERS.every((filter) => filter?.kind === 'chips'), true, 'the game, the box and the kind are chips filters of the config');
+  const the48 = new Set(printed.cards.map((card) => card.id));
+  assert.equal(the48.size, 48);
+  const holdsPrinted = (query) => listOf(query).entries.some((card) => the48.has(card.id));
+  // As a link brings them: a kind in other words, a capital, a stop or a bracket taken into the
+  // link, a value of some other site, a parameter written twice (the first one is read), an empty one.
+  const odd = [
+    '?game=everdell&box=base&kind=event',
+    '?game=everdell&box=bogus',
+    '?game=everdell&box=base&kind=Critter',
+    '?game=everdell&box=base&kind=critter.',
+    '?game=everdell&box=base)',
+    '?game=everdell&box=Base',
+    '?game=bogus',
+    '?game=Everdell&box=base',
+    '?game=everdell&box=base&kind=bogus&kind=special-event',
+    '?game=everdell&box=base&kind=',
+    '?game=everdell&box=base&kind=special+event',
+    '?game=everdell&box=pearlbrook.&kind=event',
+    '?box=bogus&kind=bogus',
+  ];
+  for (const query of odd) {
+    assert.equal(holdsPrinted(query), true, `"${query}": the kit shows a list with printed cards in it`);
+    assert.equal(tallList(query), true, `"${query}" shows printed cards and has the taller place`);
+  }
+  // An unknown value beside a known one is dropped, and the known one decides.
+  assert.equal(tallList('?game=everdell&box=pearlbrook,bogus'), false);
+  assert.equal(tallList('?game=everdell&box=base&kind=special-event,bogus'), false);
+  assert.equal(tallList('?game=duo,bogus'), false);
+  assert.equal(tallList('?game=everdell&box=pearlbrook&kind=forest,bogus'), true);
+  assert.equal(tallList('?game=everdell&box=base&kind=critter%2Cbogus'), true);
+
+  // Every address of the three: each value of the config alone, some together, and unknown ones in
+  // every place. The rule, held for each: a list with one of the 48 in it has the taller place. And
+  // the place is the one of the address that the kit writes for what it read, and the one that the
+  // entries give.
+  const values = (id) => game.fields[id].values;
+  const games = ['', ...values('game'), 'everdell,duo,emerland', 'bogus', 'Everdell', 'everdell,bogus', 'duo,bogus', 'bogus,emerland'];
+  const boxes = ['', ...values('box'), 'bogus', 'Base', 'base,bogus', 'pearlbrook,bogus', 'base,pearlbrook', 'pearlbrook,bellfaire,newleaf', 'bogus,spirecrest', 'base)', 'duo,base'];
+  const kinds = ['', ...values('kind'), 'event', 'Critter', 'critter,bogus', 'forest,bogus', 'forest.', 'special-event,forest', 'critter,forest', 'bogus,basic-event', 'construction,special-event'];
+  let read = 0;
+  let printedLists = 0;
+  for (const g of games) {
+    for (const b of boxes) {
+      for (const k of kinds) {
+        const query = `?${[g && `game=${g}`, b && `box=${b}`, k && `kind=${k}`].filter(Boolean).join('&')}`;
+        read += 1;
+        if (holdsPrinted(query)) {
+          printedLists += 1;
+          assert.equal(tallList(query), true, `"${query}": its list holds printed cards, which the lower place would cut`);
+        }
+        const written = viewQuery(game, parseView(game, query));
+        assert.equal(tallList(query), tallList(written === '' ? '' : `?${written.replace(/^\?/, '')}`), `"${query}" has the place of the address the kit writes for it ("${written}")`);
+        assert.equal(tallList(query), held(query), `"${query}" against the entries`);
+      }
+    }
+  }
+  assert.equal(read, games.length * boxes.length * kinds.length);
+  // Both kinds of list are among them: 432 of the 6720 hold printed cards as the lists stand here.
+  assert.ok(printedLists >= 400 && printedLists < read - 400, `${printedLists} of ${read} addresses show printed cards`);
 });

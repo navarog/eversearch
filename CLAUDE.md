@@ -588,7 +588,14 @@ opened, and in a list that has the room for one. Every other entry is words on a
   733, a little more on a card narrower than 300 px, and the room for the credit under it): a list
   that can hold one of the 48, and a list of forest locations alone (the only kind its address
   names). Every other list keeps 232 px. `placeHeight` (`place.ts`) reads which from the list's
-  address (the game, the boxes, the kinds) when the kit asks for the height. A box whose only such
+  address (the game, the boxes, the kinds) when the kit asks for the height, and reads it as the kit
+  does: a value that is no game, box or kind of the config is no filter (`kind=event`, a capital, a
+  stop taken into a link), and the kit shows the list without it. Read as it stands, such a value
+  would give the low place to a list that holds the 48, and each printed card would be cut there at
+  232 px. So no printed card stands in a low place, whatever an address names: `test/cards.test.mjs`
+  holds that over the kit's own reading of every address of the three filters, known values and
+  unknown ones, and `e2e/cards.spec.ts` opens three such addresses and types a letter into the
+  search, which the kit shows a moment before it writes the address. A box whose only such
   entries are its few forest locations keeps the low place (Pearlbrook has 4 among 46 entries,
   Bellfaire 4 among 29, Newleaf 3 among 74): there a forest location is words on a sheet, as the
   entries around it, and its board is in the opened entry. `CardFace.tsx` asks the same rule

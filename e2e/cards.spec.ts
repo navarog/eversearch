@@ -829,6 +829,85 @@ test.describe('the cards in the printed card\'s frame', () => {
     await expect.poll(place, { message: 'forest locations alone again: the place of a card' }).toBeGreaterThan(SHEET_HEIGHT);
   });
 
+  test('an address with a box, a kind or a game that the site does not have shows its printed cards whole, in the taller place: as it is opened, and after a letter typed into the search', async ({ page }) => {
+    // The kit drops a value of an address that the config does not have and shows the list without
+    // that filter: a link with a capital in it, with a stop or a bracket taken into it, with a value
+    // of some other site. The place of a list is read from its address the same way (place.ts). Read
+    // otherwise, such a list has the lower place while it holds printed cards, and each of them is cut
+    // at 232 px: the upper part of its picture, and no name, no points, no text.
+    test.setTimeout(180_000);
+    const place = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().height);
+    const listed = () => page.locator('.kit-grid__item').first().evaluate((item) => Number(item.getAttribute('aria-setsize')));
+    const tooTall = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.kit-grid__item')].flatMap((item) => {
+          const card = item.querySelector<HTMLElement>('.kit-card');
+          const extra = card ? card.scrollHeight - card.clientHeight : 0;
+          return extra > 0 ? [`${item.dataset.cardId}: ${extra} px more than its place holds`] : [];
+        }),
+      );
+    /** The printed cards of the page from its top on, a screen at a time, until `enough` of them were read: what is wrong with each. */
+    const readPrinted = async (where: string, enough: number, stops: number) => {
+      const read = new Set<string>();
+      const problems: string[] = [];
+      await page.evaluate(() => scrollTo(0, 0));
+      for (let stop = 0; stop < stops; stop++) {
+        await settled(page, '.kit-grid');
+        for (const frame of await page.evaluate(readFrames, '.kit-grid')) {
+          if (read.has(frame.id)) continue;
+          read.add(frame.id);
+          problems.push(...misplaced(frame).map((problem) => `${where}: ${problem}`));
+        }
+        for (const one of await tooTall()) problems.push(`${where}: ${one}`);
+        if (read.size >= enough) break;
+        const more = await page.evaluate(() => {
+          const before = scrollY;
+          scrollBy(0, innerHeight - 120);
+          return scrollY > before;
+        });
+        if (!more) break;
+        await frames(page);
+      }
+      return { read: read.size, problems };
+    };
+    const base = entries.filter((card) => card.game === 'everdell' && card.box === 'base').length;
+    const everdell = entries.filter((card) => card.game === 'everdell').length;
+    /** The address, the list the kit shows for it (the one without the value it does not know), and that list's address once a letter is typed. */
+    const odd = [
+      { query: '?game=everdell&box=base&kind=event', shows: base, typed: '?find=a&game=everdell&box=base' },
+      { query: '?game=everdell&box=bogus', shows: everdell, typed: '?find=a&game=everdell' },
+      { query: '?game=everdell&box=base&kind=Critter', shows: base, typed: '?find=a&game=everdell&box=base' },
+    ];
+    const problems: string[] = [];
+    for (const { query, shows, typed } of odd) {
+      await page.goto(basePath + query);
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      // The address stays as it was sent, and the list is the one without the unknown value.
+      expect(new URL(page.url()).search, query).toBe(query);
+      expect(await listed(), `${query}: the entries of its list`).toBe(shows);
+      const high = await place();
+      if (high <= SHEET_HEIGHT) problems.push(`${query}: the place of a card is ${high} px, the lower place`);
+      const opened = await readPrinted(query, 8, 4);
+      expect(opened.read, `${query}: printed cards read in its first rows`).toBeGreaterThan(0);
+      problems.push(...opened.problems);
+
+      // One letter typed into the search: the kit shows the narrower list at once and writes its
+      // address a moment later, without the value it did not know. The cards stay whole through both.
+      await page.evaluate(() => scrollTo(0, 0));
+      await page.fill('#kit-search', 'a');
+      await expect.poll(listed, { message: `${query}: the list is narrower with a letter typed` }).toBeLessThan(shows);
+      await frames(page);
+      if ((await place()) <= SHEET_HEIGHT) problems.push(`${query}, a letter typed, before the address is written: the place of a card is ${await place()} px`);
+      await expect.poll(() => new URL(page.url()).search, { message: `${query}: the address with the letter` }).toBe(typed);
+      await frames(page);
+      if ((await place()) <= SHEET_HEIGHT) problems.push(`${query}, a letter typed: the place of a card is ${await place()} px`);
+      const after = await readPrinted(`${query}, a letter typed`, 4, 40);
+      expect(after.read, `${query}, a letter typed: printed cards read in the list`).toBeGreaterThan(0);
+      problems.push(...after.problems);
+    }
+    expect(problems).toEqual([]);
+  });
+
   test('a symbol that the record describes in a sentence stands in the frame as a few words in a box, inside the text sheet, and a screen reader is told the record\'s words', async ({ page }) => {
     // The record's words for such a symbol are a sentence for whoever reads the record. Set into a
     // card's text they read as words of the card, so the frame shows the site's few words for the symbol.

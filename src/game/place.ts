@@ -14,7 +14,15 @@
  * search text, "works with" and the other filters narrow a list and leave its places as they are. The
  * kit asks for the height while it draws, when the address is the list's own; where there is no address
  * (the data tests, which try the tightest widths) the answer is the taller place.
+ *
+ * The address is read as the kit reads it (`parseView` in src/kit/core/url.ts): a value that is no
+ * game, no box and no kind of the config is dropped, and a filter left without a value is no filter.
+ * A link can bring such a value (a capital, a stop or a bracket taken into the link, a word of
+ * another site), and the kit then shows the list without that filter. Read as it stands, the value
+ * would pass for a box or a kind that has no printed card: the list would get the lower place while
+ * it holds the 48, and each of them would be cut there, with no name, no points and no text.
  */
+import { BOXES, GAMES, KINDS } from './transform.ts';
 
 /** The boxes with entries drawn in a frame or as a board, and the kinds of those entries. */
 export const FRAMED: Readonly<Record<string, readonly string[]>> = {
@@ -39,11 +47,15 @@ export const BOARD_KIND = 'forest';
  */
 export function tallList(query: string): boolean {
   const params = new URLSearchParams(query);
-  const named = (name: string) => (params.get(name) ?? '').split(',').filter(Boolean);
-  const games = named('game');
+  // What the kit keeps of a filter of the address: the values that the field has, and no others.
+  const named = (name: string, known: readonly string[]) => {
+    const asked = (params.get(name) ?? '').split(',');
+    return known.filter((value) => asked.includes(value));
+  };
+  const games = named('game', GAMES);
   if (games.length > 0 && !games.includes(FRAMED_GAME)) return false;
-  const boxes = named('box');
-  const kinds = named('kind');
+  const boxes = named('box', BOXES);
+  const kinds = named('kind', KINDS);
   const mine = Object.entries(FRAMED).filter(([box]) => boxes.length === 0 || boxes.includes(box));
   const cards = mine.some(([, framed]) => framed.some((kind) => kind !== BOARD_KIND && (kinds.length === 0 || kinds.includes(kind))));
   const boardsAlone = kinds.length > 0 && kinds.every((kind) => kind === BOARD_KIND) && mine.some(([, framed]) => framed.includes(BOARD_KIND));
