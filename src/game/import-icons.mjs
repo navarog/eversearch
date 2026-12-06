@@ -155,6 +155,8 @@ function main() {
       title,
       author: artist,
       source: url,
+      // The file as it was fetched, kept beside its record: the one picture file an entry keeps outside public/.
+      original: kept,
       licence: SET.licence,
       licenceUrl: SET.licenceUrl,
       credit: creditOf(from),

@@ -33,21 +33,25 @@ They are not the games' symbols. They were changed in one way: a script of
 this site (src/game/import-icons.mjs) left out the black square the set puts
 behind each icon and gave the shape one colour. The shapes are unchanged.
 The files as they came from the set, and the set's own licence file, are in
-data/icons/game-icons/. The MIT License does not cover them.
+data/icons/game-icons/; the entry of each icon in data/sources.json names
+the file it was made from. The MIT License does not cover them.
 
-The background and the ornaments are AI-made for this site: the trees behind
-the top of the page and the sprig beside the name, each for the light and
-for the dark page, the sprig on a tile as the icon in the browser's tab
-(src/game/drawn/), the edges of the wooden bar, and the ends of the trees
-thinning into the page in a wide window (two rules of src/game/theme.css).
-The link-preview picture (public/preview.jpg) is set from the trees and the
-sprig of the light page, with the name of the site and the sentence about
-what a model made. A model wrote them as code (src/game/make-drawn.mjs
-writes the drawings and has a browser set the link-preview picture), and
-data/drawn.json is their record. None of them is the game's art. They are
-part of the site's source, and the MIT License of this repository covers
-them as it covers the code. public/favicon.svg, the icon that every page
-names, is a file with nothing in it.
+The site shows pictures that an AI model made for it (Claude Fable 5.2, as
+the history of this repository names it): the trees behind the top of the
+page and the sprig beside the name, each for the light and for
+the dark page, and the sprig on a tile as the site's icon (public/drawn/);
+the link-preview picture (public/preview.jpg), which is set from the trees
+and the sprig of the light page, with the name of the site and the sentence
+about what a model made; and two ornaments of the style sheet, the edges of
+the wooden bar and the ends of the trees thinning into the page in a wide
+window (two rules of src/game/theme.css). A model wrote them as code
+(src/game/make-drawn.mjs writes the drawings and has a browser set the
+link-preview picture). None of them is the game's art. They are shown on the
+ruling of the site's owner, which is written down in
+docs/rulings/2026-12-04-pictures.md, and data/sources.json names each of
+them as made by a model; data/drawn.json has the seed, the colours and the
+checksum of each. They are not offered for reuse: the MIT License of this
+repository does not cover them.
 
 The fonts are Atkinson Hyperlegible Next (Copyright 2020-2024 The Atkinson
 Hyperlegible Next Project Authors) and Fraunces (Copyright 2020 The Fraunces

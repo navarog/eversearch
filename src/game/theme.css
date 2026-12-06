@@ -10,9 +10,9 @@
  * always win over the kit's.
  *
  * The trees behind the top of the page and the sprig beside the name are
- * drawings in src/game/drawn/, written by `npm run drawn:make`; they and the
+ * drawings in public/drawn/, written by `npm run drawn:make`; they and the
  * ornaments among the rules below are AI-made and on the record as that
- * (data/drawn.json; CLAUDE.md, "What may be shown"). The page has no other
+ * (data/sources.json; CLAUDE.md, "What may be shown"). The page has no other
  * picture but the symbols of a text: the games, the note on what is missing
  * and a search that finds nothing are words.
  *
@@ -121,19 +121,20 @@
   --es-backdrop-width: 1100px;
 }
 
-/* What a model made is shown where the page says so, and nowhere else (CLAUDE.md, "What may be
-   shown"). The sentence is a line of the footer. While that line is in the page it marks the page's
-   root (parts.tsx), and the drawings are named for a marked root only: they come with the sentence
-   and go with it. The kit's script draws the footer's line, so a page as the build wrote it, which a
-   visitor without scripts reads, has no mark: it has the page's plain colour and asks for no drawing. */
-:root[data-es-ai-said] {
-  --kit-bg-image: url('./drawn/backdrop-light.svg');
-  --es-sprig: url('./drawn/sprig-light.svg');
+/* What a model made is shown where the page says so (CLAUDE.md, "What may be shown"). The sentence
+   is a paragraph of the kit's notice, in the footer of every page. The trees and the sprig stand on
+   the page the kit's script draws: while its footer is in the page, the site's part there marks the
+   page's body (parts.tsx), and the drawings are named for a marked body only. A page as the build
+   wrote it, which a visitor without scripts reads, has no mark: it has the page's plain colour, on
+   which its links read, and asks for neither drawing. */
+body[data-es-ai-said] {
+  --kit-bg-image: url('/drawn/backdrop-light.svg');
+  --es-sprig: url('/drawn/sprig-light.svg');
 }
 
-:root[data-es-ai-said][data-theme='dark'] {
-  --kit-bg-image: url('./drawn/backdrop-dark.svg');
-  --es-sprig: url('./drawn/sprig-dark.svg');
+:root[data-theme='dark'] body[data-es-ai-said] {
+  --kit-bg-image: url('/drawn/backdrop-dark.svg');
+  --es-sprig: url('/drawn/sprig-dark.svg');
 }
 
 /* The trees stand behind the top of the page, as wide as the window between two widths. Narrower than
@@ -150,8 +151,8 @@ body {
    There the page's colour lies over each end and thins towards the middle, over as much of the drawing
    as the window shows of the page beside it, 240 px at the most: the trees come out of the page. In a
    window that the drawing fills, the two outer stops are at its edges or beyond them and nothing of
-   this is seen. (An ornament: a gradient laid over a drawing. It is on the record, data/drawn.json.) */
-:root[data-es-ai-said] body {
+   this is seen. (An ornament: a gradient laid over a drawing. It is on the record, data/sources.json.) */
+body[data-es-ai-said] {
   --es-backdrop-fade: min(240px, max(0px, (100% - var(--es-backdrop-most)) / 2));
   background-image:
     linear-gradient(
@@ -268,11 +269,11 @@ body {
   min-height: 42px;
 }
 
-/* The sprig before the name: a drawing of src/game/drawn/, one for each theme, on a page that says
-   what a model made (the rule that names the drawings, above). It is lower than the link, so it moves
+/* The sprig before the name: a drawing of public/drawn/, one for each theme, on a page the script
+   has drawn (the rule that names the drawings, above). It is lower than the link, so it moves
    nothing. The drawing has room around its leaves, which the margins take back: the leaves begin at
    the edge of the page's column and end 12 px before the name. */
-:root[data-es-ai-said] .kit-header__name a::before {
+body[data-es-ai-said] .kit-header__name a::before {
   content: '';
   flex: none;
   width: 40px;
@@ -489,7 +490,7 @@ body {
    `!important` in its layer, which no rule here can outweigh), so the wood is a box inside it, 8 px
    around the two controls on every screen. The bar stays at the top of the screen while the list moves
    under it, and the wood is wider than the list on both sides. The lines of light and dark along its
-   edges and the shadow under it are an ornament, and on the record as one (data/drawn.json). */
+   edges and the shadow under it are an ornament, and on the record as one (data/sources.json). */
 .kit-searchbar {
   --kit-accent: var(--es-card-accent);
   --kit-accent-ink: var(--es-card-accent-ink);
@@ -1235,10 +1236,10 @@ body {
   color: var(--kit-ink);
 }
 
-/* The site's lines in the footer stand in the kit's place for them (parts.tsx), between the row of the
-   other card searches and the row of links: paragraphs in the footer's own type and ink, as wide as the
-   notice's. The row above them ends without room under it, so the place brings the 10 px that stand
-   between the footer's other lines. */
+/* The site's line in the footer stands in the kit's place for a site's part (parts.tsx), between the
+   row of the other card searches and the row of links: a paragraph in the footer's own type and ink, as
+   wide as the notice's. The row above it ends without room under it, so the place brings the 10 px
+   that stand between the footer's other lines. */
 .kit-footer .kit-part[data-part='footer'] {
   margin-top: 10px;
 }
@@ -1252,25 +1253,6 @@ body {
    meets no link. The rule is for this line's two short words; a long link of another line has to break. */
 .kit-footer p.es-foot[data-foot='take-down'] a {
   white-space: nowrap;
-}
-
-/* The line about the drawings is the second of those lines: the sentence that the round button at the
-   top of the page opens, word for word. The mark before it is a letter of the page's type in a ring,
-   for the eye only, as the plus before "what is missing" is: the second `content` gives the letter an
-   empty spoken text, and a browser that does not know that form reads the letter aloud. */
-.es-ai::before {
-  content: 'i';
-  content: 'i' / '';
-  display: inline-block;
-  width: 1.5em;
-  margin-right: 0.4em;
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  font-family: var(--kit-font-display);
-  font-style: italic;
-  font-weight: 700;
-  line-height: calc(1.5em - 2px);
-  text-align: center;
 }
 
 .es-missing__data {

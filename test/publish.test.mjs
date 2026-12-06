@@ -9,12 +9,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { othersUse } from '../src/game/used.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
+import { noticeCounts } from '../src/kit/core/sources.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
 
 const game = await loadGame();
@@ -79,11 +80,17 @@ test('the notice begins with the line that the site is not official, as the owne
 test('every page written at build time ends with the whole notice, the line first, and says it once', () => {
   // What a crawler, a link preview's reader and a visitor without scripts get. The kit writes the notice
   // at the end of each of these pages, so no label, title or description of the site says it there again.
-  const notice = noticeHtml(game);
+  // The site shows pictures that a model made: the kit's notice says so in a paragraph of its own, after
+  // the site's three, with the way to the credits.
+  const { permitted, model } = noticeCounts(sources);
+  assert.ok(permitted === 0 && model > 0);
+  const notice = noticeHtml(game, permitted, model);
   const first = `<footer class="kit-static kit-static--notice" data-notice><p>${escapeHtml(NOT_OFFICIAL)}</p><p>`;
   assert.ok(notice.startsWith(first), 'the notice of a built page begins with the line');
-  const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
-  const pages = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
+  assert.ok(notice.endsWith(`<p data-model-notice>${escapeHtml(AI_MADE)} <a href="${game.site.basePath}credits/">${escapeHtml(game.texts.en['footer.credits'] ?? 'Credits')}</a></p></footer>`), 'and ends with what a model made');
+  assert.equal(count(notice, '<p'), 4, 'the three paragraphs of the notice, and the one about what a model made');
+  const credits = creditsBody(game, sources);
+  const pages = [['the front page and 404.html', homeBody(game, permitted, model)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card, permitted, model)])];
   assert.equal(pages.length, cards.length + 2);
   for (const [name, body] of pages) {
     assert.ok(body.endsWith(`</main>${notice}`), `${name} ends with the notice`);
@@ -95,7 +102,7 @@ test('every page written at build time ends with the whole notice, the line firs
   // description of the credits page, the title of the first credit, the text for a visitor without scripts.
   assert.equal(game.texts.en['field.game'], 'Game');
   assert.equal(game.texts.en['credits.description'], undefined, 'the kit\'s own description of the credits page');
-  assert.equal(sources[0].title, 'Site icon of a page without scripts');
+  assert.equal(sources[0].title, 'The trees behind the top of the page, on the light page');
   assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
   // The description of the site is what a search engine shows for the front page: it says what this is.
   assert.match(game.site.description, /An unofficial fan site\.$/);
@@ -650,11 +657,12 @@ test('NOTICE names whose work is in the repository, as the credits page does', (
     }
   }
   const named = { 'CC-BY-3.0': 'Creative Commons Attribution 3.0', 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
-  for (const licence of new Set(sources.map((asset) => asset.licence))) {
+  for (const licence of new Set(sources.flatMap((asset) => (asset.licence === undefined ? [] : [asset.licence])))) {
     assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
   }
-  // Nothing in it is shown with a permission: every file is open, and NOTICE says whose the games are.
-  assert.ok(sources.every((asset) => asset.permission === undefined));
+  // What a model made is shown on the owner's ruling, which is its permission. Nothing else in the list
+  // has one: every other file is open, and NOTICE says whose the games are.
+  assert.ok(sources.every((asset) => (asset.permission === undefined) === (asset.madeByModel === undefined)));
   assert.ok(notice.includes(NOT_OFFICIAL.replace('This is not', 'It is not').replace(/\.$/, '')), 'the line that the site is not official, in the words of the notice');
   assert.match(notice, /belong to Tabletop Tycoon, Inc\./);
 });

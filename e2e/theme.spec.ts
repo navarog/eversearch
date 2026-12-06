@@ -2,17 +2,16 @@
  * The look of the two pages, in a browser, on the production build.
  *
  * Behind the top of a page that the kit's script has drawn stand trees: a drawing for the light page
- * and one for the dark page (src/game/drawn/, written by `npm run drawn:make`), and words stand on
+ * and one for the dark page (public/drawn/, written by `npm run drawn:make`), and words stand on
  * them. test/theme.test.mjs works out the colours as they are written. This spec reads the page as it
  * is painted:
  *   - the pixels under every word that stands on the drawing, against the word's ink: 4.5:1 or more,
  *     in a window of any width (wider than 1920 px the drawing stops growing);
  *   - the round button that says what a model made: with the keyboard, with a pointer on a first visit,
- *     its box against every control above the list, and its sentence word for word in the footer;
- *   - that a drawing shows only where the footer's line says what it is, in the page and in the
- *     browser's tab: a page read without scripts has neither, and names an empty file as its icon;
- *   - the pictures a page asks for: each a file of public/ with its entry, or a drawing on the record
- *     as AI-made;
+ *     its box against every control above the list, and its sentence word for word in the notice;
+ *   - that the trees and the sprig stand on a page the script has drawn and on no other: a page read
+ *     without scripts has neither, says what a model made all the same, and names the site's icon;
+ *   - the pictures a page asks for: each a file of public/ with its entry;
  *   - the link preview: the file of the record, and what a browser shows of the page it was set from;
  *   - what stands above the list: the first card is no lower than its limit.
  */
@@ -26,16 +25,16 @@ import { keepAtHome, test, text } from './home.ts';
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
 const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
 const drawn = JSON.parse(readFileSync(new URL('../data/drawn.json', import.meta.url), 'utf8')) as {
-  author: string;
-  /** `where`: in the page, named by the style sheet, or in the browser's tab, named by the footer's line. */
-  drawings: Record<string, { file: string; author: string; theme: 'light' | 'dark'; where: 'page' | 'tab'; sha256: string; words: string[] }>;
-  preview: { file: string; author: string; width: number; height: number; quality: number; name: string; sentence: string; page: string; bytes: number; sha256: string };
+  model: string;
+  /** `where`: in the page, named by the style sheet, or in the browser's tab, as the site's icon. */
+  drawings: Record<string, { file: string; theme: 'light' | 'dark'; where: 'page' | 'tab'; sha256: string; words: string[] }>;
+  preview: { file: string; width: number; height: number; quality: number; name: string; sentence: string; page: string; bytes: number; sha256: string };
 };
 const sha256 = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
 /** The drawing for the browser's tab, by its name on the record. */
 const TAB_ICON = Object.keys(drawn.drawings).filter((name) => drawn.drawings[name]!.where === 'tab');
-/** The icon that the kit names in the head of every page: public/favicon.svg, which holds no shape. */
-const PLAIN_ICON = `${basePath}favicon.svg`;
+/** The icon that the kit names in the head of every page: the drawing for the tab, a file of public/. */
+const SITE_ICON = `${basePath}${TAB_ICON.map((name) => drawn.drawings[name]!.file.replace(/^public\//, ''))[0]}`;
 const THEMES = ['light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];
 /** How tall the drawing behind each page is for its width, as its file says (`viewBox`). */
@@ -223,12 +222,12 @@ function wordsAbove(limit: number): Words[] {
 function drawingBehind(tallForWide: number): { ends: number; page: string; drawing: boolean } {
   // The drawing is as wide as the page between two widths of its own: narrower than the first it stops
   // getting smaller, wider than the second it stops growing (theme.css, `body`). It is behind a page
-  // whose root the footer's line has marked, and behind no other.
+  // whose body the footer's part has marked, and behind no other.
   const root = getComputedStyle(document.documentElement);
   const least = Number.parseFloat(root.getPropertyValue('--es-backdrop-width'));
   const most = Number.parseFloat(root.getPropertyValue('--es-backdrop-most'));
   const wide = Math.min(Math.max(document.documentElement.clientWidth, least), most);
-  return { ends: Math.ceil(wide * tallForWide), page: getComputedStyle(document.body).backgroundColor, drawing: document.documentElement.hasAttribute('data-es-ai-said') };
+  return { ends: Math.ceil(wide * tallForWide), page: getComputedStyle(document.body).backgroundColor, drawing: document.body.hasAttribute('data-es-ai-said') };
 }
 
 /** Takes the words off the page for a picture of what is under them. */
@@ -466,15 +465,16 @@ test.describe('the words on the trees', () => {
     });
   }
 
-  test('a page read without scripts shows no drawing and asks for none: nothing on it says what a model made', async ({ page: own, browser, baseURL }, testInfo) => {
+  test('a page read without scripts has neither the trees nor the sprig and asks for neither: it says what a model made, and names the site\'s icon', async ({ page: own, browser, baseURL }, testInfo) => {
     test.setTimeout(240_000);
-    // The sentence about what a model made is a line of the footer, which the kit's script draws, and
-    // the style sheet names the drawings for a page that has that line. A page as the build wrote it
-    // has neither: its heading, its text, its links and the notice stand on the page's plain colour.
-    // The kit's script chooses the dark page as well: without it a visitor who asks for the dark page
-    // gets the light one.
+    // The style sheet names the trees and the sprig for a page whose body the site's part in the
+    // footer has marked, which the kit's script draws. A page as the build wrote it has no mark: its
+    // heading, its text, its links and the notice stand on the page's plain colour. The notice at its
+    // end says what a model made, in the sentence of the round button, and its head names the site's
+    // icon, which is such a drawing. The kit's script chooses the dark page as well: without it a
+    // visitor who asks for the dark page gets the light one.
     const widths = testInfo.project.name === 'desktop' ? SOME_WIDTHS : [own.viewportSize()!.width];
-    const drawings = new RegExp(`/(${Object.keys(drawn.drawings).map((name) => name.replace(/\.svg$/, '')).join('|')})[-.]`);
+    const drawings = new RegExp(`/(${Object.keys(drawn.drawings).filter((name) => drawn.drawings[name]!.where === 'page').map((name) => name.replace(/\.svg$/, '')).join('|')})[-.]`);
     const pages = [
       [basePath, 'the front page'],
       [cardPath('nightweave-plot:web-levy'), 'an entry\'s page'],
@@ -495,29 +495,26 @@ test.describe('the words on the trees', () => {
           ground: getComputedStyle(document.body).backgroundColor,
           behind: getComputedStyle(document.body).backgroundImage,
           beside: getComputedStyle(document.querySelector('h1') ?? document.body, '::before').backgroundImage,
-          marked: document.documentElement.hasAttribute('data-es-ai-said'),
-          sentence: document.body.innerText.includes('are AI-made for this site'),
-          named: document.body.innerText.includes('AI-made'),
+          marked: document.body.hasAttribute('data-es-ai-said'),
+          sentence: [...document.querySelectorAll('[data-notice] [data-model-notice]')].map((said) => said.textContent),
           icons: [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"], link[rel="apple-touch-icon"], link[rel="mask-icon"]')].map((link) => new URL(link.href).pathname),
         }));
         expect(seen.ground, `${where}: the light page`).toBe(LIGHT_PAGE);
         expect(seen.behind, `${where}: what is behind the page`).toBe('none');
         expect(seen.beside, `${where}: what stands beside the heading`).toBe('none');
-        expect(seen.marked, `${where}: the mark of a page that has the footer's line`).toBe(false);
-        expect(seen.sentence, `${where}: the sentence`).toBe(false);
-        // The icon such a page names is the file with nothing in it: the tab shows no drawing either.
-        expect(seen.icons, `${where}: the icon the page names`).toEqual([PLAIN_ICON]);
-        // The credits list the drawings among the software and the link preview among the site's pictures, as the record has them; no other page written at build time names them.
-        expect(seen.named, `${where}: "AI-made" on the page`).toBe(name === 'the credits');
+        expect(seen.marked, `${where}: the mark of a page that the script has drawn`).toBe(false);
+        // The notice at the end of the page says it, with the way to the credits.
+        expect(seen.sentence, `${where}: the sentence`).toEqual([`${SENTENCE} ${text('footer.credits')}`]);
+        // The icon such a page names is the site's: the sprig on a tile, a drawing of the record.
+        expect(seen.icons, `${where}: the icon the page names`).toEqual([SITE_ICON]);
         await readAt(page, 'light', widths, where, false);
       }
-      expect(asked, `a page without scripts asked for a drawing (${theme})`).toEqual([]);
+      expect(asked, `a page without scripts asked for the trees or the sprig (${theme})`).toEqual([]);
       expect(elsewhere, 'requests to another host').toEqual([]);
-      // The file that those pages name, as it is served: an SVG without a shape, the one of public/.
-      const plain = await context.request.get(`${baseURL}${PLAIN_ICON}`);
-      expect(plain.headers()['content-type']).toMatch(/^image\/svg\+xml/);
-      expect(await plain.text()).toBe(readFileSync(new URL('../public/favicon.svg', import.meta.url), 'utf8'));
-      expect(await plain.text(), 'the icon of a page without scripts holds a shape').toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 64 64"\/>\n$/);
+      // The file that those pages name, as it is served: the drawing for the tab, as the record has it.
+      const icon = await context.request.get(`${baseURL}${SITE_ICON}`);
+      expect(icon.headers()['content-type']).toMatch(/^image\/svg\+xml/);
+      expect(sha256(await icon.body())).toBe(drawn.drawings[TAB_ICON[0]!]!.sha256);
       await context.close();
     }
   });
@@ -559,7 +556,8 @@ test.describe('the words on the trees', () => {
 test.describe('what a model made is said on the page', () => {
   const button = (page: Page) => page.locator('[data-info] button');
   const about = (page: Page) => page.locator('[data-info-about]');
-  const footerLine = (page: Page) => page.locator('.kit-footer [data-part="footer"] [data-ai-made]');
+  /** The paragraph of the kit's notice about what a model made, in the footer. */
+  const footerLine = (page: Page) => page.locator('.kit-footer [data-model-notice]');
 
   test('the round button opens and closes with the keyboard, and the focus returns to it', async ({ page }) => {
     await openGrid(page);
@@ -619,7 +617,7 @@ test.describe('what a model made is said on the page', () => {
     await expect(page.locator('[data-credits]')).toBeVisible();
   });
 
-  test('the footer of every page has the same sentence, word for word, once', async ({ page, watch }) => {
+  test('the notice in the footer of every page has the same sentence, word for word, once', async ({ page, watch }) => {
     await openGrid(page);
     await button(page).click();
     const above = await about(page).locator('[data-ai-made]').innerText();
@@ -630,22 +628,22 @@ test.describe('what a model made is said on the page', () => {
       await expect(footerLine(page), name).toHaveCount(1);
       await expect(footerLine(page), name).toBeVisible();
       expect(await footerLine(page).innerText(), name).toBe(above);
-      // "AI-made" as the page shows it: once, in the footer's line. (The note on what is missing has a
-      // sentence of its own about the background, and is closed here: what is folded away is not counted.)
-      // The credits have it six times: in their intro, as the author and in the credit line of two entries
-      // (the link preview, and the drawings with the ornaments), and in the footer.
+      // "AI-made" as the page shows it: once, in the notice. (The note on what is missing has a sentence
+      // of its own about the background, and is closed here: what is folded away is not counted.) The
+      // credits have it in their intro and in the credit lines under "Made by an AI model" as well.
       const said = await page.locator('body').evaluate((body) => (body as HTMLElement).innerText.split('AI-made').length - 1);
-      expect(said, `${name}: "AI-made" on the page`).toBe(path === 'credits/' ? 6 : 1);
+      if (path === 'credits/') expect(said, `${name}: "AI-made" on the page`).toBeGreaterThan(1);
+      else expect(said, `${name}: "AI-made" on the page`).toBe(1);
     }
-    // The footer's line stands above the footer's row of links, in the foot's ink, and is not smaller than the notice's paragraphs.
+    // The sentence is the last paragraph of the notice: in the foot's ink, and no smaller than the others.
     const sizes = await page.locator('.kit-footer').evaluate((footer) => {
-      const line = footer.querySelector('[data-ai-made]')!;
-      const notice = footer.querySelectorAll('.kit-footer__notice')[1]!;
-      return { line: getComputedStyle(line).fontSize, notice: getComputedStyle(notice).fontSize, ink: getComputedStyle(line).color, foot: getComputedStyle(footer).color, order: line.compareDocumentPosition(footer.querySelector('.kit-footer__links')!) & Node.DOCUMENT_POSITION_FOLLOWING };
+      const notice = [...footer.querySelectorAll('p.kit-footer__notice')];
+      const line = footer.querySelector('[data-model-notice]')!;
+      return { last: notice.at(-1) === line, line: getComputedStyle(line).fontSize, notice: getComputedStyle(notice[1]!).fontSize, ink: getComputedStyle(line).color, foot: getComputedStyle(footer).color };
     });
+    expect(sizes.last).toBe(true);
     expect(sizes.line).toBe(sizes.notice);
     expect(sizes.ink).toBe(sizes.foot);
-    expect(sizes.order).toBeTruthy();
   });
 
   test('on a first visit the round button, the games and the theme are each hit at their middle', async ({ page }, testInfo) => {
@@ -764,45 +762,44 @@ test.describe('what a model made is said on the page', () => {
     });
   }
 
-  test('the drawings come with the footer\'s line: a page that is not marked by it shows none', async ({ page, watch }) => {
-    // The footer's line marks the page's root while it is in the page (parts.tsx), and the style sheet
-    // names the drawings for a marked root only: what a model made shows where the page says so.
+  test('the trees and the sprig come with the footer the script draws: a page whose body is not marked by it shows neither', async ({ page, watch }) => {
+    // The site's part in the footer marks the page's body while it is in the page (parts.tsx), and the
+    // style sheet names the two drawings for a marked body only.
     watch.allow(/404/);
     for (const [path, name] of [['', 'the list'], [cardPath('base:farm').slice(basePath.length), 'an entry'], ['credits/', 'the credits'], ['no-such-page/', 'the page "not found"']] as const) {
       await page.goto(basePath + path);
       await expect(footerLine(page), name).toHaveCount(1);
       const shown = () =>
         page.evaluate(() => ({
-          marked: document.documentElement.hasAttribute('data-es-ai-said'),
+          marked: document.body.hasAttribute('data-es-ai-said'),
           trees: getComputedStyle(document.body).backgroundImage,
           sprig: getComputedStyle(document.querySelector('.kit-header__name a')!, '::before').backgroundImage,
           after: getComputedStyle(document.querySelector('.kit-header__name a')!, '::after').content,
         }));
       const marked = await shown();
-      expect(marked.marked, `${name}: the footer's line marks the page`).toBe(true);
+      expect(marked.marked, `${name}: the footer's part marks the page`).toBe(true);
       expect(marked.trees, `${name}: the trees`).toMatch(/\/backdrop-(light|dark)[-.]/);
       // The sprig stands before the name at every width, and nothing stands after it.
       expect(marked.sprig, `${name}: the sprig`).toMatch(/\/sprig-(light|dark)[-.]/);
       expect(marked.after, `${name}: after the name`).toBe('none');
-      await page.evaluate(() => document.documentElement.removeAttribute('data-es-ai-said'));
+      await page.evaluate(() => document.body.removeAttribute('data-es-ai-said'));
       const plain = await shown();
       expect(plain.trees, `${name}, the mark taken off: the trees`).toBe('none');
       expect(plain.sprig, `${name}, the mark taken off: the sprig`).toBe('none');
     }
   });
 
-  test('the icon in the browser\'s tab is the drawing of the record while the footer\'s line is in the page, on every page and after Back', async ({ page, request, watch }) => {
-    // Every page names public/favicon.svg in its head, a file with nothing in it. The footer's line puts
-    // the sprig on a tile in its place (parts.tsx): the tab shows a drawing where the page says what a
-    // model made. The browser of the tests draws no tab: this reads which file the page names.
+  test('the icon in the browser\'s tab is the drawing of the record, on every page and after Back', async ({ page, request, watch }) => {
+    // Every page names the site's icon in its head: the sprig on a tile, a file of public/ that the
+    // record has as written by a model. The browser of the tests draws no tab: this reads which file
+    // the page names.
     watch.allow(/404/);
     expect(TAB_ICON).toEqual(['icon.svg']);
     const icons = () => page.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')].map((link) => new URL(link.href).pathname));
     const isTheDrawing = async (where: string) => {
       await expect(footerLine(page), where).toHaveCount(1);
       const named = await icons();
-      expect(named, `${where}: one icon`).toHaveLength(1);
-      expect(named[0], `${where}: a file the build names`).toMatch(new RegExp(`^${basePath}app/icon-[\\w-]+\\.svg$`));
+      expect(named, `${where}: the icon`).toEqual([SITE_ICON]);
       const file = await request.get(named[0]!);
       expect(file.headers()['content-type'], where).toMatch(/^image\/svg\+xml/);
       expect(sha256(await file.body()), `${where}: the drawing for the tab, as the record has it`).toBe(drawn.drawings[TAB_ICON[0]!]!.sha256);
@@ -811,7 +808,7 @@ test.describe('what a model made is said on the page', () => {
       await page.goto(basePath + path);
       await isTheDrawing(name);
     }
-    // The pages of one visit: the line stays in the page from one to the next, and so does the icon.
+    // The pages of one visit.
     await openGrid(page);
     // The footer's own link to the credits, by its address: the notice's links beside it lead to the publisher.
     await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
@@ -826,12 +823,12 @@ test.describe('what a model made is said on the page', () => {
       await openGrid(page);
       await isTheDrawing(`the ${theme} page`);
     }
-    // And the file the head named before the script ran is the plain one, in the page as the build wrote it.
+    // And the page as the build wrote it names the same file.
     const built = await (await request.get(basePath)).text();
-    expect([...built.matchAll(/<link rel="icon" href="([^"]+)"/g)].map((match) => match[1])).toEqual([PLAIN_ICON]);
+    expect([...built.matchAll(/<link rel="icon" href="([^"]+)"/g)].map((match) => match[1])).toEqual([SITE_ICON]);
 
-    // The two as a browser paints them, at the sizes of a tab: the drawing fills its tile and has the
-    // leaves' colours on it, the plain file paints nothing at all.
+    // As a browser paints it, at the sizes of a tab: the drawing fills its tile and has the leaves'
+    // colours on it.
     const painted = (file: string, size: number) =>
       page.evaluate(
         async ([address, side]) => {
@@ -859,7 +856,6 @@ test.describe('what a model made is said on the page', () => {
       const drawing = await painted(tabIcon!, size);
       expect(drawing.opaque, `the drawing at ${size} px: the tile`).toBeGreaterThan(0.85);
       expect(drawing.green, `the drawing at ${size} px: the leaves`).toBeGreaterThan(0.12);
-      expect(await painted(PLAIN_ICON, size), `the plain icon at ${size} px`).toEqual({ opaque: 0, green: 0 });
     }
   });
 
@@ -895,7 +891,7 @@ test.describe('what a model made is said on the page', () => {
 // ------------------------------------------------------------------ the pictures of the page
 
 test.describe('every picture of the page is on a record', () => {
-  test('a page asks for files of public/ with their entry and for the drawings on the record as AI-made, and for no other picture', async ({ page, request }) => {
+  test('a page asks for files of public/ with their entry, the drawings on the record among them, and for no other picture', async ({ page }) => {
     const asked = new Set<string>();
     page.on('request', (sent) => {
       const url = new URL(sent.url());
@@ -942,52 +938,35 @@ test.describe('every picture of the page is on a record', () => {
     expect(seen.flatMap((one) => one.data), 'a picture written into the page as data').toEqual([]);
 
     const onRecord = new Set(sources.flatMap((entry) => (entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
-    const drawings = new Map(Object.entries(drawn.drawings).map(([name, drawing]) => [drawing.sha256, name]));
-    const found = new Set<string>();
-    const stray: string[] = [];
     // The icon of the tab is asked for by the browser, not by the page: it is read by the address the page names.
-    for (const path of new Set([...asked, ...seen.map((one) => new URL(one.icon).pathname)])) {
-      if (onRecord.has(path)) continue;
-      // A file the style sheet or the script names is served under a name of the build's: it is told by what is in it.
-      const name = drawings.get(sha256(await (await request.get(path)).body()));
-      if (name && path.startsWith(`${basePath}app/`)) found.add(name);
-      else stray.push(path);
-    }
-    expect(stray, 'pictures the page asked for that are on no record').toEqual([]);
+    const all = new Set([...asked, ...seen.map((one) => new URL(one.icon).pathname)]);
+    expect([...all].filter((path) => !onRecord.has(path)), 'pictures the page asked for that are on no record').toEqual([]);
     expect(asked.size).toBeGreaterThan(Object.keys(game.icons).length);
-    // Each drawing of the record is on one of the two pages or in the tab, and each is on the record as AI-made.
-    expect([...found].sort()).toEqual(Object.keys(drawn.drawings).sort());
-    for (const [name, drawing] of Object.entries(drawn.drawings)) expect([name, drawing.author]).toEqual([name, 'AI-made']);
-    expect(drawn.author).toBe('AI-made');
-    // The page asked for no picture of public/ but the symbols: the site has no other picture of a page.
-    expect([...asked].filter((path) => onRecord.has(path) && !path.startsWith(`${basePath}icons/`)).sort(), 'the credits show the two files of the site\'s own, and no page another').toEqual([PLAIN_ICON, `${basePath}${game.site.previewImage}`].sort());
+    // Each drawing of the record is on one of the two pages or in the tab, under its own name in public/.
+    const drawings = Object.values(drawn.drawings).map((drawing) => basePath + drawing.file.replace(/^public\//, ''));
+    expect(drawings.filter((path) => !all.has(path)), 'a drawing of the record that no page asked for').toEqual([]);
+    // The page asked for no picture of public/ but the symbols, the drawings and, on the credits, the link preview.
+    expect([...all].filter((path) => !path.startsWith(`${basePath}icons/`)).sort(), 'the credits show the link preview, and no page another picture').toEqual([...drawings, `${basePath}${game.site.previewImage}`].sort());
     // The link-preview picture is a file of public/, named with the site's whole address.
     for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
-    // The credits name what a model made twice: the drawings and the ornaments among the software,
-    // the link preview among the site's pictures. Each AI-made, made for this site, not the game's
-    // art, under the licence of the code.
-    const entry = page.locator('[data-credits] [data-open="software"] li').filter({ hasText: 'AI-made' });
-    await expect(entry).toHaveCount(1);
-    await expect(entry.locator('strong')).toHaveText('The background and the ornaments');
-    await expect(entry).toContainText('(AI-made)');
-    await expect(entry.locator('[data-credit-line]')).toHaveText(/^AI-made for this site, written as code: .+ None of them is the game's art\.$/);
-    await expect(entry).toContainText('made for this site');
-    await expect(entry.locator('a[href="https://spdx.org/licenses/MIT.html"]')).toHaveText('MIT');
-    const preview = page.locator('[data-credits] [data-open="site"] li').filter({ hasText: 'AI-made' });
-    await expect(preview).toHaveCount(1);
-    await expect(preview).toHaveAttribute('data-credit', drawn.preview.file);
-    await expect(preview).toContainText('(AI-made)');
-    await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
-    await expect(preview.locator('a[href="https://spdx.org/licenses/MIT.html"]')).toHaveText('MIT');
-    await expect(page.locator('[data-credits] li').filter({ hasText: 'AI-made' })).toHaveCount(2);
-    // The icon that every page names stands beside it as what it is: the site's own, and empty.
-    const plain = page.locator('[data-credits] [data-open="site"] li').filter({ hasNotText: 'AI-made' });
-    await expect(plain).toHaveCount(1);
-    await expect(plain).toHaveAttribute('data-credit', 'public/favicon.svg');
-    await expect(plain.locator('[data-credit-line]')).toHaveText(/^An empty file\./);
+    // The credits name what a model made first, under a heading of its own: the drawings, the link
+    // preview and the two ornaments, each with the model, its credit line and the owner's ruling.
+    const made = page.locator('[data-credits] [data-model]');
+    await expect(made).toHaveCount(1);
+    await expect(made.locator('h2, h3').first()).toHaveText(text('credits.model.title'));
+    const byModel = sources.filter((entry) => entry.madeByModel !== undefined);
+    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3);
+    for (const entry of byModel) await expect(made.locator(`[data-credit="${entry.file ?? entry.title}"]`), entry.title).toHaveCount(1);
+    await expect(made.locator('[data-model-by]').first()).toHaveText(`written as code by the AI model ${drawn.model}`);
+    for (const line of await made.locator('[data-credit-line]').allInnerTexts()) expect(line).toMatch(/AI-made for this site.* Not the game's art\.$/);
+    await expect(made.locator('[data-permission-by]').first()).toContainText('Matej Cief');
+    await expect(made).toContainText('not offered for reuse');
+    // Nothing a model made stands in a list that names a licence.
+    await expect(page.locator('[data-credits] [data-open] li').filter({ hasText: 'AI-made' })).toHaveCount(0);
     // No list of pictures: the site has none that a person made, but the symbols.
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
+    await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
   });
 
   test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request, baseURL }) => {
@@ -1000,7 +979,7 @@ test.describe('every picture of the page is on a record', () => {
     const file = await served.body();
     expect(`public/${game.site.previewImage}`).toBe(drawn.preview.file);
     expect({ bytes: file.length, sha256: sha256(file) }, 'the file as served is not the one on the record').toEqual({ bytes: drawn.preview.bytes, sha256: drawn.preview.sha256 });
-    expect({ name: drawn.preview.name, sentence: drawn.preview.sentence, author: drawn.preview.author }).toEqual({ name: game.site.name, sentence: SENTENCE, author: 'AI-made' });
+    expect({ name: drawn.preview.name, sentence: drawn.preview.sentence }).toEqual({ name: game.site.name, sentence: SENTENCE });
 
     // The page of the record, from the script that wrote it (a module of the site's own: no types of it are read here).
     const script = new URL('../src/game/make-drawn.mjs', import.meta.url).href;

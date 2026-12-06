@@ -1,12 +1,12 @@
 {
-  "note": "Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each AI-made: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown (\"page\": named by src/game/theme.css for a page that says what a model made; \"tab\": the icon that the same line of the page puts into the browser's tab), its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. \"preview\" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown (\"page\") and the size and SHA-256 of the JPEG it saved. Part of the site's source, under the licence of the code (MIT). The record itself is not shipped.",
-  "author": "AI-made",
-  "licence": "MIT",
+  "note": "Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each AI-made: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown (\"page\": named by src/game/theme.css for a page the script has drawn; \"tab\": the site's icon, which every page names), its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. \"preview\" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown (\"page\") and the size and SHA-256 of the JPEG it saved. The model and the day are the ones the repository's history names. Each is shown on the ruling of the site's owner (docs/rulings/2026-12-04-pictures.md) and is not offered for reuse; data/sources.json has the entry of each. The record itself is not shipped.",
+  "model": "Claude Fable 5.2",
+  "day": "2026-12-05",
+  "ruling": "docs/rulings/2026-12-04-pictures.md",
   "drawings": {
     "backdrop-light.svg": {
-      "file": "src/game/drawn/backdrop-light.svg",
+      "file": "public/drawn/backdrop-light.svg",
       "title": "The trees behind the top of the page, on the light page",
-      "author": "AI-made",
       "theme": "light",
       "where": "page",
       "seed": 23,
@@ -31,13 +31,12 @@
         "leaf",
         "leafWarm"
       ],
-      "bytes": 25177,
-      "sha256": "f39b1d45ed97c101a98b097701ac5405933912cb2e39d9944cb0bf25d1396f8f"
+      "bytes": 25187,
+      "sha256": "71a88b70a07f6a5e73fb6895c0f60cd7415e84a4834f280664d9813cac975ad2"
     },
     "backdrop-dark.svg": {
-      "file": "src/game/drawn/backdrop-dark.svg",
+      "file": "public/drawn/backdrop-dark.svg",
       "title": "The trees behind the top of the page, on the dark page",
-      "author": "AI-made",
       "theme": "dark",
       "where": "page",
       "seed": 11,
@@ -62,13 +61,12 @@
         "opacity": "lightOpacity",
         "on": "skyTop"
       },
-      "bytes": 19844,
-      "sha256": "4bc5fb8fd467b08568361d1a22b86f44106f38736ca79c1c1351680c8a972480"
+      "bytes": 19854,
+      "sha256": "173f21311b44c09ca0328dbeb34e86fd7be0d6f220cb294dfb94597e6f9356a2"
     },
     "sprig-light.svg": {
-      "file": "src/game/drawn/sprig-light.svg",
+      "file": "public/drawn/sprig-light.svg",
       "title": "The sprig beside the name, on the light page",
-      "author": "AI-made",
       "theme": "light",
       "where": "page",
       "colours": {
@@ -80,13 +78,12 @@
         "stalk": "#2b2014"
       },
       "words": [],
-      "bytes": 871,
-      "sha256": "873ed904351ab8ba8cd52decb7e33209110134c11d85cc2dd55e2294ff613422"
+      "bytes": 881,
+      "sha256": "2e9769196e18f61da2601294cd91a5959b2193360fbb99d7518cc93d117c304e"
     },
     "sprig-dark.svg": {
-      "file": "src/game/drawn/sprig-dark.svg",
+      "file": "public/drawn/sprig-dark.svg",
       "title": "The sprig beside the name, on the dark page",
-      "author": "AI-made",
       "theme": "dark",
       "where": "page",
       "colours": {
@@ -98,13 +95,12 @@
         "stalk": "#f0e7cd"
       },
       "words": [],
-      "bytes": 871,
-      "sha256": "0b8aea7025b52d5decb480feb453136b03e6555db22a015bfd545bbc979381d6"
+      "bytes": 881,
+      "sha256": "bba93515f54f947a181399f00414ef0299fcf607b61923b3c7960779b7fb9f89"
     },
     "icon.svg": {
-      "file": "src/game/drawn/icon.svg",
-      "title": "The sprig on a tile of the light page's colour: the icon in the browser's tab",
-      "author": "AI-made",
+      "file": "public/drawn/icon.svg",
+      "title": "The sprig on a tile of the light page's colour: the site's icon",
       "theme": "light",
       "where": "tab",
       "colours": {
@@ -118,34 +114,31 @@
         "stalk": "#2b2014"
       },
       "words": [],
-      "bytes": 1014,
-      "sha256": "cc551481f3e1f4766d71c887cf6c19b8bafbeb09d285f1053f287b0eff785c69"
+      "bytes": 1024,
+      "sha256": "d6fb38b1c3f80f01d123649cb9d50882a4ac2cc3a28747473c7b53c34e348fca"
     }
   },
   "ornaments": [
     {
       "selector": ".kit-searchbar::before",
       "property": "box-shadow",
-      "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it",
-      "author": "AI-made"
+      "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it"
     },
     {
-      "selector": ":root[data-es-ai-said] body",
+      "selector": "body[data-es-ai-said]",
       "property": "background-image",
-      "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle",
-      "author": "AI-made"
+      "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle"
     }
   ],
   "preview": {
     "file": "public/preview.jpg",
     "title": "The picture a link to the site is shown with: the trees of the light page, the sprig, the site's name, and the sentence about what a model made",
-    "author": "AI-made",
     "width": 1200,
     "height": 630,
     "quality": 88,
     "drawings": {
-      "src/game/drawn/backdrop-light.svg": "f39b1d45ed97c101a98b097701ac5405933912cb2e39d9944cb0bf25d1396f8f",
-      "src/game/drawn/sprig-light.svg": "873ed904351ab8ba8cd52decb7e33209110134c11d85cc2dd55e2294ff613422"
+      "public/drawn/backdrop-light.svg": "71a88b70a07f6a5e73fb6895c0f60cd7415e84a4834f280664d9813cac975ad2",
+      "public/drawn/sprig-light.svg": "2e9769196e18f61da2601294cd91a5959b2193360fbb99d7518cc93d117c304e"
     },
     "fonts": {
       "public/fonts/fraunces-latin-wght-normal.woff2": "7f9d191d999336d3b9790afa72e1358e50a13b06d4f289341e92a311967a80f9",
@@ -153,7 +146,7 @@
     },
     "name": "Eversearch",
     "sentence": "The background and the ornaments are AI-made for this site. None of them is the game's art.",
-    "page": "256c19536bbd537a6825080ddcf7fe137534be4789bcc9f8f99abf956bf36b04",
+    "page": "b6b429da0b14b4eb120de1b5f821ded1bc7c6637c16fc4ecbe33015845fd7923",
     "bytes": 62647,
     "sha256": "a6c571cd33bd118e16e07fc7be05f90bfaa163ed8978a18478ffa482a448d99e"
   }

@@ -61,8 +61,8 @@ Counted from `data/cards.json`:
   publisher's document.
 - **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
   its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
-  and the page's background and ornaments are AI-made for this site, which the page says wherever it shows
-  them ("The pictures" below).
+  and the page's background and ornaments are AI-made for this site, which every page says ("The pictures"
+  below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, and links to the publisher's documents.
@@ -187,56 +187,55 @@ that opens the note on what is missing is a plus sign of the page's type. Neithe
 and the colour marks stand out 3:1 or more from the grounds they are on, in both themes;
 `test/pictures.test.mjs` holds that.
 
-**What a model made is said on the page.** A round button with the letter i, at the top of the list,
-opens the sentence "The background and the ornaments are AI-made for this site. None of them is the game's
-art." and the way to the credits; the footer has the same sentence, and the credits page lists them with
-"AI-made" in the place of an author. On a screen from 480 px the button stands in the header's row, beside
-the choice of the theme; on a narrower one it stands at the end of the row above the search box.
+**What a model made is said on every page.** The site shows such pictures on its owner's ruling, which
+is written down in `docs/rulings/2026-12-04-pictures.md`, and it says so in three places. A round button
+with the letter i, at the top of the list, opens the sentence "The background and the ornaments are
+AI-made for this site. None of them is the game's art." and the way to the credits. The notice has the
+same sentence as its last paragraph, in the footer and at the end of every page written at build time,
+which is what a visitor without scripts reads. And the credits page lists each of them first, under "Made
+by an AI model", with the model, the owner's ruling and what may be done with them: they are not offered
+for reuse. On a screen from 480 px the button stands in the header's row, beside the choice of the theme;
+on a narrower one it stands at the end of the row above the search box.
 
-**No drawing is shown unsaid.** The site's script draws the button and the footer's line. While that line
-is in the page it marks the page, and the style sheet names the drawings for a marked page only: they come
-with the sentence and go with it. The icon in the browser's tab comes the same way. Every page names
-`public/favicon.svg` as its icon, which is a file with nothing in it, and the footer's line names the
-sprig on a tile in its place for as long as it is in the page. The pages written at build time, which a
-visitor without scripts reads, have no place for the line. They have the page's plain colour, the empty
-icon, and ask for no drawing.
+**The trees and the sprig stand on the page the script draws.** While the footer is in the page, the
+site's part in it marks the page's body, and the style sheet names the two drawings for a marked body
+only. The pages written at build time have no place for a part: they have the page's plain colour, on
+which their links read, and ask for neither drawing. The site's icon is the sprig on a tile
+(`site.icon`), and every page names it.
 
 **And it is on a record.** `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the five drawings into
-`src/game/drawn/`, each from colours that the script names and the trees from a seed, the empty
-`public/favicon.svg`, the link-preview picture, and their record, `data/drawn.json`: every drawing with
-where it is shown (in the page, in the tab), its seed, its colours, its size and its SHA-256, and every
-ornament with the rule of the style sheet that draws it. For the link preview a browser is shown a page
-that holds the two drawings of the light page, two fonts of the site, the name and the sentence, and what
-it shows is saved as a JPEG; the record has the SHA-256 of each drawing and font, the words, the SHA-256
-of that page and of the JPEG. `npm run drawn:make -- --no-browser` writes everything but the picture, and
-stops when the picture would be another than the one the record describes. The trees end in the colour of the
-page and the words of the link preview are in its ink, both of which the script reads from
-`src/game/theme.css`: run it again when one of them changes. What a model made is part of the site's
-source, under the licence of the code (MIT). A new one goes onto the record first: a drawing as an entry
-of `drawings` in that script, an ornament as an entry of `ORNAMENTS`. The kit's `npm run preview:image`
-(a screenshot of the front page) is not used here: it would write a picture that no record describes.
+`public/drawn/`, each from colours that the script names and the trees from a seed, the link-preview
+picture, their entries in `data/sources.json` and their record, `data/drawn.json`. An entry names the
+model in an author's place, says how the picture was made (`madeByModel`: the model, the day, written as
+code) and names the owner's ruling as its permission; an ornament of the style sheet has such an entry
+too, with the rule's element in the place of a file. The model and the day are the ones the history of
+this repository names for the commits that brought them. The record has every drawing with where it is
+shown (in the page, in the tab), its seed, its colours, its size and its SHA-256. For the link preview a
+browser is shown a page that holds the two drawings of the light page, two fonts of the site, the name
+and the sentence, and what it shows is saved as a JPEG; the record has the SHA-256 of each drawing and
+font, the words, the SHA-256 of that page and of the JPEG. `npm run drawn:make -- --no-browser` writes
+everything but the picture, and stops when the picture would be another than the one the record
+describes. The trees end in the colour of the page and the words of the link preview are in its ink, both
+of which the script reads from `src/game/theme.css`: run it again when one of them changes. A new one
+goes onto the record first: a drawing as an entry of `drawings` in that script, an ornament as an entry
+of `ORNAMENTS`. The kit's `npm run preview:image` (a screenshot of the front page) is not used here: it
+would write a picture that no record describes.
 
-`test/pictures.test.mjs` holds most of it. It fails for a file in `public/` without an author who is
-someone else, the empty icon and the link preview of the record aside; for a picture file anywhere else in
-the repository that is neither an icon as it was fetched nor a drawing of the record; for a drawing that
-is not the file `drawn:make` writes; for an entry or a credit line that says a file was made for this site
-and is not on the record as AI-made; for an icon that every page names and that holds a shape, for a
-drawing put into the tab by anything but the footer's line, and for code of the site that names the icon
-of the page in any other place; for a link preview that is not the picture its
-record describes, or whose words are not the site's name and the sentence; for a shape
-in the site's own code or style sheet that the record does not name; and for a rule of the style sheet
-that names a drawing for a page the footer's line has not marked. A shape in the code is an inline SVG, a
-canvas or a picture as a data address; in the style sheet a turned or slanted box, a cut-out or a mask, a
-border with a side left out, a side of its own colour or sides of two widths, a box without a size, more
-than one shadow, a gradient, several backgrounds, unevenly rounded corners. The rule is wider than the test: a shape made in
-a way the test does not know is a drawing all the same, and goes onto the record or is not written.
-`e2e/theme.spec.ts` holds the page to the record: every picture a page asks for is a file of `public/`
-with its entry or one of the recorded drawings, a page read without scripts asks for none and names the
-empty icon, a page with the footer's line names the recorded drawing as the icon of its tab, the link
-preview as it is served is what a browser shows of the recorded page (a changed word, one changed letter
-or an ink a shade off is past the limits of that comparison), the round button opens and closes
-with the keyboard and lies on no other control at any width, and its sentence is word for word the
-footer's.
+The kit's data tests hold who made each picture: they fail for a file in `public/` without an author who
+is someone else or a model on record, for a picture file anywhere else in the repository that no entry
+names, for an inline SVG, a canvas or a picture as a data address in the site's code, and for a shape in
+a style sheet that no entry names as an ornament (`docs/KIT.md`, "say who made each picture" and "show
+pictures made by a model", lists the forms). The rule is wider than the test: a shape made in a way the
+test does not know is a drawing all the same, and goes onto the record or is not written.
+`test/pictures.test.mjs` holds what is the site's own: a drawing is the file `drawn:make` writes and its
+entry the one that script writes, the link preview is the picture its record describes and its words are
+the site's name and the sentence, the sentence of the button is the notice's word for word, and the style
+sheet names the trees and the sprig for a marked body only. `e2e/theme.spec.ts` holds the page to the
+record: every picture a page asks for is a file of `public/` with its entry, a page read without scripts
+asks for neither the trees nor the sprig, says the sentence and names the site's icon, the link preview
+as it is served is what a browser shows of the recorded page (a changed word, one changed letter or an
+ink a shade off is past the limits of that comparison), the round button opens and closes with the
+keyboard and lies on no other control at any width, and its sentence is word for word the notice's.
 
 **Words on the trees.** The page's ink and its soft ink read on every colour the two drawings are drawn
 in, 4.5:1 or more; `test/theme.test.mjs` works that out from the colours as they are written, with every
@@ -274,7 +273,7 @@ named artist, fetched and recorded the same way (the head of `src/game/import-ic
 that keeps a log of each download: the time, the address, the size and the SHA-256 of what came. The nine
 icons and the set's licence file were fetched that way on 4 December 2026; `data/icons/fetched.tsv` has
 their log lines, and `icons:make` refuses an icon that has no line or is not the file of its line. The two
-other pictures in `public/`, the empty icon and the link preview, are written by `drawn:make`.
+other kinds of picture in `public/`, the drawings and the link preview, are written by `drawn:make`.
 
 ## Publishing
 
@@ -401,4 +400,5 @@ Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). E
 the site is listed with its author, source and licence in `data/sources.json` and on the site's credits page.
 The icons are by Lorc and Delapouite (game-icons.net, CC BY 3.0) and are not covered by the MIT licence
 either; the fonts are under the SIL Open Font License. The background, the ornaments and the link-preview
-picture are AI-made for this site and are part of its source: the MIT licence covers them.
+picture are AI-made for this site and shown on its owner's ruling: they are not offered for reuse, and the
+MIT licence does not cover them.

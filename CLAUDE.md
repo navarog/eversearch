@@ -11,7 +11,7 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 ## This site
 
-- Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
+- Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
   `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`, and `home.ts`, which
   the specs share),
@@ -32,15 +32,16 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
 from the game, its boxes, its rulebooks or BoardGameGeek, and nothing traced, coloured or lettered after
-them. A picture that a model made is shown in one way only: it is on the record as AI-made and the page
-says so (the background and the ornaments, below; the link preview, which is shown where no page is,
-says it in the picture). The publisher was not asked before the site went up;
+them. A picture that a model made is shown on the owner's ruling (`docs/rulings/2026-12-04-pictures.md`),
+in one way only: it is on the record as made by a model and every page says so (the background and the
+ornaments, below; the link preview, which is shown where no page is, says it in the picture). The
+publisher was not asked before the site went up;
 the owner writes to it after the publication. What the publisher wants changed or removed is changed or
 removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
 down").
 
 - Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in three
-  paragraphs. The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
+  paragraphs, and after them the kit's paragraph about what a model made (below). The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
   Tabletop Tycoon site and has no official connection to Everdell."); the second names the publisher and
   the designers and says whose the names, texts and art are; the third links the publisher's documents.
   The designers are named as the publisher's books credit them (`DESIGNED_BY`; `README.md`, "The data", has
@@ -88,39 +89,43 @@ down").
   trees behind the top of the page and the sprig beside the name, each for the light and for the dark
   page, and the sprig on a tile for the browser's tab), two ornaments (the edges of the wooden bar, and
   the ends of the trees thinning into the page in a window wider than the drawing) and one picture set
-  from the drawings, the link preview. They are allowed because of two things, and neither may go:
-  - the record. `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into
-    `src/game/drawn/`, the link preview `public/preview.jpg`, their record `data/drawn.json` (each
-    drawing with where it is shown, its seed, colours, size and SHA-256; each ornament with its rule in
-    `theme.css`; the link preview with what it is set from) and their entries in `data/sources.json`,
-    with "AI-made" in the place of an author and the licence of the code: they are part of the site's
-    source. Edit no file in `src/game/drawn/`, and neither `public/preview.jpg` nor
-    `public/favicon.svg`. The trees end in the page's colour and the words of the link preview are in
-    its ink, which the script reads from `theme.css`: run it again when `--kit-bg`, `--kit-ink` or
-    `--kit-line` changes;
-  - the page saying so, in one sentence (`es.info.sentence`): "The background and the ornaments are
-    AI-made for this site. None of them is the game's art." `src/game/parts.tsx` puts it into two of the
-    kit's places: a round button with the letter i above the search box, which opens it with the way to
-    the credits, and a line in the kit's footer. The wording is the owner's. It is true of every
-    drawing and ornament of the record, and stays so: what is drawn next is a background or an ornament,
-    or the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
-    `e2e/theme.spec.ts`. The icon of the tab is the sprig, an ornament; the link preview is the
+  from the drawings, the link preview. They are allowed because of three things, and none may go:
+  - the ruling. The owner ruled that the site shows them; the file above has what he asked and his own
+    words, and the head of `data/sources.json` names it (`modelPictures`). Nobody writes a ruling for
+    the owner;
+  - the record, in the kit's form (`docs/KIT.md`, "show pictures made by a model"). `npm run
+    drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into `public/drawn/`, the link preview
+    `public/preview.jpg`, the entry of each in `data/sources.json` (the model in an author's place,
+    `madeByModel` with the model, the day and `"code": true`, the ruling as its permission, no licence),
+    an entry of the same form for each ornament, which names the rule's element in `theme.css` in the
+    place of a file, and their record `data/drawn.json` (each drawing with where it is shown, its seed,
+    colours, size and SHA-256; each ornament with its rule; the link preview with what it is set from).
+    The model and the day are read from the repository's history, never guessed. Edit no file in
+    `public/drawn/`, and not `public/preview.jpg`. The trees end in the page's colour and the words of
+    the link preview are in its ink, which the script reads from `theme.css`: run it again when
+    `--kit-bg`, `--kit-ink` or `--kit-line` changes;
+  - the page saying so, in one sentence (`AI_MADE` in `config.ts`): "The background and the ornaments
+    are AI-made for this site. None of them is the game's art." It stands in two places: a round button
+    with the letter i above the search box opens it with the way to the credits (`es.info.sentence`,
+    `src/game/parts.tsx`), and the kit's notice has it as its last paragraph (`footer.model`), in the
+    footer and at the end of every page written at build time. The credits page lists what a model
+    made first, under a heading of its own. The wording is the owner's. It is true of every drawing
+    and ornament of the record, and stays so: what is drawn next is a background or an ornament, or
+    the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
+    `e2e/theme.spec.ts`. The site's icon is the sprig, an ornament; the link preview is the
     background, the sprig and words.
 
-  No drawing shows where the sentence is not. The footer's line marks the page's root while it is in the
-  page (`data-es-ai-said`, set and taken off in `AiMade` of `parts.tsx`), and `theme.css` names the
-  drawings for a marked root only, and lays the ornament over them there: they come with the sentence
-  and go with it. The kit's script draws the line. The pages written at build time have no place for a
-  part, so they have no mark: the page's plain colour, no drawing and no ornament, until the kit has
-  such a place. A rule that names a drawing for every page would show it there unsaid.
+  The trees and the sprig stand on the page the kit's script draws. The site's part in the footer
+  marks the page's body while it is in the page (`data-es-ai-said`, set and taken off in `Foot` of
+  `parts.tsx`), and `theme.css` names the two drawings for a marked body only, and lays the ornament
+  over them there. The pages written at build time have no place for a part, so they have no mark:
+  the page's plain colour, on which their links read, and neither drawing. A rule that names a
+  drawing for every page would show it there, under a link that does not read on it.
 
   Two pictures are named in the head of every page, which the kit writes, also on the pages written at
   build time: the icon and the link preview. So:
-  - the icon that every page names, `public/favicon.svg`, is a file with nothing in it (`EMPTY_ICON`),
-    the site's own. The drawing for the tab (`icon.svg`, `where: "tab"` on the record) is imported by
-    `parts.tsx`, and the footer's line puts its address into the page's `link rel="icon"` before the
-    page is painted and the plain one back when it goes. A page without scripts shows no icon. A file
-    of `public/` that holds the sprig would show it in the tab of every such page, unsaid;
+  - the site's icon is the drawing for the tab, `public/drawn/icon.svg` (`site.icon` in `config.ts`,
+    `where: "tab"` on the record). No code of the site changes the icon a page names;
   - the link preview is shown by other sites, where no line of this one stands. The sentence is set
     into the picture, word for word, under the name: `PREVIEW` in `make-drawn.mjs` has the words,
     `test/pictures.test.mjs` holds them to `site.name` and `es.info.sentence`. A browser is shown a
@@ -142,26 +147,22 @@ down").
   game. A symbol is an icon that a person made, from an open set, fetched and recorded; or it is no
   picture at all: a word, a character of the page's type, a box that a style rule only colours and
   rounds. When no open icon fits and words read badly, that is the owner's to decide: do not draw one.
-  `test/pictures.test.mjs` fails for a file in `public/` whose author is this site and that is not
-  empty, for one that is AI-made and that the record does not name, for a picture file
-  elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
-  a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
-  made for this site and is not on the record as AI-made, for a drawing put into the tab by anything
-  but the footer's line, for code of the site that names the icon of the page in any other place, for a
-  link preview that is not the picture its record describes, for a
-  drawing in `src/game/` that the record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
-  rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
-  root, and for an ornament on a part that a page written at build time has. The rule is wider than
-  the test: a shape made in a way the test does not know is a drawing all the same. A declaration the
-  test takes for a drawing and that is plain styling gets its case among the test's `plain` rules, with
-  the reason, not a way around the test.
+  The kit's data tests fail for a picture in `public/` whose entry names neither someone else as its
+  author nor a model with the ruling, for a picture file elsewhere in the repository that no entry
+  names, for a drawing in the site's code, and for a shape of a style sheet that no entry names as an
+  ornament (`src/kit/core/drawings.ts` has the forms). `test/pictures.test.mjs` fails for a drawing
+  that is not the file `drawn:make` writes, for an entry of a drawing or an ornament that is not the
+  one that script writes, for an entry that says a model made it and is not that script's, for a link
+  preview that is not the picture its record describes, for a sentence of the button that is not the
+  notice's, for a rule of the style sheet that names a drawing and is not kept to the marked body, and
+  for an ornament on a part that a page written at build time has. The rule is wider than the test: a
+  shape made in a way the test does not know is a drawing all the same.
   `e2e/theme.spec.ts` holds the built page to the record: every picture a page asks for is a file of
-  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing,
-  names the empty icon and says nothing of a drawing, a page with the footer's line names the drawing
-  of the record as its icon, the button opens and closes with the keyboard, is hit at its middle on a
-  first visit and lies on no other control above the list at any width, and its sentence is word for
-  word the footer's. The browser of the tests draws no tab: what a tab shows of the icon was looked at
-  by nobody, and neither was a link preview on a site that shows one.
+  `public/` with its entry, a page read without scripts asks for neither the trees nor the sprig, says
+  the sentence in its notice and names the site's icon, the button opens and closes with the keyboard,
+  is hit at its middle on a first visit and lies on no other control above the list at any width, and
+  its sentence is word for word the notice's. The browser of the tests draws no tab: what a tab shows
+  of the icon was looked at by nobody, and neither was a link preview on a site that shows one.
 - The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
   (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
   `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
@@ -289,7 +290,7 @@ down").
 The kit has lists that are never looked through together (`sections`) and places for a site's own parts
 (both in `docs/KIT.md`). This site has no sections, and parts in two of the places
 (`src/game/parts.tsx`): in `aboveSearch` the round button about what a model made, and in `footer` the
-site's two lines, the line for the publisher and the line about what a model made. The kit draws those
+site's line for the publisher. The kit draws those
 parts with its page, on every page, so they need none of what follows: no code places them, shows them by
 the address or listens for the address, and they change with the kit's page on Back and Forward. The three
 games are one list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's

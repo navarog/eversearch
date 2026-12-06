@@ -1,23 +1,116 @@
 {
+  "modelPictures": {
+    "ruling": "docs/rulings/2026-12-04-pictures.md",
+    "by": "Matej Cief",
+    "day": "2026-12-04"
+  },
   "assets": [
     {
-      "file": "public/favicon.svg",
+      "file": "public/drawn/backdrop-light.svg",
       "kind": "site",
-      "title": "Site icon of a page without scripts",
-      "author": "Eversearch",
+      "title": "The trees behind the top of the page, on the light page",
+      "author": "Claude Fable 5.2",
       "source": "original",
-      "licence": "MIT",
-      "licenceUrl": "https://spdx.org/licenses/MIT.html",
-      "credit": "An empty file. It is the icon that every page names, and a page read without scripts shows no other. Where the script of the site runs, the tab of the browser shows the sprig, which stands with the drawings under “Software”."
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site, written as code. Not the game's art."
+    },
+    {
+      "file": "public/drawn/backdrop-dark.svg",
+      "kind": "site",
+      "title": "The trees behind the top of the page, on the dark page",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site, written as code. Not the game's art."
+    },
+    {
+      "file": "public/drawn/sprig-light.svg",
+      "kind": "site",
+      "title": "The sprig beside the name, on the light page",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site, written as code. Not the game's art."
+    },
+    {
+      "file": "public/drawn/sprig-dark.svg",
+      "kind": "site",
+      "title": "The sprig beside the name, on the dark page",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site, written as code. Not the game's art."
+    },
+    {
+      "file": "public/drawn/icon.svg",
+      "kind": "site",
+      "title": "The sprig on a tile of the light page's colour: the site's icon",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site, written as code. Not the game's art."
     },
     {
       "file": "public/preview.jpg",
       "kind": "site",
       "title": "Link preview picture",
-      "author": "AI-made",
+      "author": "Claude Fable 5.2",
       "source": "original",
-      "licence": "MIT",
-      "licenceUrl": "https://spdx.org/licenses/MIT.html",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
       "credit": "AI-made for this site: the trees of the light page and the sprig, written as code, with the name of the site and the sentence about what a model made set into the picture by a browser. Not the game's art."
     },
     {
@@ -26,6 +119,7 @@
       "title": "Twig",
       "author": "Delapouite",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/wood-stick.svg",
+      "original": "data/icons/game-icons/delapouite/wood-stick.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Wood stick\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -36,6 +130,7 @@
       "title": "Resin",
       "author": "Lorc",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/drop.svg",
+      "original": "data/icons/game-icons/lorc/drop.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Drop\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -46,6 +141,7 @@
       "title": "Pebble",
       "author": "Lorc",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/rock.svg",
+      "original": "data/icons/game-icons/lorc/rock.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Rock\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -56,6 +152,7 @@
       "title": "Berry",
       "author": "Delapouite",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/raspberry.svg",
+      "original": "data/icons/game-icons/delapouite/raspberry.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Raspberry\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -66,6 +163,7 @@
       "title": "Card",
       "author": "Lorc",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/poker-hand.svg",
+      "original": "data/icons/game-icons/lorc/poker-hand.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Poker hand\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -76,6 +174,7 @@
       "title": "Point",
       "author": "Delapouite",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/round-star.svg",
+      "original": "data/icons/game-icons/delapouite/round-star.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Round star\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -86,6 +185,7 @@
       "title": "Open",
       "author": "Delapouite",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/open-gate.svg",
+      "original": "data/icons/game-icons/delapouite/open-gate.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Open gate\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -96,6 +196,7 @@
       "title": "Four players or more",
       "author": "Delapouite",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/meeple-group.svg",
+      "original": "data/icons/game-icons/delapouite/meeple-group.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Meeple group\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -106,6 +207,7 @@
       "title": "Nightweave",
       "author": "Lorc",
       "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/hanging-spider.svg",
+      "original": "data/icons/game-icons/lorc/hanging-spider.svg",
       "licence": "CC-BY-3.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
       "credit": "Icon \"Hanging spider\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this site; the shape is unchanged. Not the game's own symbol."
@@ -173,13 +275,50 @@
       "credit": "cardsearch-kit, Copyright (c) 2026 Matej Cief, MIT License. Its files are in this repository under src/kit/"
     },
     {
-      "kind": "software",
-      "title": "The background and the ornaments",
-      "author": "AI-made",
+      "kind": "site",
+      "title": "The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it",
+      "author": "Claude Fable 5.2",
       "source": "original",
-      "licence": "MIT",
-      "licenceUrl": "https://spdx.org/licenses/MIT.html",
-      "credit": "AI-made for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the sprig on a tile as the icon in the browser's tab, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art."
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "ornament": {
+        "styleSheet": "src/game/theme.css",
+        "selectors": [
+          ".kit-searchbar::before"
+        ]
+      },
+      "credit": "An ornament of the style sheet, AI-made for this site and written as code. Not the game's art."
+    },
+    {
+      "kind": "site",
+      "title": "The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle",
+      "author": "Claude Fable 5.2",
+      "source": "original",
+      "madeByModel": {
+        "model": "Claude Fable 5.2",
+        "day": "2026-12-05",
+        "code": true
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "ornament": {
+        "styleSheet": "src/game/theme.css",
+        "selectors": [
+          "body[data-es-ai-said]"
+        ]
+      },
+      "credit": "An ornament of the style sheet, AI-made for this site and written as code. Not the game's art."
     }
   ]
 }

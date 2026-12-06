@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount } from './fixtures.ts';
@@ -550,8 +550,10 @@ test.describe('what is known and what is not', () => {
       await expect(about.locator('[data-combine] a[data-document="emerland-rules"]')).toHaveAttribute('href', `${DOCUMENTS['emerland-rules']!.url}#page=3`);
       // The notice: the line that the site is not official, whose game it is, and the documents. Each is
       // said once in the page: the note on what goes together links its three rulebook pages and no list.
+      // After the three the kit says what a model made, in the sentence of the round button.
       const notice = page.locator('.kit-footer p.kit-footer__notice');
-      await expect(notice, path).toHaveCount(3);
+      await expect(notice, path).toHaveCount(4);
+      await expect(notice.nth(3), path).toHaveText(AI_MADE);
       await expect(notice.nth(0)).toHaveText(NOT_OFFICIAL);
       for (const words of ['fan site, not endorsed by', 'Tabletop Tycoon, Inc. (Tycoon Games)', 'Starling Games', DESIGNED_BY, 'belong to the publisher']) {
         await expect(notice.nth(1), path).toContainText(words);
@@ -661,8 +663,8 @@ test.describe('the line for the publisher in the footer', () => {
         await expect(line, where).toHaveCount(1);
         await expect(line, where).toHaveText(TAKE_DOWN_WORDS);
         await expect(page.getByText('it is done the same day'), `${where}: said once`).toHaveCount(1);
-        // The notice has its three paragraphs, and the line is none of them.
-        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(3);
+        // The notice has its three paragraphs and the kit's one about what a model made, and the line is none of them.
+        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(4);
         await expect(page.locator('.kit-footer > :first-child'), where).toHaveText(NOT_OFFICIAL);
         const link = line.locator('a');
         await expect(link, where).toHaveCount(1);
@@ -1151,7 +1153,7 @@ test.describe('the look', () => {
     }
     const credits = await (await request.get(`${basePath}credits/`)).text();
     expect(credits).toContain(begins);
-    expect(credits).toMatch(/<h1>Credits<\/h1><ul><li>Site icon of a page without scripts, Eversearch, MIT/);
+    expect(credits).toMatch(/<h1>Credits<\/h1><section data-model><h2>Made by an AI model<\/h2>/);
     const front = await (await request.get(basePath)).text();
     expect(front).toMatch(/<meta name="description" content="[^"]*An unofficial fan site\./);
     expect(front).toMatch(new RegExp(`<noscript><p>${escaped(text('page.noScript'))}</p></noscript></main>${escaped(begins)}`));
@@ -1172,27 +1174,29 @@ test.describe('the look', () => {
         return { fontSize: computed.fontSize, lineHeight: computed.lineHeight, fontWeight: computed.fontWeight, textAlign: computed.textAlign, own: computed.color === getComputedStyle(document.body).color };
       });
       expect(style, at).toEqual({ fontSize: '16px', lineHeight: '24px', fontWeight: '400', textAlign: 'center', own: true });
-      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(3);
+      // The three paragraphs of the notice, and the kit's one about what a model made, with the way to the credits.
+      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(4);
+      await expect(plain.locator('[data-notice] > p[data-model-notice]'), at).toHaveText(`${AI_MADE} ${text('footer.credits')}`);
     }
     await context.close();
   });
 
-  test('the credits have no list of pictures: the two files of the site\'s own stand under "Site pictures", each as what it is', async ({ page }) => {
+  test('the credits have no list of pictures: what a model made stands first, under a heading of its own, each as what it is', async ({ page }) => {
     await page.goto(`${basePath}credits/`);
     await expect(page.locator('[data-credits]')).toContainText('The background and the ornaments are AI-made for this site and are not the game\'s art');
     // The kit lists the entries of kind "art" under "Pictures": the record has none, and public/ no such folder.
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
     await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(0);
-    await expect(page.locator('[data-credits] [data-open="site"] li')).toHaveCount(2);
-    // The icon that every page names is an empty file: the site's own, and nothing a model made.
-    const icon = page.locator('[data-credit="public/favicon.svg"]');
-    await expect(icon.locator('strong')).toHaveText('Site icon of a page without scripts');
-    await expect(icon.locator('[data-credit-line]')).toHaveText(/^An empty file\. /);
-    await expect(icon).not.toContainText('AI-made');
+    // What a model made is in no list that names a licence: the site's pictures are all of that kind.
+    await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
+    const made = page.locator('[data-credits] [data-model]');
+    await expect(made).toHaveCount(1);
+    // The site's icon, which every page names: the sprig on a tile.
+    await expect(made.locator(`[data-credit="public/${game.site.icon}"]`)).toHaveCount(1);
     // The picture a link to the site is shown with: AI-made, and not the game's art (e2e/theme.spec.ts holds it to its record).
-    const preview = page.locator('[data-credit="public/preview.jpg"]');
+    const preview = made.locator('[data-credit="public/preview.jpg"]');
     await expect(preview.locator('strong')).toHaveText('Link preview picture');
-    await expect(preview).toContainText('(AI-made)');
+    await expect(preview.locator('[data-model-by]')).toHaveText(/^written as code by the AI model /);
     await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
   });
 

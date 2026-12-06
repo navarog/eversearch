@@ -1,5 +1,5 @@
 // What a model made for this site: the trees behind the top of the page, the sprig beside its name, the
-// icon in the browser's tab and the picture a link to the site is shown with.
+// site's icon and the picture a link to the site is shown with.
 //
 //   npm run drawn:make                    everything; a browser sets the link-preview picture
 //   npm run drawn:make -- --no-browser    everything but that picture, which has to be the one on the record
@@ -9,33 +9,35 @@
 // taken, traced or coloured from the game, its boxes, its cards or its rulebooks, and none of them is a
 // card's picture. The colours are this site's own (theme.css has the page's, `drawings` below the trees').
 //
-// The site may show a picture that a model made when its record says so and the page says so
-// (CLAUDE.md, "What may be shown"). So this script writes, for each drawing,
-//   - the file in src/game/drawn/. theme.css names the trees and the sprig, and parts.tsx the icon of
-//     the tab: the build then ships each with the style sheet or the script, and the service worker
-//     saves it with them for a visit without a network;
-//   - its line in data/drawn.json: the file, what it shows, where it is shown, "AI-made" as its
-//     author, its seed, its colours, its size and its SHA-256;
+// The site shows pictures that a model made on its owner's ruling (docs/rulings/, named in the head of
+// data/sources.json), and each is on record the way the kit asks (docs/KIT.md, "show pictures made by a
+// model"). So this script writes, for each drawing,
+//   - the file in public/drawn/. theme.css names the trees and the sprig, and config.ts the icon
+//     (`site.icon`);
+//   - its entry in data/sources.json: the model in an author's place, `madeByModel` (the model, the
+//     day, "code": true) and the ruling as its permission;
+//   - its line in data/drawn.json: the file, what it shows, where it is shown, its seed, its colours,
+//     its size and its SHA-256;
 // for the link-preview picture, which is shown where no page of the site is,
 //   - public/preview.jpg: a browser is shown the trees of the light page, the sprig, the site's name
 //     and the sentence about what a model made (PREVIEW below), and what it shows is saved as a JPEG.
 //     The picture says of itself what the page says of the drawings;
+//   - its entry in data/sources.json, of the same form;
 //   - its line in data/drawn.json: the drawings and the fonts it is set from, each with its SHA-256,
 //     the words, the SHA-256 of the page the browser was shown and of the JPEG it saved;
-// and, for all of them together with the ornaments of the style sheet (ORNAMENTS below),
-//   - the entries in data/sources.json, from which the credits page is written: one for the drawings
-//     and the ornaments, one for the link-preview picture, and one for public/favicon.svg, the icon
-//     that every page names, which is an empty file (the tab's icon comes with the footer's line).
+// and for each ornament of the style sheet (ORNAMENTS below)
+//   - its entry in data/sources.json: `ornament` names the style sheet and the element the rule is
+//     about, in the place of a file.
 //
 // An ornament is what a style rule draws beyond colouring and rounding a box: a shadow in layers, a
-// turned box, backgrounds laid over each other (test/pictures.test.mjs, `drawnInStyles`, has the forms).
-// Each is named in ORNAMENTS by its selector and its property. The test fails for a drawing or an
-// ornament that is not on the record, for a file that this script would write otherwise, and for a
-// colour here on which the page's words would not read.
+// turned box, backgrounds laid over each other (src/kit/core/drawings.ts has the forms). The kit's data
+// test fails for a shape of the style sheet that no entry names and for an entry whose rule draws
+// nothing; test/pictures.test.mjs fails for a file that this script would write otherwise, and
+// test/theme.test.mjs for a colour here on which the page's words would not read.
 //
 // A new drawing: write it here, name it in `drawings`, run this script, name the file where it is
 // shown. A new ornament: write the rule in theme.css, name it in ORNAMENTS, run this script. Never edit
-// a file in src/game/drawn/, public/favicon.svg or public/preview.jpg by hand.
+// a file in public/drawn/ or public/preview.jpg by hand.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
@@ -43,11 +45,21 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
-/** Who made them, as the record and the credits page name it. */
+/** What the credit lines call them. */
 export const AUTHOR = 'AI-made';
-/** They are part of the site's source: the licence of the code. */
-export const LICENCE = { id: 'MIT', url: 'https://spdx.org/licenses/MIT.html' };
-export const FOLDER = 'src/game/drawn';
+/**
+ * The model that wrote them and the day, as the repository's history has them: the commits that brought
+ * the drawings and the two ornaments are of that day and name the model as their co-author.
+ */
+export const MODEL = 'Claude Fable 5.2';
+export const DAY = '2026-12-05';
+/** The owner's ruling, which is the permission of each (docs/KIT.md, "show pictures made by a model"). */
+export const RULING = {
+  by: 'Matej Cief',
+  record: 'docs/rulings/2026-12-04-pictures.md',
+  terms: "Made for this site. Shown here by the owner's ruling; not offered for reuse.",
+};
+export const FOLDER = 'public/drawn';
 // ------------------------------------------------------------------ the shapes
 
 /** A small seeded generator (mulberry32): the same drawing on every run. */
@@ -131,7 +143,7 @@ function leaf(x, y, size, angle, fill, rib) {
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(angle)})"><path fill="${fill}" d="M0 0 C${n(s * 0.45)} ${n(-s * 0.5)} ${n(s * 0.85)} ${n(-s * 0.38)} ${n(s * 1.15)} 0 C${n(s * 0.85)} ${n(s * 0.38)} ${n(s * 0.45)} ${n(s * 0.5)} 0 0Z"/>${rib ? `<path stroke="${rib}" stroke-width="${n(Math.max(0.6, s * 0.05))}" fill="none" d="M0 0 L${n(s * 1.05)} 0"/>` : ''}</g>`;
 }
 
-const head = (what) => `<!-- ${what} ${AUTHOR} for this site, written as code (src/game/make-drawn.mjs). Not the game's art. ${LICENCE.id} licence. -->`;
+const head = (what) => `<!-- ${what} ${AUTHOR} for this site, written as code (src/game/make-drawn.mjs). Not the game's art. Not offered for reuse. -->`;
 
 /**
  * The trees at dusk, for the dark page: three rows, the far ones lighter, a little warm light at the
@@ -166,8 +178,8 @@ export function sprig(c) {
 }
 
 /**
- * The same three leaves on a tile of the light page's colour, with a line around it: the icon in the
- * browser's tab. The tile gives the leaves a ground of their own, whatever the colour of the tab, and
+ * The same three leaves on a tile of the light page's colour, with a line around it: the site's icon,
+ * which a browser shows in its tab. The tile gives the leaves a ground of their own, whatever the colour of the tab, and
  * the leaves are larger than beside the name: at 16 px each is still a shape.
  */
 export function tabIcon(c) {
@@ -188,9 +200,8 @@ export function themeColour(css, theme, name) {
 
 /**
  * The drawings: the file, the theme it is for, where it is shown, what it shows, and its colours.
- * `where` is `page` for a drawing that theme.css names for a page the footer's line has marked, and
- * `tab` for the icon that the same line puts into the browser's tab (parts.tsx): either way the
- * drawing comes with the sentence about what a model made and goes with it. `words` names the
+ * `where` is `page` for a drawing that theme.css names for a page the script has drawn, and `tab` for
+ * the site's icon, which every page names (`site.icon` in config.ts). `words` names the
  * colours that stand under words of the page in more than a thin edge: each of them holds 4.5:1
  * against the page's soft words, and the test works that out. `over` is a colour laid over others at
  * the opacity beside it; the test takes it at that opacity over the lightest colour under it.
@@ -239,7 +250,7 @@ export function drawings(css) {
     'icon.svg': {
       theme: 'light',
       where: 'tab',
-      title: 'The sprig on a tile of the light page\'s colour: the icon in the browser\'s tab',
+      title: 'The sprig on a tile of the light page\'s colour: the site\'s icon',
       draw: tabIcon,
       colours: { ground: page('light'), line: themeColour(css, 'light', '--kit-line'), leaves: leaves.light, stalk: ink('light') },
       words: [],
@@ -248,26 +259,19 @@ export function drawings(css) {
 }
 
 /**
- * The ornaments of the style sheet: the rule (its selector as theme.css writes it), the property, and
- * what it is. test/pictures.test.mjs finds each in theme.css, and finds no other.
+ * The ornaments of the style sheet: the element the rule is about, as theme.css names it in the last
+ * part of the rule's selector, the property, and what it is. The kit's data test finds each in
+ * theme.css, and finds no other shape there.
  */
+export const STYLE_SHEET = 'src/game/theme.css';
 export const ORNAMENTS = [
   { selector: '.kit-searchbar::before', property: 'box-shadow', title: 'The edges of the wooden bar: a light line along its top, a dark one along its foot, a shadow under it' },
-  { selector: ':root[data-es-ai-said] body', property: 'background-image', title: 'The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle' },
+  { selector: 'body[data-es-ai-said]', property: 'background-image', title: 'The two ends of the trees in a window wider than the drawing: the colour of the page laid over them, thinning towards the middle' },
 ];
 
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
-// ------------------------------------------------------------------ the site icon and the link preview
-
-/**
- * The file that every page names as its icon (the kit writes the address into the head of each): a
- * picture with nothing in it. A page as the build wrote it does not say what a model made, so it shows
- * no drawing in the tab either. The tab's icon is `icon.svg` above, and the footer's line puts it
- * there while it is in the page (parts.tsx).
- */
-export const SITE_ICON = 'public/favicon.svg';
-export const EMPTY_ICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/>\n';
+// ------------------------------------------------------------------ the link preview
 
 /**
  * The picture a link to the site is shown with: a JPEG of 1200 by 630. It is shown where no page of
@@ -329,13 +333,20 @@ export function previewPage({ trees, leaves, page, ink, nameFont, sentenceFont }
 export function made(css) {
   const files = new Map();
   const record = {};
+  // What every entry of the credits says of such a picture: the model in an author's place, how it was made, and the ruling.
+  const byModel = {
+    author: MODEL,
+    source: 'original',
+    madeByModel: { model: MODEL, day: DAY, code: true },
+    permission: { ...RULING },
+  };
+  const entries = [];
   for (const [name, { theme, where, title, draw, seed, colours, words, over }] of Object.entries(drawings(css))) {
     const written = draw({ ...colours, seed });
     files.set(name, written);
     record[name] = {
       file: `${FOLDER}/${name}`,
       title,
-      author: AUTHOR,
       theme,
       where,
       ...(seed === undefined ? {} : { seed }),
@@ -345,8 +356,9 @@ export function made(css) {
       bytes: Buffer.byteLength(written),
       sha256: sha256(Buffer.from(written)),
     };
+    // One credit line for all of them: the credits page says it once.
+    entries.push({ file: `${FOLDER}/${name}`, kind: 'site', title, ...byModel, credit: `${AUTHOR} for this site, written as code. Not the game's art.` });
   }
-  const ornaments = ORNAMENTS.map((ornament) => ({ ...ornament, author: AUTHOR }));
 
   const font = (file) => readFileSync(path.join(root, file));
   const page = previewPage({
@@ -360,7 +372,6 @@ export function made(css) {
   const preview = {
     file: PREVIEW.file,
     title: 'The picture a link to the site is shown with: the trees of the light page, the sprig, the site\'s name, and the sentence about what a model made',
-    author: AUTHOR,
     width: PREVIEW.width,
     height: PREVIEW.height,
     quality: PREVIEW.quality,
@@ -370,37 +381,27 @@ export function made(css) {
     sentence: PREVIEW.sentence.text,
     page: sha256(Buffer.from(page)),
   };
+  entries.push({
+    file: PREVIEW.file,
+    kind: 'site',
+    title: 'Link preview picture',
+    ...byModel,
+    credit: `${AUTHOR} for this site: the trees of the light page and the sprig, written as code, with the name of the site and the sentence about what a model made set into the picture by a browser. Not the game's art.`,
+  });
 
-  const open = { source: 'original', licence: LICENCE.id, licenceUrl: LICENCE.url };
-  // The entry of the drawings and the ornaments: they have no file in public/, and stand under "Software".
-  const entry = {
-    kind: 'software',
-    title: 'The background and the ornaments',
-    author: AUTHOR,
-    ...open,
-    credit: `${AUTHOR} for this site, written as code: the trees behind the top of the page and the sprig beside the name, each for the light and for the dark page, the sprig on a tile as the icon in the browser's tab, the edges of the wooden bar, and the ends of the trees thinning into the page in a wide window. None of them is the game's art.`,
-  };
-  // The two files of public/ that are the site's own: the first and the second entry of the credits.
-  const siteEntries = [
-    {
-      file: SITE_ICON,
-      kind: 'site',
-      title: 'Site icon of a page without scripts',
-      author: PREVIEW.name.text,
-      ...open,
-      credit: 'An empty file. It is the icon that every page names, and a page read without scripts shows no other. Where the script of the site runs, the tab of the browser shows the sprig, which stands with the drawings under “Software”.',
-    },
-    {
-      file: PREVIEW.file,
-      kind: 'site',
-      title: 'Link preview picture',
-      author: AUTHOR,
-      ...open,
-      credit: `${AUTHOR} for this site: the trees of the light page and the sprig, written as code, with the name of the site and the sentence about what a model made set into the picture by a browser. Not the game's art.`,
-    },
-  ];
-  return { files, record, ornaments, entry, siteEntries, preview, page };
+  // An ornament has no file: its entry names the style sheet and the element its rule is about.
+  const ornaments = ORNAMENTS.map(({ selector, title }) => ({
+    kind: 'site',
+    title,
+    ...byModel,
+    ornament: { styleSheet: STYLE_SHEET, selectors: [selector] },
+    credit: `An ornament of the style sheet, ${AUTHOR} for this site and written as code. Not the game's art.`,
+  }));
+  return { files, record, entries, ornaments, preview, page };
 }
+
+/** Whether an entry of data/sources.json is this script's to write: a drawing, the link preview, an ornament of theme.css. */
+export const isDrawn = (asset) => (typeof asset.file === 'string' && (asset.file.startsWith(`${FOLDER}/`) || asset.file === PREVIEW.file)) || asset.ornament?.styleSheet === STYLE_SHEET;
 
 /** What a browser shows of the page, saved as a JPEG. */
 async function shown(page) {
@@ -440,8 +441,8 @@ function fail(message) {
 
 async function main() {
   const withoutBrowser = process.argv.includes('--no-browser');
-  const css = readFileSync(path.join(root, 'src/game/theme.css'), 'utf8');
-  const { files, record, ornaments, entry, siteEntries, preview, page } = made(css);
+  const css = readFileSync(path.join(root, STYLE_SHEET), 'utf8');
+  const { files, record, entries, ornaments, preview, page } = made(css);
 
   // The link preview first: without a browser it has to be the picture of the record, or nothing is written.
   const previewFile = path.join(root, PREVIEW.file);
@@ -459,29 +460,28 @@ async function main() {
     picture = { bytes: jpeg.length, sha256: sha256(jpeg) };
   }
 
-  // The files: one per drawing, and nothing else; and the empty icon that every page names.
+  // The files: one per drawing, and nothing else.
   const folder = path.join(root, FOLDER);
   mkdirSync(folder, { recursive: true });
   for (const name of readdirSync(folder)) if (!files.has(name)) rmSync(path.join(folder, name));
   for (const [name, written] of files) writeFileSync(path.join(folder, name), written);
-  writeFileSync(path.join(root, SITE_ICON), EMPTY_ICON);
 
-  // The paper trail: the entries of the site's own files and of the drawings are this script's, the rest is left as it is.
+  // The paper trail: the entries of the drawings, of the link preview and of the ornaments are this script's, the rest is left as it is.
   const sourcesFile = path.join(root, 'data/sources.json');
   const sources = JSON.parse(readFileSync(sourcesFile, 'utf8'));
-  const own = new Set(siteEntries.map((one) => one.file));
-  sources.assets = [...siteEntries, ...sources.assets.filter((asset) => asset.author !== AUTHOR && !own.has(asset.file)), entry];
+  sources.assets = [...entries, ...sources.assets.filter((asset) => !isDrawn(asset)), ...ornaments];
   writeFileSync(sourcesFile, `${JSON.stringify(sources, null, 2)}\n`);
 
   writeFileSync(
     recordFile,
     `${JSON.stringify(
       {
-        note: `Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each ${AUTHOR}: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown ("page": named by src/game/theme.css for a page that says what a model made; "tab": the icon that the same line of the page puts into the browser's tab), its seed and colours, its size and its SHA-256; an ornament the rule of src/game/theme.css that draws it. "preview" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown ("page") and the size and SHA-256 of the JPEG it saved. Part of the site's source, under the licence of the code (${LICENCE.id}). The record itself is not shipped.`,
-        author: AUTHOR,
-        licence: LICENCE.id,
+        note: `Written by src/game/make-drawn.mjs (npm run drawn:make). What a model made for this site, each ${AUTHOR}: a model wrote the drawings and the ornaments as code, and none is the game's art. A drawing has its file, where it is shown ("page": named by ${STYLE_SHEET} for a page the script has drawn; "tab": the site's icon, which every page names), its seed and colours, its size and its SHA-256; an ornament the rule of ${STYLE_SHEET} that draws it. "preview" is the picture a link to the site is shown with: the drawings and the fonts it is set from, the words set into it, the SHA-256 of the page a browser was shown ("page") and the size and SHA-256 of the JPEG it saved. The model and the day are the ones the repository's history names. Each is shown on the ruling of the site's owner (${RULING.record}) and is not offered for reuse; data/sources.json has the entry of each. The record itself is not shipped.`,
+        model: MODEL,
+        day: DAY,
+        ruling: RULING.record,
         drawings: record,
-        ornaments,
+        ornaments: ORNAMENTS,
         preview: { ...preview, ...picture },
       },
       null,

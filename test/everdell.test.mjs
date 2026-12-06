@@ -573,16 +573,16 @@ test('every text the site\'s own parts ask for is in the table, and every one of
   assert.ok(asked.size > 40, `only ${asked.size} keys found: the pattern does not fit the code`);
 });
 
-test('the site ships no picture but the symbols and what is on the record as AI-made: public/ has no folder of pictures, and the credits no list of them', () => {
+test('the site ships no picture but the symbols and what is on the record as made by a model: public/ has no folder of pictures, and the credits no list of them', () => {
   // A picture of the page is a symbol of the open set (public/icons/) or what a model made, which is on
   // its record and said on the page (test/pictures.test.mjs holds both). The kit has a third place:
   // public/art/, whose entries (kind "art") the credits page lists under "Pictures". A file there
   // would be a picture that neither rule covers.
   assert.equal(hasFile('public/art'), false, 'public/art/ holds a picture: who made it, and where does the page say so?');
   assert.deepEqual(sources.filter((asset) => asset.kind === 'art'), [], 'an entry of kind "art" in data/sources.json');
-  // What public/ holds, by its entries: the icon every page names, the fonts, the symbols, the link preview.
+  // What public/ holds, by its entries: the drawings, the fonts, the symbols, the link preview.
   const places = [...new Set(sources.flatMap((asset) => (asset.file ? [asset.file.split('/').slice(0, 2).join('/')] : [])))].sort();
-  assert.deepEqual(places, ['public/favicon.svg', 'public/fonts', 'public/icons', 'public/preview.jpg']);
+  assert.deepEqual(places, ['public/drawn', 'public/fonts', 'public/icons', 'public/preview.jpg']);
   assert.match(game.texts.en['credits.intro'], /The background and the ornaments are AI-made for this site and are not the game's art/);
   // The note on what is missing says the same of the background, and names no other picture.
   assert.equal(game.texts.en['es.missing.drawn'], "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.");

@@ -161,6 +161,13 @@ export const SAY_SO = 'https://github.com/navarog/eversearch/issues/new';
  */
 export const TAKE_DOWN = `Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, [say so](${SAY_SO}) and it is done the same day.`;
 
+/**
+ * What the site says of the pictures a model made, in one sentence, in two places: the round button
+ * above the search box opens it (`es.info.sentence`), and the kit's notice says it on every page
+ * (`footer.model`). The link preview has it inside the picture (`PREVIEW` in make-drawn.mjs).
+ */
+export const AI_MADE = "The background and the ornaments are AI-made for this site. None of them is the game's art.";
+
 export const game = defineGame({
   site: {
     name: 'Eversearch',
@@ -178,6 +185,9 @@ export const game = defineGame({
       { name: 'Finsearch', url: 'https://navarog.github.io/finsearch/' },
       { name: 'Expeditions', url: 'https://navarog.github.io/expeditions/' },
     ],
+    // The sprig on a tile: a drawing a model wrote as code, on the record as that (data/sources.json).
+    // `npm run drawn:make` writes it.
+    icon: 'drawn/icon.svg',
     // The trees of the light page, the sprig and the name, with the sentence about what a model made set
     // into the picture: a link preview is shown where no page of the site is. `npm run drawn:make` writes it.
     previewImage: 'preview.jpg',
@@ -254,10 +264,14 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they are written as code and stand under “Software”, and the picture that a link to this site is shown with is made of them and stands under “Site pictures”. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
-      // An entry's author stands after its title. "AI-made" is no name, and "by AI-made" would read as one.
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+      'credits.model.intro':
+        'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
+      // An entry's author stands after its title, as a name in brackets.
       'credits.by': '({author})',
       'footer.notice': NOTICE,
+      // What the kit's notice says of pictures a model made, on every page: the sentence the round button opens, word for word.
+      'footer.model': AI_MADE,
       'page.noScript': 'The card search needs JavaScript. Each entry also has a page of its own, listed in the sitemap.',
 
       // ---- filters and sort orders
@@ -446,7 +460,7 @@ export const game = defineGame({
       'es.documents.sha256': 'SHA-256',
       'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
       'es.info.title': 'About the pictures',
-      'es.info.sentence': 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.',
+      'es.info.sentence': AI_MADE,
       'es.about.title': 'What goes together',
       'es.about.combine':
         'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
