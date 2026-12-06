@@ -55,8 +55,8 @@ const C = P.costConstruction;
 const slot = (one) => ({ top: one.top - C.plankPad, bottom: one.bottom + C.plankPad });
 
 /**
- * The thin light edge of a banner whose brown stands on a picture of nearly the same tone (ruled by the
- * site's owner, 6 Dec 2026, of the Crane). `width` is in pixels of the measured picture.
+ * The thin light edge of a banner whose brown stands on a picture of nearly the same tone (the Crane's,
+ * for one: src/game/frame/edge.ts has the list). `width` is in pixels of the measured picture.
  */
 export const BANNER_EDGE = { colour: OURS.roll, width: 2.5 };
 

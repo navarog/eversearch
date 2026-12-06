@@ -144,7 +144,7 @@ export const DESIGNED_BY =
 
 /**
  * What the site says on every page of the pictures on its cards: the notice's fourth paragraph (the
- * wording is the owner's, 6 Dec 2026). Its first two sentences are about the cards' own art and are
+ * wording is the owner's). Its first two sentences are about the cards' own art and are
  * said while the art is shown (shown.ts): no licence was given for it, and no sentence of the site
  * reads as if the publisher or its rules site had allowed it. With the art off the paragraph says what
  * is drawn and that no art is shown.
