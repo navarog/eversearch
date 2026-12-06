@@ -11,7 +11,8 @@ import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount } from './fixtures.ts';
+import { parseView, viewQuery } from '../src/kit/core/url.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, whole } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -22,6 +23,12 @@ const dialog = (page: Page) => page.locator('dialog.kit-dialog');
 /** The ids of the cards in the page (the rows near the screen). */
 const shownIds = (page: Page) => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId ?? ''));
 const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/g, '\\$&')}$`);
+/**
+ * The list of all three with more asked of it, as the page writes its address. The site's own address
+ * shows a browser that has kept nothing Everdell with the base game, so the list of all three is
+ * opened by the address that names the three (`whole`, `openList`).
+ */
+const allThree = (more = '') => viewQuery(game, parseView(game, listQuery(more)));
 /** The line for the publisher in the footer, word for word, and where it stands in the page. */
 const TAKE_DOWN_WORDS = 'Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, say so and it is done the same day.';
 const takeDown = (page: Page) => page.locator('.kit-footer [data-foot="take-down"]');
@@ -58,8 +65,9 @@ const stoodWhen = () => {
 };
 
 test.describe('three games that do not mix', () => {
-  test('a first visit shows all three, says so, and offers the switch', async ({ page }) => {
-    await openGrid(page);
+  test('the list of all three shows all three, says so, and offers the switch', async ({ page }) => {
+    // What a first visit shows is e2e/first-visit.spec.ts's.
+    await openList(page);
     expect(await resultCount(page)).toBe(cards.length);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     for (const id of ['everdell', 'duo', 'emerland']) {
@@ -125,7 +133,7 @@ test.describe('three games that do not mix', () => {
   });
 
   test('Back and Forward go through the games as they were shown, the list of all three too', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await tile(page, 'everdell').click();
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
     await tile(page, 'emerland').click();
@@ -135,7 +143,7 @@ test.describe('three games that do not mix', () => {
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
     await expect(tile(page, 'everdell')).toHaveAttribute('aria-current', 'true');
     await page.goBack();
-    await expect(page).toHaveURL(address(''));
+    await expect(page).toHaveURL(address(whole));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.goForward();
@@ -144,22 +152,22 @@ test.describe('three games that do not mix', () => {
   });
 
   test('the list of all three stays whole while it is searched and sorted, also when a game is remembered', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await tile(page, 'duo').click();
     await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
     await page.goBack();
-    await expect(page).toHaveURL(address(''));
+    await expect(page).toHaveURL(address(whole));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     // The remembered game is for arriving. What is typed into a list already on screen searches that list.
     await page.fill('#kit-search', 'harvester');
-    await expect(page).toHaveURL(address('?find=harvester'));
+    await expect(page).toHaveURL(address(allThree('?find=harvester')));
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.locator('.kit-results__sort select').selectOption('name');
-    await expect(page).toHaveURL(address('?find=harvester&sort=name'));
+    await expect(page).toHaveURL(address(allThree('?find=harvester&sort=name')));
     // "Clear all" takes the words away and leaves the order: still all three.
     await page.locator('.kit-results__clear').click();
-    await expect(page).toHaveURL(address('?sort=name'));
+    await expect(page).toHaveURL(address(allThree('?sort=name')));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
   });
@@ -204,7 +212,7 @@ test.describe('three games that do not mix', () => {
 
   test('a search stays inside the game, and switching the game keeps the words', async ({ page }) => {
     // Everdell and Everdell Duo both have a Harvester, with different texts.
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', 'harvester');
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await tile(page, 'duo').click();
@@ -246,7 +254,7 @@ test.describe('three games that do not mix', () => {
       emerland: ['colour'],
     };
     for (const [id, visible] of Object.entries(groups)) {
-      await openGrid(page, id ? `?game=${id}` : '');
+      await openGrid(page, id ? `?game=${id}` : whole);
       await openFilters(page);
       for (const filter of game.filters) {
         const group = page.locator(`[data-filter="${filter.id}"]`);
@@ -356,7 +364,7 @@ test.describe('works with', () => {
   });
 
   test('the picker offers the cards of the chosen game only, and nothing while all three are shown', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await expect(page.locator('.es-with')).toHaveCount(0);
     await tile(page, 'duo').click();
     const values = await page.locator('.es-with select option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
@@ -534,7 +542,7 @@ test.describe('what is known and what is not', () => {
 
     // While all three are shown, the note speaks of each.
     await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
-    await openGrid(page);
+    await openList(page);
     await page.locator('[data-missing] summary').click();
     await expect(page.locator('[data-missing-game]')).toHaveCount(3);
   });
@@ -1307,7 +1315,7 @@ test.describe('the look', () => {
   test('with a mouse, the first card is within 40 presses of Tab from the search box in every game', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the filter panel is open on a wide screen only');
     // The kit holds the list of all three to this; Everdell, with the most filters, is where it is tight.
-    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+    for (const query of [whole, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.locator('#kit-search').focus();
       let presses = 0;
@@ -1317,7 +1325,7 @@ test.describe('the look', () => {
         presses += 1;
         reached = await page.evaluate(() => Boolean(document.activeElement?.closest('.kit-grid__item')));
       }
-      expect(presses, query || 'the plain address').toBeLessThanOrEqual(40);
+      expect(presses, query).toBeLessThanOrEqual(40);
     }
     // Everdell's promo cards are one box and one kind: with the box offered, the kind is not, unless it is on.
     await openGrid(page, '?game=everdell');
@@ -1327,7 +1335,7 @@ test.describe('the look', () => {
     await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
     // On the list of all three no box is offered, and the kind is.
     await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
-    await openGrid(page);
+    await openList(page);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
   });
@@ -1335,7 +1343,7 @@ test.describe('the look', () => {
   test('the first row of cards is whole on the first screen, with a game chosen too', async ({ page }, testInfo) => {
     const screen = page.viewportSize()!.height;
     const firstCard = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().toJSON() as { top: number; height: number });
-    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+    for (const query of [whole, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.evaluate(() => document.fonts.ready);
       const card = await firstCard();
@@ -1374,7 +1382,7 @@ test.describe('the look', () => {
       const options = await page.locator('.kit-results__sort option').evaluateAll((all) => all.map((option) => [(option as HTMLOptionElement).value, getComputedStyle(option).display] as const));
       return options.filter(([, display]) => display !== 'none').map(([value]) => value);
     };
-    await openGrid(page);
+    await openList(page);
     expect(await offered()).toEqual(['kind', 'name', 'box', 'points']);
     await openGrid(page, '?game=everdell');
     expect(await offered()).toEqual(['kind', 'name', 'box']);
@@ -1410,9 +1418,9 @@ test.describe('the look', () => {
     // answered, and this second browser has to have answered it, as the first one has (the kit's fixtures).
     if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
     const mouse = await context.newPage();
-    for (const query of ['', '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
+    for (const query of [whole, '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
       const finger = await top(page, query);
-      expect(await top(mouse, query), `the list at ${query || 'the plain address'}`).toBe(finger);
+      expect(await top(mouse, query), `the list at ${query}`).toBe(finger);
     }
     expect(await coarse(page), 'the phone plays a finger').toBe(true);
     expect(await coarse(mouse), 'the other one a mouse').toBe(false);
@@ -1452,7 +1460,7 @@ test.describe('the look', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     const longest = [...cards].sort((a, b) => b.name.length - a.name.length).slice(0, 4);
     for (const card of longest) {
-      await openGrid(page, `?find=${encodeURIComponent(card.name)}`);
+      await openList(page, `?find=${encodeURIComponent(card.name)}`);
       const title = page.locator(`.kit-grid__item[data-card-id="${card.id}"] .kit-card__title`);
       await expect(title).toHaveText(card.name);
       expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth), `"${card.name}" is cut`).toBeLessThanOrEqual(0);
@@ -1466,7 +1474,7 @@ test.describe('the look', () => {
         await page.evaluate(() => document.fonts.ready);
         expect(await page.evaluate(contrastFailures), where).toEqual([]);
       };
-      await openGrid(page);
+      await openList(page);
       await check('all three games');
       await page.locator('[data-info] button').click();
       await expect(page.locator('[data-info-about]')).toBeVisible();
@@ -1630,7 +1638,9 @@ test.describe('what the page a visitor goes on to is told', () => {
       await expect(sisters).toHaveCount(game.site.otherSites.length);
     };
     const onlyTheHost = { header: host, script: host };
-    const search = `?find=${game.e2e.search.query}`;
+    // A search of the list of all three, by the address that names the three: an address that names
+    // no game is given the game of a first visit, which is looked at below.
+    const search = allThree(`?find=${game.e2e.search.query}`);
 
     // From a search: a sister site, and the source code on another host.
     await open(search);
@@ -1653,13 +1663,14 @@ test.describe('what the page a visitor goes on to is told', () => {
     expect(toDocuments.filter((link) => !link.notice).length, 'the site\'s own links to the documents').toBeGreaterThanOrEqual(3);
     expect(toDocuments.filter((link) => !link.notice && !link.nothing), 'a link of the site\'s own to a document that names where the visitor came from').toEqual([]);
 
-    // The game is something looked for too, and the site's own switch writes it into the address: from
-    // the plain address a sister site is told that address, and after a click on a game only the host.
+    // The game is something looked for too, and the site writes it into the address: a browser that
+    // has kept nothing is given Everdell with the base game at the plain address, and from there a
+    // sister site is told only the host. So it is after a click on a game of the site's own switch.
     await open('');
     await page.evaluate(() => localStorage.clear());
     await open('');
-    expect(page.url()).toBe(live);
-    expect(await follow(sister('Wyrmsearch'))).toEqual({ header: live, script: live });
+    await expect(page).toHaveURL(`${live}?game=everdell&box=base`);
+    expect(await follow(sister('Wyrmsearch'))).toEqual(onlyTheHost);
     await open('');
     await tile(page, 'duo').click();
     await expect(page).toHaveURL(`${live}?game=duo`);
@@ -1677,7 +1688,7 @@ test.describe('what the page a visitor goes on to is told', () => {
     // a sister site is told that address, and another host the host alone, by the browser's own rule.
     const credits = `${live}credits/`;
     const toCredits = async () => {
-      await open(`${search}&game=everdell`);
+      await open(`?find=${game.e2e.search.query}&game=everdell`);
       await page.locator('.kit-footer__links a', { hasText: 'Credits' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'Credits' })).toBeVisible();
       expect(page.url()).toBe(credits);
@@ -1704,7 +1715,7 @@ test.describe('what the page a visitor goes on to is told', () => {
     // The line is a part of the site's own, and its link is a plain one: the kit's word speaks for the links
     // a part draws as for its own. The page for a new issue is on the host of the source code, so whatever
     // the link "Source code" tells that host is the measure: from a search, from a game, from the credits
-    // and from the plain address, "say so" tells it the same and no more.
+    // and from the address of a first visit, "say so" tells it the same and no more.
     expect(new URL(SAY_SO).origin, 'the page for a new issue is on the host of the source code').toBe(new URL(game.site.sourceUrl).origin);
     const { context, page, refused, follow } = await played(browser, testInfo);
     const saySo = takeDown(page).locator('a');
@@ -1740,12 +1751,12 @@ test.describe('what the page a visitor goes on to is told', () => {
         expect(page.url(), `${from}: where "say so" leads, by ${how}`).toBe(SAY_SO);
       }
     }
-    // The plain address, as a first visit shows it: the address holds nothing that was looked for, and
-    // another host is told the host alone by the browser's own rule.
+    // The plain address, as a first visit shows it: the site writes the game and the box of a first
+    // visit into the address, and another host is told the host alone.
     await open('');
     await page.evaluate(() => localStorage.clear());
     await open('');
-    expect(page.url()).toBe(live);
+    await expect(page).toHaveURL(`${live}?game=everdell&box=base`);
     const plainly = await follow(source);
     expect(plainly).toEqual(onlyTheHost);
     await open('');
@@ -1809,28 +1820,28 @@ test.describe('the place on the page after a reload', () => {
       }
       /** Where the page stands, and how far down the screen the list begins (off the screen too: the number still tells). */
       const stands = () => page.evaluate(() => ({ page: Math.round(window.scrollY), list: Math.round(document.getElementById('cards')!.getBoundingClientRect().top) }));
-      const whole = async () => {
+      const settled = async () => {
         await expect(page.locator('.kit-grid__item').first()).toBeAttached();
         await expect(page.locator('#es-top')).toBeAttached();
         await page.waitForLoadState('load');
         await page.evaluate(() => document.fonts.ready);
       };
       const places: [query: string, place: string, down: (foot: number) => number][] = [
-        ['', '200 px down the list of all three', () => 200],
+        [whole, '200 px down the list of all three', () => 200],
         ['?game=everdell', '200 px down Everdell', () => 200],
         ['?game=duo', 'the foot of Duo', (foot) => foot],
         ['?game=duo', '100 px above the foot of Duo', (foot) => foot - 100],
       ];
       for (const [query, place, down] of places) {
         await openGrid(page, query);
-        await whole();
+        await settled();
         const target = down(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight));
         await page.evaluate((y) => window.scrollTo(0, y), target);
         await expect.poll(async () => (await stands()).page, { message: `the page goes to ${place}` }).toBe(target);
         const before = await stands();
 
         await page.reload();
-        await whole();
+        await settled();
         const off = async () => Math.abs((await stands()).list - before.list);
         await expect.poll(off, { message: `${place}: how far the list stands from where it stood, in px` }).toBeLessThanOrEqual(1);
         // And it stays there, and the page with it.
@@ -1989,7 +2000,7 @@ test.describe('the place on the page after Back and Forward', () => {
   // the browser leaves the page where it is. This holds the limit, so that it does not grow unseen.
   const LIMIT = 70;
   const pairs: [from: string, to: string][] = [
-    ['', 'duo'],
+    [whole, 'duo'],
     ['?game=duo', 'everdell'],
     ['?game=everdell', 'emerland'],
   ];
@@ -2002,7 +2013,7 @@ test.describe('the place on the page after Back and Forward', () => {
       await anchoring(page, browser);
       for (const [from, to] of pairs) {
         await openGrid(page, from);
-        // Nothing remembered: the plain address is then the list of all three.
+        // Nothing remembered: each list is opened by an address that names it.
         await page.evaluate(() => localStorage.clear());
         await openGrid(page, from);
         await onCards(page);

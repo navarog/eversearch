@@ -19,7 +19,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, expect, game, openGrid, prepareContext, sources } from './fixtures.ts';
+import { ANALYTICS, basePath, cardPath, expect, game, openGrid, openList, prepareContext, sources, whole } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 /** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
@@ -403,7 +403,7 @@ test.describe('the words on the trees', () => {
       test.setTimeout(240_000);
       const widths = testInfo.project.name === 'desktop' ? SOME_WIDTHS : [page.viewportSize()!.width];
       await page.emulateMedia({ colorScheme: theme });
-      await openGrid(page);
+      await openList(page);
       await page.evaluate(() => document.fonts.ready);
       await readAt(page, theme, widths, 'all three games');
       await page.locator('[data-info] button').click();
@@ -742,9 +742,8 @@ test.describe('what a model made is said on the page', () => {
       // the widths the words are read at.
       const widths = from < 600 && !EVERY_WIDTH ? [...new Set([...Array.from({ length: Math.floor((to - from) / 3) + 1 }, (_, at) => from + at * 3), ...EDGES.filter((width) => width >= from && width <= to), to])].sort((a, b) => a - b) : WIDTHS.filter((width) => width >= from && width <= to);
       const crossed: string[] = [];
-      for (const [list, path] of [['all three', ''], ['Everdell', '?game=everdell'], ['Duo', '?game=duo'], ['Emerland', '?game=emerland'], ['Everdell with "works with" on', '?game=everdell&with=base-farm']] as const) {
+      for (const [list, path] of [['all three', whole], ['Everdell', '?game=everdell'], ['Duo', '?game=duo'], ['Emerland', '?game=emerland'], ['Everdell with "works with" on', '?game=everdell&with=base-farm']] as const) {
         await page.setViewportSize({ width: from, height: 800 });
-        if (!path) await page.evaluate(() => localStorage.clear()).catch(() => undefined);
         await openGrid(page, path);
         await page.evaluate(() => document.fonts.ready);
         for (const open of [false, true]) {
@@ -1120,8 +1119,9 @@ const KINDS: Record<Kind, string> = {
   mouse: 'in a window without a strip for a scrollbar, with a mouse',
 };
 const LISTS: Record<string, { path: string; strip: Limits; touch: Limits; mouse: Pick<Limits, 'wide'> }> = {
+  // The list of all three, by the address that names the three: the plain address shows a first visit Everdell's base game.
   'all three': {
-    path: '',
+    path: whole,
     strip: {
       narrow: [[320, 472], [336, 434], [360, 408], [483, 339], [522, 329], [600, 343], [606, 329]],
       wide: [[760, 520], [954, 485], [1280, 425]],
@@ -1247,10 +1247,8 @@ test('the first card stands no lower than its limit, at every width and in every
       const wide = limits[kind].wide;
       const limitAt = (width: number) => (width < 760 ? narrow : wide).findLast(([from]) => from <= width)![1];
       const open = async () => {
-        // The plain address shows all three while the browser has kept no game: whatever it has kept goes first.
-        if (!path) await shown.evaluate(() => localStorage.clear());
         await openGrid(shown, path);
-        await expect(shown.locator('[data-all-games]'), list).toHaveCount(path ? 0 : 1);
+        await expect(shown.locator('[data-all-games]'), list).toHaveCount(path === whole ? 1 : 0);
         await shown.evaluate(() => document.fonts.ready);
         // The place settles with the fonts and the pictures above the list.
         await expect.poll(place, { message: list, timeout: 5000 }).toBeGreaterThan(0);
