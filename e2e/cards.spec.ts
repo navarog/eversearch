@@ -6,7 +6,7 @@
  * location as a board on its post. This spec reads the cards as they are painted, in the list and
  * opened, on the light and on the dark page, at the width of each test screen:
  *   - every part of the frame at its place, by the table of the printed card (frame/geometry.ts), as a
- *     share of the card's width;
+ *     share of the card's width; the name on its band and the text on its sheet;
  *   - no part of a face shows the ground: the page is pictured with the ground under the picture in one
  *     colour and in another, and inside a card's outline the two pictures are the same;
  *   - no picture and no words outside their card;
@@ -73,6 +73,7 @@ const TAKES = 3; // a place that shows the ground is pictured again, so many tim
 /** The sign's rim: where it lies on a picture, so many of the pixels of the sign's box are lighter with it by more than `by` of 255. */
 const RIM = { by: 32, least: 0.04, darker: 8 };
 const INK = 4.5; // the credit's ink on its ground
+const NAME_OFF = 0.008; // of the card's width: how far the middle of the name may lie from the middle of its band (0.0041 at the most over the 48, from 320 to 1280 px)
 
 type Place = { left: number; top: number; width: number; height: number };
 type Box = { left: number; right: number; top: number; bottom: number; footToTop: number; footToBottom: number } | null;
@@ -104,6 +105,8 @@ interface Frame {
   rim: Box;
   rimBlend: string | null;
   band: Box;
+  name: Box;
+  text: Box;
   coin: Box;
   box: Box;
   roll: Box;
@@ -178,6 +181,8 @@ function readFrames(scope: string): Frame[] {
       rim: box(rim),
       rimBlend: rim ? getComputedStyle(rim).mixBlendMode : null,
       band: box(q('.ec-band')),
+      name: box(q('.ec-name')),
+      text: box(q('.ec-words')),
       coin: box(q('.ec-coin')),
       box: box(q('.ec-box')),
       roll: box(q('.ec-roll')),
@@ -256,6 +261,17 @@ function misplaced(c: Frame): string[] {
     hold('the lobe', 'top', U.lobe.top, c.lobe.top, 'most');
   }
   four("the name's band", c.band, { left: U.band.drawnFrom, right: U.coin.cx, top: U.band.top, bottom: U.band.bottom });
+  // The name lies on its band: inside it on every side, its middle at the band's. A rule that moves the
+  // name (a margin, a place of its own, another line height) leaves the band where the table has it.
+  if (!c.name) found.push(`${c.id}: the name is not drawn`);
+  else if (c.band) {
+    hold('the name', "left, inside its band", c.band.left, c.name.left, 'least');
+    hold('the name', "right, inside its band", c.band.right, c.name.right, 'most');
+    hold('the name', "top, inside its band", c.band.top, c.name.top, 'least');
+    hold('the name', "bottom, inside its band", c.band.bottom, c.name.bottom, 'most');
+    const off = (c.name.top + c.name.bottom) / 2 - (c.band.top + c.band.bottom) / 2;
+    if (Math.abs(off) > NAME_OFF) found.push(`${c.id} at ${Math.round(w)} px: the name's middle lies ${off.toFixed(4)} of the card's width from the middle of its band, held within ${NAME_OFF}`);
+  }
   four('the coin', c.coin, { left: U.coin.left, right: U.coin.right, top: U.coin.top, bottom: U.coin.bottom });
   // The text sheet: its sides and its top; its foot and its rolled edge hang from the card's foot.
   if (!c.box || !c.roll) found.push(`${c.id}: the text sheet is not drawn`);
@@ -266,6 +282,14 @@ function misplaced(c: Frame): string[] {
     hold('the text sheet', "its foot, from the card's foot", HEIGHT - U.box.constructionStopsAt, c.box.footToBottom);
     hold('the text sheet', "the crease of its rolled edge, from the card's foot", HEIGHT - U.box.crease, c.roll.footToTop);
     hold('the text sheet', "the roll's end, from the card's foot", HEIGHT - U.box.bottom, c.roll.footToBottom);
+    // The words of the text lie on the sheet, inside it on every side.
+    if (!c.text) found.push(`${c.id}: the text is not drawn`);
+    else {
+      hold('the text', 'left, inside its sheet', c.box.left, c.text.left, 'least');
+      hold('the text', 'right, inside its sheet', c.box.right, c.text.right, 'most');
+      hold('the text', 'top, inside its sheet', c.box.top, c.text.top, 'least');
+      hold('the text', 'bottom, inside its sheet', c.box.bottom, c.text.bottom, 'most');
+    }
   }
   if (!critter) {
     // The pairing of a construction hangs from the card's foot: the banner, 15 px high at the least, and the round portrait.
