@@ -950,22 +950,28 @@ test.describe('every picture of the page is on a record', () => {
     for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
     // The credits name what a model made first, under a heading of its own: the drawings, the link
-    // preview and the two ornaments, each with the model, its credit line and the owner's ruling.
+    // preview, the symbols and the two ornaments, each with the model, its credit line and the owner's
+    // ruling. A symbol's line ends with what it holds nothing of; every other line with what it is not.
     const made = page.locator('[data-credits] [data-model]');
     await expect(made).toHaveCount(1);
     await expect(made.locator('h2, h3').first()).toHaveText(text('credits.model.title'));
     const byModel = sources.filter((entry) => entry.madeByModel !== undefined);
-    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3);
+    const symbols = byModel.filter((entry) => entry.file?.startsWith('public/icons/'));
+    expect(symbols.length).toBe(Object.keys(game.icons).length);
+    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length);
     for (const entry of byModel) await expect(made.locator(`[data-credit="${entry.file ?? entry.title}"]`), entry.title).toHaveCount(1);
     await expect(made.locator('[data-model-by]').first()).toHaveText(`written as code by the AI model ${drawn.model}`);
-    for (const line of await made.locator('[data-credit-line]').allInnerTexts()) expect(line).toMatch(/AI-made for this site.* Not the game's art\.$/);
+    const lines = await made.locator('[data-credit-line]').allInnerTexts();
+    for (const line of lines) expect(line).toMatch(/^AI-made for this site.* (Not the game's art|No file of the game is in it)\.$/);
+    for (const credit of new Set(symbols.map((entry) => entry.credit))) expect(lines.filter((line) => line === credit), 'a line of the symbols, said once for those that share it').toHaveLength(1);
     await expect(made.locator('[data-permission-by]').first()).toContainText('Matej Cief');
     await expect(made).toContainText('not offered for reuse');
     // Nothing a model made stands in a list that names a licence.
     await expect(page.locator('[data-credits] [data-open] li').filter({ hasText: 'AI-made' })).toHaveCount(0);
-    // No list of pictures: the site has none that a person made, but the symbols.
+    // No list of pictures and none of symbols: the site has none that a person made.
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
     await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
+    await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
   });
 
   test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request, baseURL }) => {

@@ -574,8 +574,8 @@ test('every text the site\'s own parts ask for is in the table, and every one of
 });
 
 test('the site ships no picture but the symbols and what is on the record as made by a model: public/ has no folder of pictures, and the credits no list of them', () => {
-  // A picture of the page is a symbol of the open set (public/icons/) or what a model made, which is on
-  // its record and said on the page (test/pictures.test.mjs holds both). The kit has a third place:
+  // A picture of the page is a symbol (public/icons/) or a drawing of the page, and a model made both:
+  // each is on its record and said on the page (test/pictures.test.mjs holds both). The kit has a third place:
   // public/art/, whose entries (kind "art") the credits page lists under "Pictures". A file there
   // would be a picture that neither rule covers.
   assert.equal(hasFile('public/art'), false, 'public/art/ holds a picture: who made it, and where does the page say so?');

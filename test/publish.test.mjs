@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
@@ -329,7 +329,6 @@ const ON_GITHUB = {
   'navarog/wyrmsearch': 'the owner\'s card search for Wyrmspan',
   'navarog/finsearch': 'the owner\'s card search for Finspan',
   'navarog/expeditions': 'the owner\'s card search for Expeditions',
-  'game-icons/icons': 'the icon set: data/icons/fetched.tsv has the fetch of each file',
   'react/react': 'React, in the credits: the repository its package names (the older address, facebook/react, leads there)',
   'googlefonts/atkinson-hyperlegible-next': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
   'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
@@ -362,9 +361,8 @@ test('nothing links a repository that is not there, and the repositories that ar
 });
 
 test('a file speaks of the pictures the site has, and only what a model made is said to be made for it', () => {
-  // The pictures of the site are icons of an open set and what is AI-made (the drawings, the ornaments
-  // and the link preview), each with its record (data/sources.json, data/drawn.json). Those are what a
-  // file speaks of.
+  // The pictures of the site are AI-made (the symbols, the drawings, the ornaments and the link
+  // preview), each with its record (data/sources.json, data/drawn.json). Those are what a file speaks of.
   // Words such as "the first …" or "the earlier …" before icons, drawings, symbols or pictures have
   // nothing here to point at.
   const others = /\b(first|earlier|former|previous) (icons|drawings|symbols|pictures)\b/i;
@@ -646,17 +644,22 @@ test('the README says how the site is taken down, the pages first', () => {
 
 test('NOTICE names whose work is in the repository, as the credits page does', () => {
   // The credits page is written from data/sources.json, and the kit's tests hold that list to the files in
-  // public/. NOTICE is written by hand: it names every author of the list, each icon by its name in the
-  // set, and the licences.
+  // public/. NOTICE is written by hand: it names every author of the list, the folder of the symbols
+  // with what they are and the scripts that write them, and the licences.
   const notice = read('NOTICE').replace(/\s+/g, ' ');
   for (const asset of sources) {
     assert.ok(notice.includes(asset.author), `NOTICE does not name ${asset.author} (${asset.file ?? asset.title})`);
     if (asset.kind === 'icon') {
-      const name = /^Icon "([^"]+)" made by /.exec(asset.credit)?.[1];
-      assert.ok(name && notice.includes(name), `NOTICE does not name the icon "${name}" (${asset.file})`);
+      // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
+      // both of its folder, and that no file of the publisher's is in one.
+      assert.ok(asset.madeByModel?.code === true && asset.licence === undefined, `${asset.file}: a symbol that is no drawing written by a model`);
+      assert.ok(notice.includes(`${asset.file.split('/').slice(0, 2).join('/')}/`), `NOTICE does not name the folder of ${asset.file}`);
     }
   }
-  const named = { 'CC-BY-3.0': 'Creative Commons Attribution 3.0', 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
+  assert.match(notice, /The symbols of the site \(public\/icons\/[^)]*\) are drawings that an AI model wrote as code \([^)]+\), after the look of the games' own symbols, which are the publisher's design/);
+  assert.match(notice, /No pixel and no path of a publisher's file is in them, and nothing was traced\./);
+  for (const script of ['src/game/signs.mjs', 'src/game/make-signs.mjs']) assert.ok(notice.includes(script) && existsSync(path.join(root, script)), `NOTICE and ${script}`);
+  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
   for (const licence of new Set(sources.flatMap((asset) => (asset.licence === undefined ? [] : [asset.licence])))) {
     assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
   }

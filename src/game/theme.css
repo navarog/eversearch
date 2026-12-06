@@ -1261,12 +1261,10 @@ body[data-es-ai-said] .kit-header__name a::before {
 
 /* ---------------------------------------------------------- inside a card */
 
-/* The symbols in card text are icons of one colour each, chosen to stand out from a card
-   (src/game/import-icons.mjs), and a card is parchment on both pages. On the credits page they stand on
-   the sheet of the page: on the dark one all of them are made lighter there by the same measure. */
-:root[data-theme='dark'] .kit-credits__thumb--icon {
-  filter: brightness(1.45);
-}
+/* A sign in a text is a drawing in its own colours with an outline of its own (src/game/make-signs.mjs):
+   one file for a light ground and for a dark one. It is shown as the file has it, on a card, which is
+   parchment on both pages, and on the sheet of the credits page, light or dark: no rule here gives it
+   another colour, makes it lighter or lays anything over it. */
 
 .es-colour {
   display: inline-flex;

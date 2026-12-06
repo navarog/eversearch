@@ -5,8 +5,9 @@
 // held by the kit's tests (test/assets.test.mjs; docs/KIT.md, "say who made each picture" and "show
 // pictures made by a model"). This site shows pictures that a model made on its owner's ruling, and
 // these tests hold what is the site's own beside that:
-//   - each symbol in a text is an icon of an open set, fetched and logged, with one colour given to
-//     it and its shape untouched (`npm run icons:make`);
+//   - each sign (a symbol in a text, a part of a card's frame) is the file `npm run icons:make`
+//     writes from the drawings of signs.mjs, an icon of the config, and on the record as written by
+//     a model, with the credit line that says after what it was drawn;
 //   - each drawing is the file `npm run drawn:make` writes, on the record with its seed, its colours
 //     and its checksum (data/drawn.json), and its entry on the credits page is the one that script
 //     writes: the model and the day as the repository's history has them, and the ruling;
@@ -16,24 +17,25 @@
 //     part in the footer marks the page's body, and the style sheet names the two for a marked body;
 //   - the sentence about what a model made is one sentence in two places, the round button and the
 //     kit's notice;
-//   - the symbols and the colour marks stand out from their ground.
+//   - the colour marks stand out from their ground.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { cardBody, creditsBody, homeBody } from '../src/kit/core/pages.ts';
 import { noticeCounts } from '../src/kit/core/sources.ts';
-import { ICONS, SET, creditOf, fetchedLines, recolour, shapeOf } from '../src/game/import-icons.mjs';
 import { AUTHOR, DAY, FOLDER, MODEL, ORNAMENTS, PREVIEW, RULING, STYLE_SHEET, isDrawn, made } from '../src/game/make-drawn.mjs';
+import { AFTER_PRINT, CREDIT, FRAME_SIGNS, IN_FILE, OPEN_RIM, OWN_FIGURE, TOKENS, TYPES, creditOf, isSign, DAY as SIGNS_DAY, FOLDER as SIGNS_FOLDER, made as madeSigns } from '../src/game/make-signs.mjs';
+import { SIGNS } from '../src/game/signs.mjs';
+import { textTokens } from '../src/game/transform.ts';
 
 const game = await loadGame();
 const record = readJson('data/sources.json');
 const sources = record.assets;
-const iconRecord = readJson('data/icons.json');
 const drawnRecord = readJson('data/drawn.json');
 
 const read = (file) => readFileSync(path.join(root, file));
@@ -57,92 +59,134 @@ function filesUnder(folder) {
   return found;
 }
 
-test('the symbols are the icons of the config, each an icon of the set by the artist the credits name', () => {
-  assert.deepEqual(Object.keys(game.icons).sort(), Object.keys(ICONS).sort(), '`icons` of config.ts and ICONS of import-icons.mjs');
-  assert.deepEqual(Object.keys(iconRecord.icons), Object.keys(ICONS), 'data/icons.json: run "npm run icons:make"');
-  assert.deepEqual(readdirSync(path.join(root, 'public/icons')).sort(), Object.keys(ICONS).map((token) => `${token}.svg`).sort());
-  const fetched = fetchedLines(text('data/icons/fetched.tsv'));
-  for (const [token, { from, colour, title }] of Object.entries(ICONS)) {
-    const artist = SET.artists[from.split('/')[0]];
-    const url = `${SET.repository}${from}.svg`;
-    const original = read(`${SET.folder}/${from}.svg`);
-    // The file is the one that was fetched: the log's line has its size and its SHA-256.
-    const line = fetched.get(url);
-    assert.ok(line, `${token}: data/icons/fetched.tsv has no fetch of ${url}`);
-    assert.match(line.time, /^20\d\d-\d\d-\d\dT\d\d:\d\d:\d\dZ$/, `${token}: the time of the fetch`);
-    assert.deepEqual({ bytes: original.length, sha256: hash('sha256', original) }, { bytes: line.bytes, sha256: line.sha256 }, `${token}: ${from}.svg is not the fetched file`);
-    // What the page gets is that file with one colour: the shape is the set's, character for character.
-    const written = text(`public/icons/${token}.svg`);
-    assert.equal(written, recolour(original.toString('utf8'), colour, creditOf(from)), `${token}: public/icons/${token}.svg was not written by icons:make`);
-    assert.ok(written.includes(` d="${shapeOf(original.toString('utf8'))}"`), `${token}: the shape`);
-    assert.equal((written.match(/<path /g) ?? []).length, 1, `${token}: one shape, and no square behind it`);
-    assert.ok(written.includes(`made by ${artist}, available on ${SET.site}, ${SET.licenceName}`), `${token}: the credit inside the file`);
-    assert.deepEqual(iconRecord.icons[token], {
-      file: `public/icons/${token}.svg`, from: `${SET.folder}/${from}.svg`, url, artist, fetched: line.time, bytes: line.bytes, sha256: line.sha256, colour,
-      written: hash('sha256', written),
-    }, `${token}: data/icons.json`);
-    // The credits page: the artist as the author, the licence, the address of the file, the set.
-    assert.deepEqual(sources.find((asset) => asset.file === `public/icons/${token}.svg`), {
-      file: `public/icons/${token}.svg`, kind: 'icon', title, author: artist, source: url, original: `${SET.folder}/${from}.svg`, licence: 'CC-BY-3.0', licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
-      credit: creditOf(from),
-    }, `${token}: its entry in data/sources.json`);
-    assert.match(creditOf(from), /Recoloured .* the shape is unchanged\. Not the game's own symbol\.$/, 'the licence asks that a change is named');
+test('the signs are the files icons:make writes: every icon of the config is one, and each is on the record as written by a model', () => {
+  const { files, entries } = madeSigns();
+  // The folder holds the signs and nothing else, and each is the file the script writes today from
+  // signs.mjs: a shape touched by hand fails here.
+  assert.deepEqual(filesUnder(SIGNS_FOLDER).sort(), files.map(({ name }) => `${SIGNS_FOLDER}/${name}`).sort());
+  assert.ok(files.length > 0);
+  for (const { name, text: written } of files) assert.equal(text(`${SIGNS_FOLDER}/${name}`), written, `${SIGNS_FOLDER}/${name} is not the file icons:make writes: run "npm run icons:make"`);
+
+  // The icons of the config are those files, each under its file's name and in the script's order:
+  // first the tokens of a text, then the signs of a card's frame and of a forest board.
+  const names = files.map(({ name }) => name.replace(/\.svg$/, ''));
+  assert.deepEqual(Object.keys(game.icons), names, '`icons` of config.ts and the files of make-signs.mjs');
+  assert.deepEqual(names, [...Object.keys(TOKENS), ...FRAME_SIGNS], 'a sign is a token of a text or a sign of the frame');
+  assert.deepEqual(FRAME_SIGNS.filter((name) => name in TOKENS), [], 'a sign of the frame that is a token of a text as well');
+  // An icon is shown as its file has it: no other file, no word in its place, and not as a shape filled with the text's colour.
+  for (const [token, icon] of Object.entries(game.icons)) assert.deepEqual(Object.keys(icon), ['alt'], `icons.${token} of config.ts`);
+  // What a text of an entry names is a token of a text, never a sign of the frame.
+  const inTexts = new Set(loadCards().flatMap((card) => ['text', 'foil', 'note'].flatMap((field) => (card[field] === undefined ? [] : textTokens(card[field])))));
+  assert.ok(inTexts.size > 3);
+  assert.deepEqual([...inTexts].filter((token) => !(token in TOKENS)), [], 'a text names a sign that is no token of a text');
+  // Each file is a drawing of signs.mjs: its own, or one taken apart or given a colour (the head of make-signs.mjs).
+  const drawn = new Set(SIGNS.map((sign) => sign.id));
+  for (const name of names) assert.ok(drawn.has(name.replace(/^symbol-/, 'type-').replace(/^open-(board|rim)$/, 'open')), `${name}: signs.mjs has no drawing for it`);
+  assert.deepEqual(FRAME_SIGNS.filter((name) => name.startsWith('symbol-')), Object.keys(TYPES).map((colour) => `symbol-${colour}`), 'a symbol for each card type');
+
+  for (const { name, title, text: written } of files) {
+    const file = `${SIGNS_FOLDER}/${name}`;
+    // The file says of itself what it is, so the words travel with it: made by a model, and after what.
+    const own = OWN_FIGURE[name.replace(/\.svg$/, '')];
+    assert.ok(written.includes(`: ${IN_FILE} ${own ? own.inFile : AFTER_PRINT}`), `${file}: the words inside the file`);
+    assert.equal((written.match(/<!--/g) ?? []).length, 1, `${file}: one comment`);
+    // A sign is shapes and colours: nothing that runs, nothing fetched from elsewhere, no picture inside it, no lettering set in a font.
+    assert.doesNotMatch(written, /<script|<style|<foreignObject|<image|<text|<tspan|<use|<a[\s>]|\bon[a-z]+\s*=|href\s*=|@import|data:|base64/i, `${file}: only shapes`);
+    const ids = new Set([...written.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id));
+    for (const [, address] of written.matchAll(/url\(([^)]*)\)/g)) assert.ok(address.startsWith('#') && ids.has(address.slice(1)), `${file}: url(${address}) leads out of the file`);
+    assert.deepEqual(written.match(/\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi), ['http://www.w3.org/2000/svg'], `${file}: an address beside the name of the SVG format`);
+
+    // Its entry on the credits page: the kit's form for a picture that a model made. The model in an
+    // author's place, how it was made, the ruling as its permission; no licence, and no address it was taken from.
+    assert.deepEqual(
+      sources.find((asset) => asset.file === file),
+      { file, kind: 'icon', title, author: MODEL, source: 'original', madeByModel: { model: MODEL, day: SIGNS_DAY, code: true }, permission: RULING, credit: creditOf(name) },
+      `${file}: its entry in data/sources.json: run "npm run icons:make"`,
+    );
+    assert.ok(title.length > 0);
   }
-  assert.equal(sources.filter((asset) => asset.kind === 'icon').length, Object.keys(ICONS).length, 'the credits list the icons in use, and no others');
-  // The folder of fetched icons holds the icons in use, the set's licence file, and nothing else.
-  assert.deepEqual(filesUnder(SET.folder).sort(), [...Object.values(ICONS).map((icon) => `${SET.folder}/${icon.from}.svg`), `${SET.folder}/license.txt`].sort());
-  // The set's own licence file came with the icons, and names the licence and the two artists.
-  const licence = read(`${SET.folder}/license.txt`);
-  const licenceLine = fetched.get(`${SET.repository}license.txt`);
-  assert.deepEqual({ bytes: licence.length, sha256: hash('sha256', licence) }, { bytes: licenceLine?.bytes, sha256: licenceLine?.sha256 }, 'license.txt is not the fetched file');
-  assert.match(licence.toString('utf8'), /Icons provided under the Creative Commons 3\.0 BY/);
-  for (const artist of new Set(Object.values(ICONS).map((icon) => SET.artists[icon.from.split('/')[0]]))) {
-    assert.match(licence.toString('utf8'), new RegExp(`^- ${artist},`, 'm'), `${artist} is a contributor the set names`);
+  // The entries are the ones the script writes, in its order and side by side, and no other entry is an icon.
+  assert.deepEqual(sources.filter(isSign), entries, 'data/sources.json: run "npm run icons:make"');
+  const first = sources.findIndex(isSign);
+  assert.deepEqual(sources.slice(first, first + entries.length), entries, 'the signs stand together in data/sources.json');
+  assert.deepEqual(sources.filter((asset) => asset.kind === 'icon'), entries, 'the credits list the signs, and no other icon');
+  assert.match(SIGNS_DAY, /^20\d\d-\d\d-\d\d$/);
+
+  // The credit line says what a sign is and what it is not: made by a model, after the look of the
+  // game's own symbol, which is the publisher's, and no file of the game in it. A sign that follows no
+  // printed symbol says that in the place of the second.
+  assert.match(CREDIT, /^AI-made for this site: drawn as code by an AI model after the look of the game's own symbol, which is the publisher's design\. No file of the game is in it\.$/);
+  assert.deepEqual(Object.keys(OWN_FIGURE), ['nightweave']);
+  for (const [name, { credit }] of Object.entries(OWN_FIGURE)) {
+    assert.ok(name in TOKENS || FRAME_SIGNS.includes(name), `${name} is no sign`);
+    assert.match(credit, /^AI-made for this site: drawn as code by an AI model\. A figure of this site's own, not drawn after the game's figure\. No file of the game is in it\.$/);
+    assert.equal(creditOf(`${name}.svg`), credit);
   }
-  assert.match(game.texts.en['credits.intro'], /icons by Lorc and Delapouite from game-icons\.net \(CC BY 3\.0\)/);
+  assert.equal(creditOf('twig.svg'), CREDIT);
+
+  // The symbol of a card type stands in the gem that the card's style sheet draws: white alone.
+  for (const colour of Object.keys(TYPES)) {
+    const written = text(`${SIGNS_FOLDER}/symbol-${colour}.svg`);
+    assert.match(written, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 48 48" fill="#fff"><!--/, `symbol-${colour}.svg: white, set once on the drawing`);
+    const shapes = written.replace(/<!--[\s\S]*?-->/, '');
+    assert.deepEqual(shapes.match(/\b(?:fill|stroke|stop-color|color|style|opacity|fill-opacity)="[^"]*"|#[0-9a-f]{3,8}\b|url\(|currentColor|rgb|hsl/gi), ['fill="#fff"'], `symbol-${colour}.svg: a colour beside the white`);
+  }
+
+  // The sign OPEN of a card's frame is the drawing of open.svg in two layers: the board without the
+  // light rim, and the rim's outlines by themselves, thinner and in the frame's tone.
+  const light = new RegExp(`${OPEN_RIM.was.colour}"[^>]*stroke-width="${OPEN_RIM.was.width}"`);
+  assert.match(text(`${SIGNS_FOLDER}/open.svg`), light, 'open.svg: the drawing as it is, with its light rim');
+  assert.doesNotMatch(text(`${SIGNS_FOLDER}/open-board.svg`), light, 'open-board.svg: the board without the rim');
+  assert.ok(!text(`${SIGNS_FOLDER}/open-board.svg`).includes(OPEN_RIM.colour), 'open-board.svg: the rim is a file of its own');
+  const rim = text(`${SIGNS_FOLDER}/open-rim.svg`).replace(/<!--[\s\S]*?-->/, '');
+  assert.deepEqual([...new Set(rim.match(/#[0-9a-f]{3,8}\b/gi))], [OPEN_RIM.colour], 'open-rim.svg: one tone');
+  assert.ok(rim.includes(`stroke-width="${OPEN_RIM.width}"`) && OPEN_RIM.width < OPEN_RIM.was.width, 'open-rim.svg: thinner than the drawing\'s rim');
+  const outlines = (svg) => [...svg.matchAll(/ d="([^"]+)"/g)].map(([, d]) => d);
+  for (const d of outlines(rim)) assert.ok(outlines(text(`${SIGNS_FOLDER}/open.svg`)).includes(d), 'open-rim.svg: an outline that open.svg does not have');
 });
 
-test('icons:make takes an icon only as it was fetched, and writes what is in the repository', () => {
-  // A scratch site: the script, the fetched icons, an empty credits file. Nothing is written into this repository.
+test('icons:make writes what is in the repository, takes away a file it does not know, and leaves the other entries of the credits as they are', () => {
+  // A scratch site: the script with what it reads, and a credits file. Nothing is written into this repository.
   const dir = mkdtempSync(path.join(tmpdir(), 'icons-make-'));
   const at = (file) => path.join(dir, file);
-  const fresh = () => {
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(at('src/game'), { recursive: true });
-    cpSync(path.join(root, 'src/game/import-icons.mjs'), at('src/game/import-icons.mjs'));
-    cpSync(path.join(root, 'data/icons'), at('data/icons'), { recursive: true });
-    writeFileSync(at('data/sources.json'), JSON.stringify({ assets: [] }));
-  };
   const make = () => {
-    const run = spawnSync(process.execPath, [at('src/game/import-icons.mjs')], { encoding: 'utf8' });
+    const run = spawnSync(process.execPath, [at('src/game/make-signs.mjs')], { encoding: 'utf8' });
     return { code: run.status, said: `${run.stdout}${run.stderr}` };
   };
+  const { files, entries } = madeSigns();
+  const others = sources.filter((asset) => !isSign(asset));
+  const before = sources.findIndex(isSign);
   try {
-    fresh();
+    mkdirSync(at('src/game'), { recursive: true });
+    for (const script of ['make-signs.mjs', 'signs.mjs', 'make-drawn.mjs']) cpSync(path.join(root, 'src/game', script), at(`src/game/${script}`));
+    mkdirSync(at('data'), { recursive: true });
+    mkdirSync(at(SIGNS_FOLDER), { recursive: true });
+    // A credits file without the signs, and a folder that holds a file the script does not write.
+    writeFileSync(at('data/sources.json'), JSON.stringify({ modelPictures: record.modelPictures, assets: others }));
+    writeFileSync(at(`${SIGNS_FOLDER}/stray.svg`), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     const good = make();
     assert.equal(good.code, 0, good.said);
-    for (const token of Object.keys(ICONS)) assert.equal(readFileSync(at(`public/icons/${token}.svg`), 'utf8'), text(`public/icons/${token}.svg`), token);
-    assert.equal(readFileSync(at('data/icons.json'), 'utf8'), text('data/icons.json'));
-    assert.deepEqual(JSON.parse(readFileSync(at('data/sources.json'), 'utf8')).assets, sources.filter((asset) => asset.kind === 'icon'));
-    const refused = (change, words, why) => {
-      fresh();
-      change();
-      const run = make();
-      assert.equal(run.code, 1, `${why}: the icon was taken`);
-      assert.match(run.said, words, why);
-      assert.equal(existsSync(at('public/icons')), false, `${why}: icons were written all the same`);
-    };
-    const first = Object.values(ICONS)[0].from;
-    const original = at(`data/icons/game-icons/${first}.svg`);
-    refused(() => writeFileSync(original, readFileSync(original, 'utf8').replace(/(\d)(?=z"\/><\/svg>)/, (digit) => String((Number(digit) + 1) % 10))), /is not the file that was fetched/, 'a shape that was touched up');
-    refused(() => writeFileSync(at('data/icons/fetched.tsv'), text('data/icons/fetched.tsv').split('\n').filter((line) => !line.endsWith(`${first}.svg`)).join('\n')), /no line of a fetch/, 'an icon that was not fetched');
-    refused(() => rmSync(original), /is missing/, 'an icon that is not there');
-    // A drawing of one's own under an icon's name, with a log line made to fit it, is still not the set's form.
-    refused(() => {
-      const own = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg>';
-      writeFileSync(original, own);
-      writeFileSync(at('data/icons/fetched.tsv'), `2026-01-01T00:00:00Z\thost\t/path\t200\t${own.length}\t${hash('sha256', own)}\t${SET.repository}${first}.svg\n${text('data/icons/fetched.tsv')}`);
-    }, /is not the file that was fetched|not the form in which the set gives its icons/, 'a file of another form');
+    assert.deepEqual(readdirSync(at(SIGNS_FOLDER)).sort(), files.map(({ name }) => name).sort(), 'the folder holds the signs, and the file the script does not know is gone');
+    for (const { name } of files) assert.equal(readFileSync(at(`${SIGNS_FOLDER}/${name}`), 'utf8'), text(`${SIGNS_FOLDER}/${name}`), name);
+    // The signs come after the last picture of the site, the other entries keep their order, and the file is the repository's.
+    const written = JSON.parse(readFileSync(at('data/sources.json'), 'utf8'));
+    assert.deepEqual(written.assets.filter((asset) => !isSign(asset)), others);
+    assert.deepEqual(written.assets.filter(isSign), entries);
+    assert.equal(written.assets.findIndex(isSign), before, 'where the signs stand among the entries');
+    assert.equal(readFileSync(at('data/sources.json'), 'utf8'), text('data/sources.json'), 'data/sources.json is the file icons:make writes');
+    // Run again over its own files, it changes nothing: the signs stay where they stand.
+    const again = make();
+    assert.equal(again.code, 0, again.said);
+    assert.equal(readFileSync(at('data/sources.json'), 'utf8'), text('data/sources.json'));
+
+    // A drawing of signs.mjs that is not built as the script takes it apart stops the script: the sign
+    // OPEN without its one light rim would be written as a board with the rim still on it.
+    const signs = readFileSync(at('src/game/signs.mjs'), 'utf8');
+    assert.ok(signs.includes(`stroke-width=\\"${OPEN_RIM.was.width}\\"`) || signs.includes(`stroke-width="${OPEN_RIM.was.width}"`), 'the drawing "open" has its rim');
+    writeFileSync(at('src/game/signs.mjs'), signs.replaceAll(`stroke-width=\\"${OPEN_RIM.was.width}\\"`, 'stroke-width=\\"8\\"').replaceAll(`stroke-width="${OPEN_RIM.was.width}"`, 'stroke-width="8"'));
+    const refused = make();
+    assert.equal(refused.code, 1, 'a drawing "open" with another rim was taken apart all the same');
+    assert.match(refused.said, /the drawing "open" is not built as it was/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -195,8 +239,8 @@ test('the drawings are the files drawn:make writes, each on the record as writte
   }
   assert.deepEqual(ornaments.map((entry) => entry.ornament), ORNAMENTS.map(({ selector }) => ({ styleSheet: STYLE_SHEET, selectors: [selector] })));
   assert.match(RULING.terms, /^Made for this site\. Shown here by the owner's ruling; not offered for reuse\.$/);
-  // No entry beside these says that a model made it: a new one is written by a script of the site, with its record.
-  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset)), []);
+  // No entry beside these and the signs (icons:make) says that a model made it: a new one is written by a script of the site, with its record.
+  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset) && !isSign(asset)), []);
 
   // The site's icon is the drawing made for the tab, a file of public/ that every page names.
   const tab = Object.values(lines).filter((drawing) => drawing.where === 'tab').map((drawing) => drawing.file);
@@ -212,7 +256,7 @@ test('the drawings are the files drawn:make writes, each on the record as writte
   assert.equal((parts.match(/t\('es\.info\.sentence'\)/g) ?? []).length, 1, 'parts.tsx shows the sentence above the search box');
   assert.match(parts, /aboveSearch: Info,\n {2}footer: Foot,/);
   const counts = noticeCounts(sources);
-  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length });
+  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length + sources.filter(isSign).length });
   const credits = creditsBody(game, sources);
   const written = [['the front page and 404.html', homeBody(game, counts.permitted, counts.model)], ['the credits', credits], ...loadCards().map((card) => [`the page of ${card.id}`, cardBody(game, card, counts.permitted, counts.model)])];
   const said = game.texts.en['footer.model'].replace(/'/g, '&#39;');
@@ -436,9 +480,9 @@ function contrast(one, other) {
   return (more + 0.05) / (less + 0.05);
 }
 
-test('the symbols and the colour marks stand out from the ground they are on, in both themes', () => {
-  // A picture that carries meaning wants 3:1 against what is behind it (WCAG 1.4.11). Each symbol and each
-  // colour mark also has its words beside it or behind it, so nothing is told by the picture alone.
+test('the colour marks stand out from the ground they are on, in both themes, and a sign is drawn as its file has it', () => {
+  // A picture that carries meaning wants 3:1 against what is behind it (WCAG 1.4.11). Each colour mark
+  // also has its words beside it or behind it, so nothing is told by the mark alone.
   const css = text('src/game/theme.css');
   const themes = {
     light: /^:root \{\n([\s\S]*?)\n\}/m.exec(css)?.[1],
@@ -452,25 +496,11 @@ test('the symbols and the colour marks stand out from the ground they are on, in
   assert.equal(contrast([255, 255, 255], [0, 0, 0]), 21);
   assert.equal(contrast([118, 118, 118], [118, 118, 118]), 1);
 
-  // The symbols stand in the text of a card, in a note on a card and in the details: on a card, which is
-  // parchment on both pages, as they are. On the credits page they stand on the page's sheet, and on the
-  // dark page one rule makes every icon lighter there by the same measure, channel by channel.
-  const lighter = Number(/^:root\[data-theme='dark'\] \.kit-credits__thumb--icon \{\n {2}filter: brightness\(([\d.]+)\);\n\}/m.exec(css)?.[1]);
-  assert.ok(lighter > 1, 'the rule that makes the icons lighter on the credits of the dark page');
-  assert.doesNotMatch(css, /\.kit-icon\b[^{]*\{[^}]*filter/, 'an icon in a card is drawn as it is, on both pages');
+  // A sign is a drawing of several colours with an outline of its own, one file for a light ground and
+  // for a dark one: no one colour of it can be held against a ground here. The style sheet paints
+  // nothing over it and changes none of its colours, in a card or on the credits page, on either page.
+  assert.doesNotMatch(css, /\.kit-(icon|credits__thumb)[\w-]*\b[^{}]*\{[^}]*\b(filter|mix-blend-mode|opacity|mask(-image)?)\s*:/, 'a rule that changes how a sign is painted');
   const faint = [];
-  for (const [token, { colour }] of Object.entries(ICONS)) {
-    for (const theme of ['light', 'dark']) {
-      for (const name of ['--es-card', '--es-card-2']) {
-        const ratio = contrast(channels(colour), ground(theme, name));
-        if (ratio < 3) faint.push(`[${token}] on ${name}, ${theme}: ${ratio.toFixed(2)}:1`);
-      }
-      const painted = channels(colour).map((value) => (theme === 'dark' ? Math.min(255, Math.round(value * lighter)) : value));
-      const ratio = contrast(painted, ground(theme, '--kit-surface'));
-      if (ratio < 3) faint.push(`[${token}] on the credits page (--kit-surface), ${theme}: ${ratio.toFixed(2)}:1`);
-    }
-  }
-  assert.deepEqual(faint, [], 'a symbol is too faint; give it another colour in ICONS of import-icons.mjs');
 
   // The colour marks stand on a card and on a chip of the colour filter: one colour each for the parchment of
   // a card on both pages, the light chip and the dark chip. Every colour of the field has one.

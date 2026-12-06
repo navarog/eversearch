@@ -163,18 +163,25 @@ down").
   is hit at its middle on a first visit and lies on no other control above the list at any width, and
   its sentence is word for word the notice's. The browser of the tests draws no tab: what a tab shows
   of the icon was looked at by nobody, and neither was a link preview on a site that shows one.
-- The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
-  (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
-  `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
-  fetched: it leaves out the set's black square and gives the shape one colour (`ICONS` in
-  `src/game/import-icons.mjs`), and writes their entries in `data/sources.json` and `data/icons.json`.
-  Edit no file in `public/icons/` or `data/icons/game-icons/`: a test compares both with the fetch log
-  (`data/icons/fetched.tsv`). The licence asks for the credit and for the change to be named: both are in
-  the credit line, on the credits page and inside each file. Each colour stands out 3:1 or more from
-  every ground an icon stands on, in both themes (a card is a light sheet on both pages; on the credits
-  of the dark page, a dark sheet, `theme.css` makes the icons lighter);
-  `test/pictures.test.mjs` computes that from `ICONS` and `theme.css`. A new symbol: the head of that
-  script says how.
+- The symbols in `public/icons/` are drawings that an AI model wrote as code after the look of the
+  game's own symbols, which are the publisher's design: a picture of the printed symbol was looked at,
+  and the drawing was written and corrected by eye. No pixel and no path of a publisher's file is in
+  one, and nothing was traced. One follows no printed symbol and says so in its credit line: the spider
+  of the Nightweave (`OWN_FIGURE`). `src/game/signs.mjs` has the shapes, and `npm run icons:make`
+  (`src/game/make-signs.mjs`) writes the files from it, and their entries in `data/sources.json` in the
+  kit's form for a picture that a model made (the model, the day, `"code": true`, the ruling as its
+  permission, no licence). Edit no file in `public/icons/`: `test/pictures.test.mjs` compares each with
+  what the script writes. Every file of the folder is an icon of the config, as the kit asks of that
+  folder: nine stand in a text as a token (`TOKENS`: twig, resin, pebble, berry, card, point, open, 4p,
+  nightweave), and nine are the signs of a card's frame and of a forest board, which no text names
+  (`FRAME_SIGNS`: any, worker, `symbol-<colour>` for each of the five card types, white for the gem
+  that a style sheet draws, and `open-board` and `open-rim`, the sign OPEN in two layers). A sign is a
+  drawing of several colours with an outline of its own, one file for a light ground and for a dark
+  one, and it is shown as the file has it: `theme.css` gives it no other colour, and the same test
+  fails for a rule that does. The signs were measured from their pixels at 16, 24 and 48 px on the
+  site's grounds when they were drawn (how many pixels of each, and how much of its edge, stand out
+  3:1); no test of the repository holds that, so a changed drawing is measured again by whoever changes
+  it. A new sign is a drawing in `signs.mjs`, with its name in that script and in the config.
 - A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
   filter). The six colours stand out 3:1 or more from a card and from a chip in both themes, held by the
   same test (the bands of the cards have darker colours of their own, under white text); on a chip that

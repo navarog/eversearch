@@ -60,10 +60,10 @@ Counted from `data/cards.json`:
 - **What the site adds of its own:** a few plain facts read from the rules text ("when played", "at game
   end"), the links between entries whose texts name each other, and for each entry the link to its page in the
   publisher's document.
-- **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
-  its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
-  and the page's background and ornaments are AI-made for this site, which every page says ("The pictures"
-  below).
+- **None of the games' art, card faces or logos, and no file of the publisher's.** The cards are drawn by
+  the site as plain text in its own layout. The symbols in a text are drawings that an AI model wrote as code
+  after the look of the games' own symbols, which are the publisher's design, and the page's background and
+  ornaments are AI-made for this site, which every page says ("The pictures" below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, and links to the publisher's documents.
@@ -164,16 +164,19 @@ in what is printed on their own cards is planned and not built.
 
 ## The pictures
 
-The site draws its own cards and shows none of the game's art, icons or logos, and nothing on it is traced,
-coloured or copied from them. Its pictures are of two kinds. The symbols in card text are the work of two
-people, and the credits page says whose. The background and the ornaments are AI-made: a model wrote them
-as code for this site, the page says so, and a record names each of them. The site has no other picture:
+The site draws its own cards and shows none of the game's art or logos and no file of the publisher's, and
+nothing on it is traced or copied from one. Its pictures are of two kinds, and an AI model wrote both as
+code for this site: the symbols, and the background with the ornaments. The page says so, the credits page
+lists each of them under "Made by an AI model", and a record names each. The site has no other picture:
 the three games, the note on what is missing and a search that finds nothing are words.
 
-- **The symbols in card text** (twig, resin, pebble, berry, card, point, open, four players or more,
-  Nightweave) are nine icons of the [game-icons.net](https://game-icons.net) set: Drop, Rock, Poker hand and
-  Hanging spider by Lorc; Wood stick, Raspberry, Round star, Open gate and Meeple group by Delapouite. The
-  set is under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They are not the game's symbols.
+- **The symbols** are drawings after the look of the game's own symbols, which are the publisher's design:
+  a picture of the printed symbol was looked at, and the drawing was written and corrected by eye. No pixel
+  and no path of a publisher's file is in one, and nothing was traced. Nine stand in a text (twig, resin,
+  pebble, berry, card, point, open, four players or more, Nightweave), and nine are the signs of a card's
+  frame and of a forest board, which no text names (any resource, the worker space, the symbol of each of
+  the five card types in white, and the sign OPEN as a board and its rim). One follows no printed symbol:
+  the spider of the Nightweave is a figure of this site's own, and its credit line says so.
 - **The background and the ornaments** are AI-made for this site: the trees behind the top of the page and
   the sprig beside the name, each drawn for the light and for the dark page, the same sprig on a tile as
   the icon in the browser's tab, the edges of the wooden bar that the search box stands on, and the ends
@@ -184,9 +187,11 @@ the three games, the note on what is missing and a search that finds nothing are
   preview is shown where no page of the site is, so the sentence stands in the picture.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
-that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The symbols
-and the colour marks stand out 3:1 or more from the grounds they are on, in both themes;
-`test/pictures.test.mjs` holds that.
+that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The colour
+marks stand out 3:1 or more from the grounds they are on, in both themes; `test/pictures.test.mjs` holds
+that. A symbol is a drawing of several colours with an outline of its own, one file for a light ground and
+for a dark one: no one colour of it can be held against a ground, and no test of the repository measures
+it ("The symbols" below).
 
 **What a model made is said on every page.** The site shows such pictures on its owner's ruling, which
 is written down in `docs/rulings/2026-12-04-pictures.md`, and it says so in three places. A round button
@@ -253,28 +258,30 @@ keep none (with a finger, with a mouse), and in four wider windows up to 3840 px
 run when a drawing, a palette or the top of the page changes.
 
 ```sh
-npm run icons:make                   # the symbols, from the fetched icons in data/icons/
+npm run icons:make                   # the symbols, from the drawings in src/game/signs.mjs
 npm run drawn:make                   # the AI-made drawings, the link-preview picture and their record
 npm run drawn:make -- --no-browser   # the same without a browser: the link-preview picture is left as it is
 ```
 
-**The symbols.** The nine files are in `data/icons/game-icons/` as they came from the set's repository
-(`game-icons/icons` on GitHub), with the set's own `license.txt` beside them. The set gives every icon as a
-white shape on a black square and says how to give it other colours. `npm run icons:make` does that and
-nothing else: it leaves the square out and gives the shape one colour, so that it reads on the light and on
-the dark page. A card is a light sheet on both pages, and an icon on it is as the file has it; on the
-credits of the dark page, where the icons stand on a dark sheet, a style rule makes them lighter. The shape
-is copied character for character, and no icon is drawn, traced or touched up here. The licence asks that a change is named: each
-credit line says "Recoloured by a script of this site; the shape is unchanged", and the same line is inside
-each file. `data/icons.json` names for each symbol the icon, its artist, the address, the time of the fetch
-and the SHA-256 of the fetched file and of the written one. A new symbol is an icon of an open set by a
-named artist, fetched and recorded the same way (the head of `src/game/import-icons.mjs` says how).
+**The symbols.** `src/game/signs.mjs` holds each drawing as SVG shapes, with what it shows in words.
+`npm run icons:make` (`src/game/make-signs.mjs`) writes the files of `public/icons/` from it and from
+nothing else, each with a comment that says what it is, and writes the entry of each in
+`data/sources.json` in the form of a picture that a model made: the model in an author's place, the day,
+that it was written as code, the owner's ruling as its permission, no licence. Seven of the frame's files
+are a drawing taken apart or given a colour: the symbol of a card type in white, for the gem that a
+card's style sheet draws, and the sign OPEN as two layers, its board and its rim. Every file of the
+folder is an icon of the config (`icons` in `src/game/config.ts`), which is what the kit asks of that
+folder, and `test/pictures.test.mjs` holds the folder, the config and the entries to the script: a shape
+touched by hand fails there. A symbol is shown as its file has it, on a card, which is a light sheet on
+both pages, and on the credits page, light or dark; no style rule gives it another colour. When they were
+drawn, the symbols were measured from their pixels at 16, 24 and 48 px on the grounds of this site (a
+card, a panel and the page, light and dark): how many pixels of a symbol, and how much of its edge, stand
+out 3:1 from the ground. No test of the repository holds that: a changed drawing is measured again by
+whoever changes it.
 
-**Where the files come from.** A picture file in `public/` that a person made was downloaded with a tool
-that keeps a log of each download: the time, the address, the size and the SHA-256 of what came. The nine
-icons and the set's licence file were fetched that way on 4 December 2026; `data/icons/fetched.tsv` has
-their log lines, and `icons:make` refuses an icon that has no line or is not the file of its line. The two
-other kinds of picture in `public/`, the drawings and the link preview, are written by `drawn:make`.
+**Where the files come from.** `public/` holds no picture that was taken from somewhere: the symbols are
+written by `icons:make`, the drawings and the link preview by `drawn:make`. The fonts came from their npm
+packages, which their entries in `data/sources.json` name.
 
 ## Publishing
 
@@ -398,7 +405,6 @@ The links between entries are read from the English texts and would stay as they
 The code is MIT (see `LICENSE`). Everdell, its names, card names, texts, rules, icons and art belong to
 Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). Every picture, icon and font on
 the site is listed with its author, source and licence in `data/sources.json` and on the site's credits page.
-The icons are by Lorc and Delapouite (game-icons.net, CC BY 3.0) and are not covered by the MIT licence
-either; the fonts are under the SIL Open Font License. The background, the ornaments and the link-preview
-picture are AI-made for this site and shown on its owner's ruling: they are not offered for reuse, and the
-MIT licence does not cover them.
+The fonts are under the SIL Open Font License. The symbols, the background, the ornaments and the
+link-preview picture are AI-made for this site and shown on its owner's ruling: they are not offered for
+reuse, and the MIT licence does not cover them.

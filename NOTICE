@@ -21,20 +21,15 @@ Nothing on it is traced, coloured or copied from them.
 data/everdell-data.json lists the documents that the entries name, and with
 them the rulebooks in the record of the data's sources.
 
-The symbols in card text are icons of the game-icons.net set
-(https://game-icons.net), licensed under the Creative Commons Attribution
-3.0 licence (https://creativecommons.org/licenses/by/3.0/):
-
-  Icons made by Lorc: Drop, Rock, Poker hand, Hanging spider.
-  Icons made by Delapouite: Wood stick, Raspberry, Round star, Open gate,
-  Meeple group.
-
-They are not the games' symbols. They were changed in one way: a script of
-this site (src/game/import-icons.mjs) left out the black square the set puts
-behind each icon and gave the shape one colour. The shapes are unchanged.
-The files as they came from the set, and the set's own licence file, are in
-data/icons/game-icons/; the entry of each icon in data/sources.json names
-the file it was made from. The MIT License does not cover them.
+The symbols of the site (public/icons/: the symbols in a text, and the signs
+of a card's frame) are drawings that an AI model wrote as code (Claude Fable
+5.2), after the look of the games' own symbols, which are the publisher's
+design; the spider of the Nightweave follows no printed figure. No pixel and
+no path of a publisher's file is in them, and nothing was traced.
+src/game/signs.mjs has the shapes, src/game/make-signs.mjs writes the files,
+and data/sources.json names each of them as made by a model. They are shown
+on the ruling of the site's owner (docs/rulings/2026-12-04-pictures.md) and
+are not offered for reuse: the MIT License does not cover them.
 
 The site shows pictures that an AI model made for it (Claude Fable 5.2, as
 the history of this repository names it): the trees behind the top of the

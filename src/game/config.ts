@@ -221,10 +221,12 @@ export const game = defineGame({
     { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
     { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
   ],
-  // The symbols that stand in a text, and the star beside a card's points. Each is an icon of the
-  // game-icons.net set, made by the artist the credits name; `npm run icons:make` writes the files
-  // (src/game/import-icons.mjs has the list, and a test holds the two lists together).
+  // The signs: every file of public/icons/. Each is a drawing that an AI model wrote as code, all but
+  // the Nightweave after the look of the game's own symbol, which is the publisher's design;
+  // `npm run icons:make` writes the files (src/game/make-signs.mjs has the list, and a test holds the
+  // two lists together).
   icons: {
+    // the symbols that stand in a text as a token, and the coin beside a card's points
     twig: { alt: 'twig' },
     resin: { alt: 'resin' },
     pebble: { alt: 'pebble' },
@@ -234,6 +236,16 @@ export const game = defineGame({
     open: { alt: 'open sign' },
     '4p': { alt: 'with 4 or more players' },
     nightweave: { alt: 'Nightweave' },
+    // the signs of a card's frame and of a forest board, which no text names
+    any: { alt: 'any resource' },
+    worker: { alt: 'worker space' },
+    'symbol-tan': { alt: 'Traveler' },
+    'symbol-green': { alt: 'Production' },
+    'symbol-red': { alt: 'Destination' },
+    'symbol-blue': { alt: 'Governance' },
+    'symbol-purple': { alt: 'Prosperity' },
+    'open-board': { alt: 'sign OPEN' },
+    'open-rim': { alt: 'rim of the sign OPEN' },
   },
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.
@@ -264,7 +276,7 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own symbol, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum.',
       'credits.model.intro':
         'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
       // An entry's author stands after its title, as a name in brackets.
@@ -469,7 +481,7 @@ export const game = defineGame({
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
       'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
       'es.missing.symbols':
-        'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
+        'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 
       // ---- the site's lines in the kit's place for them in the footer (src/game/parts.tsx)
       'es.foot.takedown': TAKE_DOWN,

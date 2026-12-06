@@ -12,7 +12,7 @@ import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../sr
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, whole as ALL_THREE } from './fixtures.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -1208,7 +1208,7 @@ test.describe('the look', () => {
     await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
   });
 
-  test('the symbols are icons that people made, with their credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
+  test('the symbols are drawings that a model wrote, each with its credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
     // The symbols of a text: each a file of public/icons, loaded, with the words of the config beside it for a screen reader.
     const levy = cardById('nightweave-plot:web-levy');
     const tokens = [...new Set([...(levy.text as string).matchAll(/\[([a-z0-9]+)\]/g)].map((match) => match[1]!))];
@@ -1224,13 +1224,15 @@ test.describe('the look', () => {
       });
       expect(width, `[${token}]`).toBeGreaterThan(0);
     }
-    // The file as it is served names who made it and under which licence: the credit travels with the icon.
+    // The file as it is served says of itself what it is, so the words travel with the sign: made by a
+    // model, and after the look of the printed symbol, or, of the one that follows none, a figure of the site's own.
     for (const token of Object.keys(game.icons)) {
       const file = await (await request.get(`${basePath}icons/${token}.svg`)).text();
-      expect(file, token).toMatch(/<!-- Icon "[^"]+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. /);
-      expect(file.match(/<path /g), token).toHaveLength(1);
+      expect(file, token).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. ]+"[^>]*><!-- [^:<>]+: AI-made\. Drawn in code by an AI model for Eversearch\. /);
+      expect(file, token).toContain(token === 'nightweave' ? "A figure of this site's own: it does not follow the game's figure, and no file of the game was copied or traced." : 'It follows the look of the symbol in the printed game; no file of the game was copied or traced.');
+      expect(file, token).not.toMatch(/<text|<image|<script|href\s*=/i);
     }
-    // A card is a light sheet on the light page and on the dark one: an icon on it is as the file has it on both.
+    // A card is a light sheet on the light page and on the dark one: a sign on it is as the file has it on both.
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
@@ -1285,30 +1287,50 @@ test.describe('the look', () => {
     await summary.click();
     // The open note says whose the symbols are and what the background is.
     await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
-    expect(text('es.missing.symbols')).toContain('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    expect(text('es.missing.symbols')).toBe('The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.');
     await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
     expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
     await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(3);
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
-    // The credits name the artist of each icon, the set and its licence, and call no icon a drawing of the site's.
+    // The credits list each sign under the heading for what a model made: the model in an author's
+    // place, the line that says after what it was drawn, the owner's ruling. No sign stands in a list
+    // that names a licence, and none names one.
     await page.goto(`${basePath}credits/`);
-    await expect(page.locator('[data-credits]')).toContainText('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    await expect(page.locator('[data-credits]')).toContainText('each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own symbol, which is the publisher\'s design');
+    const made = page.locator('[data-credits] [data-model]');
+    await expect(made).toHaveCount(1);
     const icons = page.locator('[data-credit^="public/icons/"]');
     await expect(icons).toHaveCount(Object.keys(game.icons).length);
-    for (const icon of await icons.all()) {
-      await expect(icon.locator('[data-credit-line]')).toHaveText(/^Icon ".+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. Not the game's own symbol\.$/);
-      await expect(icon.locator('a[href="https://creativecommons.org/licenses/by/3.0/"]')).toHaveCount(1);
-      await expect(icon.locator('a[href^="https://raw.githubusercontent.com/game-icons/icons/master/"]')).toHaveCount(1);
-      await expect(icon).not.toContainText(/made for this site|AI-made/);
+    await expect(made.locator('[data-credit^="public/icons/"]')).toHaveCount(Object.keys(game.icons).length);
+    await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
+    const AFTER_THE_GAME = "AI-made for this site: drawn as code by an AI model after the look of the game's own symbol, which is the publisher's design. No file of the game is in it.";
+    const OWN_FIGURE = "AI-made for this site: drawn as code by an AI model. A figure of this site's own, not drawn after the game's figure. No file of the game is in it.";
+    for (const token of Object.keys(game.icons)) {
+      const file = `public/icons/${token}.svg`;
+      const entry = made.locator(`[data-credit="${file}"]`);
+      await expect(entry, token).toHaveCount(1);
+      await expect(entry.locator('strong'), token).toHaveText(sources.find((source) => source.file === file)!.title);
+      // What the signs of one line share is said once, for all of them: the line of a sign stands in
+      // its own entry, or in the group it is a member of.
+      const said = await entry.evaluate((element) => {
+        const among = element.closest('[data-credit-group]') ?? element;
+        const words = (selector: string) => [...among.querySelectorAll(selector)].map((one) => one.textContent ?? '');
+        return { line: words('[data-credit-line]'), by: words('[data-model-by]'), ruling: words('[data-permission-by]'), licences: among.querySelectorAll('a[href*="creativecommons.org"], a[href*="/licenses/"]').length };
+      });
+      expect(said.line, token).toEqual([token === 'nightweave' ? OWN_FIGURE : AFTER_THE_GAME]);
+      expect(said.by, token).toHaveLength(1);
+      expect(said.by[0], token).toMatch(/^written as code by the AI model \S/);
+      expect(said.ruling, token).toEqual([`Shown by the decision of ${sources.find((source) => source.file === file)!.permission!.by}`]);
+      expect(said.licences, token).toBe(0);
     }
-    await expect(page.locator('[data-credits]')).not.toContainText(/drawn for/i);
-    // There the icons stand on the page's own sheet, which is dark on the dark page: one rule makes them lighter on it.
+    // There the signs stand on the page's own sheet, light on the one page and dark on the other, as their files have them.
     const small = icons.first().locator('img.kit-credits__thumb--icon');
+    await expect(small).toHaveCount(1);
     await expect(small).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(small).toHaveCSS('filter', 'brightness(1.45)');
+    await expect(small).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'light' });
   });
 
