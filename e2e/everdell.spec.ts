@@ -8,7 +8,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { SHEET_HEIGHT, holdsFramed } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
@@ -559,10 +559,13 @@ test.describe('what is known and what is not', () => {
       await expect(about.locator('[data-combine] a[data-document="emerland-rules"]')).toHaveAttribute('href', `${DOCUMENTS['emerland-rules']!.url}#page=3`);
       // The notice: the line that the site is not official, whose game it is, and the documents. Each is
       // said once in the page: the note on what goes together links its three rulebook pages and no list.
-      // After the three the kit says what a model made, in the sentence of the round button.
+      // The fourth says what the site shows of the cards, in the owner's wording, and follows the switch
+      // for the art. After the four the kit says what a model made, in the sentence of the round button.
       const notice = page.locator('.kit-footer p.kit-footer__notice');
-      await expect(notice, path).toHaveCount(4);
-      await expect(notice.nth(3), path).toHaveText(AI_MADE);
+      await expect(notice, path).toHaveCount(5);
+      await expect(notice.nth(3), path).toHaveText(PICTURES);
+      expect(PICTURES.startsWith("The site shows the art of each card's picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the publisher's permission;")).toBe(onGround.length > 0);
+      await expect(notice.nth(4), path).toHaveText(AI_MADE);
       await expect(notice.nth(0)).toHaveText(NOT_OFFICIAL);
       for (const words of ['fan site, not endorsed by', 'Tabletop Tycoon, Inc. (Tycoon Games)', 'Starling Games', DESIGNED_BY, 'belong to the publisher']) {
         await expect(notice.nth(1), path).toContainText(words);
@@ -673,7 +676,7 @@ test.describe('the line for the publisher in the footer', () => {
         await expect(line, where).toHaveText(TAKE_DOWN_WORDS);
         await expect(page.getByText('it is done the same day'), `${where}: said once`).toHaveCount(1);
         // The notice has its three paragraphs and the kit's one about what a model made, and the line is none of them.
-        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(4);
+        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(5);
         await expect(page.locator('.kit-footer > :first-child'), where).toHaveText(NOT_OFFICIAL);
         const link = line.locator('a');
         await expect(link, where).toHaveCount(1);
@@ -1114,7 +1117,7 @@ test.describe('the look', () => {
     const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
     expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`) && !art.has(path)), 'pictures asked for beside the drawings, the symbols and the art on the record').toEqual([]);
     // The build has no folder of pictures.
-    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(false);
+    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(onGround.length > 0);
   });
 
   test('the script ships the documents, the days and the count of the data, and not the record around them', () => {
@@ -1193,8 +1196,9 @@ test.describe('the look', () => {
         return { fontSize: computed.fontSize, lineHeight: computed.lineHeight, fontWeight: computed.fontWeight, textAlign: computed.textAlign, own: computed.color === getComputedStyle(document.body).color };
       });
       expect(style, at).toEqual({ fontSize: '16px', lineHeight: '24px', fontWeight: '400', textAlign: 'center', own: true });
-      // The three paragraphs of the notice, and the kit's one about what a model made, with the way to the credits.
-      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(4);
+      // The four paragraphs of the notice, and the kit's one about what a model made, with the way to the credits.
+      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(5);
+      await expect(plain.locator('[data-notice] > p').nth(3), at).toHaveText(PICTURES);
       await expect(plain.locator('[data-notice] > p[data-model-notice]'), at).toHaveText(`${AI_MADE} ${text('footer.credits')}`);
     }
     await context.close();
@@ -1318,7 +1322,9 @@ test.describe('the look', () => {
     expect(text('es.missing.symbols')).toBe('The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.');
     await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
     expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
-    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(3);
+    // And of the 48 cards in the printed card's frame: where the frame's values were read, and, while the art is shown, whose the pictures are.
+    await expect(page.locator('[data-missing] [data-frame]')).toHaveText(onGround.length > 0 ? `${text('es.missing.frame')} ${text('es.missing.art')}` : text('es.missing.frame'));
+    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(4);
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
@@ -1326,7 +1332,7 @@ test.describe('the look', () => {
     // place, the line that says after what it was drawn, the owner's ruling. No sign stands in a list
     // that names a licence, and none names one.
     await page.goto(`${basePath}credits/`);
-    await expect(page.locator('[data-credits]')).toContainText('each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own symbol, which is the publisher\'s design');
+    await expect(page.locator('[data-credits]')).toContainText('each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design');
     const made = page.locator('[data-credits] [data-model]');
     await expect(made).toHaveCount(1);
     const icons = page.locator('[data-credit^="public/icons/"]');

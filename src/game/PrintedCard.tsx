@@ -13,7 +13,7 @@
  * Nothing here is an inline drawing: every sign is a file of public/icons/, every shape a rule of the
  * style sheet.
  */
-import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useKit } from '../kit/app/context.tsx';
 import { iconFile } from '../kit/core/text.ts';
 import { CardFrame, CardTitle, IconText } from '../kit/ui/CardParts.tsx';
@@ -209,8 +209,15 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
   // The card's picture, while the art is shown: the build takes the field out of every card otherwise.
   const picture = card.picture;
   const source = picture ? sources.find((entry) => entry.file === `public/art/${picture}`) : undefined;
-  const shown = picture !== undefined && source !== undefined;
-  const face = shown && printed.type === 'construction' && sources.some((entry) => entry.file === `public/art/${faceOf(picture)}`) ? faceOf(picture) : undefined;
+  // A picture that does not load is left out, never shown broken: without a network a browser has the
+  // pictures it has shown before and no other. The card then stands as it does with the art off, its
+  // tint with the words of what the picture shows; a face that does not load leaves the plain disc.
+  // What was lost is kept with the card it was lost on: an opened card's component goes on to the next card.
+  const [lostOn, setLost] = useState<{ id: string; picture?: boolean; face?: boolean }>({ id: card.id });
+  const lost = lostOn.id === card.id ? lostOn : { id: card.id };
+  const lose = (what: 'picture' | 'face') => setLost((was) => ({ ...(was.id === card.id ? was : { id: card.id }), [what]: true }));
+  const shown = picture !== undefined && source !== undefined && !lost.picture;
+  const face = shown && !lost.face && printed.type === 'construction' && sources.some((entry) => entry.file === `public/art/${faceOf(picture)}`) ? faceOf(picture) : undefined;
 
   const main = useLinesThatFit(variant === 'grid');
   const fit = nameFit(card.name, printed.type);
@@ -341,7 +348,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
               </p>
               {face ? (
                 <span className="ec-portrait ec-portrait--face" role="img" aria-label={t('frame.portrait', { name: printed.pairing })} title={t('frame.portrait', { name: printed.pairing })}>
-                  <img src={`${art}${face}`} alt="" decoding="async" loading={variant === 'grid' ? 'lazy' : undefined} draggable={false} />
+                  <img src={`${art}${face}`} alt="" decoding="async" loading={variant === 'grid' ? 'lazy' : undefined} draggable={false} onError={() => lose('face')} />
                 </span>
               ) : (
                 <span className="ec-portrait" role="img" aria-label={t('frame.portrait.none', { name: printed.pairing })} title={t('frame.portrait.none', { name: printed.pairing })} />
@@ -350,8 +357,9 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           )}
           {files ? (
             <>
-              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(' ')} draggable={false} />
-              <img className="ec-more" data-part="art-more" {...files} alt="" aria-hidden="true" draggable={false} />
+              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(' ')} draggable={false} onError={() => lose('picture')} />
+              {/* The second copy names its files by their widths alone: the card has one picture that names the file itself. */}
+              <img className="ec-more" data-part="art-more" {...files} src={undefined} alt="" aria-hidden="true" draggable={false} />
             </>
           ) : (
             <div className="ec-pic" data-part="words">
