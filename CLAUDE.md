@@ -705,12 +705,21 @@ the light page's colours and no trees ("What may be shown" above).
 ## Publishing
 
 - The site is at `https://navarog.github.io/eversearch/`, its repository at
-  `https://github.com/navarog/eversearch`. `.github/workflows/site.yml` (the kit's starting copy; only the
-  comment at its head is this site's) builds and tests every push and every pull request, and publishes when
-  `scripts/publish.mjs` says so. The config has `deploy: { branch: 'main', onPush: true }`: a push to `main`
-  publishes, and so does a run of the workflow started by hand on `main`. No other branch, no tag and no
-  pull request does. `test/publish.test.mjs` holds the setting, the answers of the rule and the workflow's
-  shape. The repository's Pages source is "GitHub Actions".
+  `https://github.com/navarog/eversearch`. `.github/workflows/site.yml` (the kit's starting copy, with two
+  things of this site's own: the comment at its head, and the time limits of the job `build` and of its
+  browser tests, with their reasons above the jobs) builds and tests every push and every pull request,
+  and publishes when `scripts/publish.mjs` says so. The config has
+  `deploy: { branch: 'main', onPush: true }`: a push to `main` publishes, and so does a run of the
+  workflow started by hand on `main`. No other branch, no tag and no pull request does.
+  `test/publish.test.mjs` holds the setting, the answers of the rule, the workflow's shape and its
+  limits. The repository's Pages source is "GitHub Actions".
+- GitHub ends the browser tests at their step's limit, whatever the tests say: a run in which no test
+  fails is then a failed check, and on `main` a run that publishes nothing. So the limit goes by the
+  number of browser tests. `test/publish.test.mjs` has Playwright list them (no browser starts for
+  that) and fails when the step has less than twice what the slowest run measured on GitHub's runner
+  would take for them, which is well before a run meets the limit. Whoever adds browser tests and
+  sees it fail gives the step more minutes, and the job with it (its limit stays above its steps'
+  limits together), or splits the tests over several jobs.
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
 - Visits are counted without cookies, at GoatCounter (`docs/KIT.md`, "count visits without cookies"):
