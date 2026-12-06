@@ -13,7 +13,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, and `home.ts`, which the three specs share),
+  `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`, and `home.ts`, which
+  the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
@@ -416,6 +417,35 @@ page. What follows is how that works:
   the space above the row and 2 px into the space under it (`theme.css`), so the list begins no lower
   for it. `e2e/first-visit.spec.ts` holds the height, and the limits of `e2e/theme.spec.ts` the place of
   the list under a finger.
+
+## The order of a list
+
+- A list stands in groups, one for each kind, in the order of `KINDS` (`src/game/transform.ts`): critters,
+  constructions, special events, basic events, every other kind, and the forest cards last (asked by the
+  site's owner, 5 Dec 2026). Emerland's list does not tell critters from constructions: its one kind
+  stands where those two do. The games never mix, and inside a group the entries stand as the order by
+  name has them (the game, the document, the name). It is the first of `sorts` in `config.ts` (`kind`,
+  "Kind, then name"): the order of a list that no order was chosen for, which needs no name in the
+  address, the one that "Reset" leads to, and the one that "previous" and "next" in an opened entry
+  follow.
+- The kit sorts a field of the kind `oneOf` by the order its values are declared in. So the order of
+  `KINDS` is the order of the groups and of the chips of the kind filter, both: a new kind goes before
+  `forest`, and a kind moved in that list moves its group and its chip.
+- The other orders are the ones their names in an address stand for: `name` (the game, the document, the
+  name), `box`, `points`. A search ranks by how well an entry matches until an order is chosen. In
+  Emerland, which has one kind, the order by name is the same list as the first and is left out of the
+  menu ("Three games in the kit's one list" above).
+- A group has no heading. The kit's list is one list of cards of one height, each at a place worked out
+  from its number, with only the rows near the screen in the page: it has no row that is not a card. A
+  heading laid over the list by the site's styles would lie over cards, and the place that the kit
+  keeps on Back, Forward and a reload would know nothing of it. Headings are for cardsearch-kit to
+  build (rule 2 of `docs/KIT.md`). What tells the groups apart is the band of each card, which names
+  its kind.
+- `src/game/order.test.ts` holds the order for every game and every box, entry by entry, against the
+  order by name worked out without the kit's sort. `e2e/kind-order.spec.ts` holds it in the browser on
+  both test screens: the base game's five groups, all of Everdell, Duo, "previous" and "next", the menu,
+  a search, and a browser that speaks Slovak, which has a letter "ch" after "h" (the names are sorted by
+  the site's language, not the browser's). Its views are opened by their address, with the game in it.
 
 ## The look: two pages, the trees, the wood
 
