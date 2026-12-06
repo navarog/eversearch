@@ -37,7 +37,7 @@ rules, icons and art belong to the publisher.
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry
   names what is missing and shows nothing in its place, and a game gets no filter that would depend on a
   field its list does not have. For the 48 critters and constructions of the base game the frame of the
-  card shows those values, read from each card's page on the publisher's rules site; the search and the
+  card shows those values, read from each card's page on the rules site Dized; the search and the
   filters do not have them. Everdell Farshore and Everdell Silverfrost are not here: there is no official
   card list for them.
 
@@ -79,7 +79,7 @@ Counted from `data/cards.json`:
   AI-made for this site. Every page says both.
 - **What is printed on those 48 cards and the publisher's lists leave out** (card colour, cost, points,
   Unique or Common, pairing, the number in the deck, the words on the card) was read from each card's
-  own page on the publisher's rules site, with the page and the day in `data/printed.json`. It is shown
+  own page on the rules site Dized (rules.dized.com), with the page and the day in `data/printed.json`. It is shown
   in the frame and nowhere else: under the frame the entry says what the lists leave out, as every
   other entry does.
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
@@ -179,8 +179,10 @@ Extra! Extra!, the Rugwort pack or the promo cards. Everdell Duo rulebook, PDF p
 and Clarissa A. Wilson". Everdell Emerland rulebook, PDF page 12: "Design: James & Clarissa A. Wilson".
 
 **What is printed on the 48 cards of the base game** and the lists leave out is in `data/printed.json`:
-one record for each card, read from the card's own page on the publisher's rules site, with the page and
-the day. `npm run printed:pull -- <the reading's file>` writes it with its checksum, and
+one record for each card, read from the card's own page on the rules site Dized (rules.dized.com), with
+the page and the day. Dized is a site of its own and not the publisher's: these 48 records are the one
+part of the data that is not from a document of the publisher's, and they are read there on the owner's
+word (ruled by the site's owner, 5 Dec 2026). `npm run printed:pull -- <the reading's file>` writes it with its checksum, and
 `test/cards.test.mjs` holds it; it has no picture and no address of one. `data/cards.json` is not
 changed by it. The pictures are credited as the publisher's rulebook credits them: "Illustration: Andrew
 Bosley" (Everdell core game rulebook, PDF page 23).
@@ -336,7 +338,7 @@ out 3:1 from the ground. No test of the repository holds that: a changed drawing
 whoever changes it.
 
 **Where the files come from.** The files of `public/art/` are the one kind of picture that was taken
-from somewhere: the picture of each card as the card's page on the publisher's rules site showed it. A
+from somewhere: the picture of each card as the card's page on the rules site Dized showed it. A
 tool that is not in this repository cut, extended and resampled them, from records that are not public,
 and wrote `data/art.json`: for each card what was done to its picture, and its files with their size
 and SHA-256. `npm run art:make` (`src/game/make-art.mjs`) reads no picture; it holds every file to that

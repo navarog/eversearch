@@ -20,9 +20,10 @@ data/everdell-data.json lists the documents that the entries name, and with
 them the rulebooks in the record of the data's sources. The 48 critters and
 constructions of Everdell's base game are laid out as the printed card is;
 what such a card shows and the publisher's lists leave out was read from the
-card's own page on the publisher's rules site (data/printed.json names the
-page and the day). The site shows no whole card face and no logo, and uses no
-file of the publisher's as an icon.
+card's own page on the rules site Dized (rules.dized.com), which is a site
+of its own and not the publisher's (data/printed.json names the page and
+the day). The site shows no whole card face and no logo, and uses no file
+of the publisher's as an icon.
 
 The pictures in public/art/ are the art of the printed cards of Everdell's
 base game, by Andrew Bosley, and belong to Tabletop Tycoon, Inc. No licence

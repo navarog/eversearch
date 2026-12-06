@@ -63,7 +63,7 @@ test('every file of public/art/ is the one the record names, at the size it name
     assert.equal(createHash('sha256').update(file).digest('hex'), sha256, `${name} is not the file ${RECORD} names`);
     assert.deepEqual(sizeOf(file), size, `${name}: the size of the picture`);
     // A file is named after the site's own id of its card, and nothing else: no name of a file of the
-    // publisher's rules site comes into the repository.
+    // rules site comes into the repository.
     assert.match(name, /^[a-z]+(-[a-z]+)*-(\d+|face)\.webp$/, name);
   }
   // The sums the record states are the files'.
@@ -149,7 +149,7 @@ test('every picture is on the record on its ground: no licence, no permission, n
     assert.ok(face || entry.credit === CREDIT, `${entry.file}: its credit line`);
     assert.equal(face, entry.file.endsWith('-face.webp'));
     assert.match(entry.ground.done, face ? /^A round piece of the picture panel of the printed .+, cut out by a program.* Nothing in it is extended or redrawn\./ : /^The picture panel of the printed card, cut out by a program and unchanged in its middle\. Around it the picture is extended /);
-    // No sentence of an entry reads as if the publisher or its rules site had allowed the picture, and
+    // No sentence of an entry reads as if the publisher or the rules site had allowed the picture, and
     // none calls the card's art AI-made: a model extended its edges, and the entry says so in those words.
     const said = JSON.stringify(entry);
     assert.doesNotMatch(said, /permi(t|ssion)|allowed|licensed|courtesy|consent|authori[sz]ed|approved|agree|with thanks|used by/i, `${entry.file}: a word that reads as if someone had allowed it`);
@@ -205,6 +205,13 @@ test('one switch takes the art off: the build reads it, the notice follows it, a
   }
   assert.match(texts['es.info.art'], /shown without a licence/);
   assert.match(texts['es.missing.art'], /shown without a licence/);
+  // The note sends a visitor where the thing is. The credits page has the ways the edges are extended,
+  // in its sentence over the pictures, and no line for a card: the page's script gets the credit and
+  // the ground of an entry and nothing else of it. Which way it is for each card is in the record.
+  assert.match(texts['es.missing.art'], /The credits page says in what ways; which of them it is for each card is written down in the site's repository, in data\/art\.json\.$/);
+  assert.match(texts['credits.ground.intro'], /extended for this site, by an image-editing model from the printed picture or by mirroring and blurring the card's own art\./);
+  assert.doesNotMatch(texts['es.missing.art'], /credits page (says|lists|names|shows) (what|how)[^.;]* (each|every card)\b/i, 'es.missing.art: the credits page has no line for a card');
+  for (const [id, card] of lines) assert.ok(['model', 'model-part', 'mirror'].includes(card.edges), `${RECORD}, ${id}: how its edges are extended`);
 });
 
 test('NOTICE and the README say that the pictures have no licence, and the README has the steps that take the art off, with what they do not gain', () => {
@@ -244,6 +251,6 @@ test('NOTICE and the README say that the pictures have no licence, and the READM
     assert.ok(whole.includes(sentence), `README.md does not say: "${sentence}"`);
   }
   assert.match(whole, /No licence was given for (them|it|these pictures)/);
-  assert.doesNotMatch(whole, /shows none of the game's art|None of the games' art/, 'README.md still says the site shows none of the art');
+  assert.doesNotMatch(whole, /shows none of the game's art|None of the games' art/, 'README.md says that the site shows none of the art');
   assert.doesNotMatch(whole, /art (is|are) (shown|used) with (the )?permission|permission of (the publisher|Tabletop Tycoon)/i);
 });

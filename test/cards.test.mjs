@@ -8,7 +8,7 @@
 // in test/art.test.mjs.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
@@ -133,6 +133,58 @@ test('what is printed on the 48 is the record printed:pull wrote: a record for e
   assert.equal(file.split('https://').length - 1, 48, 'an address beside the pages');
   // The details of an opened card say where the frame's values were read, with the day.
   assert.match(game.texts.en['frame.read'], /\{day\}/);
+});
+
+/** Every file below a folder of the repository, as paths from its root. */
+function walk(folder) {
+  const found = [];
+  for (const item of readdirSync(path.join(root, folder), { withFileTypes: true })) {
+    const at = `${folder}/${item.name}`;
+    if (item.isDirectory()) found.push(...walk(at));
+    else found.push(at);
+  }
+  return found;
+}
+
+/**
+ * The ways a sentence makes the rules site the publisher's. Dized (rules.dized.com) is a site of its
+ * own: a reader who is told otherwise takes the 48 records for the publisher's word, and the art's
+ * source for a page of the publisher's. Read with every run of white space as one space, so a
+ * sentence that wraps is read whole.
+ */
+const THE_PUBLISHERS = [
+  /publisher(?:'|\\'|\u2019)?s?(?: own)? rules site/i,
+  /\b(?:its|their) (?:own )?rules site/i,
+  /publisher(?:'|\\'|\u2019)s(?: own)? (?:site )?(?:Dized|rules\.dized\.com)/i,
+  /(?:Dized|rules\.dized\.com)[`)]*,? (?:the|a) (?:publisher|Tabletop Tycoon|Tycoon Games|Starling Games)(?:'|\\'|\u2019)s/i,
+  /(?:Tabletop Tycoon|Tycoon Games|Starling Games)(?:, Inc\.)?(?:'|\\'|\u2019)s? (?:own )?rules site/i,
+  /official[ ]rules[ ]site/i,
+];
+
+test('the rules site is named as it names itself, Dized, and no file calls it the publisher\'s: the 48 records say they were read from Dized card pages', () => {
+  const kit = new Set(Object.keys(readJson('kit.json').files));
+  const files = ['README.md', 'CLAUDE.md', 'NOTICE', ...walk('src/game'), ...walk('data'), ...walk('docs/rulings'), ...walk('test'), ...walk('e2e'), ...walk('public')]
+    .filter((file) => !kit.has(file) && /\.(md|json|tsv|ts|tsx|mjs|css|svg|txt)$|^NOTICE$/.test(file));
+  assert.ok(files.includes('src/game/config.ts') && files.includes('data/printed.json') && files.includes('src/game/frame.css'), 'the files that are read');
+  for (const file of files) {
+    const plain = text(file).replace(/\s+/g, ' ');
+    for (const wording of THE_PUBLISHERS) {
+      const found = wording.exec(plain);
+      assert.equal(found, null, `${file} calls the rules site the publisher's: "${plain.slice(Math.max(0, (found?.index ?? 0) - 40), (found?.index ?? 0) + 60)}"`);
+    }
+  }
+  // The record: what each record is, and where the 48 were read.
+  assert.match(printed.note, /Each record is one Dized card page, a page of the rules site Dized, which is not the publisher's/);
+  assert.equal(printed.source, 'Dized card pages of Everdell: the rules site Dized, rules.dized.com');
+  // What a visitor is told names the site: under an opened card, on the link to the card's page, and
+  // in the note on what is missing.
+  for (const key of ['frame.read', 'frame.original.where', 'es.missing.frame']) assert.match(game.texts.en[key], /\bthe rules site Dized\b/, `${key} names the rules site`);
+  // Whoever copies the repository, and whoever works on it next, reads whose site it is and on whose
+  // word it was read: the rule for game data names the one exception.
+  const plain = (file) => text(file).replace(/\s+/g, ' ');
+  assert.match(plain('NOTICE'), /the rules site Dized \(rules\.dized\.com\), which is a site of its own and not the publisher's \(data\/printed\.json names the page and the day\)/);
+  assert.match(plain('README.md'), /the rules site Dized \(rules\.dized\.com\), with the page and the day\. Dized is a site of its own and not the publisher's: these 48 records are the one part of the data that is not from a document of the publisher's, and they are read there on the owner's word \(ruled by the site's owner, 5 Dec 2026\)\./);
+  assert.match(plain('CLAUDE.md'), /Game data comes from the publisher's own material only, with one exception on the owner's word \(ruled by the site's owner, 5 Dec 2026\): what is printed on the 48 base cards and the publisher's lists leave out is read from each card's page on the rules site Dized \(`rules\.dized\.com`\)\. Dized is a site of its own, not the publisher's/);
 });
 
 test('a printed text is taken apart whole: the small line, the signs above it, and every symbol as a drawing or as the words listed here', () => {

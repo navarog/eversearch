@@ -32,7 +32,7 @@ export interface Printed {
   readonly shows: string;
   readonly animal?: string;
   readonly portrait?: string;
-  /** The card's page on the publisher's rules site, and the day it was read. */
+  /** The card's page on the rules site Dized, and the day it was read. */
   readonly page: string;
   readonly read: string;
 }

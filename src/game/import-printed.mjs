@@ -6,7 +6,7 @@
 //   npm run printed:pull -- <the reading's cards.json>
 //
 // The reading is a file of its own, kept outside this repository: one record for each card page of the
-// base deck on the publisher's rules site (rules.dized.com), read on one day. The page gives the name,
+// base deck on the rules site Dized (rules.dized.com), read on one day. The page gives the name,
 // the kind and a text; the printed values were read off the card's picture on that page by eye, twice.
 // No picture and no address of a picture is copied: a record here names its card's page, and the day.
 //
@@ -102,11 +102,11 @@ const days = [...new Set(cards.map((card) => card.read))].sort();
 const record = {
   note:
     'What is printed on the 48 critters and constructions of the base game and stands in none of the publisher\'s lists. Written by src/game/import-printed.mjs; do not edit. ' +
-    'Each record is one card page of the publisher\'s rules site ("page", read on the day "read"): "name" is the name on the card, "text" the words printed on it, with a symbol written in square brackets in the reader\'s words; ' +
+    'Each record is one Dized card page, a page of the rules site Dized, which is not the publisher\'s ("page", read on the day "read"): "name" is the name on the card, "text" the words printed on it, with a symbol written in square brackets in the reader\'s words; ' +
     '"colour", "line" (Unique or Common, and the kind), "points", "copies" (the marks beside the type symbol), "cost" and "pairing" were read off the card\'s picture on that page by eye, twice; ' +
     '"shows", "animal" and "portrait" say in the reader\'s words what the card\'s picture shows; "open" is the page\'s sentence for the printed sign OPEN. ' +
     'No picture is in this file and no address of one. "written" is the SHA-256 of "cards" as written (JSON.stringify): a test computes it again.',
-  source: 'Card pages of Everdell on the publisher\'s rules site, rules.dized.com',
+  source: 'Dized card pages of Everdell: the rules site Dized, rules.dized.com',
   read: { first: days[0], last: days.at(-1) },
   reading: createHash('sha256').update(bytes).digest('hex'),
   sums: { cards: cards.length, copies: cards.reduce((sum, card) => sum + card.copies, 0) },

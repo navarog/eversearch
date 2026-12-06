@@ -22,7 +22,13 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
   `frame:make`, `printed:pull`, `art:make`):
   `kit:update` sets the kit's scripts back.
-- Game data comes from the publisher's own material only. Record where each batch came from in the commit.
+- Game data comes from the publisher's own material only, with one exception on the owner's word (ruled
+  by the site's owner, 5 Dec 2026): what is printed on the 48 base cards and the publisher's lists leave
+  out is read from each card's page on the rules site Dized (`rules.dized.com`). Dized is a site of its
+  own, not the publisher's: no file calls it the publisher's, and each such value is on the record as
+  read from a Dized card page, with the page's address and the day (`data/printed.json`).
+  `test/cards.test.mjs` fails for a file that calls it the publisher's. Record where each batch came
+  from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
   reader of the repository can look up. Say the rule, and what would go wrong without it.
@@ -219,7 +225,7 @@ down").
   - an entry of such a file in `data/sources.json` has the kit's form for a picture with neither a
     licence nor a permission (`ground`; `docs/KIT.md` has the section). It never gets a `permission`
     and never `madeByModel`: nobody allowed the picture, and it is no model's picture. No sentence of
-    the site, of a file or of a commit may read as if the publisher or its rules site had allowed it;
+    the site, of a file or of a commit may read as if the publisher or the rules site had allowed it;
   - the files and `data/art.json` are written by a tool that is not in this repository, from records
     that are not public. `data/art.json` says for each card how its edges were extended (by the
     image-editing model all round, by the model in part and by mirroring and blurring in the rest, or
@@ -559,8 +565,8 @@ Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has th
   `public/icons/`, a shape a rule of the sheet.
 - What a card's frame shows and the publisher's lists leave out (colour, cost, points, Unique or
   Common, pairing, the number in the deck, the words printed on the card, what its picture shows) is
-  in `data/printed.json`: one record for each card, read from the card's own page on the publisher's
-  rules site, with the page and the day. `npm run printed:pull -- <the reading's file>`
+  in `data/printed.json`: one record for each card, read from the card's own page on the rules site
+  Dized, with the page and the day. `npm run printed:pull -- <the reading's file>`
   (`src/game/import-printed.mjs`) writes it and its checksum; never by hand. No picture and no address
   of one is in it. `data/cards.json` is not changed by it: an opened card says under the frame what the
   lists leave out, as on every other entry, and that the frame's values were read from the card's page, with the day.

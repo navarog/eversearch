@@ -146,7 +146,7 @@ export const DESIGNED_BY =
  * What the site says on every page of the pictures on its cards: the notice's fourth paragraph (the
  * wording is the owner's). Its first two sentences are about the cards' own art and are
  * said while the art is shown (shown.ts): no licence was given for it, and no sentence of the site
- * reads as if the publisher or its rules site had allowed it. With the art off the paragraph says what
+ * reads as if the publisher or the rules site had allowed it. With the art off the paragraph says what
  * is drawn and that no art is shown.
  */
 export const ART_SAID =
@@ -493,10 +493,10 @@ export const game = defineGame({
       'frame.portrait.copy': 'A small copy of the picture on the card of its critter, {name}.',
       'frame.picture.off': 'Picture not shown',
       'frame.original': 'Original card',
-      'frame.original.where': ': {name}, on the publisher\'s rules site',
+      'frame.original.where': ': {name}, on the rules site Dized',
       'frame.or': 'or',
       'frame.read':
-        'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the publisher\'s rules site on {day}.',
+        'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the rules site Dized on {day}.',
 
       // ---- the parts of the page that are this site's own (src/game/Site.tsx)
       'es.switch.label': 'Game',
@@ -551,9 +551,9 @@ export const game = defineGame({
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
       'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
       'es.missing.frame':
-        'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the publisher\'s rules site; it is not in the search or the filters.',
+        'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the rules site Dized; it is not in the search or the filters.',
       'es.missing.art':
-        'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says what was done to each.',
+        'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says in what ways; which of them it is for each card is written down in the site\'s repository, in data/art.json.',
       'es.missing.symbols':
         'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 

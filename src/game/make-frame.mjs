@@ -914,7 +914,7 @@ ${colours}
   background: none;
   box-shadow: none;
 }
-/* under an opened card: the way to the card's page on the publisher's rules site, a finger high */
+/* under an opened card: the way to the card's page on the rules site, a finger high */
 .ec-under {
   margin: 0;
 }

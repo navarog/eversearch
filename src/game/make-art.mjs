@@ -88,7 +88,7 @@ export function made() {
         kind: 'art',
         title: width === widest ? name : `${name}, ${width} px wide`,
         author: AUTHOR,
-        // Where the card's picture was shown: the card's own page on the publisher's rules site.
+        // Where the card's picture was shown: the card's own page on the rules site Dized.
         source: print.page,
         ground: { ...GROUND, done: doneTo(card, width, record) },
         credit: CREDIT,
