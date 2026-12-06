@@ -12,7 +12,7 @@ import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../sr
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, whole } from './fixtures.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, openFilters, openGrid, openList, resultCount, whole as ALL_THREE } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -26,7 +26,7 @@ const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/
 /**
  * The list of all three with more asked of it, as the page writes its address. The site's own address
  * shows a browser that has kept nothing Everdell with the base game, so the list of all three is
- * opened by the address that names the three (`whole`, `openList`).
+ * opened by the address that names the three (`ALL_THREE`, `openList`).
  */
 const allThree = (more = '') => viewQuery(game, parseView(game, listQuery(more)));
 /** The line for the publisher in the footer, word for word, and where it stands in the page. */
@@ -143,7 +143,7 @@ test.describe('three games that do not mix', () => {
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
     await expect(tile(page, 'everdell')).toHaveAttribute('aria-current', 'true');
     await page.goBack();
-    await expect(page).toHaveURL(address(whole));
+    await expect(page).toHaveURL(address(ALL_THREE));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.goForward();
@@ -156,7 +156,7 @@ test.describe('three games that do not mix', () => {
     await tile(page, 'duo').click();
     await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
     await page.goBack();
-    await expect(page).toHaveURL(address(whole));
+    await expect(page).toHaveURL(address(ALL_THREE));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     // The remembered game is for arriving. What is typed into a list already on screen searches that list.
     await page.fill('#kit-search', 'harvester');
@@ -254,7 +254,7 @@ test.describe('three games that do not mix', () => {
       emerland: ['colour'],
     };
     for (const [id, visible] of Object.entries(groups)) {
-      await openGrid(page, id ? `?game=${id}` : whole);
+      await openGrid(page, id ? `?game=${id}` : ALL_THREE);
       await openFilters(page);
       for (const filter of game.filters) {
         const group = page.locator(`[data-filter="${filter.id}"]`);
@@ -1315,7 +1315,7 @@ test.describe('the look', () => {
   test('with a mouse, the first card is within 40 presses of Tab from the search box in every game', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the filter panel is open on a wide screen only');
     // The kit holds the list of all three to this; Everdell, with the most filters, is where it is tight.
-    for (const query of [whole, '?game=everdell', '?game=duo', '?game=emerland']) {
+    for (const query of [ALL_THREE, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.locator('#kit-search').focus();
       let presses = 0;
@@ -1343,7 +1343,7 @@ test.describe('the look', () => {
   test('the first row of cards is whole on the first screen, with a game chosen too', async ({ page }, testInfo) => {
     const screen = page.viewportSize()!.height;
     const firstCard = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().toJSON() as { top: number; height: number });
-    for (const query of [whole, '?game=everdell', '?game=duo', '?game=emerland']) {
+    for (const query of [ALL_THREE, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.evaluate(() => document.fonts.ready);
       const card = await firstCard();
@@ -1418,7 +1418,7 @@ test.describe('the look', () => {
     // answered, and this second browser has to have answered it, as the first one has (the kit's fixtures).
     if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
     const mouse = await context.newPage();
-    for (const query of [whole, '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
+    for (const query of [ALL_THREE, '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
       const finger = await top(page, query);
       expect(await top(mouse, query), `the list at ${query}`).toBe(finger);
     }
@@ -1827,7 +1827,7 @@ test.describe('the place on the page after a reload', () => {
         await page.evaluate(() => document.fonts.ready);
       };
       const places: [query: string, place: string, down: (foot: number) => number][] = [
-        [whole, '200 px down the list of all three', () => 200],
+        [ALL_THREE, '200 px down the list of all three', () => 200],
         ['?game=everdell', '200 px down Everdell', () => 200],
         ['?game=duo', 'the foot of Duo', (foot) => foot],
         ['?game=duo', '100 px above the foot of Duo', (foot) => foot - 100],
@@ -2000,7 +2000,7 @@ test.describe('the place on the page after Back and Forward', () => {
   // the browser leaves the page where it is. This holds the limit, so that it does not grow unseen.
   const LIMIT = 70;
   const pairs: [from: string, to: string][] = [
-    [whole, 'duo'],
+    [ALL_THREE, 'duo'],
     ['?game=duo', 'everdell'],
     ['?game=everdell', 'emerland'],
   ];
