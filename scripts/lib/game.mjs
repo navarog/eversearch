@@ -23,10 +23,28 @@ export async function loadBuild() {
   return (await import(file)).build;
 }
 
-/** The name under which the site keeps the visitor's answer about visit counting (src/kit/core/storage.ts). */
+/** The name under which the site keeps the visitor's answer about Google Analytics (src/kit/core/storage.ts). */
 export async function consentKey(game) {
   const { siteKey } = await import(path.join(root, 'src/kit/core/storage.ts'));
   return siteKey(game, 'consent');
+}
+
+/**
+ * Whether an address is one a visit could be counted at: Google's hosts, GoatCounter's, and the
+ * hosts of the site's own count addresses (`count` in the config). A tool of the kit that opens
+ * the built site in a browser cuts these off (`context.route(countsVisits(game), …)`): nothing it
+ * does is a visit.
+ */
+export function countsVisits(game) {
+  const own = [game.count?.visits, game.count?.views].flatMap((address) => {
+    try {
+      return typeof address === 'string' && address !== '' ? [new URL(address).hostname] : [];
+    } catch {
+      return [];
+    }
+  });
+  const known = /(^|\.)(google-analytics\.com|googletagmanager\.com|analytics\.google\.com|goatcounter\.com)$|^gc\.zgo\.at$/;
+  return (url) => known.test(url.hostname) || own.includes(url.hostname);
 }
 
 export function readJson(relative) {

@@ -94,12 +94,12 @@ test('a broken config is reported', () => {
     broken({ filters: [{ id: 'find', kind: 'toggle', field: 'rare' }] }).join('\n'),
     /filter "find": this id is taken by the kit/,
   );
-  // Names that visit counting reads from the address as words typed into a search box. `q` is one of
+  // Names that Google Analytics reads from the address as words typed into a search box. `q` is one of
   // them, and was the kit's own name for the search text: an address from then is still read.
   for (const id of ['q', 's', 'search', 'query', 'keyword']) {
     assert.match(
       broken({ filters: [{ id, kind: 'toggle', field: 'rare' }] }).join('\n'),
-      new RegExp(`filter "${id}": visit counting reads a parameter of this name as a search term`),
+      new RegExp(`filter "${id}": Google Analytics reads a parameter of this name as a search term`),
     );
   }
   assert.doesNotMatch(broken({ filters: [{ id: 'searched', kind: 'toggle', field: 'rare' }] }).join('\n'), /search term/, 'a name that only begins so is free');
@@ -292,4 +292,57 @@ test('a file of card texts may say what each of its texts is from, and of no oth
   assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, { f1: { name: 'Kladivo', $from: { name: '' } } }), [
     'translation of "f1": "$from.name" is "": a word of the site\'s own for where the text is from',
   ]);
+});
+
+test('the count without cookies: an address a browser can be sent to, on another host, and no text of it emptied', () => {
+  const counted = (count: unknown, change: Partial<AnyGame> = {}) => checkGame({ ...fixtureGame, ...change, count: count as AnyGame['count'] }).join('\n');
+  const visits = 'https://fixture.counter.example/count';
+  const views = 'https://shared.counter.example/count';
+  // What a site may write.
+  assert.equal(counted({ visits }), '');
+  assert.equal(counted({ visits, views: '' }), '');
+  assert.equal(counted({ visits, views }), '');
+  assert.equal(counted({ visits: '' }), '', 'an empty address is a count switched off');
+  assert.equal(counted({ visits: '', views: '' }), '');
+  assert.equal(counted({ visits: '', views }), '', 'the second address may wait for the first');
+  assert.equal(counted(undefined), '');
+  // The setting is an object with the two addresses and nothing else.
+  assert.match(counted(visits), /count is "https:\/\/fixture\.counter\.example\/count": \{ visits: /);
+  assert.match(counted(null), /count is null: \{ visits: /);
+  assert.match(counted([visits]), /count is a list/);
+  assert.match(counted({ visits, id: 'G-TEST123' }), /count: "id" is no setting of the count \(there are: visits, views\)/);
+  assert.match(counted({ views }), /count\.visits is undefined: a count address is like/);
+  // An address is one a request can be sent to as it stands.
+  const wrong: [string, RegExp][] = [
+    ['fixture.counter.example/count', /a count address is like 'https:\/\/<code>\.goatcounter\.com\/count';/],
+    ['http://fixture.counter.example/count', /it begins with https:\/\//],
+    ['https://name:word@fixture.counter.example/count', /it holds no name and no password/],
+    ['https://fixture.counter.example/count?p=/', /nothing follows \/count/],
+    ['https://fixture.counter.example/count?', /nothing follows \/count/],
+    ['https://fixture.counter.example/count#top', /nothing follows \/count/],
+    ['https://fixture.counter.example', /it ends in \/count/],
+    ['https://fixture.counter.example/', /it ends in \/count/],
+    ['https://fixture.counter.example/count/', /it ends in \/count/],
+    ['https://fixture.counter.example/count.js', /it ends in \/count/],
+    ['https://Fixture.Counter.example/count', /write it as a browser does, "https:\/\/fixture\.counter\.example\/count"/],
+    ['https://fixture.counter.example:443/count', /write it as a browser does/],
+    [' https://fixture.counter.example/count', /write it as a browser does/],
+    ['https://example.org/count', /on another host than the site itself/],
+  ];
+  for (const [address, problem] of wrong) {
+    assert.match(counted({ visits: address }), problem, address);
+    assert.match(counted({ visits, views: address }), new RegExp(`count\\.views is .*${problem.source}`), address);
+  }
+  assert.match(counted({ visits: 'fixture.counter.example/count' }), /count\.visits is "fixture\.counter\.example\/count": a count address is like .*; an empty address counts nothing/);
+  assert.match(counted({ visits: 7 }), /count\.visits is 7: a count address/);
+  assert.match(counted({ visits, views: null }), /count\.views is null: .*left out or empty, no page view is counted/);
+  // Page views are counted somewhere else than visits.
+  assert.match(counted({ visits, views: visits }), /count\.views is the address of count\.visits/);
+  // What the page says of the count may be worded anew, and not emptied, while the site counts.
+  const texts = (table: Record<string, string>) => ({ texts: { en: { ...fixtureGame.texts.en, ...table } } });
+  assert.equal(counted({ visits }, texts({ 'count.said': 'Visits are counted by GoatCounter, without cookies.' })), '');
+  assert.match(counted({ visits }, texts({ 'count.said': ' ' })), /texts\.en: "count\.said" is empty: a site whose visits are counted says so on the page/);
+  assert.match(counted({ visits }, texts({ 'count.consent': '' })), /texts\.en: "count\.consent" is empty/);
+  assert.equal(counted({ visits: '' }, texts({ 'count.said': '' })), '', 'a site that counts nothing says nothing');
+  assert.equal(counted(undefined, texts({ 'count.said': '' })), '');
 });

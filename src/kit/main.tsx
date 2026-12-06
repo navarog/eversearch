@@ -18,6 +18,7 @@ import { game as config } from '../game/config.ts';
 import { translations } from '../game/data.ts';
 import { App } from './app/App.tsx';
 import { KitContext, type AssetSource, type CardFaceProps, type Kit, type Parts } from './app/context.tsx';
+import { PAGE_KINDS, countVisit } from './app/count.ts';
 import { referrerGuard } from './app/leaving.ts';
 import { createStore } from './app/store.ts';
 import type { AnyCard, AnyGame } from './core/define.ts';
@@ -25,6 +26,7 @@ import { makeTranslator, translateCards, translatedTexts, type CardTranslations 
 import { languageDir, languageLocale } from './core/language.ts';
 import { cardSlugs } from './core/slugs.ts';
 import { sectionFacts } from './core/view.ts';
+import { count as countTexts } from './i18n/count.ts';
 import { en } from './i18n/en.ts';
 import './styles/kit.css';
 import '../game/theme.css';
@@ -57,8 +59,10 @@ const store = createStore(
 );
 
 const firstLanguage = game.languages[0];
+// The kit's own texts come last. A site whose visits are counted without cookies has the texts of
+// that count with them (`KIT_COUNT`: the build cuts them out of every other site).
 const translatorOf = (language: string) =>
-  makeTranslator(language, [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en], {
+  makeTranslator(language, KIT_COUNT ? [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en, countTexts] : [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en], {
     locale: languageLocale(game, language),
     dir: languageDir(game, language),
   });
@@ -138,6 +142,10 @@ createRoot(document.getElementById('root')!).render(
     <Root />
   </StrictMode>,
 );
+
+// The count without cookies, in a site that names an address for it: the visit, once for this
+// page load, by the kind of page the address opened. Nothing of the address itself is read for it.
+if (KIT_COUNT) countVisit(game, PAGE_KINDS[store.get().route.name]);
 
 // Offline after the first visit (scripts/build-pages.mjs writes sw.js).
 if (import.meta.env.PROD && game.offline && 'serviceWorker' in navigator) {

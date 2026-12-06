@@ -5,10 +5,15 @@
  *
  * Every test also watches the page: a console error, a failed request, a
  * request to any other host or an HTTP error fails the test. Requests to
- * Google Analytics are always cut off, so no test ever sends a real hit.
+ * Google Analytics are always cut off, so no test ever sends a real hit, and
+ * so is every request to another host than this machine's: none leaves the
+ * browser. A site whose visits are counted without cookies (`count` in the
+ * config) counts on its published host alone, so a test of that count shows
+ * the build under the published address and answers in the counter's place
+ * (`test.use({ published: true })`): neither host is ever asked.
  */
 import { existsSync, readFileSync } from 'node:fs';
-import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
 import { game as config } from '../src/game/config.ts';
 import { GRID_GAP, gridColumns, gridTightWidths, groundShown, withBuild, type AnyCard, type AnyGame, type BuildConfig } from '../src/kit/core/define.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
@@ -114,22 +119,195 @@ export function cardTranslations(language: string): Record<string, { name?: stri
 export const ANALYTICS = /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/;
 
 /**
+ * The site's count addresses (`count` in the config): where its visits are counted without cookies,
+ * and its page views; `''` for one the site does not name. With no address for visits there is none
+ * for page views either.
+ */
+const visitsAt = typeof game.count?.visits === 'string' ? game.count.visits : '';
+export const countAt = { visits: visitsAt, views: visitsAt !== '' && typeof game.count?.views === 'string' ? game.count.views : '' } as const;
+/** The addresses the site counts at: none, one or two. */
+export const countAddressList: readonly string[] = [countAt.visits, countAt.views].filter((address) => address !== '');
+/** Whether a request goes to one of the site's count addresses. */
+const toCountAddress = (url: URL): boolean => countAddressList.includes(url.origin + url.pathname);
+/**
+ * The hosts of a counter: the site's count addresses, GoatCounter's own hosts and the host its
+ * script is served from. No browser test ever sends a request to one of them.
+ */
+const COUNTER_HOSTS = /(^|\.)goatcounter\.com$|^gc\.zgo\.at$/;
+const countHosts = countAddressList.map((address) => new URL(address).hostname);
+export const isCounter = (address: string | URL): boolean => {
+  const { hostname } = new URL(address);
+  return COUNTER_HOSTS.test(hostname) || countHosts.includes(hostname);
+};
+
+/** What a context's fixtures cut off, as it comes. */
+interface CutOff {
+  readonly analytics: string[];
+  readonly counter: string[];
+  readonly elsewhere: string[];
+}
+const cutOffIn = new WeakMap<BrowserContext, CutOff>();
+/**
+ * The requests of a prepared context that never left the browser: those to a counter's hosts
+ * (`counter`) and those to any other host than this machine's (`elsewhere`), as they come.
+ */
+export const cutOff = (context: BrowserContext): CutOff => cutOffIn.get(context) ?? { analytics: [], counter: [], elsewhere: [] };
+
+/** This machine's server, where the build is served under the base path (`baseURL` of the Playwright config). */
+const localOrigin = (): string => new URL(base.info().project.use.baseURL ?? 'http://127.0.0.1').origin;
+
+/**
  * For a spec that opens a browser context of its own (`browser.newContext()`): what the context of every
- * other test gets from these fixtures. Google's hosts are cut off, and a site that counts visits finds the
- * question answered "no" ahead of time, so the page does not ask it and nothing stands above the search box
- * that the other tests do not have there. With `'ask'` the question is left to the test. Returns the
- * requests to Google that were cut off, as they come.
+ * other test gets from these fixtures. Google's hosts are cut off, and so are the hosts of a counter and
+ * every other host than this machine's: a request to one is stopped before it leaves the browser, and
+ * the page sees a request that failed. A site with Google Analytics finds the question answered "no"
+ * ahead of time, so the page does not ask it and nothing stands above the search box that the other
+ * tests do not have there. With `'ask'` the question is left to the test. Returns the requests to
+ * Google that were cut off, as they come; `cutOff(context)` has the others.
  */
 export async function prepareContext(context: BrowserContext, consent: 'denied' | 'ask' = 'denied'): Promise<string[]> {
-  const analytics: string[] = [];
+  const stopped: CutOff = { analytics: [], counter: [], elsewhere: [] };
+  cutOffIn.set(context, stopped);
+  // The route that is added last is asked first: so the widest one first.
+  const local = localOrigin();
+  await context.route(
+    (url) => /^https?:$/.test(url.protocol) && url.origin !== local,
+    (route) => {
+      stopped.elsewhere.push(route.request().url());
+      return route.abort('blockedbyclient');
+    },
+  );
+  await context.route(isCounter, (route) => {
+    stopped.counter.push(route.request().url());
+    return route.abort('blockedbyclient');
+  });
   await context.route(ANALYTICS, (route) => {
-    analytics.push(route.request().url());
+    stopped.analytics.push(route.request().url());
     return route.abort();
   });
   if (game.analytics && consent === 'denied') {
     await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
   }
-  return analytics;
+  return stopped.analytics;
+}
+
+// ---- The published site, and a stand-in for the counter
+
+/** The site's address as it is published: where its visits are counted, and nowhere else. */
+export const publishedHome = `${game.site.origin}${basePath}`;
+
+/**
+ * A route that answers for another host, for as long as its context is open. A test may end, or
+ * close a context of its own, while a request of the page is still on its way (a picture, a font, a
+ * count). The context then closes under the route: what the route asks of it fails, and Playwright
+ * takes what a route throws for a failure of the test. So what is thrown once the context closes is
+ * dropped: the request was left behind, not refused. While the context is open it is thrown on.
+ */
+function whileOpen(context: BrowserContext, answer: (route: Route) => Promise<unknown>): (route: Route) => Promise<void> {
+  return async (route) => {
+    try {
+      await answer(route);
+    } catch (error) {
+      if (!context.isClosed()) throw error;
+    }
+  };
+}
+
+/**
+ * Shows the build under another host's name in this context (left out: the site's published one):
+ * every request to that host is answered by this machine's server, which serves `dist/` the way the
+ * host does (the base path, a folder's page, `404.html`). The host itself is never asked.
+ *
+ * For a context whose service worker is blocked, as every test is given it (`serviceWorkers: 'block'`
+ * in `playwright.config.ts`): a route is not shown the requests a service worker takes, and under
+ * that host's name those would ask the host itself.
+ */
+export async function showBuildAt(context: BrowserContext, origin: string = game.site.origin): Promise<void> {
+  const local = localOrigin();
+  await context.route(
+    (url) => url.origin === origin,
+    whileOpen(context, async (route) => {
+      const url = new URL(route.request().url());
+      const response = await context.request.fetch(local + url.pathname + url.search, { method: route.request().method(), maxRedirects: 0, failOnStatusCode: false });
+      await route.fulfill({ response });
+    }),
+  );
+}
+
+/** A request as the stand-in for the counter was sent it, whole. */
+export interface Counted {
+  readonly method: string;
+  /** The address as it was sent, with its query. */
+  readonly url: string;
+  /** The count address it went to. */
+  readonly address: string;
+  /** The fields of its query. */
+  readonly fields: Readonly<Record<string, string>>;
+  /** Every header the browser sent with it, a cookie too. */
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: string | null;
+}
+/**
+ * How the stand-in answers: as the counter does (`'ok'`), with a status (429 where a browser sends
+ * too much, 500), not at all (`'refused'`, or `'hanging'`: never answered), or `'none'`: no stand-in,
+ * so the request is stopped like any other to a host that is not this machine's.
+ */
+export type CounterAnswer = 'ok' | 429 | 500 | 'refused' | 'hanging' | 'none';
+const countedIn = new WeakMap<BrowserContext, Counted[]>();
+/** The cookie the stand-in's answer sets: a browser that kept a cookie of the counter's would have this one. */
+export const STAND_IN_COOKIE = 'from-the-stand-in';
+
+/**
+ * Stands in for the counter in this context: every request to one of the site's count addresses is
+ * answered here and kept, whole. The answer sets a cookie of the stand-in's own, to show that the
+ * browser keeps none. Returns what it was sent, as it comes; a second call changes how it answers
+ * and keeps the list.
+ */
+export async function standInForCounter(context: BrowserContext, answer: CounterAnswer = 'ok'): Promise<Counted[]> {
+  let counted = countedIn.get(context);
+  if (!counted) countedIn.set(context, (counted = []));
+  const kept = counted;
+  await context.unroute(toCountAddress);
+  if (answer === 'none') return kept;
+  await context.route(
+    toCountAddress,
+    whileOpen(context, async (route) => {
+      const request = route.request();
+      const url = new URL(request.url());
+      kept.push({
+        method: request.method(),
+        url: request.url(),
+        address: url.origin + url.pathname,
+        fields: Object.fromEntries(url.searchParams),
+        headers: await request.allHeaders(),
+        body: request.postData(),
+      });
+      if (answer === 'refused') return route.abort('connectionrefused');
+      if (answer === 'hanging') return undefined;
+      return route.fulfill({
+        status: answer === 'ok' ? 200 : answer,
+        contentType: 'text/plain',
+        headers: { 'set-cookie': `${STAND_IN_COOKIE}=1; Path=/; Max-Age=3600; Secure; SameSite=None`, 'access-control-allow-origin': '*' },
+        body: '',
+      });
+    }),
+  );
+  return kept;
+}
+
+/** What a browser keeps: the cookies of every host, and for the page every name in a storage of its own. */
+export async function keptInBrowser(page: Page): Promise<{ cookies: string[]; documentCookie: string; localStorage: string[]; sessionStorage: string[]; indexedDB: string[]; caches: string[]; workers: number }> {
+  return {
+    cookies: (await page.context().cookies()).map((cookie) => `${cookie.name} (${cookie.domain})`).sort(),
+    ...(await page.evaluate(async () => ({
+      documentCookie: document.cookie,
+      localStorage: Object.keys(localStorage).sort(),
+      sessionStorage: Object.keys(sessionStorage).sort(),
+      indexedDB: (await indexedDB.databases()).map((database) => database.name ?? '').sort(),
+      caches: (await caches.keys()).sort(),
+      workers: (await navigator.serviceWorker.getRegistrations()).length,
+    }))),
+  };
 }
 
 export interface Watch {
@@ -137,24 +315,42 @@ export interface Watch {
   readonly problems: string[];
   /** Requests the page tried to send to Google Analytics (all cut off). */
   readonly analytics: string[];
+  /**
+   * What the stand-in for the counter was sent, as it comes: in a test that shows the build as the
+   * published site (`test.use({ published: true })`). Always empty in every other test.
+   */
+  readonly counted: Counted[];
   /** Problems a test expects, such as the 404 of an unknown address. */
   allow(pattern: RegExp): void;
 }
 
-export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask' }>({
-  // Sites that count visits ask first; most tests answer "no" ahead of time.
+export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask'; published: boolean }>({
+  // Sites with Google Analytics ask first; most tests answer "no" ahead of time.
   consent: ['denied', { option: true }],
+  // Whether the test sees the build under the site's published address, with a stand-in for the
+  // counter: for a test of the count without cookies. Every other test sees it on this machine,
+  // where nothing is counted.
+  published: [false, { option: true }],
   watch: [
-    async ({ context, page, baseURL, consent }, use) => {
+    async ({ context, page, baseURL, consent, published }, use) => {
       const problems: string[] = [];
       const allowed: RegExp[] = [];
       const origin = new URL(baseURL!).origin;
       const analytics = await prepareContext(context, consent);
+      let counted: Counted[] = [];
+      if (published) {
+        await showBuildAt(context);
+        counted = await standInForCounter(context);
+      }
+      // The page's own host: this machine, and in a test of the published site its host too.
+      const own = (url: string) => new URL(url).origin === origin || (published && new URL(url).origin === game.site.origin);
       page.on('console', (message) => {
         if (message.type() !== 'error') return;
         // The analytics request cut off above shows up as a resource that failed to load.
-        if (ANALYTICS.test(message.location().url)) return;
-        problems.push(`console error: ${message.text()}`);
+        const { url } = message.location();
+        if (ANALYTICS.test(url)) return;
+        // A resource of another address that failed is named with it, so that a test can expect that one alone.
+        problems.push(`console error: ${message.text()}${/^https?:/.test(url) && !own(url) ? ` (${url})` : ''}`);
       });
       page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
       page.on('requestfailed', (request) => {
@@ -168,18 +364,21 @@ export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask' }>({
       });
       page.on('request', (request) => {
         const url = request.url();
-        if (/^https?:/.test(url) && new URL(url).origin !== origin && !ANALYTICS.test(url)) {
+        // In a test of the published site a request to a count address is the stand-in's to answer.
+        if (/^https?:/.test(url) && !own(url) && !ANALYTICS.test(url) && !(published && toCountAddress(new URL(url)))) {
           problems.push(`request to another host: ${url}`);
         }
       });
 
-      await use({ problems, analytics, allow: (pattern) => allowed.push(pattern) });
+      await use({ problems, analytics, counted, allow: (pattern) => allowed.push(pattern) });
 
       expect(
         problems.filter((problem) => !allowed.some((pattern) => pattern.test(problem))),
         'console errors, failed requests, HTTP errors or requests to other hosts',
       ).toEqual([]);
       if (!game.analytics) expect(analytics, 'requests to Google Analytics').toEqual([]);
+      // Only the published site counts, and a test of it answers in the counter's place.
+      if (!published) expect(cutOff(context).counter, 'requests to a counter from a build that is not the published site').toEqual([]);
     },
     { auto: true },
   ],

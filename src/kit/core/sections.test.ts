@@ -221,7 +221,7 @@ test('a config with sections is checked', () => {
   assert.match(withSections({ id: 'sort', field: 'kind' }), /sections\.id "sort": this name is taken by the kit/);
   assert.match(withSections({ id: 'find', field: 'kind' }), /sections\.id "find": this name is taken by the kit/);
   for (const id of ['q', 's', 'search', 'query', 'keyword']) {
-    assert.match(withSections({ id, field: 'kind' }), new RegExp(`sections\\.id "${id}": visit counting reads a parameter of this name as a search term`));
+    assert.match(withSections({ id, field: 'kind' }), new RegExp(`sections\\.id "${id}": Google Analytics reads a parameter of this name as a search term`));
   }
   assert.match(withSections({ id: 'My Shelf', field: 'kind' }), /sections\.id is "My Shelf": lower-case letters and digits/);
   assert.match(withSections({ id: 'shelf', field: 'nope' }), /sections\.field: no field "nope"/);

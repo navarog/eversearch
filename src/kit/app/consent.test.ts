@@ -48,7 +48,7 @@ function windowWithCookies(hostname: string, cookies: Record<string, string>) {
   return { win: win as unknown as Window, written };
 }
 
-test("a no deletes the cookies that the counting left: the site's own, and the shared one when no other site of the host has one", () => {
+test("a no deletes the cookies that Google Analytics left: the site's own, and the shared one when no other site of the host has one", () => {
   // This site's cookie, and the one every counting site of the host shares.
   assert.deepEqual(analyticsCookies(['theme', '_ga', '_ga_TEST123', 'other'], analytics), ['_ga', '_ga_TEST123']);
   // Another site of the host counts as well: `_ga` is not this site's to delete, nor is the other's own.
@@ -64,7 +64,7 @@ test("a no deletes the cookies that the counting left: the site's own, and the s
   assert.deepEqual(written, [...everywhere.map((domain) => gone('_ga', domain)), ...everywhere.map((domain) => gone('_ga_TEST123', domain))]);
   assert.equal((win as unknown as Record<string, unknown>)['ga-disable-G-TEST123'], true, 'and the switch is set as before');
 
-  // Nothing of the counting in the browser: nothing is written. A browser without cookies is no error.
+  // Nothing of Google Analytics in the browser: nothing is written. A browser without cookies is no error.
   const none = windowWithCookies('example.org', { theme: 'dark' });
   stopAnalytics(analytics, none.win);
   assert.deepEqual(none.written, []);

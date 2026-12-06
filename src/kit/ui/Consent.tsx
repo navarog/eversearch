@@ -1,5 +1,5 @@
 /**
- * The question about visit counting, asked before anything is counted.
+ * The question about Google Analytics, asked before anything is sent to Google.
  *
  * On a first visit it stands in the page, after the header and before the
  * search box and the list: it covers nothing, and the keyboard gets to it
@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 import { useKit } from '../app/context.tsx';
 import { useClickBeside } from './beside.ts';
+import { QuestionWords } from './Count.tsx';
 
 /** `byKeyboard`: the answer was given with Enter or Space, not with a pointer. */
 export type OnAnswer = (agreed: boolean, byKeyboard: boolean) => void;
@@ -19,7 +20,8 @@ function Question({ onAnswer }: { onAnswer: OnAnswer }) {
   const { t } = useKit();
   return (
     <>
-      <p>{t('consent.text')}</p>
+      {/* Where visits are counted without cookies anyway, the question says so first. */}
+      {KIT_COUNT ? <QuestionWords /> : <p>{t('consent.text')}</p>}
       <div className="kit-consent__buttons">
         {/* A click that no pointer made (detail 0) came from the keyboard. */}
         <button type="button" className="kit-button" data-consent-answer="no" onClick={(event) => onAnswer(false, event.detail === 0)}>

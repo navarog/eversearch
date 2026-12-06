@@ -2563,14 +2563,14 @@ test.describe('theme and looks', () => {
 test.describe('a browser that gives the page no storage', () => {
   // A browser may refuse a page its storage, and nothing can be kept then. The page is there all the
   // same: the kit reads and writes the storage for the theme, the groups of filters, the section, the
-  // language, the answer about visit counting and the places in the list, and each of them does
+  // language, the answer about Google Analytics and the places in the list, and each of them does
   // without. Three forms of it, the first two as Chromium was seen to do it:
   //  - with all site data blocked, `localStorage` and `sessionStorage` throw where they are named,
   //    and a service worker is refused when it is registered;
   //  - in a frame without `allow-same-origin` they throw the same, and so do the cookies and the read
   //    of `navigator.serviceWorker`;
   //  - a storage that is there and throws at every call.
-  // The fixtures leave the storage alone here: a site that counts visits asks its question, as it
+  // The fixtures leave the storage alone here: a site with Google Analytics asks its question, as it
   // does of such a visitor.
   test.use({ consent: 'ask' });
 
@@ -2696,7 +2696,7 @@ test.describe('a browser that gives the page no storage', () => {
         await page.locator(`[data-sections] [data-section="${firstSection}"]`).click();
         await expect.poll(() => resultCount(page)).toBe(listed.length);
       }
-      // The answer about visit counting, in a game that asks: taken, for this page.
+      // The answer about Google Analytics, in a game that asks: taken, for this page.
       const question = page.locator('[data-consent="page"]');
       if (game.analytics) {
         await expect(question).toBeVisible();
@@ -2787,7 +2787,7 @@ test.describe('offline and privacy', () => {
   });
 
   test('a spec that opens a browser context of its own is not asked the question, with the helper of the fixtures', async ({ browser, contextOptions, baseURL }) => {
-    test.skip(!game.analytics, 'the game does not count visits');
+    test.skip(!game.analytics, 'the game has no Google Analytics');
     // The control: a context as it comes is asked. (Google's hosts are cut off there too: no test sends a hit.)
     const bare = await browser.newContext({ ...contextOptions, baseURL });
     await bare.route(ANALYTICS, (route) => route.abort());
@@ -2898,7 +2898,7 @@ test.describe('offline and privacy', () => {
     expect(await follow('[data-test-link]')).toBeUndefined();
 
     // A card opened in a new tab is a page of this site, loaded anew: it is told the site and no more
-    // (and a site that counts visits has nothing of the view to report from there).
+    // (and a site with Google Analytics has nothing of the view to report from there).
     const inNewTab = async (open: () => Promise<unknown>) => {
       const opened = context.waitForEvent('page');
       await open();
@@ -2962,7 +2962,7 @@ test.describe('offline and privacy', () => {
     expect(await follow(source)).toBe(`${origin}/`);
   });
 
-  test("Back stops at the kit in a game that counts visits; in one that counts nothing the site's own listeners hear it as before", async ({ page }) => {
+  test("Back stops at the kit in a game with Google Analytics; in one without the site's own listeners hear it as before", async ({ page }) => {
     // Three listeners as a site's own code might add them: before the kit starts, capturing and not, and after.
     type Heard = { first: number; plain: number; late: number };
     await page.addInitScript(() => {
@@ -2982,17 +2982,17 @@ test.describe('offline and privacy', () => {
     await expect.poll(() => resultCount(page)).toBe(listed.length);
     const heard = await page.evaluate(() => (window as unknown as { heard: Heard }).heard);
     if (!game.analytics) expect(heard).toEqual({ first: 1, plain: 1, late: 1 });
-    // Counting visits: what listens after the kit is not told, and what listened before it in the
+    // With Google Analytics: what listens after the kit is not told, and what listened before it in the
     // capturing phase is (docs/KIT.md). A listener from before the kit that is not capturing is told
     // in some browsers and not in others, by the order in which they call the listeners of a window.
     else expect({ ...heard, plain: 0 }).toEqual({ first: 1, plain: 0, late: 0 });
   });
 
-  test.describe('when the game counts visits', () => {
+  test.describe('when the game has Google Analytics', () => {
     test.use({ consent: 'ask' });
 
     test('an answer given to another site on the same host is no answer here', async ({ page, context, watch }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       // What another site made from the kit left in the host's storage, and what kit 0.1.0 left there.
       await context.addInitScript(() => {
         localStorage.setItem('kit:/some-other-site/:consent', 'granted');
@@ -3013,7 +3013,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('nothing goes to Google before the visitor agrees', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       const banner = page.locator('[data-consent]');
       await expect(banner).toBeVisible();
@@ -3030,7 +3030,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('after a yes the tag loads, and the answer is remembered', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       await page.locator('[data-consent-answer="yes"]').click();
       await expect.poll(() => watch.analytics.length).toBeGreaterThan(0);
@@ -3138,7 +3138,7 @@ test.describe('offline and privacy', () => {
     const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
 
     test('a tag that reports every address it is given or shown learns nothing of the view', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       const tag = await standIn(page);
       const word = encodeURIComponent(e2e.search.query).replace(/%20/g, '+');
       const searched = new RegExp(`[?&]find=${word.replace(/\+/g, '\\+')}(&|$)`);
@@ -3443,7 +3443,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('a language picked before the answer rides in the address, and the tag that a yes brings learns nothing of it', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       test.skip(game.languages.length < 2, 'the game has one language');
       const tag = await standIn(page);
       await openList(page);
@@ -3524,7 +3524,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('on a first visit the question stands in the page before the list, and covers nothing', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       const question = page.locator('[data-consent]');
       await expect(question).toBeVisible();
@@ -3576,7 +3576,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('from a phone held sideways to a desk, each answer of the question stands on one line, inside the question', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       // Where the row of the answers stands beside the question it is as narrow as its words (with the
       // kit's English ones from 568 to 646 px). An answer of two words must not break in two there:
       // the row has all the room of the line below. Narrower than 480 px the row has a line to itself
@@ -3614,7 +3614,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('on a first visit the groups of filters and the links of the credits are hit at their middle and work, at the width of this screen and at one between a desk and a phone', async ({ page, isMobile }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       // The question unanswered, at 1280 px and at 1000 px on the desktop and at 390 px on the phone: at
       // a width in between a page is laid out as at neither end, and the question stands where it has the room.
       const own = page.viewportSize()!;
@@ -3699,7 +3699,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('an answer with a pointer leaves the focus on the part that follows the question: not in the search box, and not on nothing', async ({ page, hasTouch }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       const no = page.locator('[data-consent="page"] [data-consent-answer="no"]');
       // A tap where the screen is touched, a click elsewhere.
@@ -3728,7 +3728,7 @@ test.describe('offline and privacy', () => {
 
     for (const next of ['a press of Tab', 'a click on words'] as const) {
       test(`on a page without a search bar an answer with a pointer leaves the focus on the page's contents, and ${next} takes it on for good`, async ({ page, hasTouch }) => {
-        test.skip(!game.analytics, 'the game does not count visits');
+        test.skip(!game.analytics, 'the game has no Google Analytics');
         await page.goto(`${basePath}credits/`);
         await expect(page.locator('[data-credits]')).toBeVisible();
         const no = page.locator('[data-consent="page"] [data-consent-answer="no"]');
@@ -3764,7 +3764,7 @@ test.describe('offline and privacy', () => {
     }
 
     test('the keyboard gets to the question before the search box, the sections and a part of the site, and an answer from it goes on to the search box', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       await expect(page.locator('[data-consent]')).toBeVisible();
       const stops: string[] = [];
@@ -3788,7 +3788,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('opened again from the footer the question is a dialog: Esc leaves the answer, an answer closes it, the focus returns', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       await page.locator('[data-consent-answer="no"]').click();
       await expect(page.locator('[data-consent]')).toHaveCount(0);
@@ -3825,7 +3825,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('a click on the reopened question itself, on its edge or between its parts, is no answer and leaves it open; a click beside it closes it', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       await page.locator('[data-consent-answer="no"]').click();
       await expect(page.locator('[data-consent]')).toHaveCount(0);
@@ -3880,7 +3880,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('opened from the footer before it was answered, the question in the page stays, and the page behind the dialog does not move', async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       const inPage = page.locator('[data-consent="page"]');
       await expect(inPage).toBeVisible();
@@ -3908,7 +3908,7 @@ test.describe('offline and privacy', () => {
     });
 
     test('a yes after a no in the same visit counts from then on', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       await openList(page);
       // Google's own switch for this page: while it is true, a loaded tag sends nothing.
       const stopped = () => page.evaluate((id) => (window as unknown as Record<string, unknown>)[`ga-disable-${id}`], game.analytics!.id);
@@ -3920,8 +3920,8 @@ test.describe('offline and privacy', () => {
       expect(await stopped(), 'the switch that the "no" set').toBe(false);
     });
 
-    test("a no deletes the cookies that the counting left: the site's own, and the shared one when no other site of the host has one", async ({ page }) => {
-      test.skip(!game.analytics, 'the game does not count visits');
+    test("a no deletes the cookies that Google Analytics left: the site's own, and the shared one when no other site of the host has one", async ({ page }) => {
+      test.skip(!game.analytics, 'the game has no Google Analytics');
       const own = `_ga_${game.analytics!.id.replace(/^G-/, '')}`;
       const cookies = () => page.evaluate(() => document.cookie.split('; ').map((cookie) => cookie.split('=')[0]).filter(Boolean).toSorted());
       const leave = (names: string[]) => page.evaluate((all) => all.forEach((name) => (document.cookie = `${name}=GA1.1.1.2; path=/; max-age=3600`)), names);

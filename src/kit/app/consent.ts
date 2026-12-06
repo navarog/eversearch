@@ -1,5 +1,5 @@
 /**
- * Visit counting is off unless a game switches it on, and even then nothing
+ * Google Analytics is off unless a game switches it on, and even then nothing
  * is loaded or sent before the visitor agrees. The answer is remembered for
  * this site alone (sites on one host share its storage: core/storage.ts),
  * with the day it was given; a browser that sends the Global Privacy Control
@@ -155,7 +155,7 @@ export function loadAnalytics(analytics: AnalyticsConfig, win: Window = window, 
 
 /**
  * The names of this site's Google Analytics cookies among `names`. `_ga_<id>` is the site's own.
- * `_ga` is shared by every site of the host that counts visits, so it is the site's to delete only
+ * `_ga` is shared by every site of the host with Google Analytics, so it is the site's to delete only
  * when no other site's `_ga_<id>` is left beside it.
  */
 export function analyticsCookies(names: readonly string[], analytics: AnalyticsConfig): string[] {
@@ -166,7 +166,7 @@ export function analyticsCookies(names: readonly string[], analytics: AnalyticsC
 
 /**
  * After a "no": stops a tag that an earlier "yes" already loaded on this page, and deletes the
- * cookies that the counting left in the browser, on this visit or an earlier one. The tag keeps them
+ * cookies that Google Analytics left in the browser, on this visit or an earlier one. The tag keeps them
  * for the widest domain it may (the host, or a domain above it), so each is deleted for the host and
  * for every domain above it; the browser ignores the ones the page has no say over.
  */

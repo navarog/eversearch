@@ -17,7 +17,7 @@ import { RESERVED_PARAMS, type AnyGame } from './define.ts';
 import { EMPTY_VIEW, defaultSection, fitView, sectionOf, sectionSorts, sectionValues, type SectionFacts, type ViewState } from './view.ts';
 
 /**
- * The search text in the address. Not `q`: visit counting (Google's tag, with "Site search" on in the
+ * The search text in the address. Not `q`: Google Analytics (its tag, with "Site search" on in the
  * property) looks in the address bar by itself for `q`, `s`, `search`, `query` and `keyword` and reports
  * what it finds there as words typed into a search box, whatever address the page gives it.
  */
@@ -273,7 +273,7 @@ export function holdsView(game: AnyGame, search: string): boolean {
 }
 
 /**
- * The address of a page as visit counting is told it: scheme, host name and path, put together the
+ * The address of a page as Google Analytics is told it: scheme, host name and path, put together the
  * way Google's tag does when it is told nothing (no port and no fragment), and `rest`, what the
  * address holds that is not the kit's. A card's own path stays: it says which page this is, not what
  * the visitor asked for.

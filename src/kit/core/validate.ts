@@ -6,6 +6,7 @@
 import { RESERVED_PARAMS, SEARCH_TERM_PARAMS, gridCardHeight, isIconFile, type AnyCard, type AnyGame, type FieldDef } from './define.ts';
 import { FROM_KEY } from './i18n.ts';
 import { LANGUAGE_CODE } from './language.ts';
+import { count as countTexts } from '../i18n/count.ts';
 import { en } from '../i18n/en.ts';
 import { cardSlugs } from './slugs.ts';
 import { iconTokens } from './text.ts';
@@ -16,7 +17,7 @@ const VALUE = /^[A-Za-z0-9_-]+$/;
 const PARAM = /^[a-z][a-z0-9]*$/;
 /** The longest a word may be that stands in place of an icon's picture. */
 const WORD_LENGTH = 16;
-const SEARCH_TERM = 'visit counting reads a parameter of this name as a search term: take another name';
+const SEARCH_TERM = 'Google Analytics reads a parameter of this name as a search term: take another name';
 /** A branch name as the workflow gets it: parts of letters, digits, ".", "_" and "-", with "/" between them. */
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
 
@@ -253,6 +254,37 @@ export function checkGame(game: AnyGame): string[] {
   if (game.analytics?.oldAnswer !== undefined && typeof game.analytics.oldAnswer !== 'function') {
     problems.push('analytics.oldAnswer must be a function that reads the old answer from the storage it is given');
   }
+  // The count without cookies: its addresses, and what the page says of it.
+  const count: unknown = (game as { count?: unknown }).count;
+  if (count !== undefined) {
+    if (typeof count !== 'object' || count === null || Array.isArray(count)) {
+      problems.push(`count is ${describe(count)}: { visits: 'https://<code>.goatcounter.com/count' }, or leave it out and nothing is counted`);
+    } else {
+      const { visits, views, ...more } = count as Record<string, unknown>;
+      for (const name of Object.keys(more)) problems.push(`count: "${name}" is no setting of the count (there are: visits, views)`);
+      // The setting is named whole here, and not put together from `count.` and a name: a text of
+      // the count has a key that begins that way, and the test of the texts reads such a line as
+      // one that shows every one of them.
+      const wrong = (setting: string, value: unknown, empty: string): boolean => {
+        const problem = countAddressProblem(value, site.origin);
+        if (value !== '' && problem) problems.push(`${setting} is ${describe(value)}: ${problem}; ${empty}`);
+        return value !== '' && problem !== null;
+      };
+      const visitsWrong = wrong('count.visits', visits, 'an empty address counts nothing');
+      const viewsWrong = views !== undefined && wrong('count.views', views, 'left out or empty, no page view is counted');
+      if (!visitsWrong && !viewsWrong && visits !== '' && visits === views) {
+        problems.push('count.views is the address of count.visits: page views go to a second GoatCounter site, one with "Sessions" off');
+      }
+      // A site that counts says so, in every language: a text of the count may be worded anew and may not be emptied.
+      if (visits !== '' && !visitsWrong) {
+        for (const language of game.languages) {
+          for (const key of Object.keys(countTexts)) {
+            if (game.texts[language]?.[key]?.trim() === '') problems.push(`texts.${language}: "${key}" is empty: a site whose visits are counted says so on the page; word it anew, or leave it out for the kit's sentence`);
+          }
+        }
+      }
+    }
+  }
   if (site.links !== undefined) {
     if (!Array.isArray(site.links)) problems.push(`site.links is ${describe(site.links)}: a list of { name, url }`);
     else {
@@ -314,6 +346,30 @@ export function checkGame(game: AnyGame): string[] {
     }
   }
   return problems;
+}
+
+/**
+ * What is wrong with a count address, in plain words; null for one that is right. A count address
+ * is where GoatCounter takes a count: `https://<code>.goatcounter.com/count`, on another host than
+ * the site, with nothing after `/count`, written the way a browser writes it (the tests compare
+ * what is sent with it, letter for letter).
+ */
+export function countAddressProblem(address: unknown, siteOrigin: string): string | null {
+  const form = "a count address is like 'https://<code>.goatcounter.com/count'";
+  if (typeof address !== 'string') return form;
+  let url: URL;
+  try {
+    url = new URL(address);
+  } catch {
+    return form;
+  }
+  if (url.protocol !== 'https:') return `${form}: it begins with https://`;
+  if (url.username !== '' || url.password !== '') return `${form}: it holds no name and no password`;
+  if (url.search !== '' || url.hash !== '' || address.includes('?') || address.includes('#')) return `${form}: nothing follows /count (the kit adds what is counted)`;
+  if (!url.pathname.endsWith('/count')) return `${form}: it ends in /count (the address of the counter's pages is not it)`;
+  if (url.href !== address) return `${form}: write it as a browser does, "${url.href}"`;
+  if (url.origin === siteOrigin) return `${form}: on another host than the site itself`;
+  return null;
 }
 
 function describe(value: unknown): string {

@@ -716,10 +716,10 @@ the light page's colours and no trees ("What may be shown" above).
 - Visit counting is off (`analytics: null`), and `README.md` says that the site counts no visits. Whether
   it is switched on is the owner's to decide, and no setting to change alone: `test/publish.test.mjs`
   fails when `analytics` is set, and the README's sentence and that test change with it. The kit keeps
-  what a visitor looks for out of the counting (`docs/KIT.md`, "switch visit counting on"): the search
-  text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and `keyword`
-  there as words typed into a search box, and a site that counts tells the counter the page's address
-  without the view. The kit does that for the changes of the address it makes itself, and this site
+  what a visitor looks for out of the counting (`docs/KIT.md`, "count visits with Google Analytics"): the
+  search text is `find` in the address, because Google Analytics reads `q`, `s`, `search`, `query` and
+  `keyword` there as words typed into a search box, and a site that counts tells the counter the page's
+  address without the view. The kit does that for the changes of the address it makes itself, and this site
   makes changes of its own: with the kit's guards in, the site's code is not ready for a counter. Two
   things in `bridge.ts` change before `analytics` is set, and `test/publish.test.mjs` keeps `analytics`
   at `null` while either stands as it is (and wants its sentence here gone once it is changed):
@@ -728,8 +728,8 @@ the light page's colours and no trees ("What may be shown" above).
     calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
     change of the address by a wrap it puts around those two once it is loaded, and the kit's own
     changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,
-    "switch visit counting on", which says nothing of a site's code that writes the address). The site's
-    do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
+    "count visits with Google Analytics", which says nothing of a site's code that writes the address).
+    The site's do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
     wrap heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
     game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
     them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to

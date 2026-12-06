@@ -489,7 +489,7 @@
     backdrop-filter: blur(10px);
   }
 
-  /* After an answer to the question about visit counting with a pointer, the focus goes to the
+  /* After an answer to the question about Google Analytics with a pointer, the focus goes to the
      part that follows it: the search bar, or the page's main part where there is none. The
      keyboard never stops at either, so neither shows a ring. */
   .kit-searchbar:focus,

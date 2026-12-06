@@ -116,10 +116,10 @@ test('every page written at build time ends with the whole notice, the line firs
 
 test('visits are not counted, and the site says so', () => {
   // The README tells a reader that the site counts no visits. The kit can count them (Google Analytics,
-  // after a yes), and keeps what a visitor looked for out of that counting (docs/KIT.md, "switch visit
-  // counting on"). Whether this site counts is its owner's to decide, and not a setting to change alone:
-  // the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names the two things
-  // in the site's own code that have to change first. The next test holds those.
+  // after a yes), and keeps what a visitor looked for out of that counting (docs/KIT.md, "count visits
+  // with Google Analytics"). Whether this site counts is its owner's to decide, and not a setting to
+  // change alone: the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names
+  // the two things in the site's own code that have to change first. The next test holds those.
   assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that the site counts no visits: CLAUDE.md, "Publishing", has what changes with it');
   assert.ok(read('README.md').replace(/\s+/g, ' ').includes('The site is free, has no advertising and counts no visits.'), 'README.md, "What it shows of the games, and what it does not": the sentence that the site counts no visits');
   // And nothing of the site's own loads a counter past the kit.
@@ -131,10 +131,10 @@ test('visits are not counted, and the site says so', () => {
 
 test('while the site\'s own code would tell a counter what a visitor looked for, visits are not counted and CLAUDE.md says what changes', () => {
   // The kit keeps its own changes of the address from a counter's tag: it calls the History methods it
-  // took when it started, and stops Back and Forward at its own listener (docs/KIT.md, "switch visit
-  // counting on"). Two things in src/game/bridge.ts go round that. `navigate` writes the address for the
-  // game switch and "works with" through `history`, where a wrap put on later hears it, with the search
-  // and the game in the address. The `popstate` listener is not of the capturing phase, and the kit's
+  // took when it started, and stops Back and Forward at its own listener (docs/KIT.md, "count visits
+  // with Google Analytics"). Two things in src/game/bridge.ts go round that. `navigate` writes the
+  // address for the game switch and "works with" through `history`, where a wrap put on later hears it,
+  // with the search and the game in the address. The `popstate` listener is not of the capturing phase, and the kit's
   // stops the event before it. While either is so, `analytics` is null, whatever the test above is made
   // to say, and CLAUDE.md ("Publishing") names it. Once one is changed, its sentence there goes.
   // This reads the letters of the code: it catches the setting switched on over them, not a new way of

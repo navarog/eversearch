@@ -13,7 +13,7 @@
  * Writing one: `lang` is in the address whenever the language shown is another than the address
  * would be read as without it. So a filtered list in the visitor's own language has no `lang`, and
  * whoever opens its address sees it in theirs. One case more: a language the visitor picked that
- * could not be kept in the browser (the question about visit counting is not answered yet) is
+ * could not be kept in the browser (the question about Google Analytics is not answered yet) is
  * written too, and the address carries it until it can be kept.
  *
  * A `lang` in an address never changes what the visitor picked.

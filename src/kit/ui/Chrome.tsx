@@ -4,6 +4,7 @@ import { useTheme, type ThemeChoice } from '../app/theme.ts';
 import type { SortDef } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../core/view.ts';
+import { CountLine } from './Count.tsx';
 import { LanguagePicker } from './Languages.tsx';
 import { Notice, Part } from './Parts.tsx';
 
@@ -206,7 +207,15 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
   const link = useInAppLink();
   return (
     <footer className="kit-footer">
-      <Notice className="kit-footer__notice" />
+      {KIT_COUNT ? (
+        <>
+          <Notice className="kit-footer__notice" />
+          {/* What is counted without cookies, where it is: said to every visitor, asked or not. */}
+          <CountLine className="kit-footer__notice" />
+        </>
+      ) : (
+        <Notice className="kit-footer__notice" />
+      )}
       {site.otherSites.length > 0 ? (
         <nav aria-label={t('footer.otherSites')}>
           <span>{t('footer.otherSites')}: </span>

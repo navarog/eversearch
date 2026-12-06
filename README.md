@@ -366,9 +366,9 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   with `actions/deploy-pages`.
 - Visits are not counted (`analytics: null`), and `npm run test:data` fails when that is switched on. The
   kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of what
-  is counted where it changes the address itself (`docs/KIT.md`, "switch visit counting on"). This site
-  changes the address as well, with its switch between the games, with "Reset" and with "works with",
-  and that code is not ready for a counter: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps
+  is counted where it changes the address itself (`docs/KIT.md`, "count visits with Google Analytics").
+  This site changes the address as well, with its switch between the games, with "Reset" and with "works
+  with", and that code is not ready for a counter: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps
   `analytics` at `null` until it has. Whether this site ever counts is its owner's decision, and the
   sentence above that it counts no visits changes with it.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads

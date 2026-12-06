@@ -4,7 +4,7 @@
  * A browser tells the next page where the visitor came from. To another host it names the site alone;
  * to a page of the same host it names the whole address, and the sites of one account are folders of
  * one host (`<account>.github.io/<repo>/`). So a sister site, and a card of this site opened in a
- * new tab, would read what the visitor searched for and filtered by, and a site that counts visits
+ * new tab, would read what the visitor searched for and filtered by, and a site with Google Analytics
  * reports the address it was reached from.
  *
  * While the address holds a view, the page names the site alone to whatever comes next: the kit keeps

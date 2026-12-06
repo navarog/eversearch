@@ -12,3 +12,12 @@ declare module '*.json' {
  * sent nothing of what the kit draws for one. Only for the components in `src/kit/ui/`.
  */
 declare const KIT_GROUND: boolean;
+
+/**
+ * Whether the site names an address its visits are counted at without cookies (`count.visits` in
+ * the config): set by the build, in `vite.config.ts`. Where it is false, what follows it in a
+ * condition is cut out of the script, so a site that counts nothing that way is sent nothing of
+ * the sender and of what the page says of such a count. Only for `src/kit/main.tsx` and the
+ * components in `src/kit/ui/`: nothing that the unit tests run in Node reads it.
+ */
+declare const KIT_COUNT: boolean;
