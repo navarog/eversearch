@@ -734,10 +734,10 @@ the light page's colours and no trees ("What may be shown" above).
   - Time. GitHub ends a job at its limit, whatever the tests say: a run in which no test fails is
     then a failed check, and on `main` a run that publishes nothing. Playwright cuts the list by the
     number of tests, and their time is uneven (`e2e/theme.spec.ts` and `e2e/cards.spec.ts` take more
-    than half of it), so the part with a screen's theme tests is the slowest however many parts
-    there are. The test reckons each part from the tests in it, every test at the pace of its file
-    in the slowest run measured on GitHub's runner (`SLOWEST_SECONDS_A_TEST_OF`), and fails when a
-    part would fill more than half of its step's limit, which is well before a run meets the limit.
+    than half of it), so the part with the wide screen's theme tests is the slowest however many
+    parts there are. The test reckons each part from the tests in it, every test at the pace of its
+    file in the slowest run measured on GitHub's runner (`SLOWEST_SECONDS_A_TEST_OF`), and fails when
+    a part would fill more than half of its step's limit, which is well before a run meets the limit.
     Whoever adds browser tests and sees it fail adds a number to the shards (the comment above the
     jobs says what a part more gains), or gives the step more minutes and the job with it (its limit
     stays above its steps' limits together). A new spec file gets its pace in that table.
