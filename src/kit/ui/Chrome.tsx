@@ -4,6 +4,7 @@ import { useTheme, type ThemeChoice } from '../app/theme.ts';
 import type { SortDef } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../core/view.ts';
+import { LanguagePicker } from './Languages.tsx';
 import { Notice, Part } from './Parts.tsx';
 
 const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
@@ -12,7 +13,8 @@ const THEMES: readonly ThemeChoice[] = ['system', 'light', 'dark'];
 export function useInAppLink() {
   const { store, game } = useKit();
   return (route: Parameters<typeof store.go>[0], view: ViewState = EMPTY_VIEW) => ({
-    href: placeHref(game, route, view),
+    // The address says the language where it has to, as it will when the link is followed here.
+    href: placeHref(game, route, store.speak(view)),
     onClick(event: React.MouseEvent<HTMLAnchorElement>) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
         return;
@@ -29,25 +31,36 @@ export function Header() {
   const { game, t } = useKit();
   const link = useInAppLink();
   const [theme, setTheme] = useTheme(game.site.themeColor);
+  const themes = (
+    <div className="kit-theme" role="group" aria-label={t('theme.label')}>
+      {THEMES.map((choice) => (
+        <button
+          key={choice}
+          type="button"
+          className="kit-theme__choice"
+          data-theme-choice={choice}
+          aria-pressed={theme === choice}
+          onClick={() => setTheme(choice)}
+        >
+          {t(`theme.${choice}`)}
+        </button>
+      ))}
+    </div>
+  );
   return (
     <header className="kit-header">
       <h1 className="kit-header__name">
         <a {...link({ name: 'grid' })}>{game.site.name}</a>
       </h1>
-      <div className="kit-theme" role="group" aria-label={t('theme.label')}>
-        {THEMES.map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            className="kit-theme__choice"
-            data-theme-choice={choice}
-            aria-pressed={theme === choice}
-            onClick={() => setTheme(choice)}
-          >
-            {t(`theme.${choice}`)}
-          </button>
-        ))}
-      </div>
+      {/* A site in one language has the theme alone here, as ever. */}
+      {game.languages.length > 1 ? (
+        <div className="kit-header__tools">
+          <LanguagePicker />
+          {themes}
+        </div>
+      ) : (
+        themes
+      )}
     </header>
   );
 }
@@ -188,7 +201,7 @@ export function NotFound({ card }: { card: boolean }) {
 }
 
 export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
-  const { game, t, language, setLanguage, parts } = useKit();
+  const { game, t, parts } = useKit();
   const { site } = game;
   const link = useInAppLink();
   return (
@@ -231,20 +244,6 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
             <button type="button" className="kit-linklike" data-consent-again onClick={onPrivacy}>
               {t('footer.privacy')}
             </button>
-          </li>
-        ) : null}
-        {game.languages.length > 1 ? (
-          <li>
-            <label>
-              {t('footer.language')}{' '}
-              <select value={language} onChange={(event) => setLanguage(event.target.value)}>
-                {game.languages.map((code) => (
-                  <option key={code} value={code}>
-                    {t.has(`language.${code}`) ? t(`language.${code}`) : code}
-                  </option>
-                ))}
-              </select>
-            </label>
           </li>
         ) : null}
       </ul>

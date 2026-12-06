@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnalyticsConfig, OldAnswer } from '../core/define.ts';
 import { fixtureGame } from '../core/fixture.ts';
-import { analyticsCookies, consentState, keptConsent, loadAnalytics, stopAnalytics, storeConsent } from './consent.ts';
+import { analyticsCookies, consentNow, consentState, keptConsent, loadAnalytics, stopAnalytics, storeConsent } from './consent.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const NOW = Date.parse('2026-12-04T10:00:00Z');
@@ -189,4 +189,31 @@ test('a reader of old answers that fails, or gives something else, leaves the qu
   assert.deepEqual(keptConsent(odd, storage, NOW), { answer: null, daysAgo: 0 });
   assert.equal(storage.kept.size, 0, 'nothing is kept that the visitor did not say');
   assert.deepEqual(keptConsent(fixtureGame, null, NOW), { answer: null, daysAgo: 0 }, 'no storage at all');
+});
+
+test('the question as it stands in a browser: off, to be answered, answered; never asked of a browser that sends the signal', () => {
+  const counting = { ...fixtureGame, analytics };
+  const browser = (storage: ReturnType<typeof hostStorage> | null, signal = false) =>
+    ({
+      get localStorage() {
+        if (!storage) throw new Error('no storage in this browser');
+        return storage;
+      },
+      navigator: { globalPrivacyControl: signal },
+    }) as unknown as Window;
+  assert.equal(consentNow(fixtureGame, browser(hostStorage())), 'off');
+  const storage = hostStorage();
+  assert.equal(consentNow(counting, browser(storage)), 'ask');
+  storeConsent(counting, 'denied', storage);
+  assert.equal(consentNow(counting, browser(storage)), 'denied');
+  storeConsent(counting, 'granted', storage);
+  assert.equal(consentNow(counting, browser(storage)), 'granted');
+  assert.equal(consentNow(counting, browser(storage, true)), 'denied');
+  assert.equal(consentNow(counting, browser(hostStorage(), true)), 'denied');
+  // No storage: nothing was answered that the browser knows of.
+  assert.equal(consentNow(counting, browser(null)), 'ask');
+  // An answer older than the game allows is no answer.
+  const old = hostStorage();
+  storeConsent(counting, 'granted', old, Date.now() - 200 * DAY);
+  assert.equal(consentNow({ ...fixtureGame, analytics: { ...analytics, askAgainAfterDays: 180 } }, browser(old)), 'ask');
 });

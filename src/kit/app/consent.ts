@@ -101,6 +101,23 @@ export function keptConsent(
   }
 }
 
+/**
+ * The question as it stands in this browser at this moment: not asked at all (a game that counts
+ * nothing), still to be answered, or answered one way or the other.
+ */
+export function consentNow(game: Pick<AnyGame, 'site' | 'analytics'>, win: Window = window): 'off' | 'ask' | 'granted' | 'denied' {
+  if (!game.analytics) return 'off';
+  let storage: Storage | null = null;
+  try {
+    storage = win.localStorage;
+  } catch {
+    // no storage: nothing was answered that this browser knows of
+  }
+  const kept = keptConsent(game, storage);
+  const signal = (win as { navigator?: { globalPrivacyControl?: boolean } }).navigator?.globalPrivacyControl === true;
+  return consentState(game.analytics, kept.answer, signal, kept.daysAgo);
+}
+
 /** Google's own switch for one measurement id: while it is `true` on a page, the tag sends nothing. */
 const offSwitch = (analytics: AnalyticsConfig) => `ga-disable-${analytics.id}`;
 

@@ -1,0 +1,963 @@
+{
+  "note": "What is printed on the 48 critters and constructions of the base game and stands in none of the publisher's lists. Written by src/game/import-printed.mjs; do not edit. Each record is one Dized card page, a page of the rules site Dized, which is not the publisher's (\"page\", read on the day \"read\"): \"name\" is the name on the card, \"text\" the words printed on it, with a symbol written in square brackets in the reader's words; \"colour\", \"line\" (Unique or Common, and the kind), \"points\", \"copies\" (the marks beside the type symbol), \"cost\" and \"pairing\" were read off the card's picture on that page by eye, twice; \"shows\", \"animal\" and \"portrait\" say in the reader's words what the card's picture shows; \"open\" is the page's sentence for the printed sign OPEN. No picture is in this file and no address of one. \"written\" is the SHA-256 of \"cards\" as written (JSON.stringify): a test computes it again.",
+  "source": "Dized card pages of Everdell: the rules site Dized, rules.dized.com",
+  "read": {
+    "first": "2026-12-05",
+    "last": "2026-12-05"
+  },
+  "reading": "7313643b695bf5c1b28f910a9bf14525f9e13fe9a87480211e8e703f775f5d5d",
+  "sums": {
+    "cards": 48,
+    "copies": 128
+  },
+  "written": "46e636b1ade28a02815823f8e6abce0459236bf440a164dba5c22d8d8cb25895",
+  "cards": [
+    {
+      "id": "base:architect",
+      "name": "Architect",
+      "type": "critter",
+      "colour": "purple",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "berry": 4
+      },
+      "pairing": "Crane",
+      "text": "[point token 1] for each of your unused [resin] and [pebble], to a maximum of 6.",
+      "flavour": "\"If we build it, they will come scurrying.\"",
+      "shows": "A beaver, seen from the front, with its two front teeth showing and its flat tail behind it. It wears a purple beret and a purple sleeveless tunic, holds a pencil in one paw and a large sheet with a building drawn on it in the other; more rolled plans stick up behind its shoulder. It stands on dark pebbles in front of bright green leaves.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/88HvCTabQgOTjiN2E8QTAQ/architect",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:bard",
+      "name": "Bard",
+      "type": "critter",
+      "colour": "tan",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 0,
+      "copies": 2,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Theater",
+      "text": "You may discard up to 5 [card] to gain 1 [point token] each.",
+      "flavour": "\"Listen to my tale of your heroic exploits, be they ever few.\"",
+      "shows": "A small songbird with an orange-yellow head and breast, a dark stripe over the crown and dark wing tips and tail (the look of a goldcrest or a similar small finch-like bird; the species is not certain). It wears a pale tan waistcoat, plays a lute held under one wing and sings with its beak open. It perches on a grey branch among sunlit green leaves.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/O6QoV2YHQGuuCd82CBLtLw/bard",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:barge-toad",
+      "name": "Barge Toad",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Twig Barge",
+      "text": "Gain 2 [twig] for each Farm in your city.",
+      "flavour": "\"I'll be workin' till I croak.\"",
+      "shows": "A green toad with heavy-lidded eyes and a pipe in the corner of its mouth. It wears a blue shirt and cloth wrappings on one arm and one leg, and sits in a small wooden rowing boat on yellow-green water, one arm around a tied bundle of twigs; more bundles lie in the bow and an oar rests over the side.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/S1o-OTgDRdKIkDK27xmd9w/barge-toad",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:chip-sweep",
+      "name": "Chip Sweep",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Resin Refinery",
+      "text": "Activate 1 [green Production symbol] in your city.",
+      "flavour": "\"Keep yer nose clean and yer chimney cleaner!\"",
+      "shows": "A chipmunk with the striped face and striped tail of its kind, standing upright in a green tunic and holding a broom made of a twig and straw. It stands on mossy ground; behind it a dark sack is heaped with amber lumps of resin, and more lumps lie to the right.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/fhc4wD0_TROOqYqaXXnn3A/chip-sweep",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:doctor",
+      "name": "Doctor",
+      "type": "critter",
+      "colour": "green",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 4,
+      "copies": 2,
+      "cost": {
+        "berry": 4
+      },
+      "pairing": "University",
+      "text": "You may pay up to 3 [berry] to gain 1 [point token] each.",
+      "flavour": "\"Hold still, this will hurt you more than me.\"",
+      "shows": "A porcupine with long quills, white whiskers and beard and small round spectacles, a green scarf around its neck. It holds up a blueberry in one paw and a white feather quill in the other, at a table with more blueberries and a sheet of paper, in a dark blue wood at night.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/VSMZGo3QT5KoPHYspoh8Aw/doctor",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:fool",
+      "name": "Fool",
+      "type": "critter",
+      "colour": "tan",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": -2,
+      "copies": 2,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Fairgrounds",
+      "text": "Play this Fool into an empty space in an opponent's city.",
+      "flavour": "\"Forsooth! Thou hast not heard of me?\"",
+      "shows": "A skunk standing upright in profile with its nose in the air and its big black-and-white tail raised behind it. It wears a yellow-and-white jester's cap with a red bobble and nothing else. Behind it stands a cream tent, with lanterns made of acorns strung overhead and cracked paving underfoot.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/Dd7c0OctQICBLHM8hbQsPQ/fool",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:gatherer",
+      "name": "Wife",
+      "type": "critter",
+      "colour": "purple",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 2,
+      "copies": 4,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Farm",
+      "text": "(small italic line) May share a space with a Husband. (main text) [point token 3] if paired with a Husband.",
+      "flavour": "\"Maybe we'll have three girls this time.\"",
+      "shows": "A brown mouse with large pink ears, walking to the left in a mauve dress and a white apron with a wicker basket of purple berries on her arm. A smaller mouse in a purple waistcoat follows her carrying one berry, and a third small mouse comes in at the right edge. Tall grass stands behind the sandy path.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/qMR94ykOQXiu2SENeik4zQ/wife",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:harvester",
+      "name": "Husband",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 2,
+      "copies": 4,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Farm",
+      "text": "(small italic line) May share a space with a Wife. (main text) Gain 1 [any resource] if paired with a Wife and you have at least 1 Farm in your city.",
+      "flavour": "\"Making the missus proud!\"",
+      "shows": "A brown mouse with large pink ears, standing upright in a green shirt over pale trousers. He leans one elbow on a heap of dark purple berries as big as himself and holds a wooden pitchfork in the other paw. Green leaves hang overhead.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/_mSOB44EReGiNxcxDfoRoQ/husband",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:historian",
+      "name": "Historian",
+      "type": "critter",
+      "colour": "blue",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Clock Tower",
+      "text": "Draw 1 [card] after you play a Critter or Construction.",
+      "flavour": "\"I will tell you how it really happened.\"",
+      "shows": "A bat hanging head down from a branch at night, its wings folded around it like a cloak. It wears small round spectacles and holds an open book in front of its chest. Behind it are a full moon, a blue night sky and the dark tops of trees.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/wPLCa0SNRayEY5GjDh769A/historian",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:innkeeper",
+      "name": "Innkeeper",
+      "type": "critter",
+      "colour": "blue",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 1
+      },
+      "pairing": "Inn",
+      "text": "(small italic line) May not be used with any other card-playing ability. (main text) When playing a Critter, you may discard this Innkeeper from your city to decrease the cost by 3 [berry].",
+      "flavour": "\"Everyone's been fed, now off to bed.\"",
+      "shows": "A badger with the black-and-white striped face of its kind, in a teal apron, carrying a wooden tray with four clay cups. Behind it a fire burns in a hearth of rounded stones, with a black cauldron hanging over it; the room glows orange.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/NHwtK6hRQS6TLr0833hmkA/innkeeper",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:judge",
+      "name": "Judge",
+      "type": "critter",
+      "colour": "blue",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Courthouse",
+      "text": "(small italic line) May not be used with any other card-playing ability. (main text) When you play a Critter or Construction, you may replace 1 [any resource] with 1 [any resource].",
+      "flavour": "\"After much deliberation, I will accept that substitution.\"",
+      "shows": "A tortoise (a turtle with a domed brown shell, an olive wrinkled neck and half-closed eyes) wearing a white lace neck-cloth of the kind a judge wears, and no robe. It sits behind a tall wooden bench and holds a wooden gavel raised in one foreleg. Vines with small blue flowers climb the bench and hang in the warm golden light around it.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/ikrdGVCaSu2ikiJbAJLHiQ/judge",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:king",
+      "name": "King",
+      "type": "critter",
+      "colour": "purple",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 4,
+      "copies": 2,
+      "cost": {
+        "berry": 6
+      },
+      "pairing": "Castle",
+      "text": "[point token 1] for each basic Event you achieved. [point token 2] for each special Event you achieved.",
+      "flavour": "\"Peace for every whisker, scale, and tail.\"",
+      "shows": "A grey-white mouse with large round ears and a white beard, wearing a small gold crown and a purple robe with peach collar and cuffs. He sits with folded paws on a carved wooden throne overgrown with leaves; purple mushrooms grow beside it.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/cVzZqY02Rl63eIT7fIw2uw/king",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:miner-mole",
+      "name": "Miner Mole",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Mine",
+      "text": "Copy 1 [green Production symbol] in an opponent's city.",
+      "flavour": "\"Tunnels can go anywhere.\"",
+      "shows": "A mole with closed eyes, a pink snout and large pale claws, a green neckerchief around its neck. On its head it wears a lamp, a lit candle in an orange glass holder; it holds a pale lump of stone in one paw and a pickaxe against its shoulder. It sits among boulders in a rock tunnel.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/IdT4jr1MSym7z2IDzygkXg/miner-mole",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:monk",
+      "name": "Monk",
+      "type": "critter",
+      "colour": "green",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 0,
+      "copies": 2,
+      "cost": {
+        "berry": 1
+      },
+      "pairing": "Monastery",
+      "text": "You may give up to 2 [berry] to an opponent to gain 2 [point token] each. Unlocks second Monastery [worker space: a paw print in an oval].",
+      "flavour": "\"...\"",
+      "shows": "A slender brown animal with a small round face and a short muzzle, standing upright in a long green robe whose hood covers its head; a long, thick, furred tail that tapers to a point curves out behind it. That tail and the narrow body are those of a weasel or an otter; the hood hides the ears, so the species is not certain. It holds a brass bell by a cord in both forepaws. More brass bells hang on cords from a mossy branch around it, in a green wood.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/M72dXRLLRm-NAg-mV3Clqw/monk",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:peddler",
+      "name": "Peddler",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Ruins",
+      "text": "You may pay up to 2 [any resource] to gain an equal amount of [any resource].",
+      "flavour": "\"Genuine replicas!\"",
+      "shows": "A stout brown rodent with small round ears, dark eyes, a black nose on a white muzzle and two front teeth, rising to the waist out of a heap of freshly dug earth: the look of a groundhog (a marmot or a gopher is possible). It wears a green sleeveless jerkin and carries a great pack on its back, a bundle of sticks tied with cord with pouches and small sacks hanging from it. Pale green-gold wood behind.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/VYbDIb4ZQjieI_Oq2Svs5w/peddler",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:postal-pigeon",
+      "name": "Postal Pigeon",
+      "type": "critter",
+      "colour": "tan",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 0,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Post Office",
+      "text": "Reveal 2 [card]. You may play 1 worth up to [point token 3] for free. Discard the other.",
+      "flavour": "\"Sunshine, snow, or storm—the mail gets through!\"",
+      "shows": "A grey-and-white pigeon with a green sheen on its neck, flying goggles pushed up on its head and a leather strap across its breast that holds a folded letter on its back. It perches on a twig peg beside a round nest hole in a tree trunk, against orange autumn leaves.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/pE2jlEQ6SJeKprbvzMvJdA/postal-pigeon",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:queen",
+      "name": "Queen",
+      "type": "critter",
+      "colour": "red",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 4,
+      "copies": 2,
+      "cost": {
+        "berry": 5
+      },
+      "pairing": "Palace",
+      "text": "[worker space: a paw print in an oval] Play a [card] worth up to [point token 3] for free.",
+      "flavour": "\"You're a clever one—you'll find a way.\"",
+      "shows": "A tan-and-white mouse with one large orange ear turned to us, looking up to the right. She wears a pink-red headdress set with green fern sprigs and a pink-red cloth around her neck, and rests her front paws on a mossy arched root. The wood behind her is misty blue-green.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/mX9uZNBlRBimiqgYtGWjuw/queen",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:ranger",
+      "name": "Ranger",
+      "type": "critter",
+      "colour": "tan",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 2,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Dungeon",
+      "text": "Move 1 of your deployed workers to a new location. Unlocks second Dungeon [symbol: a card with an arrow pointing down].",
+      "flavour": "\"I know all the secret trails—follow me.\"",
+      "shows": "A fox with a grey-and-russet face, its large ears coming through an olive-brown hooded cloak and its bushy russet tail showing at the right edge. It holds a rough wooden staff and looks back over its shoulder in a misty blue-green wood with flecks of snow or seed in the air.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/pCiUK4rVSTinIPzHBDkaug/ranger",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:shepherd",
+      "name": "Shepherd",
+      "type": "critter",
+      "colour": "tan",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 2,
+      "cost": {
+        "berry": 3
+      },
+      "pairing": "Chapel",
+      "text": "Gain 3 [berry], then gain 1 [point token] for each [point token] on your Chapel.",
+      "flavour": "\"Give and it shall be given unto you.\"",
+      "shows": "A small owl with a white face marked in brown, orange eyes and brown wings, a cream stole hanging from its shoulders. It holds a shepherd's crook under one wing, with two brass bells hanging from the crook's curl. A waterfall falls behind it among green ferns.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/A5ur8SutRfeN4tWdY-74rg/shepherd",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:shopkeeper",
+      "name": "Shopkeeper",
+      "type": "critter",
+      "colour": "blue",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "General Store",
+      "text": "Gain 1 [berry] after you play a Critter.",
+      "flavour": "\"Come again and bring your friends… if you have any.\"",
+      "shows": "A grey hare with very long upright ears, pink-orange inside, and a sour look. It wears a blue apron, holds a wrapped parcel under one arm and rests the other paw on its hip. It stands in a dim shop in front of a lit window, with bundles of twigs and a sack beside it and blue fireflies in the air.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/rkVx2cwHTgKh2JDYAPgZ3g/shopkeeper",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:teacher",
+      "name": "Teacher",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "School",
+      "text": "Draw 2 [card], keep 1, and give the other to an opponent.",
+      "flavour": "\"Gaining wisdom is the wisest thing you can do.\"",
+      "shows": "A black crow (or raven) in profile with a small eyeglass on its beak, wearing a green waistcoat with a white collar. It holds an open green book in one wing. Behind it are a rounded wooden door in a tree and golden light.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/sNVQem5NRc6ZEw1dKiTGpg/teacher",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:undertaker",
+      "name": "Undertaker",
+      "type": "critter",
+      "colour": "tan",
+      "line": "UNIQUE CRITTER",
+      "unique": true,
+      "points": 1,
+      "copies": 2,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Cemetery",
+      "text": "Discard 3 [card] from the Meadow, replenish, then draw 1 [card] from the Meadow. Unlocks second Cemetery [worker space: a paw print in an oval].",
+      "flavour": "\"Six inches of dark earth.\"",
+      "shows": "A dark beetle standing upright on thin legs, with long antennae and a small bell hanging at its neck, leaning with both forelegs on a spade. Before it lie an open grave and a heap of earth; around it stand rounded gravestones, each with a small brass bell, and more bells hang from a tree above the fallen leaves.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/cNl3Uhn0Se-b8MAq5hFMJQ/undertaker",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:wanderer",
+      "name": "Wanderer",
+      "type": "critter",
+      "colour": "tan",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Lookout",
+      "text": "(small italic line) Does not take up a space in your city. (main text) Draw 3 [card].",
+      "flavour": "\"Borders are only imaginary.\"",
+      "shows": "A lizard-like animal with smooth tan-olive skin, a long flat head and a wide mouth (a newt or a small lizard; the art does not settle which). It wears a ragged orange-red cape tied at the neck and leans with both forefeet on a railing of lashed branches, looking out to the left among pale green leaves.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/M07ZHKOgSAGYI8-cLQugYA/wanderer",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:woodcarver",
+      "name": "Woodcarver",
+      "type": "critter",
+      "colour": "green",
+      "line": "COMMON CRITTER",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "berry": 2
+      },
+      "pairing": "Storehouse",
+      "text": "You may pay up to 3 [twig] to gain 1 [point token] each.",
+      "flavour": "\"Stand back and witness an artist at work.\"",
+      "shows": "A brown squirrel with a bushy tail, in a white apron, holding a mallet in one paw and a chisel in the other. It stands on a small wooden platform braced against a great tree trunk, into whose pale stripped wood it has carved curling scrolls. Tall trunks fade into green light behind.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/IZzgsN8_SIOhdNusVaKczg/woodcarver",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:castle",
+      "name": "Castle",
+      "type": "construction",
+      "colour": "purple",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 4,
+      "copies": 2,
+      "cost": {
+        "twig": 2,
+        "resin": 3,
+        "pebble": 3
+      },
+      "pairing": "King",
+      "text": "[point token 1] for each Common Construction in your city.",
+      "shows": "A tall tree stump with a jagged, splintered top, made into a keep: a pointed purple door at its foot, a narrow window slit above it, a purple banner with a pale leaf device hanging near the top and purple pennants on poles. A palisade of pointed stakes runs behind it and a ditch of dark water lies in front. Snow on the ground, a pale winter wood behind.",
+      "animal": "A tiny mouse-like sentry in an orange-red garment, holding a spear or staff, stands on top of the stump beside the banner. It is tiny, about 0.015 of the picture's height, and wears no crown that can be seen: it is not shown as the King.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/HQrmkbbbSIWltuFSRkpI-Q/castle",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:cemetery",
+      "name": "Cemetery",
+      "type": "construction",
+      "colour": "red",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 0,
+      "copies": 2,
+      "cost": {
+        "pebble": 2
+      },
+      "pairing": "Undertaker",
+      "text": "(small italic line) Worker stays here permanently. [worker space] [worker space, marked with a padlock and the word UNDERTAKER] Reveal 4 [card] from the deck or discard pile and play 1 for free. Discard the others.",
+      "shows": "A grey standing stone cut as the front of a tomb, with a bell carved in relief above a small dark doorway and a step, gripped by the red-brown roots of a tree. Brass bells hang on cords from the roots and a set of wooden chimes at the right. Rounded gravestones, some with a small bell, stand in a ground of fallen red-brown leaves; a few red flowers.",
+      "animal": "The beetle, dark and upright with long antennae, walks in the mist at the left with a spade over its shoulder.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/LvPGKwJaRyC8D-Ed8-Opqg/cemetery",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:chapel",
+      "name": "Chapel",
+      "type": "construction",
+      "colour": "red",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "twig": 2,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Shepherd",
+      "text": "[worker space] Place 1 [point token] on this Chapel, then draw 2 [card] for each [point token] on this Chapel.",
+      "shows": "A small half-timbered chapel with a moss-grown plank roof and a square bell turret under a pointed cap; a large brass bell hangs from a bracket on the turret. It stands on a mossy rock in a misty green pool below waterfalls, with orange flowers on the rock.",
+      "animal": "The owl flies in from the upper right, wings spread, carrying its crook in its claws.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/ntpoPB9RQLOrjZPvgKLyBQ/chapel",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:clock-tower",
+      "name": "Clock Tower",
+      "type": "construction",
+      "colour": "blue",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 0,
+      "copies": 3,
+      "cost": {
+        "twig": 3,
+        "pebble": 1
+      },
+      "pairing": "Historian",
+      "text": "When played, place 3 [point token] here. At the beginning of Preparing for Season, you may pay 1 [point token] from here to activate 1 of the Basic or Forest locations where you have a worker deployed.",
+      "shows": "A round tower of rough grey-brown masonry with a wooden clock face (two hands) near the top and a conical cap of wooden shingles with a leaf for a weathervane. It rises from a heap of boulders beside a stream, with a wooden water wheel at its right side and a small stone bridge at the left. Night, all in blue.",
+      "animal": "The bat flies at the upper right, wings spread.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/V7yxl5hCTbG9dsTza1urPw/clocktower",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:courthouse",
+      "name": "Courthouse",
+      "type": "construction",
+      "colour": "blue",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "twig": 1,
+        "resin": 1,
+        "pebble": 2
+      },
+      "pairing": "Judge",
+      "text": "Gain 1 [twig] or 1 [resin] or 1 [pebble] after you play a Construction.",
+      "shows": "A porch like a small temple front: four mossy columns of tree trunk under a gable roof of planks and bark, built against a great fallen log. A doorway glows yellow behind the columns. Moss and red earth in front, a few blue flowers.",
+      "animal": "The tortoise walks upright in the lit doorway between the second and third column, seen from the side.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/lhJViHkVRFmjakmELvvMXg/courthouse",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:crane",
+      "name": "Crane",
+      "type": "construction",
+      "colour": "blue",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "pebble": 1
+      },
+      "pairing": "Architect",
+      "text": "(small italic line) May not be used with any other card-playing ability. (main text) When playing a Construction, you may discard this Crane from your city to play that Construction for 3 fewer [any resource].",
+      "shows": "A crane of lashed poles on a wooden carriage with wheels, with a rope, a pulley block and a hook that lifts a boulder in a cloth sling. Beside it stands a round cabin of upright planks with a conical roof, a bent stovepipe and blue cloths at its window, and a stack of logs. Orange light, tree trunks behind.",
+      "animal": "The beaver, in a blue cap, grins up from the lower right corner; only its head and shoulders are in the picture.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/dSDe4OT3TVyrVUi1S3YbDA/crane",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:dungeon",
+      "name": "Dungeon",
+      "type": "construction",
+      "colour": "blue",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 0,
+      "copies": 2,
+      "cost": {
+        "resin": 1,
+        "pebble": 2
+      },
+      "pairing": "Ranger",
+      "text": "(small italic line) May not be used with any other card-playing ability. (main text) When playing a Construction or Critter, you may place a Critter from your city face-down beneath this Dungeon to decrease the cost by 3 [any resource]. [symbol: a card with an arrow pointing down] [the same symbol with a padlock and the word RANGER]",
+      "shows": "A dark, broken tree stump with a jagged rim and thick roots; at its foot a barred opening glows orange. Blue-green misty wood, dark leaves in the foreground.",
+      "animal": "The fox stands in the mist at the left, small and pale, facing out: big pointed ears and a narrow muzzle under its hood, its staff beside it.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/jvZd35SeQpuxibIEDk6q7w/dungeon",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:ever-tree",
+      "name": "Ever Tree",
+      "type": "construction",
+      "colour": "purple",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 5,
+      "copies": 2,
+      "cost": {
+        "twig": 3,
+        "resin": 3,
+        "pebble": 3
+      },
+      "pairing": "Any",
+      "text": "[point token 1] for each [purple Prosperity symbol] in your city.",
+      "shows": "A great tree seen from close below: a thick trunk and heavy branches, bracket fungi grown out as platforms with railings, carved lanterns glowing on small round stands, a rope wound round the trunk, fireflies. Everything in golden-yellow light.",
+      "animal": "No animal is shown on the tree (looked for at 2.5 times the size, in four quarters).",
+      "portrait": "A badger standing upright in a grey tunic with a staff, and a small mouse in red beside it. They are the only animals on the card. The banner beside the portrait reads ANY.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/bI0o4Q4_S9KKvnET0xBLjg/ever-tree",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:fairgrounds",
+      "name": "Fairgrounds",
+      "type": "construction",
+      "colour": "green",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 3,
+      "copies": 3,
+      "cost": {
+        "twig": 1,
+        "resin": 2,
+        "pebble": 1
+      },
+      "pairing": "Fool",
+      "text": "Draw 2 [card].",
+      "shows": "Pale round tents with pointed tops and pleated walls on a paved square, strings of lanterns made of acorns overhead, dark blade-like leaves in the foreground. Evening, teal and green.",
+      "animal": "The skunk in its jester's cap stands at the right edge, playing a lute.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/4di3tPSzQXqePoO3kUDPXQ/fair-grounds",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:farm",
+      "name": "Farm",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 1,
+      "copies": 8,
+      "cost": {
+        "twig": 2,
+        "resin": 1
+      },
+      "pairing": "Husband / Wife",
+      "text": "Gain 1 [berry].",
+      "shows": "A whitewashed cottage with a curved timber frame, a roof grown over with turf and moss, an orange door and an orange shutter, and a chimney made of a hollow stump capped with an acorn cup. Smaller cottages with lit windows stand behind at the left; a sandy yard in front, berry bushes around.",
+      "animal": "A mouse in a teal shirt climbs a wooden step-ladder at the right edge; a bowl of dark purple berries stands on top of the ladder.",
+      "portrait": "The whole family: a mouse with a pitchfork, a mouse in a white apron and two young ones.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/hRvRYgxhS6qnqoS1DOoDzQ/farm",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:general-store",
+      "name": "General Store",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Shopkeeper",
+      "text": "Gain 1 [berry]. If you have a Farm in your city, gain 1 additional [berry].",
+      "shows": "A dark timber shop with a deep porch roof on posts, at night: a counter with sacks of nuts, a basket, bundles of twigs and a sack of purple berries, logs stacked below, a lit square window. Blue fireflies in the air.",
+      "animal": "The hare stands in the lit oval doorway at the left, seen from the side: long ears up, a pale blue cloth at its neck.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/er-SFjHzSUyJ9K-BKqjDTw/general-store",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:inn",
+      "name": "Inn",
+      "type": "construction",
+      "colour": "red",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "twig": 2,
+        "resin": 1
+      },
+      "pairing": "Innkeeper",
+      "text": "[worker space] Play a Critter or Construction from the Meadow for 3 fewer [any resource].",
+      "open": "You gain 1 point token if an opponent visits your Inn.",
+      "shows": "A small gabled porch of pale timber with a round window and a red arched door with a little round hatch, set against the trunk of a great tree with lit windows and bracket fungi. Snow on the roof and the ground. A lamp post stands at the left with a hanging sign.",
+      "animal": "The badger itself is not in the picture: its striped face is painted on the hanging sign at the left.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/SYQPpYpXQUGdGm5ScCi2NA/inn",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:lookout",
+      "name": "Lookout",
+      "type": "construction",
+      "colour": "red",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "twig": 1,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Wanderer",
+      "text": "[worker space] Copy any Basic or Forest location.",
+      "shows": "A tall stack of flat dark slate slabs with a railing of lashed sticks on top, high above a misty blue-green valley; leaves at the edges.",
+      "animal": "The lizard, in its orange-red cape, stands on top at the railing and looks out to the left; its long tail lies behind it.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/6zWYWpznQEaqISoupqAAQg/lookout",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:mine",
+      "name": "Mine",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "twig": 1,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Miner Mole",
+      "text": "Gain 1 [pebble].",
+      "shows": "The mouth of a tunnel shored with timber props and a crossbeam; rails on sleepers run out of it, and on them a wooden cart on four wheels heaped with grey stones. Warm light inside the tunnel, dark rock around.",
+      "animal": "The mole pushes the cart from behind, at its right side: its pink snout and its claws on the cart's edge show, with the candle lamp on its head and its green neckerchief.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/-gO8qyhoRDykESxYW17vyA/mine",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:monastery",
+      "name": "Monastery",
+      "type": "construction",
+      "colour": "red",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 1,
+      "copies": 2,
+      "cost": {
+        "twig": 1,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Monk",
+      "text": "(small italic line) Worker stays here permanently. [worker space] [worker space, marked with a padlock and the word MONK] Give 2 [any resource] to an opponent and gain 4 [point token].",
+      "shows": "A pale dwelling shaped of clay or stone onto the trunk of a big tree, with small arched niches and windows, a brass bell in one niche and a dark arched doorway; cords with red tassels and brass bells are strung across the trunk. Green wood behind.",
+      "animal": "A small hooded figure in a green robe stands in the dark doorway; its face cannot be seen.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/zzwLIdwqQn2IYpMyR3BiSA/monastery",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:palace",
+      "name": "Palace",
+      "type": "construction",
+      "colour": "purple",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 4,
+      "copies": 2,
+      "cost": {
+        "twig": 2,
+        "resin": 3,
+        "pebble": 3
+      },
+      "pairing": "Queen",
+      "text": "[point token 1] for each Unique Construction in your city.",
+      "shows": "A huge blue-green tree whose roots and branches coil into curls, with teardrop-shaped lit windows up its trunk and a doorway at its foot that glows white. Mossy green ground and a stream in front; pink petals drift in the air.",
+      "animal": "No animal can be made out, at 6 times the size either: the doorway is a white glow with ornament around it.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/M1F3HUVZTleq-SEpUk7xaQ/palace",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:post-office",
+      "name": "Post Office",
+      "type": "construction",
+      "colour": "red",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "twig": 1,
+        "resin": 2
+      },
+      "pairing": "Postal Pigeon",
+      "text": "[worker space] Give an opponent 2 [card], then discard any number of [card] and draw up to your hand limit.",
+      "open": "You gain 1 point token if an opponent visits your Post Office.",
+      "shows": "A low timber-framed house with a red door, a round window and a signboard over the door; on its roof stands a tall dovecote tower of clay with round holes and perch pegs under a plank roof, and a signpost with arrows. Autumn: orange and yellow leaves everywhere.",
+      "animal": "The pigeon perches at the topmost hole of the tower, grey and white.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/861rlFX6R-uDe6gWE9QGCg/post-office",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:resin-refinery",
+      "name": "Resin Refinery",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Chip Sweep",
+      "text": "Gain 1 [resin].",
+      "shows": "At the foot of a great mossy tree: a low round hut roofed with overlapping caps of bracket fungus, with wooden pipes that run up the trunk, and bowls full of amber lumps of resin set out in front. Green light.",
+      "animal": "The chipmunk, in its green tunic and with its broom, stands at the left of the hut.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/H5wmFKAETfC9ggeWG8WLmA/resin-refinery",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:ruins",
+      "name": "Ruins",
+      "type": "construction",
+      "colour": "tan",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 0,
+      "copies": 3,
+      "cost": {},
+      "pairing": "Peddler",
+      "text": "Discard a Construction from your city. Gain resources equal to that Construction's cost and draw 2 [card].",
+      "shows": "A broken hollow stump, grey-blue, with a jagged rim and small arched window holes; a round door with a paw print on it has fallen at its foot. Snow, bare trees and mist.",
+      "animal": "A small stout figure with a pack on its back, seen from behind, walks away in the mist at the left. It is a grey shape only: what animal it is cannot be told from the figure.",
+      "portrait": "The Peddler with its pack. The grey figure in the main picture carries a pack too; that it is the Peddler rests on the pack and on this portrait, not on the figure.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/06zMQYBfTWqZDJtnS6Va7Q/ruins",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:school",
+      "name": "School",
+      "type": "construction",
+      "colour": "purple",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 2,
+      "copies": 2,
+      "cost": {
+        "twig": 2,
+        "resin": 2
+      },
+      "pairing": "Teacher",
+      "text": "[point token 1] for each Common Critter in your city.",
+      "shows": "A tall, narrow little house with scalloped wooden shingles, a small turret, a round window, a purple door and a bell on a bracket. It stands on a broad curving bough, with a stair of planks winding up to it. Golden light.",
+      "animal": "The crow perches on a peg at the right of the house, as tall as the house itself: dark, with a pale collar.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/dtxnzXw7Rv2bd65rdQ313g/school",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:storehouse",
+      "name": "Storehouse",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 2,
+      "copies": 3,
+      "cost": {
+        "twig": 1,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Woodcarver",
+      "text": "Place either 3 [twig], 2 [resin], 1 [pebble], or 2 [berry] on this Storehouse from the supply. [worker space] Take all resources on this card.",
+      "shows": "The inside of a store dug under roots: shelves and baskets of big dark-purple berries, a sack of shelled nuts, bundles of twigs and a tub heaped with grey stones. An arched doorway with a plank door ajar lets in the sun.",
+      "animal": "The squirrel, in its white apron, stands in the doorway and looks in.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/89CVCQ03R-6BAaB1FFA6kA/storehouse",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:theater",
+      "name": "Theater",
+      "type": "construction",
+      "colour": "purple",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 3,
+      "copies": 2,
+      "cost": {
+        "twig": 3,
+        "resin": 1,
+        "pebble": 1
+      },
+      "pairing": "Bard",
+      "text": "[point token 1] for each Unique Critter in your city.",
+      "shows": "A stage of broad planks in warm light, with posts that carry strings of acorn lanterns and small lights; mossy stone tiers of seats rise behind it. Night.",
+      "animal": "The small bird stands at the right back of the stage in a dark red hooded cloak, with its lute.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/CTJWHyZGQEmEsGqIXLVCJw/theater",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:twig-barge",
+      "name": "Twig Barge",
+      "type": "construction",
+      "colour": "green",
+      "line": "COMMON CONSTRUCTION",
+      "unique": false,
+      "points": 1,
+      "copies": 3,
+      "cost": {
+        "twig": 1,
+        "pebble": 1
+      },
+      "pairing": "Barge Toad",
+      "text": "Gain 2 [twig].",
+      "shows": "A broad wooden boat on a river, loaded with branches under an awning of yellow planks on forked sticks. Acorns hang along its side as fenders and one from the awning's pole. A second, smaller boat with twigs lies behind at the left. Green banks.",
+      "animal": "The toad lounges at the stern, on the right, in its blue shirt, one leg over the side.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/nFyvpV1MRQWeDLwOwA9vZA/twig-barge",
+      "read": "2026-12-05"
+    },
+    {
+      "id": "base:university",
+      "name": "University",
+      "type": "construction",
+      "colour": "red",
+      "line": "UNIQUE CONSTRUCTION",
+      "unique": true,
+      "points": 3,
+      "copies": 2,
+      "cost": {
+        "resin": 1,
+        "pebble": 2
+      },
+      "pairing": "Doctor",
+      "text": "[worker space] Discard a Critter or Construction from your city. Gain resources equal to that card's cost, then gain 1 [any resource] and gain 1 [point token].",
+      "shows": "A courtyard with a grey stone statue of a mouse in a gown reading a book, on a pedestal ringed with stones (the statue's middle is at 0.58 of the width, 0.21 of the height). Behind it a long whitewashed hall with a thatched roof, timber arches and a round window; another house at the right. Pale green morning light.",
+      "animal": "The porcupine, old, with spectacles, a green scarf and a walking stick, walks at the right of the statue.",
+      "page": "https://rules.dized.com/game/0GI6_zUiQh2U27DV_13LJw/6dFMl1beTdea7izM5JGBkA/university",
+      "read": "2026-12-05"
+    }
+  ]
+}

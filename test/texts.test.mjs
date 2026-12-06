@@ -43,22 +43,120 @@ test('every text the kit asks for by name is in the table', () => {
   assert.deepEqual(missing, []);
 });
 
-test('no words are written straight into a component', () => {
-  // Words belong in the table; signs and arrows are fine. Three places where words can hide:
-  // between tags on one line, on a line of their own between tags, and in an attribute that is read out.
+/**
+ * The words written straight into the code of a component, each with its line: `12: "Close the list"`.
+ * Words belong in the table; signs and arrows are fine. Four places where words can hide: between
+ * tags on one line, after the last tag of a line, on a line of their own between tags, and in an
+ * attribute that is read out. In the first three they may stand beside an expression
+ * (`{count} cards`, `{t('grid.count')} in all`, `</span> {t('dialog.close')} now`): what is in the
+ * braces is code, the rest is read as words.
+ *
+ * Not seen: words before the first tag of a line (`Cards <b>{count}</b>`), and words beside an
+ * expression that has braces of its own inside (`{t('a', { n })} more`).
+ *
+ * A word is two letters in a row, of any script and with the marks that sit on them, or one letter
+ * that is not a Latin one: a word of Chinese may be a single sign, and a lone Latin letter stands
+ * as a sign (the "x" of a key).
+ */
+function wordsWritten(code) {
+  const word = String.raw`(?:(?:\p{L}\p{M}*){2,}|(?!\p{Script=Latin})\p{L})`;
+  // What a line of words is made of: letters with their marks, digits, spaces, and the stops of a sentence.
+  const inWords = String.raw`[\p{L}\p{M}\p{Nd} ,.!?'’،؟。、！？…-]`;
+  // An expression without braces of its own inside: code, not words.
+  const expression = /\{[^{}]*\}/g;
+  const hasWord = new RegExp(word, 'u');
+  const betweenTags = new RegExp(String.raw`(?:(?<![\w$])<[A-Za-z][^<>]*|[}"'])>((?:[^<>{}]|\{[^{}]*\})*)<`, 'gu');
+  // What follows the last tag of a line: words, signs and whole expressions, and none of the code's own signs.
+  const afterTags = /^<.*>((?:[^<>{}();=]|\{[^{}]*\})*)$/u;
+  const attribute = new RegExp(String.raw`\b(?:aria-label|aria-description|title|placeholder|alt)="([^"]*${word}[^"]*)"`, 'gu');
+  const ownLine = new RegExp(String.raw`^\p{L}${inWords}*$`, 'u');
+  // A line of words and expressions, with nothing of the code's own signs on it.
+  const besideExpression = new RegExp(String.raw`^(?:\{[^{}]*\}|${inWords})+$`, 'u');
+  // A line of one word may be a name of the code, which is written in ASCII: two words are words,
+  // and so is one word in letters that no name of the code has.
+  const noName = /\s|[^\p{ASCII}\p{M}]/u;
   const found = [];
-  const words = "[A-Za-z ,.!?'’-]";
-  const betweenTags = /(?:(?<![\w$])<[A-Za-z][^<>]*|[}"'])>([^<>{}]*[A-Za-z]{2,}[^<>{}]*)</g;
-  const ownLine = new RegExp(`^[A-Za-z]${words}*\\s${words}*$`);
-  const attribute = /\b(?:aria-label|aria-description|title|placeholder|alt)="([^"]*[A-Za-z]{2,}[^"]*)"/g;
-  for (const { file, code } of files.filter(({ file: name }) => name.endsWith('.tsx'))) {
-    code.split('\n').forEach((line, index) => {
-      const text = line.trim();
-      if (/^(\/\/|\*|\/\*)/.test(text)) return;
-      const hits = [...line.matchAll(betweenTags), ...line.matchAll(attribute)].map((match) => match[1].trim());
-      if (ownLine.test(text)) hits.push(text);
-      for (const hit of hits) found.push(`${file}:${index + 1}: "${hit}"`);
-    });
-  }
+  code.split('\n').forEach((line, index) => {
+    const text = line.trim();
+    if (/^(\/\/|\*|\/\*)/.test(text)) return;
+    const between = [...line.matchAll(betweenTags)].map((match) => match[1]).filter((said) => hasWord.test(said.replace(expression, '')));
+    const hits = [...between, ...[...line.matchAll(attribute)].map((match) => match[1])].map((said) => said.trim());
+    const after = afterTags.exec(text);
+    if (after && hasWord.test(after[1].replace(expression, ''))) hits.push(after[1].trim());
+    // The line without what is in braces: where that is another line, it has an expression.
+    const bare = text.replace(expression, '');
+    if (ownLine.test(text) && noName.test(text)) hits.push(text);
+    else if (bare !== text && besideExpression.test(text) && hasWord.test(bare)) hits.push(text);
+    for (const hit of hits) found.push(`${index + 1}: "${hit}"`);
+  });
+  return found;
+}
+
+test('no words are written straight into a component', () => {
+  const found = files.filter(({ file }) => file.endsWith('.tsx')).flatMap(({ file, code }) => wordsWritten(code).map((hit) => `${file}:${hit}`));
   assert.deepEqual(found, [], 'move these into src/kit/i18n/en.ts and show them with t()');
+});
+
+test('words are found in any script, and signs are let through', () => {
+  // The check above passes on a kit that has no such words: here it is given some, and lines that have none.
+  // The samples in other scripts are words of no language: the first letters of each script in its own
+  // order, as "abcde" is (with marks on them where marks are tried), and for Chinese the four signs that
+  // count as A, B, C, D do. They show that a word is found in any script, and nobody has to read those
+  // languages to check them.
+  const words = [
+    ['<p>Close the list</p>', 'Close the list'],
+    ['<p>абвгд еёжзи</p>', 'абвгд еёжзи'],
+    ['<b>αβγδε</b>', 'αβγδε'],
+    ['<input placeholder="ابتثج حخدذر" />', 'ابتثج حخدذر'],
+    ['<button aria-label="אבגד">', 'אבגד'],
+    // Letters with marks between them.
+    ['<h2>किंखी</h2>', 'किंखी'],
+    // Written without spaces, and a word of one sign.
+    ['<span>甲乙丙丁</span>', '甲乙丙丁'],
+    ['<span>甲</span>', '甲'],
+    ['<p>กขฃคฅ</p>', 'กขฃคฅ'],
+    // On a line of their own between tags: two words, or one in letters no name of the code is written in.
+    ['        No card matches', 'No card matches'],
+    ['        Clöse', 'Clöse'],
+    ['        アイウエオかきくけこ。', 'アイウエオかきくけこ。'],
+    ['<img alt="가갸거겨" />', '가갸거겨'],
+    // After the last tag of a line, where the words run on beside a sign, or beside an expression.
+    ['<span aria-hidden="true">✕</span> 丙丁', '丙丁'],
+    ['<span aria-hidden="true">✕</span> Close', 'Close'],
+    ["<span aria-hidden=\"true\">✕</span> {t('dialog.close')} now", "{t('dialog.close')} now"],
+    ["<span aria-hidden=\"true\">✕</span> {t('dialog.close')} 乙", "{t('dialog.close')} 乙"],
+    // Beside an expression: between tags, and on a line of their own.
+    ['<p>Found {count} cards</p>', 'Found {count} cards'],
+    ['<p>{count} 乙丙</p>', '{count} 乙丙'],
+    ["          {t('footer.model')} הוזחט", "{t('footer.model')} הוזחט"],
+    ['          {count} cards in all', '{count} cards in all'],
+  ];
+  for (const [line, said] of words) assert.deepEqual(wordsWritten(line), [`1: "${said}"`], line);
+  const none = [
+    '<span aria-hidden="true">✕</span>',
+    "{t.dir === 'rtl' ? '→ ' : '← '}",
+    '<kbd>x</kbd>',
+    "<p>{t('grid.empty')}</p>",
+    '        children',
+    '        </CardTitleIdContext.Provider>',
+    'const dialog = useRef<HTMLDialogElement>(null);',
+    '// абвгд еёжзи',
+    '<span className="kit-dialog__position">{position} / {count}</span>',
+    "<span aria-hidden=\"true\">✕</span> {t('dialog.close')}",
+    '<button type="button" className="kit-button" onClick={() => store.closeCard()}>',
+    // Expressions with signs between them, an expression alone, and lines of code with braces.
+    "          {t('credits.permission.record')}: {record}",
+    "{' · '}",
+    '          {position} / {count}',
+    '  const { game, sources, t } = useKit();',
+    '      return { lang: first, dir: own };',
+    "import { useKit } from '../app/context.tsx';",
+    '            {terms ? <>. {terms}</> : null}',
+    // After the last tag of a line: expressions with signs between them, and code that runs on.
+    '<span className="kit-dialog__position">{position}</span> / {count}',
+    '<li key={row.code}> {row.own}',
+    '<input onChange={(event) => setTyped(event.target.value)} disabled={busy}',
+    "<Foo bar={a > b ? 'more' : 'less'} title",
+  ];
+  for (const line of none) assert.deepEqual(wordsWritten(line), [], line);
 });

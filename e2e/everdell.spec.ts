@@ -8,10 +8,12 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { DESIGNED_BY, NOT_OFFICIAL, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
+import { SHEET_HEIGHT, tallList } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount } from './fixtures.ts';
+import { parseView, viewQuery } from '../src/kit/core/url.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, onGround, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -22,6 +24,12 @@ const dialog = (page: Page) => page.locator('dialog.kit-dialog');
 /** The ids of the cards in the page (the rows near the screen). */
 const shownIds = (page: Page) => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId ?? ''));
 const address = (query: string) => new RegExp(`${basePath}${query.replace(/[?+]/g, '\\$&')}$`);
+/**
+ * The list of all three with more asked of it, as the page writes its address. The site's own address
+ * shows a browser that has kept nothing Everdell with the base game, so the list of all three is
+ * opened by the address that names the three (`ALL_THREE`, `openList`).
+ */
+const allThree = (more = '') => viewQuery(game, parseView(game, listQuery(more)));
 /** The line for the publisher in the footer, word for word, and where it stands in the page. */
 const TAKE_DOWN_WORDS = 'Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, say so and it is done the same day.';
 const takeDown = (page: Page) => page.locator('.kit-footer [data-foot="take-down"]');
@@ -58,8 +66,9 @@ const stoodWhen = () => {
 };
 
 test.describe('three games that do not mix', () => {
-  test('a first visit shows all three, says so, and offers the switch', async ({ page }) => {
-    await openGrid(page);
+  test('the list of all three shows all three, says so, and offers the switch', async ({ page }) => {
+    // What a first visit shows is e2e/first-visit.spec.ts's.
+    await openList(page);
     expect(await resultCount(page)).toBe(cards.length);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     for (const id of ['everdell', 'duo', 'emerland']) {
@@ -125,7 +134,7 @@ test.describe('three games that do not mix', () => {
   });
 
   test('Back and Forward go through the games as they were shown, the list of all three too', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await tile(page, 'everdell').click();
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
     await tile(page, 'emerland').click();
@@ -135,7 +144,7 @@ test.describe('three games that do not mix', () => {
     await expect.poll(() => resultCount(page)).toBe(inGame('everdell').length);
     await expect(tile(page, 'everdell')).toHaveAttribute('aria-current', 'true');
     await page.goBack();
-    await expect(page).toHaveURL(address(''));
+    await expect(page).toHaveURL(address(ALL_THREE));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.goForward();
@@ -144,22 +153,22 @@ test.describe('three games that do not mix', () => {
   });
 
   test('the list of all three stays whole while it is searched and sorted, also when a game is remembered', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await tile(page, 'duo').click();
     await expect.poll(() => resultCount(page)).toBe(inGame('duo').length);
     await page.goBack();
-    await expect(page).toHaveURL(address(''));
+    await expect(page).toHaveURL(address(ALL_THREE));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     // The remembered game is for arriving. What is typed into a list already on screen searches that list.
     await page.fill('#kit-search', 'harvester');
-    await expect(page).toHaveURL(address('?find=harvester'));
+    await expect(page).toHaveURL(address(allThree('?find=harvester')));
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await page.locator('.kit-results__sort select').selectOption('name');
-    await expect(page).toHaveURL(address('?find=harvester&sort=name'));
+    await expect(page).toHaveURL(address(allThree('?find=harvester&sort=name')));
     // "Clear all" takes the words away and leaves the order: still all three.
     await page.locator('.kit-results__clear').click();
-    await expect(page).toHaveURL(address('?sort=name'));
+    await expect(page).toHaveURL(address(allThree('?sort=name')));
     await expect.poll(() => resultCount(page)).toBe(cards.length);
     expect(await page.evaluate((key) => localStorage.getItem(key), GAME_KEY)).toBe('duo');
   });
@@ -204,7 +213,7 @@ test.describe('three games that do not mix', () => {
 
   test('a search stays inside the game, and switching the game keeps the words', async ({ page }) => {
     // Everdell and Everdell Duo both have a Harvester, with different texts.
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', 'harvester');
     await expect.poll(async () => (await shownIds(page)).filter((id) => id.endsWith(':harvester')).sort()).toEqual(['base:harvester', 'duo:harvester']);
     await tile(page, 'duo').click();
@@ -246,7 +255,7 @@ test.describe('three games that do not mix', () => {
       emerland: ['colour'],
     };
     for (const [id, visible] of Object.entries(groups)) {
-      await openGrid(page, id ? `?game=${id}` : '');
+      await openGrid(page, id ? `?game=${id}` : ALL_THREE);
       await openFilters(page);
       for (const filter of game.filters) {
         const group = page.locator(`[data-filter="${filter.id}"]`);
@@ -356,7 +365,7 @@ test.describe('works with', () => {
   });
 
   test('the picker offers the cards of the chosen game only, and nothing while all three are shown', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await expect(page.locator('.es-with')).toHaveCount(0);
     await tile(page, 'duo').click();
     const values = await page.locator('.es-with select option').evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value));
@@ -534,7 +543,7 @@ test.describe('what is known and what is not', () => {
 
     // While all three are shown, the note speaks of each.
     await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
-    await openGrid(page);
+    await openList(page);
     await page.locator('[data-missing] summary').click();
     await expect(page.locator('[data-missing-game]')).toHaveCount(3);
   });
@@ -550,8 +559,13 @@ test.describe('what is known and what is not', () => {
       await expect(about.locator('[data-combine] a[data-document="emerland-rules"]')).toHaveAttribute('href', `${DOCUMENTS['emerland-rules']!.url}#page=3`);
       // The notice: the line that the site is not official, whose game it is, and the documents. Each is
       // said once in the page: the note on what goes together links its three rulebook pages and no list.
+      // The fourth says what the site shows of the cards, in the owner's wording, and follows the switch
+      // for the art. After the four the kit says what a model made, in the sentence of the round button.
       const notice = page.locator('.kit-footer p.kit-footer__notice');
-      await expect(notice, path).toHaveCount(3);
+      await expect(notice, path).toHaveCount(5);
+      await expect(notice.nth(3), path).toHaveText(PICTURES);
+      expect(PICTURES.startsWith("The site shows the art of each card's picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the publisher's permission;")).toBe(onGround.length > 0);
+      await expect(notice.nth(4), path).toHaveText(AI_MADE);
       await expect(notice.nth(0)).toHaveText(NOT_OFFICIAL);
       for (const words of ['fan site, not endorsed by', 'Tabletop Tycoon, Inc. (Tycoon Games)', 'Starling Games', DESIGNED_BY, 'belong to the publisher']) {
         await expect(notice.nth(1), path).toContainText(words);
@@ -661,8 +675,8 @@ test.describe('the line for the publisher in the footer', () => {
         await expect(line, where).toHaveCount(1);
         await expect(line, where).toHaveText(TAKE_DOWN_WORDS);
         await expect(page.getByText('it is done the same day'), `${where}: said once`).toHaveCount(1);
-        // The notice has its three paragraphs, and the line is none of them.
-        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(3);
+        // The notice has its three paragraphs and the kit's one about what a model made, and the line is none of them.
+        await expect(page.locator('.kit-footer p.kit-footer__notice'), where).toHaveCount(5);
         await expect(page.locator('.kit-footer > :first-child'), where).toHaveText(NOT_OFFICIAL);
         const link = line.locator('a');
         await expect(link, where).toHaveCount(1);
@@ -1062,17 +1076,23 @@ test.describe('the publisher\'s documents on the credits page', () => {
 });
 
 test.describe('the look', () => {
-  test('a page shows no picture but the symbols and the drawings: no card has one, and the games, the note and an empty search are words', async ({ page }) => {
-    // Every picture a page asks for, by its address. The symbols of a text are files of public/icons, the
-    // drawings are served under names of the build's (e2e/theme.spec.ts holds each to its record), and
-    // public/ has no other picture that a page shows.
+  test('a page shows no picture but the symbols, the drawings and the art of a framed card: the games, the note and an empty search are words', async ({ page }) => {
+    // Every picture a page asks for, by its address. The symbols of a text and the signs of a card's
+    // frame are files of public/icons, the drawings are files of public/drawn (e2e/theme.spec.ts holds
+    // each to its record), and a card's own art is a file of public/art with its entry
+    // (e2e/cards.spec.ts). public/ has no other picture that a page shows.
     const asked: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
       if (request.resourceType() === 'image' || /\.(svg|png|jpe?g|webp|avif|gif)$/.test(pathname)) asked.push(pathname);
     });
     await openGrid(page, '?game=everdell');
-    await expect(page.locator('.kit-card img:not(.kit-icon)')).toHaveCount(0);
+    /** The pictures inside cards that are neither a symbol of a text nor a file of the two folders a frame draws from. */
+    const others = (within: Locator) =>
+      within.locator('img:not(.kit-icon)').evaluateAll((images, base) => images.map((image) => new URL((image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src).pathname).filter((path) => !path.startsWith(`${base}icons/`) && !path.startsWith(`${base}art/`)), basePath);
+    expect(await others(page.locator('.kit-card'))).toEqual([]);
+    // A card of words has no picture at all.
+    await expect(page.locator('.kit-card:not([data-tone="frame"]) img:not(.kit-icon)')).toHaveCount(0);
     // The games are their names and their counts; the note is its words.
     for (const id of ['everdell', 'duo', 'emerland']) {
       await expect(tile(page, id)).toBeVisible();
@@ -1083,6 +1103,9 @@ test.describe('the look', () => {
     await expect(page.locator('#es-top img')).toHaveCount(0);
     await page.goto(`${cardPath('base:historian')}?game=everdell`);
     await expect(dialog(page)).toBeVisible();
+    expect(await others(dialog(page))).toEqual([]);
+    await page.goto(`${cardPath('pearlbrook:ferry-ferret')}?game=everdell`);
+    await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator('img:not(.kit-icon)')).toHaveCount(0);
     // A search that finds nothing: its words, and nothing drawn before them.
     await page.goto(`${basePath}?game=everdell&find=zzqxjv`);
@@ -1091,9 +1114,10 @@ test.describe('the look', () => {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('[data-empty]')!, '::before').content)).toBe('none');
     await page.waitForLoadState('networkidle');
     expect(asked.length).toBeGreaterThan(0);
-    expect(asked.filter((path) => !path.startsWith(`${basePath}app/`) && !path.startsWith(`${basePath}icons/`)), 'pictures asked for beside the drawings and the symbols').toEqual([]);
+    const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
+    expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`) && !art.has(path)), 'pictures asked for beside the drawings, the symbols and the art on the record').toEqual([]);
     // The build has no folder of pictures.
-    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(false);
+    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(onGround.length > 0);
   });
 
   test('the script ships the documents, the days and the count of the data, and not the record around them', () => {
@@ -1151,7 +1175,7 @@ test.describe('the look', () => {
     }
     const credits = await (await request.get(`${basePath}credits/`)).text();
     expect(credits).toContain(begins);
-    expect(credits).toMatch(/<h1>Credits<\/h1><ul><li>Site icon of a page without scripts, Eversearch, MIT/);
+    expect(credits).toMatch(/<h1>Credits<\/h1><section data-model><h2>Made by an AI model<\/h2>/);
     const front = await (await request.get(basePath)).text();
     expect(front).toMatch(/<meta name="description" content="[^"]*An unofficial fan site\./);
     expect(front).toMatch(new RegExp(`<noscript><p>${escaped(text('page.noScript'))}</p></noscript></main>${escaped(begins)}`));
@@ -1172,31 +1196,51 @@ test.describe('the look', () => {
         return { fontSize: computed.fontSize, lineHeight: computed.lineHeight, fontWeight: computed.fontWeight, textAlign: computed.textAlign, own: computed.color === getComputedStyle(document.body).color };
       });
       expect(style, at).toEqual({ fontSize: '16px', lineHeight: '24px', fontWeight: '400', textAlign: 'center', own: true });
-      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(3);
+      // The four paragraphs of the notice, and the kit's one about what a model made, with the way to the credits.
+      await expect(plain.locator('[data-notice] > p'), at).toHaveCount(5);
+      await expect(plain.locator('[data-notice] > p').nth(3), at).toHaveText(PICTURES);
+      await expect(plain.locator('[data-notice] > p[data-model-notice]'), at).toHaveText(`${AI_MADE} ${text('footer.credits')}`);
     }
     await context.close();
   });
 
-  test('the credits have no list of pictures: the two files of the site\'s own stand under "Site pictures", each as what it is', async ({ page }) => {
+  test('the credits list the cards\' own art under the site\'s heading, with the plain statement that no licence was given, and in no other list; what a model made stands under a heading of its own, each as what it is', async ({ page }) => {
     await page.goto(`${basePath}credits/`);
     await expect(page.locator('[data-credits]')).toContainText('The background and the ornaments are AI-made for this site and are not the game\'s art');
-    // The kit lists the entries of kind "art" under "Pictures": the record has none, and public/ no such folder.
+    // The cards' art: the kit's group for pictures on a ground, under the heading and the sentence the
+    // site words. No licence was given for them, and the group says so; with the art switched off the
+    // page has no such group. They are in no list that names a licence ("Pictures"), in no list of
+    // what is shown with someone's permission, and not among what a model made.
+    const art = page.locator('[data-credits] [data-ground]');
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
-    await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(0);
-    await expect(page.locator('[data-credits] [data-open="site"] li')).toHaveCount(2);
-    // The icon that every page names is an empty file: the site's own, and nothing a model made.
-    const icon = page.locator('[data-credit="public/favicon.svg"]');
-    await expect(icon.locator('strong')).toHaveText('Site icon of a page without scripts');
-    await expect(icon.locator('[data-credit-line]')).toHaveText(/^An empty file\. /);
-    await expect(icon).not.toContainText('AI-made');
+    await expect(art).toHaveCount(onGround.length > 0 ? 1 : 0);
+    await expect(page.locator('[data-credit^="public/art/"]')).toHaveCount(onGround.length);
+    if (onGround.length > 0) {
+      await expect(art.locator('h2, h3').first()).toHaveText(text('credits.ground.title'));
+      await expect(art).toContainText('No licence was given for them and nobody was asked.');
+      await expect(art).toContainText('removed the same day if the publisher asks');
+      await expect(art.locator('[data-credit^="public/art/"]')).toHaveCount(onGround.length);
+      await expect(art.locator('[data-ground-owner]').first()).toContainText('Tabletop Tycoon, Inc.');
+      // The lines of the entries: the credit of a card's picture and of a critter's face, each said once, and the ground after each.
+      for (const credit of new Set(onGround.map((entry) => entry.credit))) await expect(art.locator('[data-credit-line]').filter({ hasText: credit })).toHaveCount(1);
+      await expect(art.locator('[data-ground-words]').first()).toHaveText(onGround[0]!.ground!.words);
+      await expect(art).not.toContainText(/AI-made|with permission|licensed/i);
+      await expect(page.locator('[data-credits] [data-model] [data-credit^="public/art/"]')).toHaveCount(0);
+    }
+    // What a model made is in no list that names a licence: the site's pictures are all of that kind.
+    await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
+    const made = page.locator('[data-credits] [data-model]');
+    await expect(made).toHaveCount(1);
+    // The site's icon, which every page names: the sprig on a tile.
+    await expect(made.locator(`[data-credit="public/${game.site.icon}"]`)).toHaveCount(1);
     // The picture a link to the site is shown with: AI-made, and not the game's art (e2e/theme.spec.ts holds it to its record).
-    const preview = page.locator('[data-credit="public/preview.jpg"]');
+    const preview = made.locator('[data-credit="public/preview.jpg"]');
     await expect(preview.locator('strong')).toHaveText('Link preview picture');
-    await expect(preview).toContainText('(AI-made)');
+    await expect(preview.locator('[data-model-by]')).toHaveText(/^written as code by the AI model /);
     await expect(preview.locator('[data-credit-line]')).toHaveText(/^AI-made for this site: .+ Not the game's art\.$/);
   });
 
-  test('the symbols are icons that people made, with their credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
+  test('the symbols are drawings that a model wrote, each with its credit; a card colour is a plain mark; the note opens with a character', async ({ page, request }) => {
     // The symbols of a text: each a file of public/icons, loaded, with the words of the config beside it for a screen reader.
     const levy = cardById('nightweave-plot:web-levy');
     const tokens = [...new Set([...(levy.text as string).matchAll(/\[([a-z0-9]+)\]/g)].map((match) => match[1]!))];
@@ -1212,13 +1256,15 @@ test.describe('the look', () => {
       });
       expect(width, `[${token}]`).toBeGreaterThan(0);
     }
-    // The file as it is served names who made it and under which licence: the credit travels with the icon.
+    // The file as it is served says of itself what it is, so the words travel with the sign: made by a
+    // model, and after the look of the printed symbol, or, of the one that follows none, a figure of the site's own.
     for (const token of Object.keys(game.icons)) {
       const file = await (await request.get(`${basePath}icons/${token}.svg`)).text();
-      expect(file, token).toMatch(/<!-- Icon "[^"]+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. /);
-      expect(file.match(/<path /g), token).toHaveLength(1);
+      expect(file, token).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. ]+"[^>]*><!-- [^:<>]+: AI-made\. Drawn in code by an AI model for Eversearch\. /);
+      expect(file, token).toContain(token === 'nightweave' ? "A figure of this site's own: it does not follow the game's figure, and no file of the game was copied or traced." : 'It follows the look of the symbol in the printed game; no file of the game was copied or traced.');
+      expect(file, token).not.toMatch(/<text|<image|<script|href\s*=/i);
     }
-    // A card is a light sheet on the light page and on the dark one: an icon on it is as the file has it on both.
+    // A card is a light sheet on the light page and on the dark one: a sign on it is as the file has it on both.
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
@@ -1273,37 +1319,59 @@ test.describe('the look', () => {
     await summary.click();
     // The open note says whose the symbols are and what the background is.
     await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
-    expect(text('es.missing.symbols')).toContain('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    expect(text('es.missing.symbols')).toBe('The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.');
     await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
     expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
-    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(3);
+    // And of the 48 cards in the printed card's frame: where the frame's values were read, and, while the art is shown, whose the pictures are.
+    await expect(page.locator('[data-missing] [data-frame]')).toHaveText(onGround.length > 0 ? `${text('es.missing.frame')} ${text('es.missing.art')}` : text('es.missing.frame'));
+    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(4);
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
-    // The credits name the artist of each icon, the set and its licence, and call no icon a drawing of the site's.
+    // The credits list each sign under the heading for what a model made: the model in an author's
+    // place, the line that says after what it was drawn, the owner's ruling. No sign stands in a list
+    // that names a licence, and none names one.
     await page.goto(`${basePath}credits/`);
-    await expect(page.locator('[data-credits]')).toContainText('icons by Lorc and Delapouite from game-icons.net (CC BY 3.0)');
+    await expect(page.locator('[data-credits]')).toContainText('each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design');
+    const made = page.locator('[data-credits] [data-model]');
+    await expect(made).toHaveCount(1);
     const icons = page.locator('[data-credit^="public/icons/"]');
     await expect(icons).toHaveCount(Object.keys(game.icons).length);
-    for (const icon of await icons.all()) {
-      await expect(icon.locator('[data-credit-line]')).toHaveText(/^Icon ".+" made by (Lorc|Delapouite), available on https:\/\/game-icons\.net, CC BY 3\.0\. Recoloured by a script of this site; the shape is unchanged\. Not the game's own symbol\.$/);
-      await expect(icon.locator('a[href="https://creativecommons.org/licenses/by/3.0/"]')).toHaveCount(1);
-      await expect(icon.locator('a[href^="https://raw.githubusercontent.com/game-icons/icons/master/"]')).toHaveCount(1);
-      await expect(icon).not.toContainText(/made for this site|AI-made/);
+    await expect(made.locator('[data-credit^="public/icons/"]')).toHaveCount(Object.keys(game.icons).length);
+    await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
+    const AFTER_THE_GAME = "AI-made for this site: drawn as code by an AI model after the look of the game's own symbol, which is the publisher's design. No file of the game is in it.";
+    const OWN_FIGURE = "AI-made for this site: drawn as code by an AI model. A figure of this site's own, not drawn after the game's figure. No file of the game is in it.";
+    for (const token of Object.keys(game.icons)) {
+      const file = `public/icons/${token}.svg`;
+      const entry = made.locator(`[data-credit="${file}"]`);
+      await expect(entry, token).toHaveCount(1);
+      await expect(entry.locator('strong'), token).toHaveText(sources.find((source) => source.file === file)!.title);
+      // What the signs of one line share is said once, for all of them: the line of a sign stands in
+      // its own entry, or in the group it is a member of.
+      const said = await entry.evaluate((element) => {
+        const among = element.closest('[data-credit-group]') ?? element;
+        const words = (selector: string) => [...among.querySelectorAll(selector)].map((one) => one.textContent ?? '');
+        return { line: words('[data-credit-line]'), by: words('[data-model-by]'), ruling: words('[data-permission-by]'), licences: among.querySelectorAll('a[href*="creativecommons.org"], a[href*="/licenses/"]').length };
+      });
+      expect(said.line, token).toEqual([token === 'nightweave' ? OWN_FIGURE : AFTER_THE_GAME]);
+      expect(said.by, token).toHaveLength(1);
+      expect(said.by[0], token).toMatch(/^written as code by the AI model \S/);
+      expect(said.ruling, token).toEqual([`Shown by the decision of ${sources.find((source) => source.file === file)!.permission!.by}`]);
+      expect(said.licences, token).toBe(0);
     }
-    await expect(page.locator('[data-credits]')).not.toContainText(/drawn for/i);
-    // There the icons stand on the page's own sheet, which is dark on the dark page: one rule makes them lighter on it.
+    // There the signs stand on the page's own sheet, light on the one page and dark on the other, as their files have them.
     const small = icons.first().locator('img.kit-credits__thumb--icon');
+    await expect(small).toHaveCount(1);
     await expect(small).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(small).toHaveCSS('filter', 'brightness(1.45)');
+    await expect(small).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'light' });
   });
 
   test('with a mouse, the first card is within 40 presses of Tab from the search box in every game', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop', 'the filter panel is open on a wide screen only');
     // The kit holds the list of all three to this; Everdell, with the most filters, is where it is tight.
-    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+    for (const query of [ALL_THREE, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.locator('#kit-search').focus();
       let presses = 0;
@@ -1313,7 +1381,7 @@ test.describe('the look', () => {
         presses += 1;
         reached = await page.evaluate(() => Boolean(document.activeElement?.closest('.kit-grid__item')));
       }
-      expect(presses, query || 'the plain address').toBeLessThanOrEqual(40);
+      expect(presses, query).toBeLessThanOrEqual(40);
     }
     // Everdell's promo cards are one box and one kind: with the box offered, the kind is not, unless it is on.
     await openGrid(page, '?game=everdell');
@@ -1323,22 +1391,31 @@ test.describe('the look', () => {
     await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
     // On the list of all three no box is offered, and the kind is.
     await page.evaluate((key) => localStorage.removeItem(key), GAME_KEY);
-    await openGrid(page);
+    await openList(page);
     await expect(page.locator('[data-all-games]')).toBeVisible();
     await expect(page.locator('[data-filter="kind"] [data-value="promo"]')).toBeVisible();
   });
 
-  test('the first row of cards is whole on the first screen, with a game chosen too', async ({ page }, testInfo) => {
+  test('the first row of cards is on the first screen with the name of each, and whole where the cards are words on a sheet', async ({ page }, testInfo) => {
     const screen = page.viewportSize()!.height;
-    const firstCard = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().toJSON() as { top: number; height: number });
-    for (const query of ['', '?game=everdell', '?game=duo', '?game=emerland']) {
+    const firstCard = () =>
+      page.locator('.kit-grid__item').first().evaluate((item) => {
+        const box = item.getBoundingClientRect();
+        return { top: box.top, height: box.height, name: item.querySelector('.kit-card__title a')!.getBoundingClientRect().bottom };
+      });
+    for (const query of [ALL_THREE, '?game=everdell', '?game=duo', '?game=emerland']) {
       await openGrid(page, query);
       await page.evaluate(() => document.fonts.ready);
       const card = await firstCard();
-      // What a player came for is the cards. Everdell has the most filters above them and the least room:
-      // on the wide screen its first row ends 67 px above the edge, with the games in the header's row.
-      // Two more rows of chips push it off.
-      expect(card.top + card.height, `where the first card ends at ${query || 'the plain address'}`).toBeLessThanOrEqual(screen);
+      // What a player came for is the cards. A list that can hold a card in the printed card's frame
+      // gives every card the printed card's height (src/game/place.ts), which is more than the screen
+      // has left under the filters: there the first row shows each card's picture and its name, and
+      // its text is a scroll away. Everdell has the most filters above the list and the least room.
+      const tall = card.height > SHEET_HEIGHT;
+      expect(tall, `the taller place at ${query}`).toBe(tallList(query));
+      expect(card.name, `where the name of the first card ends at ${query}`).toBeLessThanOrEqual(screen);
+      // A list of words on sheets has its first row whole on the first screen.
+      if (!tall) expect(card.top + card.height, `where the first card ends at ${query}`).toBeLessThanOrEqual(screen);
       if (testInfo.project.name !== 'phone') continue;
       // On a phone a game takes no more room above the list than all three do: the count shares a line with the order.
       expect(await page.locator('.kit-results').evaluate((row) => row.getBoundingClientRect().height), query).toBeLessThan(60);
@@ -1370,7 +1447,7 @@ test.describe('the look', () => {
       const options = await page.locator('.kit-results__sort option').evaluateAll((all) => all.map((option) => [(option as HTMLOptionElement).value, getComputedStyle(option).display] as const));
       return options.filter(([, display]) => display !== 'none').map(([value]) => value);
     };
-    await openGrid(page);
+    await openList(page);
     expect(await offered()).toEqual(['kind', 'name', 'box', 'points']);
     await openGrid(page, '?game=everdell');
     expect(await offered()).toEqual(['kind', 'name', 'box']);
@@ -1406,9 +1483,9 @@ test.describe('the look', () => {
     // answered, and this second browser has to have answered it, as the first one has (the kit's fixtures).
     if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
     const mouse = await context.newPage();
-    for (const query of ['', '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
+    for (const query of [ALL_THREE, '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
       const finger = await top(page, query);
-      expect(await top(mouse, query), `the list at ${query || 'the plain address'}`).toBe(finger);
+      expect(await top(mouse, query), `the list at ${query}`).toBe(finger);
     }
     expect(await coarse(page), 'the phone plays a finger').toBe(true);
     expect(await coarse(mouse), 'the other one a mouse').toBe(false);
@@ -1448,7 +1525,7 @@ test.describe('the look', () => {
     await page.setViewportSize({ width: 320, height: 640 });
     const longest = [...cards].sort((a, b) => b.name.length - a.name.length).slice(0, 4);
     for (const card of longest) {
-      await openGrid(page, `?find=${encodeURIComponent(card.name)}`);
+      await openList(page, `?find=${encodeURIComponent(card.name)}`);
       const title = page.locator(`.kit-grid__item[data-card-id="${card.id}"] .kit-card__title`);
       await expect(title).toHaveText(card.name);
       expect(await title.evaluate((element) => element.scrollWidth - element.clientWidth), `"${card.name}" is cut`).toBeLessThanOrEqual(0);
@@ -1462,7 +1539,7 @@ test.describe('the look', () => {
         await page.evaluate(() => document.fonts.ready);
         expect(await page.evaluate(contrastFailures), where).toEqual([]);
       };
-      await openGrid(page);
+      await openList(page);
       await check('all three games');
       await page.locator('[data-info] button').click();
       await expect(page.locator('[data-info-about]')).toBeVisible();
@@ -1626,7 +1703,9 @@ test.describe('what the page a visitor goes on to is told', () => {
       await expect(sisters).toHaveCount(game.site.otherSites.length);
     };
     const onlyTheHost = { header: host, script: host };
-    const search = `?find=${game.e2e.search.query}`;
+    // A search of the list of all three, by the address that names the three: an address that names
+    // no game is given the game of a first visit, which is looked at below.
+    const search = allThree(`?find=${game.e2e.search.query}`);
 
     // From a search: a sister site, and the source code on another host.
     await open(search);
@@ -1649,13 +1728,14 @@ test.describe('what the page a visitor goes on to is told', () => {
     expect(toDocuments.filter((link) => !link.notice).length, 'the site\'s own links to the documents').toBeGreaterThanOrEqual(3);
     expect(toDocuments.filter((link) => !link.notice && !link.nothing), 'a link of the site\'s own to a document that names where the visitor came from').toEqual([]);
 
-    // The game is something looked for too, and the site's own switch writes it into the address: from
-    // the plain address a sister site is told that address, and after a click on a game only the host.
+    // The game is something looked for too, and the site writes it into the address: a browser that
+    // has kept nothing is given Everdell with the base game at the plain address, and from there a
+    // sister site is told only the host. So it is after a click on a game of the site's own switch.
     await open('');
     await page.evaluate(() => localStorage.clear());
     await open('');
-    expect(page.url()).toBe(live);
-    expect(await follow(sister('Wyrmsearch'))).toEqual({ header: live, script: live });
+    await expect(page).toHaveURL(`${live}?game=everdell&box=base`);
+    expect(await follow(sister('Wyrmsearch'))).toEqual(onlyTheHost);
     await open('');
     await tile(page, 'duo').click();
     await expect(page).toHaveURL(`${live}?game=duo`);
@@ -1673,7 +1753,7 @@ test.describe('what the page a visitor goes on to is told', () => {
     // a sister site is told that address, and another host the host alone, by the browser's own rule.
     const credits = `${live}credits/`;
     const toCredits = async () => {
-      await open(`${search}&game=everdell`);
+      await open(`?find=${game.e2e.search.query}&game=everdell`);
       await page.locator('.kit-footer__links a', { hasText: 'Credits' }).click();
       await expect(page.getByRole('heading', { level: 2, name: 'Credits' })).toBeVisible();
       expect(page.url()).toBe(credits);
@@ -1700,7 +1780,7 @@ test.describe('what the page a visitor goes on to is told', () => {
     // The line is a part of the site's own, and its link is a plain one: the kit's word speaks for the links
     // a part draws as for its own. The page for a new issue is on the host of the source code, so whatever
     // the link "Source code" tells that host is the measure: from a search, from a game, from the credits
-    // and from the plain address, "say so" tells it the same and no more.
+    // and from the address of a first visit, "say so" tells it the same and no more.
     expect(new URL(SAY_SO).origin, 'the page for a new issue is on the host of the source code').toBe(new URL(game.site.sourceUrl).origin);
     const { context, page, refused, follow } = await played(browser, testInfo);
     const saySo = takeDown(page).locator('a');
@@ -1736,12 +1816,12 @@ test.describe('what the page a visitor goes on to is told', () => {
         expect(page.url(), `${from}: where "say so" leads, by ${how}`).toBe(SAY_SO);
       }
     }
-    // The plain address, as a first visit shows it: the address holds nothing that was looked for, and
-    // another host is told the host alone by the browser's own rule.
+    // The plain address, as a first visit shows it: the site writes the game and the box of a first
+    // visit into the address, and another host is told the host alone.
     await open('');
     await page.evaluate(() => localStorage.clear());
     await open('');
-    expect(page.url()).toBe(live);
+    await expect(page).toHaveURL(`${live}?game=everdell&box=base`);
     const plainly = await follow(source);
     expect(plainly).toEqual(onlyTheHost);
     await open('');
@@ -1805,28 +1885,28 @@ test.describe('the place on the page after a reload', () => {
       }
       /** Where the page stands, and how far down the screen the list begins (off the screen too: the number still tells). */
       const stands = () => page.evaluate(() => ({ page: Math.round(window.scrollY), list: Math.round(document.getElementById('cards')!.getBoundingClientRect().top) }));
-      const whole = async () => {
+      const settled = async () => {
         await expect(page.locator('.kit-grid__item').first()).toBeAttached();
         await expect(page.locator('#es-top')).toBeAttached();
         await page.waitForLoadState('load');
         await page.evaluate(() => document.fonts.ready);
       };
       const places: [query: string, place: string, down: (foot: number) => number][] = [
-        ['', '200 px down the list of all three', () => 200],
+        [ALL_THREE, '200 px down the list of all three', () => 200],
         ['?game=everdell', '200 px down Everdell', () => 200],
         ['?game=duo', 'the foot of Duo', (foot) => foot],
         ['?game=duo', '100 px above the foot of Duo', (foot) => foot - 100],
       ];
       for (const [query, place, down] of places) {
         await openGrid(page, query);
-        await whole();
+        await settled();
         const target = down(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight));
         await page.evaluate((y) => window.scrollTo(0, y), target);
         await expect.poll(async () => (await stands()).page, { message: `the page goes to ${place}` }).toBe(target);
         const before = await stands();
 
         await page.reload();
-        await whole();
+        await settled();
         const off = async () => Math.abs((await stands()).list - before.list);
         await expect.poll(off, { message: `${place}: how far the list stands from where it stood, in px` }).toBeLessThanOrEqual(1);
         // And it stays there, and the page with it.
@@ -1985,7 +2065,7 @@ test.describe('the place on the page after Back and Forward', () => {
   // the browser leaves the page where it is. This holds the limit, so that it does not grow unseen.
   const LIMIT = 70;
   const pairs: [from: string, to: string][] = [
-    ['', 'duo'],
+    [ALL_THREE, 'duo'],
     ['?game=duo', 'everdell'],
     ['?game=everdell', 'emerland'],
   ];
@@ -1998,7 +2078,7 @@ test.describe('the place on the page after Back and Forward', () => {
       await anchoring(page, browser);
       for (const [from, to] of pairs) {
         await openGrid(page, from);
-        // Nothing remembered: the plain address is then the list of all three.
+        // Nothing remembered: each list is opened by an address that names it.
         await page.evaluate(() => localStorage.clear());
         await openGrid(page, from);
         await onCards(page);

@@ -17,6 +17,12 @@ export interface ViewState {
   readonly toggles: Readonly<Record<string, true>>;
   /** The section, for a game that has sections. Left out: the game's default section. */
   readonly section?: string;
+  /**
+   * The language as the address names it (`lang`), where the address needs to: see core/language.ts.
+   * It is the store's to set: a view that is made from another (`{ ...view, q }`) carries it along,
+   * and a view made from nothing gets it from the store when it is gone to.
+   */
+  readonly lang?: string;
 }
 
 export const EMPTY_VIEW: ViewState = { q: '', sort: null, chips: {}, ranges: {}, toggles: {} };
@@ -207,7 +213,7 @@ export function fitView(facts: SectionFacts, view: ViewState, section?: string):
     }
   }
   const sort = view.sort !== null && facts.sorts.some((one) => one.id === view.sort) ? view.sort : null;
-  const fitted: ViewState = { q: view.q, sort, chips, ranges, toggles };
+  const fitted: ViewState = { q: view.q, sort, chips, ranges, toggles, ...(view.lang === undefined ? {} : { lang: view.lang }) };
   return section === undefined ? fitted : { ...fitted, section };
 }
 
@@ -457,8 +463,8 @@ export function setToggle(view: ViewState, id: string, on: boolean): ViewState {
   return { ...view, toggles };
 }
 
-/** Removes every filter and the search words; the sort order and the section stay. */
+/** Removes every filter and the search words; the sort order, the section and the language of the address stay. */
 export function clearAll(view: ViewState): ViewState {
-  const cleared = { ...EMPTY_VIEW, sort: view.sort };
+  const cleared = { ...EMPTY_VIEW, sort: view.sort, ...(view.lang === undefined ? {} : { lang: view.lang }) };
   return view.section === undefined ? cleared : { ...cleared, section: view.section };
 }

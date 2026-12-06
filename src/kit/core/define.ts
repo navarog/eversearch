@@ -255,8 +255,14 @@ export interface SiteConfig {
    * where to report a wrong card, the publisher's page of the game, its rule books.
    */
   readonly links?: readonly SiteLink[];
-  /** Picture for link previews: a file in `public/`, PNG or JPEG, 1200×630. */
+  /** Picture for link previews: a file in `public/`, PNG or JPEG, 1200×630. Left out: the site has none. */
   readonly previewImage?: string;
+  /**
+   * The site's icon, for the browser's tab and a bookmark: a picture in `public/`, such as `mark.png`.
+   * Left out: `favicon.svg`. `false`: the site has none, and every page says so, so that no browser
+   * asks the host for one.
+   */
+  readonly icon?: string | false;
   /** Browser chrome colour per theme. */
   readonly themeColor: { readonly light: string; readonly dark: string };
   /** Font files in `public/` to preload (the ones the first screen needs). */
@@ -266,6 +272,34 @@ export interface SiteConfig {
    * data file and not a number printed on the card. Left out: shown.
    */
   readonly idShown?: boolean;
+}
+
+/** The kinds of picture a site icon may be, each with the type a page names it by. */
+export const SITE_ICON_TYPES: Readonly<Record<string, string>> = {
+  svg: 'image/svg+xml',
+  png: 'image/png',
+  ico: 'image/x-icon',
+  webp: 'image/webp',
+  avif: 'image/avif',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+};
+
+/** Whether a name can be a site icon: a picture in `public/`, or in a folder of it. */
+export function isIconFile(file: unknown): file is string {
+  if (typeof file !== 'string' || !/^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/.test(file) || file.split('/').includes('..')) return false;
+  const dot = file.lastIndexOf('.');
+  return dot > 0 && file.slice(dot + 1).toLowerCase() in SITE_ICON_TYPES;
+}
+
+/**
+ * The site's icon as a path below `public/`, and below the base path in the built site: the file
+ * `site.icon` names, `favicon.svg` when the config says nothing, null for a site that has none.
+ */
+export function siteIcon(game: { readonly site: { readonly icon?: string | false } }): string | null {
+  const { icon } = game.site;
+  return icon === false ? null : (icon ?? 'favicon.svg');
 }
 
 /** An answer about visit counting that a site kept before it moved onto the kit. */
@@ -311,6 +345,11 @@ export interface RobotsConfig {
    * (letters, digits, "-" and "_", such as `ExampleBot`). The kit names none. It is a request, not a lock.
    */
   readonly disallow: readonly string[];
+  /**
+   * A note for whoever reads the file: why these crawlers are asked to stay out, who runs them. It is
+   * written above their group as comment lines, each line of it after a "#". No crawler reads it.
+   */
+  readonly note?: string;
 }
 
 /** What the inherited browser tests look for. Taken from the game's real data. */
@@ -325,6 +364,15 @@ export interface E2eConfig {
   readonly filter: { readonly id: string; readonly value: string };
   /** A card whose text shows at least one icon. */
   readonly iconCard: string;
+  /**
+   * The address of the list these tests work on, as a query (`'?game=a,b,c'`), for a site whose plain
+   * address does not show that list to a browser that has kept nothing: one that begins a first visit
+   * with a part of its cards. The address turns filters on and nothing else, shows every card, and is
+   * written as the site writes it; the site leaves an address that names its list alone, and puts the
+   * list back after "Clear all". Left out, the tests open the plain address. Not for a site with
+   * `sections` or more than one language. `test:data` holds all of this.
+   */
+  readonly whole?: string;
 }
 
 export interface GridConfig {
@@ -333,15 +381,17 @@ export interface GridConfig {
   /**
    * Height of a card in the grid, in CSS pixels: one number, or a function of
    * the card's width (a wide card on a phone needs fewer lines than a narrow
-   * one on a desktop). Every card of a view has the same height, so the grid
-   * can skip the rows that are off screen without measuring anything.
+   * one on a desktop) and of the language the page is shown in (a language
+   * whose words are longer needs more lines). Every card of a view has the
+   * same height, so the grid can skip the rows that are off screen without
+   * measuring anything.
    */
-  readonly cardHeight: number | ((cardWidth: number) => number);
+  readonly cardHeight: number | ((cardWidth: number, language: string) => number);
 }
 
-/** The height of a grid card that is `cardWidth` wide. */
-export function gridCardHeight(grid: GridConfig, cardWidth: number): number {
-  return typeof grid.cardHeight === 'function' ? grid.cardHeight(cardWidth) : grid.cardHeight;
+/** The height of a grid card that is `cardWidth` wide, on a page shown in `language`. */
+export function gridCardHeight(grid: GridConfig, cardWidth: number, language: string): number {
+  return typeof grid.cardHeight === 'function' ? grid.cardHeight(cardWidth, language) : grid.cardHeight;
 }
 
 /** The space between the cards of the grid, in CSS pixels. */
@@ -356,15 +406,16 @@ export function gridColumns(grid: GridConfig, listWidth: number): { columns: num
 /**
  * The card widths at which a card has the least room for its content: the
  * narrowest card, and every width from which `cardHeight` gives less than it
- * gives a card one pixel narrower. These are the widths to try a height at
- * (the browser test "every card fits its place in the grid" does).
+ * gives a card one pixel narrower, on a page shown in `language`. These are
+ * the widths to try a height at (the browser tests that every card fits its
+ * place in the grid do, language by language).
  */
-export function gridTightWidths(grid: GridConfig): number[] {
+export function gridTightWidths(grid: GridConfig, language: string): number[] {
   const widths = [grid.minCardWidth];
   // A single column is the widest a card gets: one pixel more and two fit.
   const widest = 2 * grid.minCardWidth + GRID_GAP;
   for (let width = grid.minCardWidth + 1; width < widest; width++) {
-    if (gridCardHeight(grid, width) < gridCardHeight(grid, width - 1)) widths.push(width);
+    if (gridCardHeight(grid, width, language) < gridCardHeight(grid, width - 1, language)) widths.push(width);
   }
   return widths;
 }
@@ -378,6 +429,17 @@ export interface IconDef {
    * that keeps the name it came with: `file: 'power.webp'`.
    */
   readonly file?: string;
+  /**
+   * Words in place of a picture: a letter, a number, a short word or a character of the page's font
+   * (`'4+'`, `'Open'`, `'→'`), shown as a small chip in the colour of the text around it. Such an
+   * icon has no file and no entry in `data/sources.json`: there is nothing that someone drew.
+   */
+  readonly word?: string;
+  /**
+   * Draw the picture in the colour of the text around it, in both themes. For a picture of one
+   * colour on a clear ground: its shape is used and its own colour is not.
+   */
+  readonly ink?: boolean;
 }
 
 /**
@@ -397,10 +459,48 @@ export interface FilterGroup {
   readonly open?: boolean;
 }
 
+/**
+ * What the kit has to know of a language beyond its code (`languageSettings` in the config). All of
+ * it may be left out: a language is then written from left to right unless its code says otherwise
+ * (`ar`, `he`, `fa`, `ur` and the like), its dates and numbers are written the way of its code, a
+ * first visit does not begin in it by itself, and the picker says nothing about it.
+ */
+export interface LanguageDef {
+  /** The direction it is written in. Left out: what its code says (`rtl` for Arabic, Hebrew, Persian, Urdu …). */
+  readonly dir?: 'ltr' | 'rtl';
+  /**
+   * The tag its dates, numbers and the order of names go by, where the code alone is not it:
+   * `en-GB` for a site in English that writes "4 December 2026". Left out: the code.
+   */
+  readonly locale?: string;
+  /**
+   * A first visit from a browser that asks for this language begins in it. Left out: a first visit
+   * is in the first language, whatever the browser asks for, and the visitor picks. For a language
+   * whose texts someone who reads it stands behind.
+   */
+  readonly fromBrowser?: boolean;
+  /** Only part of the site is in this language yet: the picker says so beside its name (the text `language.partial`). */
+  readonly partial?: boolean;
+}
+
+/** The marks the kit draws beside words of its own: each is the token of an icon in `icons`. */
+export interface MarksConfig {
+  /**
+   * On the button that opens the choice of languages, before the language's name. Left out: the
+   * name alone. The picture is the site's, like every icon: its file in `public/icons/`, its entry
+   * in `data/sources.json`.
+   */
+  readonly language?: string;
+}
+
 interface GameBase<Fs, Filter, Sort, Sections> {
   readonly site: SiteConfig;
   /** Interface languages, default first. Each needs a table in `texts`. */
   readonly languages: readonly [string, ...string[]];
+  /** What is said of single languages: see `LanguageDef`. Left out: nothing is. */
+  readonly languageSettings?: Readonly<Record<string, LanguageDef>>;
+  /** Marks beside the kit's own words: see `MarksConfig`. Left out: words alone. */
+  readonly marks?: MarksConfig;
   readonly fields: Fs;
   readonly filters: readonly Filter[];
   /** Groups of filters that fold: see `FilterGroup`. Left out: every filter stands open in the panel. */
@@ -419,9 +519,85 @@ interface GameBase<Fs, Filter, Sort, Sections> {
   /** Keep the site usable without a network after the first visit. */
   readonly offline: boolean;
   readonly analytics: AnalyticsConfig | null;
+  /**
+   * `deploy` and `robots` are read by the build and the workflow, never by the page. Set here they
+   * are part of the script every visitor is sent; set in `src/game/build.ts` they are not (see
+   * `BuildConfig`). A setting stands in one of the two files.
+   */
   readonly deploy?: DeployConfig;
   readonly robots?: RobotsConfig;
   readonly e2e: E2eConfig;
+}
+
+/**
+ * The switch for the files a site shows on a ground of its own: the entries of `data/sources.json`
+ * that name a `ground` in the place of a licence and of a permission (see `core/sources.ts`).
+ */
+export interface GroundConfig {
+  /**
+   * `true` shows them. `false` takes every one of them off the site in one step: the build ships
+   * none of the files, the page's script knows of none (no entry, and no card names one as its
+   * picture), and the credits page lists none.
+   */
+  readonly show: boolean;
+}
+
+/**
+ * What only the build and the workflow read: `src/game/build.ts` exports it as `build`. The page
+ * does not import that file, so nothing in it (the names of crawlers, a note about them, whatever
+ * the file imports for them) is sent to a visitor. The file may be left out.
+ */
+export interface BuildConfig {
+  readonly deploy?: DeployConfig;
+  readonly robots?: RobotsConfig;
+  /** For a site with a file on a ground: see `GroundConfig`. This one stands in the build file only. */
+  readonly ground?: GroundConfig;
+}
+
+/** The settings `src/game/build.ts` may hold. */
+export const BUILD_SETTINGS: readonly (keyof BuildConfig)[] = ['deploy', 'robots', 'ground'];
+
+/**
+ * Whether the files on a ground are shown: `ground.show` of the build file, read from `build` itself
+ * or from the game as the scripts see it (`withBuild`). Shown where nothing is said: a site names the
+ * switch before it has such a file (`groundDues` in `core/sources.ts`), so nothing is shown by a slip.
+ */
+export function groundShown(settings: { readonly ground?: { readonly show?: unknown } } | undefined): boolean {
+  return settings?.ground?.show !== false;
+}
+
+/** Checks the settings of `src/game/build.ts` as they are typed. */
+export function defineBuild(build: BuildConfig): BuildConfig {
+  return build;
+}
+
+/**
+ * The game as the scripts and the tests see it: the config of `src/game/config.ts` with the settings
+ * of `src/game/build.ts` (`build`; undefined for a site without that file). Throws when the file
+ * holds something else than those settings, or a setting stands in both files: one of the two would
+ * be read and the other not, and nobody could tell which from the files. `deploy` and `robots` may
+ * stand in the config, where a site from before the file has them; `ground` may not.
+ */
+export function withBuild<G extends object>(game: G, build: unknown): G {
+  // The switch for the files on a ground decides what the page is built from, and has one place.
+  if ((game as { ground?: unknown }).ground !== undefined) {
+    throw new Error('"ground" is set in src/game/config.ts: it is a setting of src/game/build.ts, the one place the build reads it from');
+  }
+  if (build === undefined) return game;
+  if (typeof build !== 'object' || build === null || Array.isArray(build)) {
+    throw new Error('src/game/build.ts must export `build`: defineBuild({ … }) with the settings that only the build reads');
+  }
+  const settings: readonly string[] = BUILD_SETTINGS;
+  const problems: string[] = [];
+  for (const name of Object.keys(build)) {
+    if (!settings.includes(name)) {
+      problems.push(`src/game/build.ts sets "${name}": that file holds ${settings.slice(0, -1).join(', ')} and ${settings.at(-1)} and nothing else; what the page reads stays in src/game/config.ts`);
+    } else if ((game as Record<string, unknown>)[name] !== undefined) {
+      problems.push(`"${name}" is set in src/game/config.ts and in src/game/build.ts: keep it in build.ts, which no visitor is sent`);
+    }
+  }
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return { ...game, ...(build as BuildConfig) };
 }
 
 export type GameConfig<Fs extends Fields> = GameBase<Fs, FilterOf<Fs>, SortOf<Fs>, SectionsConfig<FieldKeys<Fs, 'oneOf'>>>;

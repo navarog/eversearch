@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnyGame } from './define.ts';
-import { fixtureGame, sectionedGame } from './fixture.ts';
-import { addressWithoutView, currentQuery, holdsView, parsePlace, parseRoute, parseView, placeHref, viewParams, viewQuery, withoutView } from './url.ts';
-import { EMPTY_VIEW, type ViewState } from './view.ts';
+import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from './fixture.ts';
+import { addressWithoutView, currentQuery, holdsView, parseLanguage, parsePlace, parseRoute, parseView, placeHref, viewParams, viewQuery, withoutView } from './url.ts';
+import { EMPTY_VIEW, clearAll, fitView, sectionFacts, switchSection, type ViewState } from './view.ts';
 
 const full: ViewState = {
   q: 'red ball & co',
@@ -143,4 +143,34 @@ test('the address visit counting is told: scheme, host name and path, and what i
   const at = { protocol: 'https:', hostname: 'example.org', port: '8443', pathname: '/fixture/card/drum/', search: '?find=ball', hash: '#cards' };
   assert.equal(addressWithoutView(at, ''), 'https://example.org/fixture/card/drum/');
   assert.equal(addressWithoutView(at, withoutView(fixtureGame, '?utm_source=a&find=ball&kind=toy')), 'https://example.org/fixture/card/drum/?utm_source=a');
+});
+
+test('the language is a part of the address: read where the game has it, written last, carried by every view made from another', () => {
+  assert.equal(parseLanguage(spokenGame, '?lang=qab'), 'qab');
+  assert.equal(parseLanguage(spokenGame, '?lang=xx'), undefined, 'no language of this game');
+  assert.equal(parseLanguage(spokenGame, '?lang=QAB'), undefined, 'a code is written as the game writes it');
+  assert.equal(parseLanguage(fixtureGame, '?lang=en'), undefined, 'a game in one language reads none');
+  const view = parseView(spokenGame, '?lang=qab&find=drum&kind=toy');
+  assert.deepEqual(view, { ...EMPTY_VIEW, q: 'drum', chips: { kind: ['toy'] }, lang: 'qab' });
+  assert.equal(viewQuery(spokenGame, view), '?find=drum&kind=toy&lang=qab', 'one fixed order, the language last');
+  assert.equal(placeHref(spokenGame, { name: 'card', slug: 'hammer' }, view), '/fixture/card/hammer/?find=drum&kind=toy&lang=qab');
+  assert.equal(placeHref(spokenGame, { name: 'credits' }, { ...EMPTY_VIEW, lang: 'qab' }), '/fixture/credits/?lang=qab');
+  assert.deepEqual(parseView(spokenGame, viewQuery(spokenGame, view)), view);
+  assert.equal('lang' in parseView(spokenGame, '?find=drum'), false, 'an address without it gives a view without it');
+  // Never written for a language the game does not have, or by a game in one language.
+  assert.equal(viewQuery(spokenGame, { ...EMPTY_VIEW, lang: 'xx' }), '');
+  assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, lang: 'en' }), '');
+  // It is a parameter of the view: an address that has it holds a view, and what counts visits is told the address without it.
+  assert.ok(viewParams(spokenGame).includes('lang'));
+  assert.equal(holdsView(spokenGame, '?lang=qab'), true);
+  assert.equal(withoutView(spokenGame, '?utm_source=x&lang=qab'), 'utm_source=x');
+  // A view made from another keeps the language of the address: cleared, fitted to a section, put to another section.
+  assert.equal(clearAll(view).lang, 'qab');
+  assert.equal('lang' in clearAll({ ...view, lang: undefined }), false);
+  const spokenSections: AnyGame = { ...sectionedGame, languages: spokenGame.languages, texts: spokenGame.texts };
+  const facts = sectionFacts(spokenSections, fixtureCards);
+  assert.equal(fitView(facts.tool!, view, 'tool').lang, 'qab');
+  assert.equal(switchSection(facts, { ...view, section: 'toy' }, 'tool').lang, 'qab');
+  assert.equal(viewQuery(spokenSections, switchSection(facts, { ...EMPTY_VIEW, section: 'toy', lang: 'qab' }, 'tool')), '?shelf=tool&lang=qab');
+  assert.equal(parseView(spokenSections, '?shelf=tool&lang=qab', (section) => facts[section]).lang, 'qab', 'read with the facts of a section too');
 });

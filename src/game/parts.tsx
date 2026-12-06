@@ -4,17 +4,17 @@
  *
  *   aboveSearch   a round button with the letter i. It opens the sentence about what a model made
  *                 (`es.info.sentence`) and the way to the credits, where the record is
- *   footer        the site's lines in the kit's footer, between the row of the other card searches
- *                 and the row of links: the line for the publisher, then the same sentence about
- *                 what a model made, word for word
+ *   footer        the site's line in the kit's footer, between the row of the other card searches
+ *                 and the row of links: the line for the publisher
  *
- * A picture that a model made may be shown here when its record says so and the page says so
- * (CLAUDE.md, "What may be shown"). The button and the footer's second line are the page saying so,
- * and the drawings show where that line is and nowhere else (`AiMade` below): the trees and the sprig
- * in the page, and the sprig on a tile in the browser's tab. The kit's script draws the parts: a page
- * as the build wrote it, which a visitor without scripts reads, has no place for one, so it has
- * neither line and no drawing, in the page or in the tab. e2e/theme.spec.ts opens and closes the
- * button with the keyboard, compares the two sentences and reads the pages without scripts.
+ * The site shows pictures that a model made on its owner's ruling, each on the record, and says so
+ * (CLAUDE.md, "What may be shown"). The kit says it in its notice, in the footer and at the end of
+ * every page written at build time: the text `footer.model`, which is the button's sentence word for
+ * word. The trees and the sprig stand on the page the script draws: the part in the footer marks the
+ * page's body while it is there (`Foot` below), and theme.css names the two for a marked body. A page
+ * as the build wrote it has no place for a part, so it has neither. e2e/theme.spec.ts opens and
+ * closes the button with the keyboard, compares the two sentences and reads the pages without
+ * scripts.
  *
  * The kit draws such a part in its own tree, with the page it belongs to, and hands it its texts
  * (`useKit`). So nothing here places a part, shows or hides one by the address or listens for the
@@ -25,8 +25,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useKit, type Parts } from '../kit/app/context.tsx';
 import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
-// The icon of the browser's tab: a drawing of the record (data/drawn.json), served under a name of the build's.
-import tabIcon from './drawn/icon.svg';
 
 /**
  * The button and what it opens. A press opens and closes it. Esc closes it and the focus is on the
@@ -34,7 +32,9 @@ import tabIcon from './drawn/icon.svg';
  * where the visitor put it. The place has no `tabindex` and moves nothing on the page.
  */
 function Info() {
-  const { t } = useKit();
+  const { t, sources } = useKit();
+  // While the cards' own art is shown (the build leaves its entries out otherwise), the button says what it is.
+  const shown = sources.some((entry) => entry.ground !== undefined);
   const link = useInAppLink();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -70,6 +70,7 @@ function Info() {
       <div className="es-info__about" id={about} hidden={!open} data-info-about>
         <h2>{t('es.info.title')}</h2>
         <p data-ai-made>{t('es.info.sentence')}</p>
+        {shown ? <p data-art-said>{t('es.info.art')}</p> : null}
         <p>
           <a {...link({ name: 'credits' })}>{t('footer.credits')}</a>
         </p>
@@ -105,50 +106,23 @@ function FootLine({ name, text }: { name: string; text: string }) {
 }
 
 /**
- * The line about what a model made: the sentence the button opens. Its mark is drawn by the style
- * sheet, a letter in a ring.
+ * The site's line in the footer. Another line is another `FootLine` here.
  *
- * While the line is in the page, the page says what a model made, and the line marks the page's root
- * for it. The style sheet names the drawings for a marked root only (theme.css, `data-es-ai-said`):
- * no drawing shows on a page that does not have the sentence. The mark is set before the page is
- * painted, so the drawings and the line come together.
- *
- * The icon in the browser's tab is a drawing too, and comes the same way. Every page names
- * `favicon.svg` in its head, which the kit writes: an empty file. While the line is in the page it
- * names the sprig on a tile in its place, and the empty file again when it goes.
+ * While the footer is in the page, the page is one the kit's script has drawn, with the kit's notice
+ * in it. The part marks the page's body for that (`data-es-ai-said`), and the style sheet names the
+ * trees and the sprig for a marked body only (theme.css). The mark is set before the page is painted,
+ * so the drawings and the footer come together.
  */
-function AiMade() {
-  const { t } = useKit();
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.esAiSaid = '';
-    return () => {
-      delete root.dataset.esAiSaid;
-    };
-  }, []);
-  useLayoutEffect(() => {
-    const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-    const plain = icon?.getAttribute('href');
-    if (!icon || !plain) return undefined;
-    icon.setAttribute('href', tabIcon);
-    return () => icon.setAttribute('href', plain);
-  }, []);
-  return (
-    <p className="es-foot es-ai" data-foot="ai-made" data-ai-made>
-      {t('es.info.sentence')}
-    </p>
-  );
-}
-
-/** The site's lines in the footer, in their order. Another line is another `FootLine` here. */
 function Foot() {
   const { t } = useKit();
-  return (
-    <>
-      <FootLine name="take-down" text={t('es.foot.takedown')} />
-      <AiMade />
-    </>
-  );
+  useLayoutEffect(() => {
+    const body = document.body;
+    body.dataset.esAiSaid = '';
+    return () => {
+      delete body.dataset.esAiSaid;
+    };
+  }, []);
+  return <FootLine name="take-down" text={t('es.foot.takedown')} />;
 }
 
 export const parts: Parts = {

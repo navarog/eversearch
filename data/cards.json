@@ -51,7 +51,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 4
+      "page": 4,
+      "picture": "architect-733.webp"
     },
     {
       "id": "newleaf:baker",
@@ -96,6 +97,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "bard-733.webp",
       "with": [
         "promo-eric-summerer",
         "special-event-performer-in-residence"
@@ -123,6 +125,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "barge-toad-733.webp",
       "names": [
         "base-farm"
       ],
@@ -181,6 +184,7 @@
       ],
       "doc": "archive",
       "page": 4,
+      "picture": "chip-sweep-733.webp",
       "names": [
         "colour-production"
       ],
@@ -417,6 +421,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "doctor-733.webp",
       "with": [
         "special-event-flying-doctor-service"
       ]
@@ -465,6 +470,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "fool-733.webp",
       "names": [
         "base-fairgrounds"
       ],
@@ -585,6 +591,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "gatherer-733.webp",
       "names": [
         "base-harvester"
       ],
@@ -619,6 +626,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "harvester-733.webp",
       "names": [
         "base-farm",
         "base-gatherer"
@@ -651,6 +659,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "historian-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -679,6 +688,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "innkeeper-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -760,6 +770,7 @@
       ],
       "doc": "archive",
       "page": 5,
+      "picture": "judge-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -814,6 +825,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "king-733.webp",
       "names": [
         "kind-event"
       ],
@@ -1021,6 +1033,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "miner-mole-733.webp",
       "names": [
         "colour-production",
         "newleaf-bank",
@@ -1063,6 +1076,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "monk-733.webp",
       "names": [
         "base-monastery"
       ],
@@ -1094,6 +1108,7 @@
       ],
       "doc": "archive",
       "page": 6,
+      "picture": "peddler-733.webp",
       "with": [
         "special-event-under-new-management"
       ]
@@ -1220,6 +1235,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "postal-pigeon-733.webp",
       "with": [
         "special-event-flying-doctor-service",
         "player-power-starlings"
@@ -1246,6 +1262,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "queen-733.webp",
       "with": [
         "player-power-cats",
         "special-event-tax-relief"
@@ -1272,6 +1289,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "ranger-733.webp",
       "names": [
         "base-cemetery",
         "base-dungeon"
@@ -1425,6 +1443,7 @@
       ],
       "doc": "archive",
       "page": 7,
+      "picture": "shepherd-733.webp",
       "names": [
         "base-chapel"
       ],
@@ -1481,6 +1500,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "shopkeeper-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -1571,6 +1591,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "teacher-733.webp",
       "with": [
         "special-event-graduation-of-scholars"
       ]
@@ -1619,6 +1640,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "undertaker-733.webp",
       "names": [
         "base-cemetery"
       ],
@@ -1650,6 +1672,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "wanderer-733.webp",
       "with": [
         "newleaf-ever-wall",
         "newleaf-mayor",
@@ -1678,6 +1701,7 @@
       ],
       "doc": "archive",
       "page": 8,
+      "picture": "woodcarver-733.webp",
       "with": [
         "special-event-pristine-chapel-ceiling"
       ]
@@ -1846,6 +1870,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "castle-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -1876,6 +1901,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "cemetery-733.webp",
       "names": [
         "base-undertaker"
       ],
@@ -1909,6 +1935,7 @@
       ],
       "doc": "archive",
       "page": 9,
+      "picture": "chapel-733.webp",
       "with": [
         "player-power-cats",
         "newleaf-conductor",
@@ -1993,6 +2020,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "clock-tower-733.webp",
       "names": [
         "kind-critter",
         "kind-forest",
@@ -2107,6 +2135,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "courthouse-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -2134,6 +2163,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "crane-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -2189,6 +2219,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "dungeon-733.webp",
       "names": [
         "kind-critter",
         "kind-construction",
@@ -2251,6 +2282,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "ever-tree-733.webp",
       "names": [
         "colour-prosperity",
         "kind-critter"
@@ -2312,6 +2344,7 @@
       ],
       "doc": "archive",
       "page": 10,
+      "picture": "fairgrounds-733.webp",
       "with": [
         "base-fool",
         "special-event-masquerade-invitations"
@@ -2339,6 +2372,7 @@
       ],
       "doc": "archive",
       "page": 11,
+      "picture": "farm-733.webp",
       "with": [
         "through-every-season-autumn-farm-i",
         "through-every-season-autumn-farm-ii",
@@ -2688,6 +2722,7 @@
       ],
       "doc": "archive",
       "page": 11,
+      "picture": "general-store-733.webp",
       "names": [
         "base-farm"
       ],
@@ -2811,6 +2846,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "inn-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -2924,6 +2960,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "lookout-733.webp",
       "names": [
         "kind-forest"
       ],
@@ -3007,7 +3044,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 12
+      "page": 12,
+      "picture": "mine-733.webp"
     },
     {
       "id": "base:monastery",
@@ -3030,6 +3068,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "monastery-733.webp",
       "names": [
         "base-monk"
       ],
@@ -3117,6 +3156,7 @@
       ],
       "doc": "archive",
       "page": 12,
+      "picture": "palace-733.webp",
       "names": [
         "kind-construction"
       ],
@@ -3176,6 +3216,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "post-office-733.webp",
       "with": [
         "special-event-a-brilliant-marketing-plan"
       ]
@@ -3201,7 +3242,8 @@
         "copies"
       ],
       "doc": "archive",
-      "page": 13
+      "page": 13,
+      "picture": "resin-refinery-733.webp"
     },
     {
       "id": "base:ruins",
@@ -3224,6 +3266,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "ruins-733.webp",
       "names": [
         "kind-construction",
         "base-farm",
@@ -3261,6 +3304,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "school-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -3377,6 +3421,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "storehouse-733.webp",
       "with": [
         "player-power-cats",
         "player-power-foxes",
@@ -3468,6 +3513,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "theater-733.webp",
       "names": [
         "kind-critter"
       ],
@@ -3497,6 +3543,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "twig-barge-733.webp",
       "with": [
         "player-power-otters",
         "special-event-river-race"
@@ -3523,6 +3570,7 @@
       ],
       "doc": "archive",
       "page": 13,
+      "picture": "university-733.webp",
       "names": [
         "kind-critter",
         "kind-construction"
@@ -8085,7 +8133,7 @@
     },
     {
       "id": "forest:forest-1",
-      "name": "Forest 1",
+      "name": "Forest location: copy any Basic location",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8097,7 +8145,7 @@
     },
     {
       "id": "forest:forest-2",
-      "name": "Forest 2",
+      "name": "Forest location: draw 2 Meadow cards",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8109,7 +8157,7 @@
     },
     {
       "id": "forest:forest-3",
-      "name": "Forest 3",
+      "name": "Forest location: 3 berries",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8121,7 +8169,7 @@
     },
     {
       "id": "forest:forest-4",
-      "name": "Forest 4",
+      "name": "Forest location: discard up to 3 cards from your hand",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8133,7 +8181,7 @@
     },
     {
       "id": "forest:forest-5",
-      "name": "Forest 5",
+      "name": "Forest location: 2 cards and 1 of any resource",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8145,7 +8193,7 @@
     },
     {
       "id": "forest:forest-6",
-      "name": "Forest 6",
+      "name": "Forest location: 2 of any resource",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8157,7 +8205,7 @@
     },
     {
       "id": "forest:forest-7",
-      "name": "Forest 7",
+      "name": "Forest location: 2 berries and 1 card",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8169,7 +8217,7 @@
     },
     {
       "id": "forest:forest-8",
-      "name": "Forest 8",
+      "name": "Forest location: discard 1 or more cards from your hand",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8181,7 +8229,7 @@
     },
     {
       "id": "forest:forest-9",
-      "name": "Forest 9",
+      "name": "Forest location: 1 twig, 1 resin and 1 berry",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8193,7 +8241,7 @@
     },
     {
       "id": "forest:forest-10",
-      "name": "Forest 10",
+      "name": "Forest location: 2 resin and 1 twig",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8205,7 +8253,7 @@
     },
     {
       "id": "forest:forest-11",
-      "name": "Forest 11",
+      "name": "Forest location: 3 cards and 1 pebble",
       "game": "everdell",
       "kind": "forest",
       "box": "base",
@@ -8217,7 +8265,7 @@
     },
     {
       "id": "forest:forest-12",
-      "name": "Forest 12",
+      "name": "Forest location: 2 resin or 2 berries",
       "game": "everdell",
       "kind": "forest",
       "box": "bellfaire",
@@ -8229,7 +8277,7 @@
     },
     {
       "id": "forest:forest-13",
-      "name": "Forest 13",
+      "name": "Forest location: 3 resin",
       "game": "everdell",
       "kind": "forest",
       "box": "bellfaire",
@@ -8241,7 +8289,7 @@
     },
     {
       "id": "forest:forest-14",
-      "name": "Forest 14",
+      "name": "Forest location: pay 3 twigs, then gain any 3 resources",
       "game": "everdell",
       "kind": "forest",
       "box": "bellfaire",
@@ -8253,7 +8301,7 @@
     },
     {
       "id": "forest:forest-15",
-      "name": "Forest 15",
+      "name": "Forest location: activate any 2 green Production cards in your city",
       "game": "everdell",
       "kind": "forest",
       "box": "bellfaire",
@@ -8271,7 +8319,7 @@
     },
     {
       "id": "forest:forest-16",
-      "name": "Forest 16",
+      "name": "Forest location: 1 berry, 1 pebble and 1 card",
       "game": "everdell",
       "kind": "forest",
       "box": "pearlbrook",
@@ -8283,7 +8331,7 @@
     },
     {
       "id": "forest:forest-17",
-      "name": "Forest 17",
+      "name": "Forest location: 2 pebbles and 1 card",
       "game": "everdell",
       "kind": "forest",
       "box": "pearlbrook",
@@ -8295,7 +8343,7 @@
     },
     {
       "id": "forest:forest-18",
-      "name": "Forest 18",
+      "name": "Forest location: 1 resin and 1 pebble, or 4 cards",
       "game": "everdell",
       "kind": "forest",
       "box": "pearlbrook",
@@ -8307,7 +8355,7 @@
     },
     {
       "id": "forest:forest-19",
-      "name": "Forest 19",
+      "name": "Forest location: discard any 2 Meadow cards and replenish",
       "game": "everdell",
       "kind": "forest",
       "box": "pearlbrook",
@@ -8319,7 +8367,7 @@
     },
     {
       "id": "forest:forest-20",
-      "name": "Forest 20",
+      "name": "Forest location: 4 twigs",
       "game": "everdell",
       "kind": "forest",
       "box": "newleaf",
@@ -8331,7 +8379,7 @@
     },
     {
       "id": "forest:forest-21",
-      "name": "Forest 21",
+      "name": "Forest location: 2 twigs and 1 resin",
       "game": "everdell",
       "kind": "forest",
       "box": "newleaf",
@@ -8343,7 +8391,7 @@
     },
     {
       "id": "forest:forest-22",
-      "name": "Forest 22",
+      "name": "Forest location: copy any other Forest location on the main game board",
       "game": "everdell",
       "kind": "forest",
       "box": "newleaf",

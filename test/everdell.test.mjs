@@ -300,10 +300,15 @@ test('with the data repository at hand: each number of cards in the deck goes by
   }
 });
 
-test('the game declares no card picture: no entry has one', () => {
-  const pictures = Object.entries(game.fields).filter(([, def]) => def.kind === 'picture');
-  assert.deepEqual(pictures, []);
-  for (const card of cards) assert.equal(card.picture, undefined, card.id);
+test('a card\'s picture is the art of its own printed card: only a critter or a construction of the base game has one', () => {
+  // One field holds it, and the entries it is in are the ones drawn in the printed card's frame
+  // (test/cards.test.mjs has the 48, test/art.test.mjs what the picture is and what is said under it).
+  const pictures = Object.entries(game.fields).filter(([, def]) => def.kind === 'picture').map(([name]) => name);
+  assert.deepEqual(pictures, ['picture']);
+  for (const card of cards) {
+    if (card.picture === undefined) continue;
+    assert.ok(card.game === 'everdell' && card.box === 'base' && ['critter', 'construction'].includes(card.kind), `${card.id} has a picture`);
+  }
 });
 
 test('every entry cites a document of the publisher, and a page that document has', () => {
@@ -573,20 +578,20 @@ test('every text the site\'s own parts ask for is in the table, and every one of
   assert.ok(asked.size > 40, `only ${asked.size} keys found: the pattern does not fit the code`);
 });
 
-test('the site ships no picture but the symbols and what is on the record as AI-made: public/ has no folder of pictures, and the credits no list of them', () => {
-  // A picture of the page is a symbol of the open set (public/icons/) or what a model made, which is on
-  // its record and said on the page (test/pictures.test.mjs holds both). The kit has a third place:
-  // public/art/, whose entries (kind "art") the credits page lists under "Pictures". A file there
-  // would be a picture that neither rule covers.
-  assert.equal(hasFile('public/art'), false, 'public/art/ holds a picture: who made it, and where does the page say so?');
-  assert.deepEqual(sources.filter((asset) => asset.kind === 'art'), [], 'an entry of kind "art" in data/sources.json');
-  // What public/ holds, by its entries: the icon every page names, the fonts, the symbols, the link preview.
+test('the pictures the site ships are the symbols, what is on the record as made by a model, and the cards\' own art on its ground: public/ has no other folder of pictures', () => {
+  // A picture of the page is a symbol (public/icons/) or a drawing of the page, and a model made both:
+  // each is on its record and said on the page (test/pictures.test.mjs holds both). Or it is the art
+  // of a printed card (public/art/), which nobody licensed: each such file is on the record with the
+  // ground it is shown on (test/art.test.mjs). An entry of kind "art" that names a licence or a
+  // permission would be a picture that neither rule covers.
+  assert.deepEqual(sources.filter((asset) => asset.kind === 'art' && (asset.ground === undefined || asset.licence !== undefined || asset.permission !== undefined)).map((asset) => asset.file), []);
+  assert.deepEqual(sources.filter((asset) => asset.ground !== undefined && !asset.file.startsWith('public/art/')).map((asset) => asset.file), []);
+  // What public/ holds, by its entries: the cards' art, the drawings, the fonts, the symbols, the link preview.
   const places = [...new Set(sources.flatMap((asset) => (asset.file ? [asset.file.split('/').slice(0, 2).join('/')] : [])))].sort();
-  assert.deepEqual(places, ['public/favicon.svg', 'public/fonts', 'public/icons', 'public/preview.jpg']);
+  assert.deepEqual(places, [...(hasFile('public/art') ? ['public/art'] : []), 'public/drawn', 'public/fonts', 'public/icons', 'public/preview.jpg']);
   assert.match(game.texts.en['credits.intro'], /The background and the ornaments are AI-made for this site and are not the game's art/);
-  // The note on what is missing says the same of the background, and names no other picture.
+  // The note on what is missing says the same of the background.
   assert.equal(game.texts.en['es.missing.drawn'], "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.");
-  assert.deepEqual(Object.keys(game.texts.en).filter((key) => /picture/i.test(key)), []);
 });
 
 // What holds for the site as a public one (the notice on every page, that visits are not counted, from

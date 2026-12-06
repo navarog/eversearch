@@ -2,8 +2,10 @@
 // Everything is read from src/game/config.ts and data/, so every site made
 // from the kit runs this file unchanged.
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { test } from 'node:test';
-import { hasFile, loadCards, loadCore, loadGame, readJson } from '../scripts/lib/game.mjs';
+import { hasFile, loadBuild, loadCards, loadCore, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 
 const game = await loadGame();
 const core = await loadCore();
@@ -14,6 +16,64 @@ const noProblems = (problems, hint = '') =>
 
 test("the game's config is sound", () => {
   noProblems(core.checkGame(game));
+});
+
+/** Every file under a folder of the repository, as paths from its root. */
+function filesUnder(folder) {
+  return readdirSync(path.join(root, folder)).flatMap((name) => (statSync(path.join(root, folder, name)).isDirectory() ? filesUnder(`${folder}/${name}`) : [`${folder}/${name}`]));
+}
+
+/**
+ * The way from one source file to another along what a file imports (`from '…'`, `import '…'`,
+ * `import('…')`, `import.meta.glob('…')`, each with a path that begins with a dot), as the list of
+ * files on it; null when there is none.
+ */
+function importsOnTheWay(from, to) {
+  const all = filesUnder('src');
+  const imported = (file) => {
+    // Comment lines are left out, line by line: a pattern such as './*.ts' is no comment's beginning.
+    const text = readFileSync(path.join(root, file), 'utf8').replace(/^\s*(\/\/|\/\*|\*).*$/gm, '');
+    const named = [...text.matchAll(/(?:\bfrom|\bimport)\s*\(?\s*(['"])(\.[^'"]*)\1/g)].map((match) => match[2]);
+    const globbed = [...text.matchAll(/import\.meta\.glob(?:<[^(]*>)?\(\s*(\[[^\]]*\]|'[^']*'|"[^"]*")/g)].flatMap((match) => [...match[1].matchAll(/(['"])(\.[^'"]*)\1/g)].map((one) => one[2]));
+    return [...named, ...globbed].flatMap((specifier) => {
+      const target = path.posix.join(path.posix.dirname(file), specifier);
+      if (target.includes('*')) {
+        // "**/" is any folders, "*" any name: enough for the patterns a site writes.
+        const pattern = new RegExp(`^${target.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\//g, '(?:.+/)?').replace(/\*/g, '[^/]*')}$`);
+        return all.filter((other) => pattern.test(other));
+      }
+      return [target, `${target}.ts`, `${target}.tsx`, `${target}/index.ts`, `${target}/index.tsx`].filter((candidate) => all.includes(candidate)).slice(0, 1);
+    });
+  };
+  const cameFrom = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length > 0) {
+    const file = queue.shift();
+    if (file === to) {
+      const way = [];
+      for (let at = file; at !== null; at = cameFrom.get(at)) way.unshift(at);
+      return way;
+    }
+    for (const next of imported(file)) {
+      if (!cameFrom.has(next)) {
+        cameFrom.set(next, file);
+        queue.push(next);
+      }
+    }
+  }
+  return null;
+}
+
+test('what only the build reads is no part of the page: nothing the page loads imports src/game/build.ts', async () => {
+  // The page starts at src/kit/main.tsx (index.html names it). What it imports, and what that imports, is
+  // the script a visitor is sent; the settings of the build file are for the build and the workflow.
+  assert.match(readFileSync(path.join(root, 'index.html'), 'utf8'), /<script type="module" src="\/src\/kit\/main\.tsx"><\/script>/);
+  assert.deepEqual(importsOnTheWay('src/kit/main.tsx', 'src/game/config.ts'), ['src/kit/main.tsx', 'src/game/config.ts'], 'the way from the page to the config is found');
+  const build = await loadBuild();
+  if (!existsSync(path.join(root, 'src/game/build.ts'))) return;
+  assert.ok(build && typeof build === 'object', 'src/game/build.ts exports `build`');
+  const way = importsOnTheWay('src/kit/main.tsx', 'src/game/build.ts');
+  assert.equal(way, null, `src/game/build.ts is part of the page's script: ${way?.join(' imports ')}. Its settings are sent to every visitor; read them in a script or a test, not in the page`);
 });
 
 test('every card keeps to the declared fields (required fields, types, allowed values, known icons)', () => {
@@ -69,4 +129,10 @@ test('what the browser tests look for exists in the data', () => {
     .filter(([, def]) => def.kind === 'text' && def.icons)
     .flatMap(([key]) => core.iconTokens(String(iconCard[key] ?? '')));
   assert.ok(tokens.length > 0, `e2e.iconCard: card "${e2e.iconCard}" has no icon in its text`);
+});
+
+test('the list the browser tests work on is the whole one, where the site names its address (e2e.whole)', () => {
+  // A site whose plain address shows a first visit a part of its cards names the address that shows
+  // them all; the tests open that one. A site that names none has nothing to check here.
+  noProblems(core.checkWhole(game, cards));
 });

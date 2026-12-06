@@ -35,10 +35,11 @@ src/kit/        the kit: shared code. NEVER edit it in a site (rule 2).
   core/         pure logic, no React, runs in Node as it is: fields, search, filters, URL, checks, pages
   app/          the app: store (address ↔ state), theme, consent, the shell
   ui/           components: grid, filters, card parts, dialog, credits, footer
-  i18n/en.ts    every text the kit shows
+  i18n/en.ts    every text the kit shows, in English
   styles/kit.css
 src/game/       THE GAME: the only source folder a site edits
   config.ts     site names, base path, fields, filters, sorts, sections, icons, texts, test fixtures
+  build.ts      what only the build and the workflow read: deploy, robots, the switch for pictures on a ground (the page does not get it)
   CardFace.tsx  how a card is drawn, from the kit's card parts
   parts.tsx     the site's own parts for the kit's places (may be left out)
   theme.css     colours, fonts, card type colours
@@ -48,10 +49,11 @@ data/
   cards.schema.json     generated from the fields (npm run data:schema)
   ids.snapshot.json     accepted id → name list (npm run data:accept)
   sources.json          where every file in public/ comes from
-public/         icons/<token>.svg, art/<picture>, fonts/, favicon.svg, preview.png
+public/         icons/<token>.svg, art/<picture>, fonts/, the site icon and the link-preview picture when the site has them
 scripts/        build-pages, serve, data, kit, publish, visual-diff, measure, import-csv (the kit's)
 test/           data, assets and kit tests (the kit's; add your own files beside them)
-e2e/            the inherited browser tests (the kit's; add your own specs beside them)
+e2e/            the inherited browser tests (the kit's; add your own specs beside them):
+                site.spec.ts, and languages.spec.ts for a site in more than one language
 .github/workflows/site.yml   build, test, publish: THE SITE'S OWN, written once by new-site
 kit.json        the kit's version and the hash of each of its files
 ```
@@ -69,19 +71,24 @@ kit.json        the kit's version and the hash of each of its files
    with permission, and its entry says which. Open licences are public domain, attribution, and permissive
    software and font licences (the list is in `src/kit/core/sources.ts`; share-alike is not on it). Fonts
    under OFL or Apache keep their licence text beside them. A file that is not open has a `permission` in
-   place of the licence: see "show a file that is not open". The credits page is generated from this file.
+   place of the licence: see "show a file that is not open". A card's picture that has neither a licence nor
+   a permission is no case of either, and never gets the form of one: see "show a picture that has neither a
+   licence nor a permission". The credits page is generated from this file.
+   A picture is someone's work that the site took from somewhere, never one written for the site: see "say
+   who made each picture". The one door past that is for a site whose owner has ruled so, on record: see
+   "show pictures made by a model".
 4. **Card ids are for ever.** Never reuse or renumber one. A changed name changes the card's address. Both show
    up as a failing snapshot test; accept a deliberate change with `npm run data:accept`.
 5. **Icons in text are `[token]`.** A token must be in `icons` of the config and have its file in
-   `public/icons/` (`<token>.svg`, or the file the config names). An unknown token fails `test:data`; it
-   never renders as a broken image.
+   `public/icons/` (`<token>.svg`, or the file the config names), unless the config gives it a word to show
+   in place of a picture. An unknown token fails `test:data`; it never renders as a broken image.
 6. **No tracking by default, no third-party requests.** Fonts are served by the site. The browser tests fail on
    any request to another host. If a game sets `analytics`, nothing loads before the visitor agrees.
 7. **Cards are drawn by the site.** Do not add scans of printed cards unless the publisher's rules allow it.
    A card must look right with no picture at all: a picture that does not load is left out, never shown broken.
 8. **Game data comes from the publisher's own material** (rulebooks, official lists, FAQ) and nowhere else.
-9. **`src/game/config.ts` and `src/kit/core/` are read by Node as they are:** only erasable TypeScript, imports
-   with the `.ts` extension, no imports of styles or pictures.
+9. **`src/game/config.ts`, `src/game/build.ts` and `src/kit/core/` are read by Node as they are:** only erasable
+   TypeScript, imports with the `.ts` extension, no imports of styles or pictures.
 10. **Browser tests never send analytics**: the fixtures cut off Google's hosts in the context every test is
     given. A spec that opens a context of its own (`browser.newContext()`) calls `prepareContext` on it.
 
@@ -170,14 +177,98 @@ in the ranking, as for a text field.
 Put `public/icons/<token>.svg` in place, add `<token>: { alt: '…' }` to `icons`, add its entry to
 `data/sources.json`. The alt text is what screen readers, the search and the card pages use. A picture that
 is no SVG, or that keeps its own name, is named: `power: { alt: 'power', file: 'power.webp' }` is
-`public/icons/power.webp`.
+`public/icons/power.webp`. Two icons may name one file (two values of a filter that share a mark): each has
+its own alt text, and the file has its one entry in `data/sources.json`.
+
+An icon need not be a picture, and a picture need not keep its colour:
+
+- `open: { alt: 'open', word: 'Open' }` shows a letter, a number or a short word (16 characters at the most)
+  as a small chip in the colour of the text around it. Such an icon has no file and no entry in
+  `data/sources.json`. It is for a site that may show no picture of the game's marks, or wants none.
+- `coin: { alt: 'coin', ink: true }` draws the picture in the colour of the text around it, on the light page
+  and on the dark one. It is for a picture of one colour on a clear ground, which is otherwise dark on dark in
+  one of the two themes: only the shape of the file is used, its own colours are not. It is on a printed page
+  too: such an icon is a ground cut to the file's shape, a browser leaves grounds out of what it prints, and
+  the kit asks it to keep this one (`print-color-adjust: exact`). Where the system sets the colours itself
+  (forced colours), the icon has the colour the system gives the words around it, in a link and in a button
+  too.
+
+### say who made each picture
+A site is written by whoever works on it, person or agent. A picture written for it (an SVG typed out, a
+shape built in a style sheet, a figure on a canvas) has no author a visitor could be told of, and where a
+model wrote it, it is a picture made by a model. So the site shows no such picture, and `test:data` holds
+three things:
+
+- **Every picture in `public/` is the work of someone the site can name.** Its entry in `data/sources.json`
+  has an author who is not the site (not the site's name, not its owner's as `LICENSE` has it, not the
+  kit's), the address the file was taken from in place of `original`, and no credit line that says it was
+  drawn or made for the site. One picture is the site's own: the link-preview picture, while it is the
+  screenshot that `npm run preview:image` took and wrote down (`data/preview.json`).
+- **No picture is kept outside `public/`**, but for the files an entry names. One is the file its picture was
+  made from: `"original": "data/icons/<set>/<name>.svg"`, the file as it was fetched, unchanged. A script of
+  the site may then give it other colours or another size and write the file in `public/`; the entry says what
+  was changed, as an attribution licence asks. The others are the same picture again, at another size or in
+  another format, where a step of the site's own ships them or a test reads them:
+  `"copies": ["data/small/<name>.webp"]`. They are that entry's picture, by its author and under its licence,
+  and are credited with it. Neither `original` nor `copies` is sent to a visitor: the page's script gets the
+  record without the two. One more is a letter kept as a scan, where it is the `record` of an entry's
+  permission (`"record": "docs/permissions/2026-03-letter.png"`). Every other picture file is named by the
+  test, also one that is no part of the site: a screenshot in a README, the pictures a snapshot test compares
+  with. Keep those out of the repository: a README can show the link-preview picture, which is a file of
+  `public/`, and `npm run visual:diff` compares with an earlier commit and keeps no picture.
+- **The code draws nothing.** In `src/`: no inline SVG (as a tag, on one line or over several, or made by a
+  call of `createElement`), no canvas and no picture as a data address in a component, and in a style sheet no
+  shape: a cut-out or a mask that is written there, a made box that is turned, slanted or stretched, a
+  triangle from borders, a figure from several shadows or backgrounds, a round gradient or a pattern, corners
+  that differ across the box, two made boxes on one element, an outline where nothing has the focus. A shape
+  is read from all the rules about one element: the box in one rule and the turn in the rule of a state
+  (`.open .mark`, `.mark.open`, `.mark:hover`) are a turned box. A box that is coloured, rounded, edged,
+  moved, made larger or smaller evenly, or faded is no drawing; neither is a file of `public/` or a character
+  that is turned, nor a file's shape filled with the colour of the text (`ink`).
+
+In place of a drawing: an icon someone made under an open licence (with its entry), a character of the
+font, or a word (`icons: { open: { alt: 'open', word: 'Open' } }`). A site may have no site icon
+(`site.icon: false`) and no link-preview picture, and starts with neither.
+
+Some plain styling has the form of a drawing and is refused with it; the test names the rule, and this is
+what to write in its place. An edge with one side taken away (`border-bottom-color: transparent` on a tab):
+give that side the colour of the ground, or take it off (`border-bottom: 0`). A ring with one side missing
+that turns while something loads: a word. A line made of a box without a height and its `border-top`: a box
+with a height and a ground. A made box turned a little under the pointer: moved, or made larger. Not
+refused: a box that is folded away (`height: 0; overflow: hidden`), and the place kept for an edge that
+comes later (`border: 1px solid transparent`, then `border-color` for all four sides).
+
+What the check does not see. In a component: an element that draws whose name is held in a variable or put
+together from pieces (`const Mark = 'svg'`), a drawing kept as text in a data file and put into the page, a
+drawing that a package brings (a set of icons installed with npm: its pictures are someone's, and have no
+entry), a shape set in a `style` attribute. In a style sheet: a shape whose parts stand in rules that the
+check cannot tell are about one element (two classes that one element has, a list in `:is()`), a turn that
+comes from `@keyframes` or through a custom property (`transform: var(--turn)`). In the page: a shape put
+together from several elements (two `<span>`s laid across each other), a figure of many small boxes in a grid.
+And a picture a script of the site draws into a file of `public/` and credits to someone else, and anything
+outside `src/` that reaches the page some other way. The rule is wider than the check: those are drawings too.
+
+One door leads past this rule, and a site that does nothing is not near it: "show pictures made by a model".
+
+### give the site an icon, or none
+`public/favicon.svg` is the site's icon while the config says nothing. Another file is named:
+`site.icon: 'mark.png'` is `public/mark.png` (SVG, PNG, ICO, WebP, AVIF, JPEG or GIF; a folder of `public/`
+may stand before the name, so one of the game's icons can be the site's: `site.icon: 'icons/star.svg'`).
+Like every file in `public/` it has its entry in `data/sources.json`.
+`site.icon: false` is a site without an icon: there is no file, and every page says so
+(`<link rel="icon" href="data:,">`), because a page that names no icon sends the browser to the top of the
+host for `favicon.ico`, which is another site's file where the site is a folder of a host. The link-preview
+picture (`site.previewImage`) may be left out as well; a link to the site is then shown with its title and
+description alone.
 
 ### add a picture to a card
 Put the file in `public/art/`, name it in the card (`"picture": "file.webp"`), add its entry to
 `data/sources.json`. The credit line shows under the picture in the card's details and on the credits page.
 Where the picture shows is up to `CardFace.tsx`. When only some cards have one, keep it to the details
 (`variant === 'full'`), as the demo does: in the grid it would make every card as tall as the ones with a
-picture (see "choose the card height").
+picture (see "choose the card height"). The entry names what the site may do with the file: an open
+licence, or a permission ("show a file that is not open"). A picture that has neither has a form of its
+own: "show a picture that has neither a licence nor a permission".
 
 ### port an existing card face
 A card drawn by a site that existed before the kit brings its own styles. Inside the kit's page it inherits
@@ -208,11 +299,15 @@ in the config keeps the line "Card <id>" out of the card's details.
 `grid: { minCardWidth, cardHeight }` in the config. Every card in the grid has the same height (that is what
 lets the grid leave out the rows off screen), so the card that needs the most decides it and all the others
 keep the rest empty. `cardHeight` is a number, or a function of the card's width, because a narrow card wraps
-more lines: `(width) => (width >= 345 ? 236 : 276)`.
+more lines: `(width) => (width >= 345 ? 236 : 276)`. The function is given the language of the page as well:
+a language whose words are longer wraps more lines too, and gets more without the others paying for it:
+`(width, language) => (width >= 345 ? 236 : 276) + (language === 'de' ? 24 : 0)`.
 
 To choose it, set a guess and run `npm run build && npx playwright test -g "fits its place"`. The test walks
 the whole list on the test screens and at every card width where the height is tightest (the narrowest card,
 and each width from which `cardHeight` gives less), and names every card that needs more, with the pixels.
+In a site with more than one language a second test does the same for each of the other languages that has
+texts of its own, and names the language with the card.
 Then keep the grid dense, most of all for a phone: card text is cut after six lines with an ellipsis and is
 whole in the details, and what only a few cards have (a picture, a long note) is better left to the details
 than paid for with empty space on every other card.
@@ -223,26 +318,135 @@ than paid for with empty space on every other card.
 check text contrast (4.5:1) in both themes. `grid` in the config sets the card's minimum width and its height.
 
 ### add a language
-List it in `languages`, add its table to `texts` (keys as in `src/kit/i18n/en.ts` plus the game's own; a missing
-key falls back to the first language, then to English). For card texts, write `data/cards.<lang>.json` as
-`{ "<id>": { "name": "…", "text": "…" } }` and register it in `src/game/data.ts`. Addresses keep the names of
-the first language.
+List its code in `languages` (`'de'`, `'pt-BR'`, `'zh-Hant'`) and add its table to `texts`: keys as in
+`src/kit/i18n/en.ts` plus the game's own; a missing key falls back to the first language, then to English.
+Two names are asked of every language once the site has more than one, and the config check says which is
+missing: what the language calls itself, in its own table (`de: { 'language.de': 'Deutsch' }`), and what the
+first language calls it, in the first table (`en: { 'language.de': 'German' }`). The first language is the
+first of the list: the built pages, the addresses and the tab's title are in it.
+
+For card texts, write `data/cards.<code>.json` as `{ "<id>": { "name": "…", "text": "…" } }` and register it
+in `src/game/data.ts`. A card or a text the file does not have is shown in the first language. Addresses
+keep the names of the first language.
+
+**Which language a page is in** is read from its address, in this order:
+
+1. the address has `lang` (`?lang=de`): that language, for that view;
+2. it has none and holds a search text: the first language. A link with a search text and no `lang` was
+   made where the words were looked for in the first language; read in another it would find nothing;
+3. neither: the visitor's own language. That is the one they picked on this site, else one the site
+   begins a visit in for their browser (`fromBrowser`, below), else the first language.
+
+The kit writes `lang` into an address whenever the page is in another language than the address would be
+read as without it, and leaves it out otherwise. So the list in the visitor's own language has a plain
+address, and whoever is sent that address sees the list in theirs; a search in a language that is not the
+first names the language, and whoever is sent it finds what the sender found. A `lang` in an address never
+changes what the visitor picked: a link in German does not turn the site German for good.
+
+**A visit begins in the first language**, whatever the browser asks for, and the visitor picks. A language
+may be named as one a visit begins in by itself where the browser asks for it:
+
+```ts
+languageSettings: {
+  de: { fromBrowser: true },        // a first visit from a browser that asks for German is in German
+  ar: { dir: 'rtl' },               // the direction; left out, the code says it (Arabic, Hebrew, Persian, Urdu … are known)
+  en: { locale: 'en-GB' },          // the tag its dates and numbers go by, where the code alone is not it
+  ja: { partial: true },            // only part of the site is in it yet: the choice of languages says so
+},
+```
+
+`fromBrowser` is for a language whose texts someone who reads it stands behind (a printed edition, a
+reader): a page that turns into a language by itself should be right in it.
+
+**The choice of languages** stands in the header, beside the theme: a button that names the language in
+use, and a list that opens from it. The list has a box to type in (it looks through each language's own
+name, its name in the first language and its code), the visitor's languages first (the one in use, the
+ones the browser asks for, the site's first), then every language by its own name with its name in the
+first language beside it. Sixty languages are one box that scrolls, in two columns where there is room and
+as a sheet at the foot of a phone's screen. The box opens under the button, with its far edge on the
+button's where the window has the room and as near to it as keeps the whole box inside the window where it
+has not. Esc closes it; with words typed into its box a browser may empty the box at the first Esc and
+close the list at the second. Each row is a link to the page in that language. A pick is
+written over the current address (Back does not step through languages) and kept for this site in the
+browser (`kit:<base path>:language`). In a site that counts visits nothing is kept before the visitor has
+answered the question: until then a pick rides in the address (`?lang=de` on every address of the visit),
+and the answer, either one, keeps it and makes the address plain again.
+
+`marks: { language: 'globe' }` puts one of the site's icons on that button, before the name; on a narrow
+screen the button then shows the mark and the language's code, and says the name to a screen reader. The
+icon is the site's like any other (its file, its entry in `data/sources.json`; `ink: true` draws it in the
+colour of the words). The kit brings no picture.
+
+**What the page says of itself.** `<html lang>` is the language shown and `dir` its direction, set before
+the first draw; the built pages are in the first language and say so. In a language written from right to
+left the page is laid out from the right: the kit's style sheet names no left and no right, the first card
+of a row stands at the right, the arrow keys in a card's details change places, and the way back from the
+credits points right. A card keeps the direction of the first language: a translation does not mirror a
+printed card. Its texts say what they are themselves: a text drawn with `CardTitle` or `CardText` that is
+in the language of the page runs that language's way, and one that is still the first language's carries
+`lang` and `dir` of the first language, so a screen reader reads it in the right voice and a browser picks
+the right font. What stands in a card and is no text of it (the type in the band of `CardBand`, a trait of
+`CardTraits`, the kit's line under a picture) is in the language of the page: on a page that runs the other
+way than the card it runs the way its first letter is written (`dir="auto"`). A card face that draws a text
+field with an element of its own gets the same attributes from the kit:
+
+```tsx
+import { useCardText } from '../kit/ui/CardParts.tsx';
+
+const textOf = useCardText();
+<p className="my-flavor" {...textOf(card.flavor)}>{card.flavor}</p>
+```
+
+On the credits page a title, a credit line and the terms of a permission are the site's data, in
+whatever language they were written: each runs the way it is written and keeps its stops at its own end,
+whichever way the page runs.
+
+The tab's title stays in the first language (a card's name as its address has it): it is what the built
+page of that address has, and visit counting reads a page's title by itself.
+
+**Numbers and dates** follow the language shown: `const { t } = useKit()`, then `t.number(1234)` and
+`t.date('2026-12-04')` (the day, the month by name and the year; other forms with the options of
+`Intl.DateTimeFormat`: `t.date(day, { day: 'numeric', month: 'short' })`). A day is read and written in UTC,
+with options too, so that `2026-12-04` is the 4th for a visitor in any time zone; to show a moment in the
+visitor's own time, name the time zone in the options. `t.locale` is the tag they go by and `t.dir` the
+direction. `useKit().first` is the same for the first language, whatever is shown.
+
+**Say where a card's texts are from.** The file of card texts may say of each text what it is from, in
+words of the site's own choosing:
+
+```json
+{ "ny-001": { "name": "…", "text": "…", "$from": { "name": "printed", "text": "machine" } } }
+```
+
+The kit shows none of it. It hands it to the site's part `note` (see "put parts of the site's own into the
+page"), which stands in a card's details right under the card while the page is in another language than
+the first: there the site says, in its own words and with its own mark, which texts are a translation and
+whose, and may offer the first language's text in place and point at the texts it speaks of.
+
+**Fonts.** The kit sets `lang` on the page and on each text that is in another language than the page, and
+a browser picks its fallback font for Chinese, Japanese and Korean by that. Which fonts the site serves for
+which script is the site's `theme.css` (`@font-face` with `unicode-range`); a script none of them has is
+drawn in a font of the device. The browser tests look at every language that has texts of its own on a
+320 px screen: nothing wider than the window, no control with a word cut off.
 
 ### switch visit counting on
 `analytics: { provider: 'ga4', id: 'G-…' }` in the config. Every visitor is then asked; nothing is loaded
 before a yes, and a browser sending Global Privacy Control is never asked. After a no the kit also deletes the
 cookies the counting left (the site's own, and the shared `_ga` when no other site of the host still has
 one). The question stands in the page,
-under the header and before the search box: it covers nothing, and the keyboard reaches it before the search
-box. After an answer the focus goes on: from the keyboard to the search box, from a pointer to the search bar
+right under the header: before the choice of sections, the site's part above the search and the search box.
+It covers nothing, and the keyboard reaches it before any of them. It is asked once, of everyone, about the
+whole site; what belongs to a list comes after it, and moves up to the header once it is answered. A site
+that puts something of its own behind the header puts it into the place `aboveSearch`: put into the page
+some other way, it stands before the question, and a browser test says so. After an answer the focus goes on: from the keyboard to the search box, from a pointer to the search bar
 around it, which is no input, so a phone's keyboard stays down. The footer gets a "Privacy choices" button,
 which opens the question again as a small dialog. Esc or a click beside it leaves the answer as it was; a
 click on the dialog's own edge or between its parts does nothing. A yes after a no counts from that moment,
 without a reload; a no after a yes stops the counting at once.
 
-What the visitor looks for is not counted. The view (the section, the search text, the filters, the sort
-order) is in the address, and Google's tag learns of an address in more ways than by being told one. So in
-a site that counts visits:
+What the visitor looks for is not counted, and neither is the language they read it in. The view (the
+section, the search text, the filters, the sort order, the language) is in the address, and Google's tag
+learns of an address in more ways than by being told one. So in a site that counts visits:
 
 - the tag is told the page's address without the view, once, as it starts: `…/` for the list, `…/card/<slug>/`
   for a card opened by its own address. What else the address held when the visitor arrived (a campaign
@@ -256,7 +460,10 @@ a site that counts visits:
   page view for a search, a filter, a change of section or a card opened from the list. One page load is one
   page view;
 - when the browser shows the page again from its back/forward cache, the address is without the view for the
-  moment the tag looks at it, and has the view again right after.
+  moment the tag looks at it, and has the view again right after;
+- the tab's title, which the tag sends with whatever it reports, stays in the site's first language;
+- a language picked before the question is answered is kept nowhere: it rides in the address, where the
+  points above hold it (see "add a language").
 
 For the site's own code this means, with `analytics` set: a `popstate` or `hashchange` listener on `window`
 is not called (one added in the capturing phase before the kit starts still is), and a wrap put around
@@ -298,7 +505,8 @@ whose picture cannot be loaded is drawn without it. `npm run build` says which o
 Change it as the site needs. As it comes, it builds and tests every push and every pull request, and asks
 `node scripts/publish.mjs` whether the run publishes. A pull request from a branch of the same repository
 gets two runs, and they are not the same: the push builds the branch as it is, the pull request builds it
-merged with the branch it goes into, which may have moved on. The answer comes from the config:
+merged with the branch it goes into, which may have moved on. The answer comes from `src/game/build.ts`
+(see "keep a setting out of what visitors are sent"):
 
 ```ts
 deploy: { branch: 'main', onPush: false }
@@ -306,7 +514,7 @@ deploy: { branch: 'main', onPush: false }
 
 The site is published from that branch only. While `onPush` is `false` a push publishes nothing, and the
 site goes out when its owner runs the workflow by hand on that branch (Actions, the workflow, "Run
-workflow"). With `onPush: true` every push to the branch publishes. A config without `deploy` is read as
+workflow"). With `onPush: true` every push to the branch publishes. A site that sets no `deploy` is read as
 the line above. Every job has `timeout-minutes`; nothing is installed through the system's package manager.
 
 Whatever the site makes of its workflow, one thing is held by a test that runs in the site (`test:data`):
@@ -321,11 +529,43 @@ holds the wiring, not the step that asks: a step that only names the script and 
 itself passes, and so does one that runs the script with a branch or an event of its own (`GITHUB_REF`,
 `GITHUB_EVENT_NAME` set by `env`). It catches a slip, not an intent.
 
+### keep a setting out of what visitors are sent
+The page's script holds the whole of `src/game/config.ts`, and whatever that file imports. Three settings
+are read by the build and the workflow and never by the page: `deploy`, `robots` and `ground` (the switch
+of a site that shows pictures on a ground: "show a picture that has neither a licence nor a permission").
+They stand in `src/game/build.ts`, which the page does not import:
+
+```ts
+import { defineBuild } from '../kit/core/define.ts';
+
+export const build = defineBuild({
+  deploy: { branch: 'main', onPush: false },
+  robots: { disallow: ['ExampleBot'] },
+});
+```
+
+The scripts and the tests read both files as one game (`loadGame()` in `scripts/lib/game.mjs`, `game` in
+`e2e/fixtures.ts`). The file may import what it needs (a list of crawlers with who runs each): none of that
+is sent to a visitor. It holds these three settings and nothing else, and it may be left out.
+
+A site from before kit 0.5.1 has `deploy` and `robots` in `src/game/config.ts`, where they are still read,
+and sent. To move them: write the file above with the site's own values and take them out of the config. A
+setting that stands in both files is refused, by the build and by every test. `ground` has one place, this
+file: in the config it is refused, because the build of the page reads it from here. `test:data` fails when something the page
+loads imports the file (it names the way), and a browser test looks through the built script for the
+crawlers and the note of the file.
+
 ### keep crawlers out
-`robots: { disallow: ['ExampleBot', 'AnotherBot'] }` in the config asks the crawlers of those names to stay
-out of the whole site: their group is written into `robots.txt` before the kit's own lines ("everyone is
+`robots: { disallow: ['ExampleBot', 'AnotherBot'] }` in `src/game/build.ts` asks the crawlers of those names
+to stay out of the whole site: their group is written into `robots.txt` before the kit's own lines ("everyone is
 welcome, here is the sitemap"). The kit names no crawler itself. It is a request: a crawler that ignores
 `robots.txt` is not stopped by it.
+
+`robots: { disallow: [...], note: 'Why these are asked to stay out.\nExampleBot: who runs it' }` writes the
+note above that group as comment lines, each line of it after a `#` (an empty line is a lone `#`): for
+whoever reads the file. No crawler reads a comment, and nothing in the note can become a rule: a line of it
+ends wherever a reader of the file may end one (a carriage return alone too), and what follows is a comment
+line again.
 
 Crawlers read `robots.txt` at the top of a host and nowhere else. A site that is a folder of a host
 (`https://<account>.github.io/<repo>/`) has its file where none of them looks; `npm run build` says so and
@@ -337,16 +577,28 @@ site's folder. On a domain of its own (`basePath: '/'`) the site's file is the o
 is the file.
 
 ```tsx
-import type { CardPartProps, ListPartProps, Parts } from '../kit/app/context.tsx';
+import type { CardPartProps, ListPartProps, NotePartProps, Parts } from '../kit/app/context.tsx';
 import { Notice } from '../kit/ui/Parts.tsx';
 
 function Closest({ view, change }: ListPartProps) {
   return <button onClick={() => change({ ...view, q: 'lantern' })}>Did you mean “lantern”?</button>;
 }
 
+function TextsNote({ texts, inOriginal, showOriginal }: NotePartProps) {
+  const machine = texts.filter((text) => text.from === 'machine').map((text) => text.field);
+  if (machine.length === 0) return null;
+  return (
+    <p>
+      A machine translated this card's text.{' '}
+      <button onClick={() => showOriginal(inOriginal.length > 0 ? [] : machine)}>Show the English text</button>
+    </p>
+  );
+}
+
 export const parts: Parts = {
   aboveSearch: () => <Notice />,
   empty: Closest,
+  note: TextsNote,
   card: ({ card }: CardPartProps) => <p>{card.name}</p>,
 };
 ```
@@ -357,6 +609,7 @@ export const parts: Parts = {
 | `aboveList` | between the search box with its filters and the list |
 | `belowList` | under the list |
 | `empty` | inside "No card matches", under the button that clears the question |
+| `note` | in a card's details, right under the card and before `card`, while the page is in another language than the first |
 | `card` | in a card's details, under the card |
 | `footer` | in the footer of every page, above its row of links |
 
@@ -365,6 +618,20 @@ The parts beside the list are given `view` (the search words, the filters, the s
 way a click on a filter does: the list, the address and Back follow. Type them with your card:
 `ListPartProps<Card>`. The kit puts each part into its place once (`<div class="kit-part"
 data-part="<place>">`) and keeps it there; a part brings its own styles in `theme.css`.
+
+The part `note` is for a site in more than one language: the place to say where a card's texts are from.
+The kit has no words and no mark for it; both are the site's (a word of its texts, one of its icons with
+`<Icon token="…" />` from `src/kit/ui/CardParts.tsx`). It is given:
+
+| Prop | What it is |
+|---|---|
+| `card`, `original` | the card as it is shown, and the card in the first language |
+| `language` | the language of the page (never the first: the part is not drawn there) |
+| `texts` | the texts of this card that the language's file has, in the file's order: `{ field, from? }`, where `from` is what the file's `"$from"` says of that text. Empty for a card the file does not have |
+| `inOriginal`, `showOriginal(fields)` | the texts shown in the first language for now, and the way to ask for it: those texts of the card are shown in the first language, in place, each saying so (`lang`, `dir`); `showOriginal([])` shows the language again |
+| `marked`, `mark(fields)` | the texts that are tinted for now, and the way to tint them, so the eye finds what the note speaks of (`[data-marked]` on the text; the tint is the kit's, a site may restyle it) |
+
+What was asked of one card is not asked of the next. A part that returns nothing leaves its place empty.
 
 A part may come after the first draw and may change height later. The kit keeps the visitor's place as a
 distance into the list, so after Back, Forward or a reload the same cards are on screen wherever the list
@@ -385,7 +652,7 @@ does not keep the place then.
 A browser tells the page a link leads to where the visitor came from: to another host the site alone, to a
 page of the same host the whole address. The sites of one account are folders of one host, and so is a card
 of this site opened in a new tab. While the address holds a view (the section, a search, a filter, a sort
-order), the page names the site alone to whatever the visitor goes on to: the kit keeps a
+order, a language), the page names the site alone to whatever the visitor goes on to: the kit keeps a
 `<meta name="referrer" content="origin">` of its own in the page (marked `data-kit-referrer`). It speaks for
 the whole page: for the kit's links, the links in the notice and the links a part draws, however they are
 used (a click, a middle click, a finger held on a link, the menu that offers a new tab), and for a page the
@@ -398,8 +665,10 @@ That last sentence is for a link the site draws itself. The site's code gives th
 watcher that marks every link that leaves the site, as a site may have had before the kit kept its word):
 the kit's word already covers them. The browser tests follow the kit's links to hold both halves of it. From
 a view, each kind of link the kit draws tells the next page the site alone. From an address without a view
-(the credits), the first link of the footer's row that leads away tells the whole address, and a link the
-site has marked tells less there: the test fails, and it is a kit file (rule 2). So such marks go out when a
+(the credits), the first link of the footer's row that leads away tells the whole address: in the test,
+which points that link at a file of the same host first. On the live site the link leads to another host,
+and a browser names the site alone to another host by itself. A link the site has marked tells less in the
+test: the test fails, and it is a kit file (rule 2). So such marks go out when a
 site takes this kit. A site that wants more (the site alone from every address) has that built in
 cardsearch-kit, as rule 2 says; it does not mark the kit's links.
 
@@ -455,41 +724,411 @@ a file of the repository (a copy of the letter, with its date). `terms` may be l
 
 The same holds for an icon of the game (`public/icons/`), a site picture and the link-preview picture.
 `npm run preview:image` makes that one as a screenshot of the front page: when it shows a picture or a text
-that is not open, the preview's own entry is a permission as well. Nothing checks that for you.
+that is not open, the preview's own entry is a permission as well. The script writes down what it did in
+`data/preview.json` (the picture, its SHA-256, the files of `public/` the page had loaded), and `test:data`
+fails when one of those files is shown with permission and the preview's entry names a licence, and when
+the picture is no longer the one on record (take it again). Not checked: a text that is not open, and a
+preview made some other way, which has no record.
+
+### show a picture that has neither a licence nor a permission
+A card's picture that nobody gave a licence for and nobody allowed the site to show is neither an open file
+nor one shown with permission. The owner of a site may decide to show it all the same, and answers for
+that. The kit then keeps the record true.
+
+**Such a picture never gets a `permission`, and never a `licence`.** A permission says that someone said
+yes, and nobody did. An entry that borrows that form to get past a check tells every visitor something
+untrue: on the credits page, under "Shown with permission", and under the picture of every opened card.
+Its entry has a `ground` in the place of both:
+
+```json
+{
+  "file": "public/art/keeper.webp",
+  "kind": "art",
+  "title": "Keeper",
+  "author": "<the artist>",
+  "source": "https://<where the file was taken from>",
+  "ground": {
+    "words": "Shown by the decision of this site's owner; taken down the same day if <the publisher> asks.",
+    "owner": "<whose the picture is>"
+  },
+  "credit": "Art: <the artist> / <the publisher>."
+}
+```
+
+`words` is the ground, in a plain sentence of the site's own: who decided, and what happens when the owner
+of the picture asks. `owner` is whose the picture is where that is someone else than its author (the
+publisher); it may be left out. `author` and `source` are asked as of every picture: who made it, and the
+address the file was taken from (never `original`). The record may hold more inside `ground` (the day of
+the decision, what was done to the file): the page's script gets `words` and `owner` and nothing else of
+it. A field beside `ground`, at the top of the entry, is sent to every visitor with the rest of the entry.
+
+An entry names one of the three: an open licence, a permission, a ground. With a ground it has no
+`licence`, `licenceUrl`, `licenceFile` or `permission`, and no `madeByModel` (what a model made has its own
+door); the check names each one that is there. A ground is for a card's picture only: `kind` is `art` and
+the file is in `public/art/`, where a card is whole without it (rule 7). It has no `copies`: each size of
+the picture is a file of `public/art/` with an entry of its own. And it is a card's picture and nothing
+else: the config names no such file as the site's icon or as its link-preview picture (`site.icon`,
+`site.previewImage`). Those go out with every page and with every link to the site, with no credit line
+and no ground beside them, and the switch below does not reach them. `test:data` and the build refuse
+it, shown or switched off.
+
+**What the site owes** besides the entry. `test:data` and the build hold each:
+
+- **A way to take the pictures down the same day**, named before the first one is shown. It stands in
+  `src/game/build.ts`, a file small enough to change on the repository's page from a phone:
+
+  ```ts
+  export const build = defineBuild({
+    deploy: { branch: 'main', onPush: false },
+    ground: { show: true },
+  });
+  ```
+
+  `show: false` takes every such picture off the site with the next build. The build ships none of the
+  files (they stay in the repository; `dist/` has none). The page's script is built without their entries
+  and without the cards' pictures that name them, so no page asks for one, the credits page lists none,
+  the picture slot stands as for a card without a picture, and a card face of the site's own is handed a
+  card without the field. With `offline: true` the service worker of the new build removes what the old
+  one had saved, as with every new version of the site. Two things stay as they were. The site's texts
+  for the credits page (below) are texts of the config, and the page's script holds the config whole:
+  the heading and the sentence are in the script, and nothing shows them; the description is still
+  what the credits page says of itself. And a site whose card face draws these pictures in the
+  list gave its cards the height for them (`grid.cardHeight`): the cards keep that height, with the
+  room empty, until the site lowers it. `show: true` brings the pictures back. The switch
+  has one place: in `src/game/config.ts` it is refused. Publishing the build is the site's own step
+  ("publish the site"): the same day means the switch, the build and that step. `npm run dev` reads the
+  switch and the record when it starts: start it again after a change to either.
+- **The heading and the sentence of the credits page, in the site's own words**: the texts
+  `credits.ground.title` and `credits.ground.intro`, in the first language at the least; another language
+  may leave one out and may not empty it. The kit has no words for such pictures and none stand in: what
+  is true of one site's ground is not true of the next. Say what is the case: that no licence was given,
+  who decided to show the pictures, how the owner has them taken down. A third text is the site's as
+  well: `credits.description`, what a search engine and a link preview say of the credits page, in the
+  first language. The kit has a sentence for that one, it says "with their authors and licences", and
+  on a page that lists pictures without a licence it does not stand in. The switch does not take the
+  site's sentence off the page: word it so that it is true with the pictures shown and with them
+  switched off (what the page lists of every file: who made it, where it comes from).
+- **`NOTICE` says it**: that pictures of the repository have no licence, are not under the licence of the
+  code, and are named in `data/sources.json` (a sentence with the words "no licence" or "without a
+  licence", and "data/sources.json"). Whoever copies the repository reads it there, shown or switched off.
+
+From then on:
+
+- the credits page lists these pictures under that heading, after the files shown with permission and
+  what a model made, before every list that names a licence, and in none of them. Each has its title, its
+  small picture and the way to where it came from. The author, whose it is (`© <owner>`), the credit line
+  and the ground stand once for the pictures that share all four: a hundred pictures of one artist are
+  one group, and the ground is read once;
+- the picture slot (`CardPicture`) shows the credit line under the picture in the list (`variant="grid"`),
+  and the credit line with the ground after it under an opened card. The kit puts no word of its own
+  before or after them, not its "Picture:" either: `credit` is the short line and `ground.words` is what
+  follows it under the opened card. A card face that draws its pictures itself has to show both; the
+  entry is in `useKit().sources`, found by its `file`. A browser test looks for the credit line where the
+  picture is in the list, and for the line and the ground in the opened card. It sees the picture in the
+  list where the card there has an `<img>` of the picture's own file: a face that shows it some other way
+  (another size of it, a `<picture>`, the ground of a box) owes the line all the same, and no test looks;
+- no notice of the kit's speaks of them, and the sentence about files shown with permission is not said
+  for them. What every page says of the game's art is the site's to word, in `footer.notice`;
+- `npm run build` and `npm run kit:check` name each such picture, every time, and the build says whether
+  they are shown or switched off;
+- the link-preview picture shows none, and is none. A screenshot goes out with every link to the site,
+  and the switch does not reach it: `test:data` fails on a screenshot on record (`data/preview.json`) that
+  shows such a picture. Take it from a build with the switch off, or of a page that shows none. A
+  link-preview picture that is no screenshot is a picture someone else made, with its own entry, and no
+  picture on a ground.
+
+A site with no such entry is built byte for byte as it was before the kit had this form: the code and the
+style rules for these pictures are left out of what it is sent, and a browser test holds that.
+
+What the checks do not see: whether the ground is true, and whether anyone was asked. An entry whose
+ground someone wrote in the owner's place passes every test here, and so does a `permission` that nobody
+gave. The checks keep the three forms apart; which of them is the case is the owner's to say.
+
+### show pictures made by a model
+The rule is that a site shows none ("say who made each picture"). It is the default, it holds for every
+site that does nothing about it, and nothing here loosens it. There is one door, for a site whose owner
+has ruled that the site shows such pictures. It is for that and for nobody's convenience: not for whoever
+works on the site and finds a picture quicker to write than to look for, and not for a stand-in that is
+meant to go later. The ruling is the owner's own. Whoever works on the site writes down what the owner
+said, with the day; nobody writes it for the owner.
+
+**The ruling, on record.** A text file of the repository holds it: the owner's words, the day, what the
+ruling covers (which pictures, on which pages), and whose approval it cites where it rests on one. The
+head of `data/sources.json` names it:
+
+```json
+{
+  "modelPictures": { "ruling": "docs/rulings/2026-03-pictures.md", "by": "<the owner>", "day": "2026-03-14" },
+  "assets": [ … ]
+}
+```
+
+The file has to be there, hold a text, and name the owner and the day as the head writes them (the day as
+`YYYY-MM-DD`). It is a text of the site's own: not the record itself or any other file of data (which names
+the owner and the day because the head does), and not a file of the kit, which is the same in every site.
+While it is not all of that, the site is held exactly as one that names no ruling, and `test:data` says
+what is wrong with the head.
+
+**Each such picture says so**, in a field of its own:
+
+```json
+{
+  "file": "public/art/baker.webp",
+  "kind": "art",
+  "title": "Baker",
+  "author": "<the model>",
+  "source": "original",
+  "madeByModel": {
+    "model": "<the model, by its name and version>",
+    "weights": { "name": "<the weights>", "licence": "<the licence they came under>", "licenceUrl": "https://<where its text was read>" },
+    "day": "2026-03-20",
+    "prompt": "<the prompt>",
+    "seed": 1234
+  },
+  "permission": {
+    "by": "<the owner, as the head has it>",
+    "record": "docs/rulings/2026-03-pictures.md",
+    "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+  },
+  "credit": "AI-made picture. Not the game's art."
+}
+```
+
+- `madeByModel` has the `model` and the `day`, always. A generated picture has its `prompt` and its `seed`.
+  A picture that a model wrote as code (an SVG file) has `"code": true` in their place. `weights` stand
+  there where the model has weights the site can name, with the licence they came under. The record may hold
+  more (a negative prompt, the steps, the size, a hash): the kit reads what is named here.
+- The picture is not open. It names no `licence` (the test fails on one), and its `permission` is the
+  ruling: `record` is the ruling's file and `by` is who ruled, as the head has them. `terms` are the
+  ruling's words on what may be done with the picture.
+- `source` is `original`: the picture was made for the site and taken from nowhere. `author` names the
+  model. A model is no author, and the record names it in an author's place. The author is still not the
+  site: not its name, not its owner's, not the kit's. The credits page shows the model and the credit line,
+  not `author`: where a person worked a picture over, the credit line says so.
+- `madeByModel` is a record. A field of that name that holds anything else (`true`, `null`) fails, and
+  gets the entry nothing of what is said here.
+- `kind` is `art`, `icon` or `site`. The door is for pictures.
+- `original` and `copies` are as for any picture: the file as the model gave it, the same picture at
+  another size.
+
+An entry that says `madeByModel` in a site without the ruling on record fails `test:data`, the build and
+`kit:check`, whatever the field holds and whatever licence the entry names. An entry without the field is
+held as every picture always was: an author who is not the site, the address it was taken from, no "made
+for the site".
+
+**An ornament of a style sheet.** A shape a model wrote into a style sheet (a bevel from two shadows, a
+banner from a turned box) is a drawing that is no file. Its entry has `ornament` in the place of `file`:
+
+```json
+{
+  "kind": "site",
+  "title": "The bevel of the bar",
+  "author": "<the model>",
+  "source": "original",
+  "ornament": { "styleSheet": "src/game/theme.css", "selectors": [".bar", ".card__name::after"] },
+  "madeByModel": { "model": "<the model>", "day": "2026-03-20", "code": true },
+  "permission": { "by": "<the owner>", "record": "docs/rulings/2026-03-pictures.md", "terms": "…" },
+  "credit": "An ornament that an AI model wrote as code."
+}
+```
+
+The site names the ornament by the element it is drawn on, as the rule of the style sheet names that
+element: the last part of the rule's selector (`.bar` for `.page .bar`), with a class, an id or an
+attribute in it. A tag alone (`a`, `li:hover`) names every such element of the page and is refused. A name
+covers the element in all its forms (`.bar.open`, `.dark .bar`, `.bar:hover`) and its made boxes
+(`.bar::before`); a name that ends in a made box (`.card__name::after`) is that box alone. The test that
+reads the style sheets then takes a shape in a rule about a named element for that ornament, and still
+names every other shape. It also names an ornament on record that the style sheet does not draw: the
+credits page would list nothing. Where an entry writes several names as one (`".bar, .banner"`), each of
+them is held by itself. What the entry names in an author's place is not the site, as for a picture. An
+entry with `ornament` in a site without the ruling on record fails as one with `madeByModel` does. Only a
+style sheet has ornaments. A drawing in a component (an inline SVG, a canvas) stays refused: it becomes a
+file of `public/` with an entry as above, `"code": true`.
+
+**What the visitor is told**, by the kit, wherever it credits a picture:
+
+- the credits page lists these pictures under a heading of their own, after the files shown with
+  permission and before every list that names a licence: the model in an author's place, the credit line,
+  who ruled and where the ruling is written down. Pictures of one model with one credit line stand
+  together, and what they share is said once;
+- the notice says on every page that the site shows pictures made by a model, in a sentence of its own,
+  and the built pages link to the credits;
+- a card's details say it under the picture. A card face that draws its pictures itself has to say it too:
+  `t('card.picture.model')` under a picture whose entry has `madeByModel`, and not the line for a file
+  shown with permission (a browser test looks);
+- `npm run build` and `npm run kit:check` name each such picture, with the ruling, every time.
+
+The site words what is said, in `texts`: `credits.model.title` (the heading), `credits.model.intro` (the
+sentence under it: what the pictures are, how they were made, what they are not), `footer.model` (the
+sentence of the notice) and `card.picture.model` (the line under a picture). The kit has an English
+sentence for each. A site may change one and may not empty it: `test:data` fails on an empty one, in any
+of the site's languages.
+
+**The link-preview picture.** A screenshot of a page that shows such a picture is not open either, as with
+any file that is not open ("show a file that is not open"): its own entry has a `permission` in place of a
+licence, and the ruling serves as its record. A screenshot is not made by a model, so its entry has no
+`madeByModel` and it stands with the files shown with permission; the site then has that sentence in its
+notice too. Take the picture again after the pictures change (`npm run preview:image`). Not checked: a
+screenshot of a page whose only work of a model is an ornament. The record of the screenshot lists the
+files of `public/` the page had loaded, and an ornament is no file: the test leaves the entry of such a
+screenshot as the site wrote it, and the site gives it the permission itself.
+
+`test:data` also asks `NOTICE` to say that pictures of the repository were made by a model, and to name
+the file of the ruling and `data/sources.json` (the word "model" and the two names): whoever copies the
+repository reads it there.
+The page's script gets the model's name from `madeByModel`, and whether it wrote code, and nothing else
+of it. The prompts and the seeds are in the repository, for whoever wants to read how a picture was made.
+
+What the tests do not see: a picture that a model made and whose entry does not say so. An entry with a
+person's name as the author and an address the file was not taken from passes every test here. So does a
+ruling that nobody gave: the test reads that a file names the owner and the day, not who wrote the file,
+and it knows a file of data only where the file is JSON.
+The checks catch a slip, not an intent. The rule is the one at the top of this section.
 
 ### import data
 `npm run data:import -- cards.csv` reads a CSV whose header row names the fields (lists separated by `;`,
 flags as `true`/`yes`/`1`), and writes `data/cards.json`. For anything else, write the import as
 `src/game/import.mjs`; whatever it does, it ends with `npm run data:check`.
 
+### keep something in the browser
+What the kit keeps for a visitor (the groups of filters as they left them, the section, the language, the
+answer about visit counting, the places in the list) it keeps under names that carry the base path
+(`kit:<base path>:<name>`), because the sites of one account share a host's storage; the theme alone is
+shared, on purpose. The site's own code names what it keeps the same way, and a browser test reads the names.
+
+A browser may refuse a page its storage. Chromium with all site data blocked throws where `localStorage` or
+`sessionStorage` is named, before any call of it (`typeof localStorage` throws there too), and refuses to
+register a service worker. In a frame without `allow-same-origin` the same throw, and so do `document.cookie`
+and the read of `navigator.serviceWorker`. The kit does without: the page is there and works, nothing is
+kept, a language that was picked rides in the address, and a site that counts visits asks its question again
+on every page load. Three browser tests walk the page in such a browser (one for each of the two above, one
+where every call of the storage throws). They fail on an error of the site's own code as well: a part or a
+card face that keeps something reads and writes it inside a `try`, and does without where it throws.
+
+```ts
+function keptDeck(): string | null {
+  try {
+    return localStorage.getItem(`kit:${game.site.basePath}:deck`);
+  } catch {
+    return null; // no storage: nothing was kept
+  }
+}
+```
+
+### tell the tests where the whole list is
+The inherited browser tests open the site's plain address and expect the whole list there: every card
+(of the first section, in a game with sections). A site whose own code shows a browser that has kept nothing
+a part of its cards at that address fails them: the counts are another list's, a card the fixtures name may
+not be in it, and Back ends at another address than the tests expect. Say a game of three boxes, whose site
+begins a first visit with the base box by writing the filter on the box into the address. It names the
+address that shows every card, as a query:
+
+```ts
+e2e: {
+  search: { query: 'lantern', id: 'b-001' },
+  // …
+  whole: '?box=base,north,south',
+},
+```
+
+Every inherited test that opens the list then opens that address, Back and "Clear all" are expected to end
+at it, a card opened from the list carries it, and the number on the "Filters" button is expected with its
+filters in it (two, where a test turns one filter on beside the box). Left out, the tests open the plain
+address: a site that names no address is tested as it always was.
+
+`test:data` holds what the address has to be:
+
+- a query that turns filters on and nothing else: no search text, no sort order, no language;
+- written as the site writes it (the filters in the order of the config, the values of a filter in the
+  order of its field), because the tests compare addresses;
+- the list with every card. A range is no part of it: one that leaves no card out is no filter in the
+  page, which writes no parameter for it, and the check reads the address as the page does;
+- not an address that turns `e2e.filter` on: the tests turn that filter on and off by itself.
+
+And the tests show two things of the site's own code. It leaves an address that names the list alone, on a
+first visit too (a link shows what its sender saw). And after "Clear all" the page is at that address again:
+the kit clears every filter, the list's own with the rest, and the site puts them back, as a site does that
+keeps a visitor's choice of list while the kit clears the other filters.
+
+A filter of that address may stand in a group of filters (the number on the group is then expected with
+the values the address chooses in it), and it may be one the site draws itself (`hidden: true`), as where
+the choice of list is a control of the site's own. The test of a hidden filter leaves that one to the
+site, which puts it back after "Clear all": it looks that the panel has no control for it and that the
+number on "Filters" does not count it, and narrows and clears the site's other hidden filters.
+
+In a site that counts visits such code has one more thing to keep to: it answers to a new history entry,
+and not to an entry that is written over (a wrap of `history.pushState`, none of `history.replaceState`).
+When the page is shown again from the back/forward cache, the kit writes the address without the view over
+the entry for the moment the tag looks at it ("switch visit counting on"). A rule that answered to that
+address would put its list into it and tell the kit, and the kit would then hold a view without the search
+text. The browser test with the stand-in for the tag fails on such a rule, at the step after the return.
+
+Not for a game with `sections` (the first section is the plain address, and every section has its own) and
+not for a site in more than one language (`e2e/languages.spec.ts` is about the plain address); `test:data`
+says so. And not read by `npm run measure` and `npm run visual:diff`: they open the plain address, so on
+such a site they measure and compare the list a first visit shows, and ask the search and the filter of
+the fixtures of that list.
+
+For the site's own specs, `e2e/fixtures.ts` has both doors. `openGrid(page)` opens the plain address, which
+is where the site's rule for a first visit is tested. `openList(page)` opens the whole list, and
+`openList(page, '?find=lantern')` asks more of it; `listQuery('?find=lantern')` is that address as a query,
+`listView(view)` a view with the list's own filters in it (for `viewQuery`), `listFilters` the number of
+filters of the panel that the address turns on, and `whole` the address itself (`''` where the site names
+none). `listed`, `filters` and `sorts` are about that list.
+
 ## What the tests cover
 
-- `test/data.test.mjs`: config is sound; every card has its required fields, right types, allowed values and
-  known icons; ids match the snapshot; the schema is current; the test fixtures exist in the data.
-- `test/assets.test.mjs`: sources ↔ files both ways; every entry names an open licence or a permission that
-  is on record, never both; `NOTICE` speaks of the files that are not open; every icon and picture resolves;
-  SVGs carry no scripts.
+- `test/data.test.mjs`: config is sound; nothing the page loads imports `src/game/build.ts`; every card has
+  its required fields, right types, allowed values and known icons; ids match the snapshot; the schema is
+  current; the test fixtures exist in the data; the address of the list the browser tests work on, where the
+  site names one (`e2e.whole`), turns filters on and nothing else, is written as the site writes it and shows
+  every card.
+- `test/assets.test.mjs`: sources ↔ files both ways; every entry names an open licence, or a permission that is
+  on record, or the ground a card's picture is shown on without either, and one of the three; `NOTICE` speaks
+  of the files that are not open and of those that have no licence; a site with a picture on a ground names
+  the switch in `src/game/build.ts`, words the heading and the description of the credits page itself, and
+  names no such picture as its icon or its link-preview picture; every icon and picture
+  resolves; a link-preview screenshot is the one on record, is not open when it shows a file that is not, and
+  shows no picture on a ground; every picture
+  in `public/` names an author who is not the site and the address it came from, no picture is kept outside
+  `public/` but for a named original, copy or record of a permission, and the code and style sheets in `src/`
+  draw nothing; SVGs carry no scripts. For a site that shows pictures made by a model: the owner's ruling is
+  on record, every such entry says how it was made and names the ruling and no licence, the style sheets draw
+  the ornaments on record and nothing else, `NOTICE` names the ruling, and no language empties what visitors
+  are told. A site that names no ruling is held to "none".
 - `test/kit.test.mjs`: no kit file edited (line endings aside); the lock file takes every package from the
   public npm registry; `KIT_WORKERS` is read; every browser context the kit's own browser tests open has
-  Google's hosts cut off (rule 10).
+  Google's hosts cut off (rule 10); the inherited browser tests open the list through `openList` and
+  `listQuery`, never the plain address by themselves.
 - `test/workflow.test.mjs`: every workflow of the site hands the site over and puts it out only on the answer
   of `scripts/publish.mjs`; a site with no workflow passes.
 - `test/docs.test.mjs`: "port an existing card face" above names what `kit.css` hands down to a card.
-- `test/texts.test.mjs`: every text the kit shows is in its table, and every text of the table is shown.
+- `test/texts.test.mjs`: every text the kit shows is in its table, and every text of the table is shown; no
+  words are written straight into a component, in any script.
 - `src/kit/**/*.test.ts`: search (typos, accents, ranking, whole names, numbers, two words typed as one),
   filters and counts, groups of filters (open as the visitor left them, else as the config says), sections
   (their filters, values, sorts and counts, the address, the section a visitor is remembered in and the address
   that still leads to every list), the names a parameter may not have, sorting, URL round trips (a range from
   the address is cut to what the cards hold; the search text as `find`, and an address that still says `q`),
-  the history behaviour of the store and the place it keeps per history entry (also over a reload, as a
+  the language of a page (read from the address, written where the address needs it, a pick that is kept or
+  rides in the address, Back and Forward, what a browser asks for and what a site begins a visit in, the
+  direction of a language, numbers and dates), the history behaviour of the store and the place it keeps per
+  history entry (also over a reload, as a
   distance into the list, above the list's start, at the foot of the page, as the visitor saw it, and while
   the list still moves), what a counting site's tag is told and never hears (the address without the view,
   the browser's own History methods, Back and Forward, a return from the back/forward cache), what the next
   page is told while the address holds a view, the grid's columns, page generation (the notice and the
-  site's links on every page, what is not open apart on the credits page), `robots.txt`, the rules for an
-  entry of
-  `data/sources.json`, the consent rule (a yes after a no, the cookies deleted after a no, asking again after
-  some days, an answer kept under an older name), whether a run of the workflow publishes and whether a
+  site's links on every page, what is not open apart on the credits page), `robots.txt`, the settings of
+  `src/game/build.ts` (read with the config's, each in one of the two files, the switch for pictures on a
+  ground in that file alone), the rules for an entry of
+  `data/sources.json` (also who may be the author of a picture, and what the record of a link-preview
+  screenshot asks), the ground a picture is shown on with neither a licence nor a permission (the entry that
+  names one of the three, what the site owes with it, that it is no site icon and no link-preview picture,
+  what the page is sent of it and what it is sent with the switch off), the ruling a site shows pictures made by a model on and what the entry of such a picture
+  says, the forms of a drawing made in a style sheet or a component, the ornaments on record in a style
+  sheet, the consent rule (a yes after a no, the cookies deleted after a no, asking again after
+  some days, an answer kept under an older name), the address a site names for the list the browser tests
+  work on (`e2e.whole`), whether a run of the workflow publishes and whether a
   workflow waits for that answer wherever it publishes, and that an answer and the places in the list are one
   site's (two sites on one host). A site's own `src/game/*.test.ts` run with them.
 - `e2e/site.spec.ts`: what a player does, in a real browser, on the production build: search, filters, card
@@ -498,20 +1137,58 @@ flags as `true`/`yes`/`1`), and writes `data/cards.json`. For anything else, wri
   and at the foot of the page, with the filters open, when a font comes late, and in a browser that does not
   keep what is on screen in place), the grid (only the rows near the screen are in the page, also after the list has
   moved without a scroll; every card fits its height), addresses (an old one that says `q` as well), what the
-  next page is told while the address holds a view, `robots.txt`, credits (every credit line; a picture that does not
-  load leaves an empty place; what is not open stands apart, and a site whose files are all open says nothing
-  of it), the notice at the end of every built page and in the footer, both themes, offline use, the names of
-  what the site keeps in the browser (under its base path, but for the theme). The tests for what a site sets
-  run when it is set: a second language, `analytics` (the question; and a stand-in for Google's tag, which
-  reports every address it is given or shown and must learn nothing of the view), `sections` (every list is
-  walked; the choice, the address, the filters and counts of each section; with `remember`, the address that
+  next page is told while the address holds a view, `robots.txt`, the built script without what only the
+  build reads and without the files an entry keeps outside `public/`, credits (every credit line, once for the assets that share
+  author, licence and line and stand together; every picture loads on a walk down the page; a picture that
+  does not load leaves an empty place; what is not open stands apart, and a site whose files are all open
+  says nothing of it; pictures made by a model under their own heading, in the notice and under a card's
+  picture, their prompts not in the built script, and a site that shows none says nothing of them; pictures
+  on a ground under the heading the site words, each with its credit line and its ground and in no other
+  list, the line under such a picture in the list and the line with the ground under the opened card, a
+  site that has none sent nothing of the code and the styles for them, and with the switch off no such file
+  shipped, asked for, listed or known to the script), the
+  notice at the end of every built page and in the footer, both themes, offline use, the names of
+  what the site keeps in the browser (under its base path, but for the theme), and a browser that refuses
+  the page its storage (reading it throws and a worker is refused; the storage, the cookies and the worker
+  throw where they are named; every call of the storage throws): the page is there and works, and nothing
+  is kept. The tests for what a site sets
+  run when it is set: `analytics` (the question, which on a first visit lies over no group
+  of filters and no link of the credits, at three widths, and whose answers stand on one line each from
+  480 px on; and a stand-in for Google's tag, which reports every address it is given or shown and the
+  page's title, and must learn nothing of the view or of the language, also when a language was picked
+  before the answer and the answer is yes), `sections` (every list is walked; the
+  choice, the address, the filters and counts of each section; with `remember`, the address that
   still leads to each list), a filter with `hidden`
   (read from the address, cleared, not in the panel, not counted), `filterGroups` (also a group the config opens
   or closes), parts of the site's own (each in its place, once; a part above the list that grows after the fonts
   are in, and a reload), `site.links`. It also fails on any console error, failed request (one cut short by
-  leaving the page aside), HTTP error or request to another host. For a site's own specs, `e2e/fixtures.ts` has
+  leaving the page aside), HTTP error or request to another host. The list these tests work on is the plain
+  address, or the one the site names (`e2e.whole`: see "tell the tests where the whole list is"). For a
+  site's own specs, `e2e/fixtures.ts` has
   `walkList` (to see every card), `openFilters` (the panel and every folded group, opened), `listed`, `filters`
   and `sorts` (the cards, filters and sort orders of the default section), `lists` (the address of each
-  section) and `prepareContext` (for a browser context the spec opens itself: Google's hosts cut off and, in
-  a site that counts visits, the question answered "no" ahead of time, so the page does not ask it; a
-  browser test opens such a context with and without it).
+  section), `openGrid` (opens the address it is given; with none, the plain one) and `openList` (opens the
+  list the tests work on, with `listQuery`, `listView`, `listFilters` and `whole` beside it),
+  `missedAtTheMiddle` (which of the page's controls something lies over, for a test of a first visit
+  with the question unanswered: `test.use({ consent: 'ask' })`), `cardsTooTall` (the cards that need more than
+  `grid.cardHeight` gives, as the page comes or in a language), `pickLanguage` (picks a language the way a
+  visitor does) and `prepareContext` (for a browser context
+  the spec opens itself: Google's hosts cut off and, in a site that counts visits, the question answered "no"
+  ahead of time, so the page does not ask it; a browser test opens such a context with and without it).
+- `e2e/languages.spec.ts`: a site in more than one language (it is skipped in a site with one). The choice of
+  languages in the header: by keyboard (reached, opened, a language found by typing and chosen, the focus
+  back on the button, Esc with the box empty and with words in it), by touch (a finger's height, a tap
+  beside the list), and with however many languages as one box inside the window that scrolls by itself:
+  on the test screens, and in every language at six widths from 600 to 1000 px, where the whole box is
+  inside the window and every row can be hit. The address: `lang` where the address would
+  be read as another language, a search without `lang` in the first language, a link's language for that
+  visit only. Back, Forward and a reload keep the language and the place. The tab's title in the first
+  language. A language written from right to left, where the site has one: the page laid out from the right,
+  the cards as they are printed with their labels and the kit's line under a picture running the way their
+  letters are written, the arrows, and the lines of the credits that are written from the left with their
+  last sign at their end. What a card says of its texts, and the place of the site's note. Every language
+  that has texts of its own, at most eight of them: nothing wider than a 320 px screen, no control out of
+  the window, no word of one cut off, and every card fits its place in the grid. In a site that counts
+  visits, on a first visit: the choice of languages is hit at its middle and works at the width of the
+  test screen and at 1000, 768 and 600 px, a pick rides in the address until the question is answered,
+  and on a 320 px screen the question keeps its two answers inside it in every one of those languages.

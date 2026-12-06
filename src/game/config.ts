@@ -17,6 +17,8 @@
  */
 import { defineGame, field, type CardOf } from '../kit/core/define.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
+import { placeHeight } from './place.ts';
+import { ART_SHOWN } from './shown.ts';
 import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
 
 export const fields = {
@@ -62,6 +64,12 @@ export const fields = {
   /** The official document the entry comes from, and the page of its PDF. */
   doc: field.oneOf(['archive', 'duo-index', 'emerland-index', 'promo-page']),
   page: field.number({ optional: true, min: 1 }),
+  /**
+   * The card's own art, a file of public/art/: the 48 critters and constructions of Everdell's base game
+   * have one while the switch for the art is on (shown.ts). The import writes the name from the record
+   * of the pictures (data/art.json); the build takes the field out of every card when the switch is off.
+   */
+  picture: field.picture(),
 };
 
 export type Card = CardOf<typeof fields>;
@@ -135,6 +143,18 @@ export const DESIGNED_BY =
   "Everdell was designed by James A. Wilson (Mistwood: Nightweave's Lair by Rob Bell and Chrissy Peske), Everdell Duo and Everdell Emerland by James and Clarissa A. Wilson.";
 
 /**
+ * What the site says on every page of the pictures on its cards: the notice's fourth paragraph (the
+ * wording is the owner's). Its first two sentences are about the cards' own art and are
+ * said while the art is shown (shown.ts): no licence was given for it, and no sentence of the site
+ * reads as if the publisher or the rules site had allowed it. With the art off the paragraph says what
+ * is drawn and that no art is shown.
+ */
+export const ART_SAID =
+  "The site shows the art of each card's picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the publisher's permission; the publisher can have it removed the same day. The middle of each picture is the printed picture; its edges are extended for this site.";
+export const FRAME_SAID = "The frame and the symbols are drawn in code by an AI model after the look of the games' own symbols, which are the publisher's design.";
+export const PICTURES = ART_SHOWN ? `${ART_SAID} ${FRAME_SAID} The site shows no whole card face and no logo.` : `${FRAME_SAID} The site shows no card's art, no whole card face and no logo.`;
+
+/**
  * The site's notice: an empty line begins a paragraph. The kit shows it in the footer and writes it, whole,
  * at the end of every page it writes at build time (what a crawler, a link preview's reader and a visitor
  * without scripts get), so nothing else of the site says it there a second time.
@@ -143,6 +163,7 @@ const NOTICE = [
   NOT_OFFICIAL,
   `Eversearch is a fan site, not endorsed by the publisher, Tabletop Tycoon, Inc. (Tycoon Games), or by Starling Games, its imprint. ${DESIGNED_BY} The games' names, texts and art belong to the publisher.`,
   `Card names and rules text are the publisher's own, taken from ${docLink('archive')}, the ${docLink('duo-index')}, the ${docLink('emerland-index')} and the ${docLink('promo-page')}.`,
+  PICTURES,
 ].join('\n\n');
 
 /**
@@ -161,6 +182,13 @@ export const SAY_SO = 'https://github.com/navarog/eversearch/issues/new';
  */
 export const TAKE_DOWN = `Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, [say so](${SAY_SO}) and it is done the same day.`;
 
+/**
+ * What the site says of the pictures a model made, in one sentence, in two places: the round button
+ * above the search box opens it (`es.info.sentence`), and the kit's notice says it on every page
+ * (`footer.model`). The link preview has it inside the picture (`PREVIEW` in make-drawn.mjs).
+ */
+export const AI_MADE = "The background and the ornaments are AI-made for this site. None of them is the game's art.";
+
 export const game = defineGame({
   site: {
     name: 'Eversearch',
@@ -178,6 +206,9 @@ export const game = defineGame({
       { name: 'Finsearch', url: 'https://navarog.github.io/finsearch/' },
       { name: 'Expeditions', url: 'https://navarog.github.io/expeditions/' },
     ],
+    // The sprig on a tile: a drawing a model wrote as code, on the record as that (data/sources.json).
+    // `npm run drawn:make` writes it.
+    icon: 'drawn/icon.svg',
     // The trees of the light page, the sprig and the name, with the sentence about what a model made set
     // into the picture: a link preview is shown where no page of the site is. `npm run drawn:make` writes it.
     previewImage: 'preview.jpg',
@@ -211,10 +242,12 @@ export const game = defineGame({
     { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
     { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
   ],
-  // The symbols that stand in a text, and the star beside a card's points. Each is an icon of the
-  // game-icons.net set, made by the artist the credits name; `npm run icons:make` writes the files
-  // (src/game/import-icons.mjs has the list, and a test holds the two lists together).
+  // The signs: every file of public/icons/. Each is a drawing that an AI model wrote as code, all but
+  // the Nightweave after the look of the game's own symbol, which is the publisher's design;
+  // `npm run icons:make` writes the files (src/game/make-signs.mjs has the list, and a test holds the
+  // two lists together).
   icons: {
+    // the symbols that stand in a text as a token, and the coin beside a card's points
     twig: { alt: 'twig' },
     resin: { alt: 'resin' },
     pebble: { alt: 'pebble' },
@@ -224,11 +257,23 @@ export const game = defineGame({
     open: { alt: 'open sign' },
     '4p': { alt: 'with 4 or more players' },
     nightweave: { alt: 'Nightweave' },
+    // the signs of a card's frame and of a forest board, which no text names
+    any: { alt: 'any resource' },
+    worker: { alt: 'worker space' },
+    'symbol-tan': { alt: 'Traveler' },
+    'symbol-green': { alt: 'Production' },
+    'symbol-red': { alt: 'Destination' },
+    'symbol-blue': { alt: 'Governance' },
+    'symbol-purple': { alt: 'Prosperity' },
+    'open-board': { alt: 'sign OPEN' },
+    'open-rim': { alt: 'rim of the sign OPEN' },
   },
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.
   // One height at every width: the name keeps to one line and the text to five (theme.css), so a narrow card needs no more.
-  grid: { minCardWidth: 264, cardHeight: 232 },
+  // A list that can hold a card in the printed card's frame, and a list of forest locations alone,
+  // give every card the taller place those need; every other list keeps the lower one (place.ts).
+  grid: { minCardWidth: 264, cardHeight: placeHeight },
   texts: {
     en: {
       // ---- the kit's own texts, reworded for this site
@@ -254,10 +299,21 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they are written as code and stand under “Software”, and the picture that a link to this site is shown with is made of them and stands under “Site pictures”. The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0), given a colour here: they are not the game\'s own symbols. Under these lists stand the publisher\'s documents, each with its checksum.',
-      // An entry's author stands after its title. "AI-made" is no name, and "by AI-made" would read as one.
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum.',
+      // The cards' own art on the credits page: the heading and the sentence are the site's (the kit has
+      // no words for a picture shown with neither a licence nor a permission). They say what is the case.
+      'credits.ground.title': 'The cards\' own art: shown without a licence',
+      'credits.ground.intro':
+        'The pictures on the cards of Everdell\'s base game are the art of the printed cards, by Andrew Bosley, and belong to Tabletop Tycoon, Inc. No licence was given for them and nobody was asked. They are shown on this fan site by its owner\'s decision of 5 December 2026, and are removed the same day if the publisher asks. The middle of each picture is the printed picture, cut out by a program; around it the picture is extended for this site, by an image-editing model from the printed picture or by mirroring and blurring the card\'s own art. Nobody may take them from here as free to use.',
+      // What a search engine and a link preview say of the credits page: true with the art shown and with it off.
+      'credits.description': 'The pictures, symbols, fonts and software used by {site}: who made each, and where it comes from.',
+      'credits.model.intro':
+        'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
+      // An entry's author stands after its title, as a name in brackets.
       'credits.by': '({author})',
       'footer.notice': NOTICE,
+      // What the kit's notice says of pictures a model made, on every page: the sentence the round button opens, word for word.
+      'footer.model': AI_MADE,
       'page.noScript': 'The card search needs JavaScript. Each entry also has a page of its own, listed in the sitemap.',
 
       // ---- filters and sort orders
@@ -404,6 +460,48 @@ export const game = defineGame({
       'card.linked.one': 'works with {count}',
       'card.linked.other': 'works with {count}',
 
+      // ---- a card in the printed card's frame, and a forest board (src/game/PrintedCard.tsx)
+      'frame.cost': 'Cost: {cost}',
+      'frame.cost.nothing': 'nothing',
+      'frame.twig.one': '{count} twig',
+      'frame.twig.other': '{count} twigs',
+      'frame.resin.one': '{count} resin',
+      'frame.resin.other': '{count} resin',
+      'frame.pebble.one': '{count} pebble',
+      'frame.pebble.other': '{count} pebbles',
+      'frame.berry.one': '{count} berry',
+      'frame.berry.other': '{count} berries',
+      'frame.points.one': '{count} point',
+      'frame.points.other': '{count} points',
+      'frame.token': 'point token',
+      'frame.copies.one': '{count} copy in the deck',
+      'frame.copies.other': '{count} copies in the deck',
+      'frame.gem.tan': 'Traveler card, tan',
+      'frame.gem.green': 'Production card, green',
+      'frame.gem.red': 'Destination card, red',
+      'frame.gem.blue': 'Governance card, blue',
+      'frame.gem.purple': 'Prosperity card, purple',
+      'frame.printed.as': 'Printed on the card as',
+      'frame.printed.short': 'printed:',
+      'frame.worker': 'worker space',
+      // Two symbols of a printed text that the site has no drawing for, in the few words the frame shows
+      // for each (frame/text.ts has which symbol): what the symbol looks like, and nothing of what it means.
+      'frame.symbol.card-down': 'card, arrow down',
+      'frame.symbol.card-down.ranger': 'card, arrow down, padlock: Ranger',
+      'frame.worker.second': 'second worker space, with 4 or more players',
+      'frame.open': 'Sign OPEN with a point token 1. {sentence}',
+      'frame.animal': 'Its animal: {animal}',
+      'frame.portrait': 'Portrait: {name}, from the picture on its own card.',
+      'frame.portrait.none': 'The round portrait of its critter, {name}, is not shown.',
+      'frame.portrait.is': 'The round portrait: {words}',
+      'frame.portrait.copy': 'A small copy of the picture on the card of its critter, {name}.',
+      'frame.picture.off': 'Picture not shown',
+      'frame.original': 'Original card',
+      'frame.original.where': ': {name}, on the rules site Dized',
+      'frame.or': 'or',
+      'frame.read':
+        'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the rules site Dized on {day}.',
+
       // ---- the parts of the page that are this site's own (src/game/Site.tsx)
       'es.switch.label': 'Game',
       'es.switch.all': 'All three games are shown. They are not played together: pick yours.',
@@ -446,7 +544,9 @@ export const game = defineGame({
       'es.documents.sha256': 'SHA-256',
       'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
       'es.info.title': 'About the pictures',
-      'es.info.sentence': 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.',
+      'es.info.sentence': AI_MADE,
+      // Under it while a card's own art is shown: what the pictures on the cards are.
+      'es.info.art': 'The pictures on the cards are the printed cards\' own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; their edges are extended for this site.',
       'es.about.title': 'What goes together',
       'es.about.combine':
         'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
@@ -454,8 +554,12 @@ export const game = defineGame({
       'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
       'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
+      'es.missing.frame':
+        'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the rules site Dized; it is not in the search or the filters.',
+      'es.missing.art':
+        'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says in what ways; which of them it is for each card is written down in the site\'s repository, in data/art.json.',
       'es.missing.symbols':
-        'The symbols in card text are icons by Lorc and Delapouite from game-icons.net (CC BY 3.0). They are not the game\'s own symbols; the credits page names each one.',
+        'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 
       // ---- the site's lines in the kit's place for them in the footer (src/game/parts.tsx)
       'es.foot.takedown': TAKE_DOWN,
@@ -475,5 +579,8 @@ export const game = defineGame({
     nonsense: 'zzqxjv kwpfh',
     filter: { id: 'kind', value: 'forest' },
     iconCard: 'nightweave-plot:web-levy',
+    // The list of every entry, for the kit's browser tests: the site's own address shows a first visit
+    // Everdell with the base game (`FIRST_VISIT` in kept.ts).
+    whole: '?game=everdell,duo,emerland',
   },
 });

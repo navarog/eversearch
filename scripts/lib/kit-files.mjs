@@ -29,7 +29,7 @@ export const HANDED_OVER = {
   '.github/workflows/site.yml': 'template/.github/workflows/site.yml',
 };
 /** Files that exist in the kit's own repository only. */
-export const KIT_ONLY = ['scripts/new-site.mjs', 'scripts/new-site.test.mjs', 'scripts/demo-settings.mjs'];
+export const KIT_ONLY = ['scripts/new-site.mjs', 'scripts/new-site.test.mjs', 'scripts/demo-settings.mjs', 'test/demo.test.mjs', 'test/changelog.test.mjs', 'e2e/demo.spec.ts'];
 /** npm scripts that exist in the kit's own repository only. */
 export const KIT_ONLY_SCRIPTS = ['new-site', 'test:new-site', 'bench:search', 'bench:grid'];
 

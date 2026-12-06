@@ -5,16 +5,17 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { othersUse } from '../src/game/used.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
+import { noticeCounts } from '../src/kit/core/sources.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
 
 const game = await loadGame();
@@ -43,7 +44,7 @@ test('the notice begins with the line that the site is not official, as the owne
   // 2018-2022 Tabletop Tycoon, Inc.", The Gilded Book, PDF page 85).
   assert.equal(NOT_OFFICIAL, 'This is not an official Tabletop Tycoon site and has no official connection to Everdell.');
   const paragraphs = noticeParagraphs(game.texts.en['footer.notice']);
-  assert.equal(paragraphs.length, 3, 'the line, whose game it is, where the texts come from');
+  assert.equal(paragraphs.length, 4, 'the line, whose game it is, where the texts come from, what the pictures on the cards are');
   assert.deepEqual(paragraphs[0], [{ text: NOT_OFFICIAL }], 'the first paragraph is the line, and nothing else');
 
   // The longer notice follows it, and does not say the line a second time in other words.
@@ -79,11 +80,17 @@ test('the notice begins with the line that the site is not official, as the owne
 test('every page written at build time ends with the whole notice, the line first, and says it once', () => {
   // What a crawler, a link preview's reader and a visitor without scripts get. The kit writes the notice
   // at the end of each of these pages, so no label, title or description of the site says it there again.
-  const notice = noticeHtml(game);
+  // The site shows pictures that a model made: the kit's notice says so in a paragraph of its own, after
+  // the site's four, with the way to the credits.
+  const { permitted, model } = noticeCounts(sources);
+  assert.ok(permitted === 0 && model > 0);
+  const notice = noticeHtml(game, permitted, model);
   const first = `<footer class="kit-static kit-static--notice" data-notice><p>${escapeHtml(NOT_OFFICIAL)}</p><p>`;
   assert.ok(notice.startsWith(first), 'the notice of a built page begins with the line');
-  const credits = creditsBody(game, sources.map(({ title, author, licence, credit }) => ({ title, author, licence, credit })));
-  const pages = [['the front page and 404.html', homeBody(game)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card)])];
+  assert.ok(notice.endsWith(`<p data-model-notice>${escapeHtml(AI_MADE)} <a href="${game.site.basePath}credits/">${escapeHtml(game.texts.en['footer.credits'] ?? 'Credits')}</a></p></footer>`), 'and ends with what a model made');
+  assert.equal(count(notice, '<p'), 5, 'the four paragraphs of the notice, and the one about what a model made');
+  const credits = creditsBody(game, sources);
+  const pages = [['the front page and 404.html', homeBody(game, permitted, model)], ['the credits', credits], ...cards.map((card) => [`the page of ${card.id}`, cardBody(game, card, permitted, model)])];
   assert.equal(pages.length, cards.length + 2);
   for (const [name, body] of pages) {
     assert.ok(body.endsWith(`</main>${notice}`), `${name} ends with the notice`);
@@ -94,8 +101,12 @@ test('every page written at build time ends with the whole notice, the line firs
   // The places where a second wording of it could stand: the label of an entry's first field, the
   // description of the credits page, the title of the first credit, the text for a visitor without scripts.
   assert.equal(game.texts.en['field.game'], 'Game');
-  assert.equal(game.texts.en['credits.description'], undefined, 'the kit\'s own description of the credits page');
-  assert.equal(sources[0].title, 'Site icon of a page without scripts');
+  // The credits page lists pictures that have no licence, so the kit's own description of it ("with their
+  // authors and licences") would be untrue there and the site words one: what the page lists of every
+  // file, which holds with the cards' art shown and with it switched off.
+  assert.equal(game.texts.en['credits.description'], 'The pictures, symbols, fonts and software used by {site}: who made each, and where it comes from.');
+  assert.doesNotMatch(game.texts.en['credits.description'], /licen[cs]e|official|affiliated|endorsed|publisher|Tabletop/i);
+  assert.equal(sources[0].title, 'The trees behind the top of the page, on the light page');
   assert.doesNotMatch(game.texts.en['page.noScript'], /official|affiliated|endorsed|publisher/i);
   // The description of the site is what a search engine shows for the front page: it says what this is.
   assert.match(game.site.description, /An unofficial fan site\.$/);
@@ -202,7 +213,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -372,7 +383,6 @@ const ON_GITHUB = {
   'navarog/wyrmsearch': 'the owner\'s card search for Wyrmspan',
   'navarog/finsearch': 'the owner\'s card search for Finspan',
   'navarog/expeditions': 'the owner\'s card search for Expeditions',
-  'game-icons/icons': 'the icon set: data/icons/fetched.tsv has the fetch of each file',
   'react/react': 'React, in the credits: the repository its package names (the older address, facebook/react, leads there)',
   'googlefonts/atkinson-hyperlegible-next': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
   'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
@@ -405,9 +415,8 @@ test('nothing links a repository that is not there, and the repositories that ar
 });
 
 test('a file speaks of the pictures the site has, and only what a model made is said to be made for it', () => {
-  // The pictures of the site are icons of an open set and what is AI-made (the drawings, the ornaments
-  // and the link preview), each with its record (data/sources.json, data/drawn.json). Those are what a
-  // file speaks of.
+  // The pictures of the site are AI-made (the symbols, the drawings, the ornaments and the link
+  // preview), each with its record (data/sources.json, data/drawn.json). Those are what a file speaks of.
   // Words such as "the first …" or "the earlier …" before icons, drawings, symbols or pictures have
   // nothing here to point at.
   const others = /\b(first|earlier|former|previous) (icons|drawings|symbols|pictures)\b/i;
@@ -689,22 +698,28 @@ test('the README says how the site is taken down, the pages first', () => {
 
 test('NOTICE names whose work is in the repository, as the credits page does', () => {
   // The credits page is written from data/sources.json, and the kit's tests hold that list to the files in
-  // public/. NOTICE is written by hand: it names every author of the list, each icon by its name in the
-  // set, and the licences.
+  // public/. NOTICE is written by hand: it names every author of the list, the folder of the symbols
+  // with what they are and the scripts that write them, and the licences.
   const notice = read('NOTICE').replace(/\s+/g, ' ');
   for (const asset of sources) {
     assert.ok(notice.includes(asset.author), `NOTICE does not name ${asset.author} (${asset.file ?? asset.title})`);
     if (asset.kind === 'icon') {
-      const name = /^Icon "([^"]+)" made by /.exec(asset.credit)?.[1];
-      assert.ok(name && notice.includes(name), `NOTICE does not name the icon "${name}" (${asset.file})`);
+      // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
+      // both of its folder, and that no file of the publisher's is in one.
+      assert.ok(asset.madeByModel?.code === true && asset.licence === undefined, `${asset.file}: a symbol that is no drawing written by a model`);
+      assert.ok(notice.includes(`${asset.file.split('/').slice(0, 2).join('/')}/`), `NOTICE does not name the folder of ${asset.file}`);
     }
   }
-  const named = { 'CC-BY-3.0': 'Creative Commons Attribution 3.0', 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
-  for (const licence of new Set(sources.map((asset) => asset.licence))) {
+  assert.match(notice, /The symbols of the site \(public\/icons\/[^)]*\) are drawings that an AI model wrote as code \([^)]+\), after the look of the games' own symbols, which are the publisher's design/);
+  assert.match(notice, /No pixel and no path of a publisher's file is in them, and nothing was traced\./);
+  for (const script of ['src/game/signs.mjs', 'src/game/make-signs.mjs']) assert.ok(notice.includes(script) && existsSync(path.join(root, script)), `NOTICE and ${script}`);
+  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
+  for (const licence of new Set(sources.flatMap((asset) => (asset.licence === undefined ? [] : [asset.licence])))) {
     assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
   }
-  // Nothing in it is shown with a permission: every file is open, and NOTICE says whose the games are.
-  assert.ok(sources.every((asset) => asset.permission === undefined));
+  // What a model made is shown on the owner's ruling, which is its permission. Nothing else in the list
+  // has one: every other file is open, and NOTICE says whose the games are.
+  assert.ok(sources.every((asset) => (asset.permission === undefined) === (asset.madeByModel === undefined)));
   assert.ok(notice.includes(NOT_OFFICIAL.replace('This is not', 'It is not').replace(/\.$/, '')), 'the line that the site is not official, in the words of the notice');
   assert.match(notice, /belong to Tabletop Tycoon, Inc\./);
 });

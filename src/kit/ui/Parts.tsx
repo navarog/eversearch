@@ -4,15 +4,17 @@
  * The notice is the text `footer.notice`, as paragraphs with their links. The footer shows it, and
  * so does the end of every page written at build time. A site that wants it on the first screen
  * as well puts `<Notice />` into a part of its own (`src/game/parts.tsx`). When the site shows files
- * with permission that are not open, the notice says so wherever it stands.
+ * with permission that are not open, the notice says so wherever it stands; and when it shows
+ * pictures that a model made, it says that, in a sentence of its own.
  */
 import { useKit } from '../app/context.tsx';
-import { withPermission } from '../core/sources.ts';
+import { noticeCounts } from '../core/sources.ts';
 import { noticeParagraphs } from '../core/text.ts';
 
 export function Notice({ className }: { className?: string }) {
   const { game, sources, t } = useKit();
   const paragraphs = noticeParagraphs(t('footer.notice', { publisher: game.site.publisher, game: game.site.game }));
+  const { permitted, model } = noticeCounts(sources);
   return (
     <>
       {paragraphs.map((pieces, index) => (
@@ -31,9 +33,14 @@ export function Notice({ className }: { className?: string }) {
           )}
         </p>
       ))}
-      {sources.some(withPermission) ? (
+      {permitted > 0 ? (
         <p className={className} data-permission-notice>
           {t('footer.permission')}
+        </p>
+      ) : null}
+      {model > 0 ? (
+        <p className={className} data-model-notice>
+          {t('footer.model')}
         </p>
       ) : null}
     </>

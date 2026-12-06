@@ -15,8 +15,9 @@ rules, icons and art belong to the publisher.
   next visit. An address that names a game or a box shows what it says to whoever opens it and keeps
   nothing; a game without a box is the game with every box, and the three games together are
   `?game=everdell,duo,emerland`. A search, the other filters and the order of the list are in the address
-  alone. A browser that has kept nothing is shown all three games at the site's own address, each entry
-  marked with its game (an entry of Everdell with its box).
+  alone. A browser that has kept nothing is shown Everdell with the base game at the site's own address,
+  79 of the 599 entries, and the address then says so (`?game=everdell&box=base`). In the list of all
+  three each entry is marked with its game (an entry of Everdell with its box).
 - **"Reset to Everdell · Base game"**, a button above the search box on every list: one press shows the
   79 entries of Everdell's base game with no search and no other filter, and that is what the browser
   keeps from then on.
@@ -26,11 +27,19 @@ rules, icons and art belong to the publisher.
 - **A list in groups.** Critters first, then constructions, special events, basic events, the other kinds
   of a box, and the forest cards last; inside a group by name. The menu "Sort by" has the plain order by
   name, and a search puts the best match first.
+- **The base game's cards as they are printed.** The 48 critters and constructions of Everdell's base game
+  stand in the frame of the printed card, in the list and opened: the name on its band, the cost, the
+  points, the colour and the symbol of the card type, the text, the pairing, and the card's own picture.
+  A forest location is a board on its post, named by what it gives: opened, in a list of forest
+  locations and in a list with the base game's cards. Every other entry is words on a sheet, and so is
+  a forest location in the list of a box that has only a few of them (Pearlbrook, Bellfaire, Newleaf).
 - **A page per entry** with its own address, and a link to the page of the official document it comes from.
 - **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry
   names what is missing and shows nothing in its place, and a game gets no filter that would depend on a
-  field its list does not have. Everdell Farshore and Everdell Silverfrost are not here: there is no official
+  field its list does not have. For the 48 critters and constructions of the base game the frame of the
+  card shows those values, read from each card's page on the rules site Dized; the search and the
+  filters do not have them. Everdell Farshore and Everdell Silverfrost are not here: there is no official
   card list for them.
 
 ## What it shows of the games, and what it does not
@@ -59,13 +68,25 @@ Counted from `data/cards.json`:
 - **What the site adds of its own:** a few plain facts read from the rules text ("when played", "at game
   end"), the links between entries whose texts name each other, and for each entry the link to its page in the
   publisher's document.
-- **None of the games' art, card faces, symbols or logos.** The cards are drawn by the site as plain text in
-  its own layout. In the place of the games' symbols in a text stand nine icons of the open game-icons.net set,
-  and the page's background and ornaments are AI-made for this site, which the page says wherever it shows
-  them ("The pictures" below).
+- **The art of 48 cards, without a licence.** Each critter and construction of Everdell's base game shows
+  the picture of its printed card, by Andrew Bosley, © Tabletop Tycoon, Inc. No licence was given for
+  these pictures and nobody was asked: they are shown on the decision of the site's owner (5 December
+  2026), every page says so, and the publisher can have them removed the same day ("How to take the
+  cards' art off" below). The middle of each picture is the picture panel of the printed card; around it
+  the picture is extended for this site, and a record says how for each card ("The pictures" below).
+- **No whole card face, no logo, and no file of the publisher's as an icon.** The frame of a card, the
+  board of a forest location and the symbols are drawings that an AI model wrote as code after the look
+  of the games' own, which are the publisher's design, and the page's background and ornaments are
+  AI-made for this site. Every page says both.
+- **What is printed on those 48 cards and the publisher's lists leave out** (card colour, cost, points,
+  Unique or Common, pairing, the number in the deck, the words on the card) was read from each card's
+  own page on the rules site Dized (rules.dized.com), with the page and the day in `data/printed.json`. It is shown
+  in the frame and nowhere else: under the frame the entry says what the lists leave out, as every
+  other entry does.
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
-  publisher, and links to the publisher's documents.
+  publisher, links to the publisher's documents, and what the site shows of the cards' art: on its
+  owner's decision and without the publisher's permission.
 - The site is free, has no advertising and counts no visits. What a visitor looked for is in the page's
   address, and the page they go on to is not told it: while the address holds a search, a game or a
   filter, a link names only the host a visitor came from ("Publishing" below). Its code is under the MIT
@@ -73,7 +94,8 @@ Counted from `data/cards.json`:
 
 The publisher was not asked before the site went up. Its owner writes to Tabletop Tycoon after the
 publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
-gone, the site is taken down the same day: "How to take this site down" below has the steps.
+gone, the site is taken down the same day: "How to take this site down" below has the steps. The cards'
+art alone comes off in one commit: "How to take the cards' art off".
 
 The site says so to the publisher on every page. In the footer, under the notice and the row of the other
 card searches, stands the line "Tabletop Tycoon: if you want anything here changed or removed, or the site
@@ -157,22 +179,57 @@ no designer for The Complete Collection, and have no credits of their own for th
 Extra! Extra!, the Rugwort pack or the promo cards. Everdell Duo rulebook, PDF page 15: "Game Design: James
 and Clarissa A. Wilson". Everdell Emerland rulebook, PDF page 12: "Design: James & Clarissa A. Wilson".
 
+**What is printed on the 48 cards of the base game** and the lists leave out is in `data/printed.json`:
+one record for each card, read from the card's own page on the rules site Dized (rules.dized.com), with
+the page and the day. Dized is a site of its own and not the publisher's: these 48 records are the one
+part of the data that is not from a document of the publisher's, and they are read there on the owner's
+word (ruled by the site's owner, 5 Dec 2026). `npm run printed:pull -- <the reading's file>` writes it with its checksum, and
+`test/cards.test.mjs` holds it; it has no picture and no address of one. `data/cards.json` is not
+changed by it. The pictures are credited as the publisher's rulebook credits them: "Illustration: Andrew
+Bosley" (Everdell core game rulebook, PDF page 23).
+
 Found a mistake in a text? Open an issue with the entry and the page of the official document. The text is
 then corrected in the data repository, against that document, and pulled in again. A way for players to send
 in what is printed on their own cards is planned and not built.
 
 ## The pictures
 
-The site draws its own cards and shows none of the game's art, icons or logos, and nothing on it is traced,
-coloured or copied from them. Its pictures are of two kinds. The symbols in card text are the work of two
-people, and the credits page says whose. The background and the ornaments are AI-made: a model wrote them
-as code for this site, the page says so, and a record names each of them. The site has no other picture:
-the three games, the note on what is missing and a search that finds nothing are words.
+The site shows three kinds of picture, each on a record and each told to the visitor: the cards' own art;
+drawings that an AI model wrote as code after the look of the game's own (the frame of a card and the
+symbols); and what is AI-made for this site and follows nothing of the game (the background and the
+ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. The
+site has no other picture: the three games, the note on what is missing and a search that finds nothing
+are words.
 
-- **The symbols in card text** (twig, resin, pebble, berry, card, point, open, four players or more,
-  Nightweave) are nine icons of the [game-icons.net](https://game-icons.net) set: Drop, Rock, Poker hand and
-  Hanging spider by Lorc; Wood stick, Raspberry, Round star, Open gate and Meeple group by Delapouite. The
-  set is under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). They are not the game's symbols.
+- **The cards' own art** (`public/art/`). For each of the 48 critters and constructions of Everdell's
+  base game: the picture of its printed card, by Andrew Bosley, which belongs to Tabletop Tycoon, Inc.
+  No licence was given for these pictures and nobody was asked. They are shown on a fan site by the
+  decision of its owner (5 December 2026) and are removed the same day if the publisher asks. A program
+  cut the picture panel out of the card, and the middle of each picture is that panel, unchanged. Around
+  it the picture is extended to the size of the whole card, so that it fills the frame: for 34 cards by
+  an image-editing model from the printed picture (Qwen/Qwen-Image-Edit-2511, Apache-2.0), for 9 by the
+  model in a part of the extension and by mirroring and blurring the card's own art in the rest, for 5
+  by mirroring and blurring alone. `data/art.json` says which for each card. At the foot of 22
+  constructions stands the face of the paired critter: a round piece of that critter's picture, cut by a
+  program and made smaller, with nothing in it extended. A picture is three WebP files (280, 400 and
+  733 px wide); the 166 files of the folder are 4,381,198 bytes. Under every card that shows its picture
+  stands "Art: Andrew Bosley / Tabletop Tycoon; edges extended for this site.", and under an opened card
+  the sentence "Shown on a fan site; the publisher can have it removed the same day." follows it. The
+  credits page lists the pictures under "The cards' own art: shown without a licence", in no list that
+  names a licence and never as shown with someone's permission. One setting takes them all off
+  ("How to take the cards' art off" below); a card then shows a tinted area with the words of what its
+  picture shows.
+- **The frame of a card and the board of a forest location** are one style sheet (`src/game/frame.css`):
+  a drawing that an AI model wrote as code after the look of the printed card, which is the publisher's
+  design. The places of its parts and the colours named as the print's own were measured on pictures of
+  printed cards; no pixel and no path of a publisher's file is in it.
+- **The symbols** are drawings after the look of the game's own symbols, which are the publisher's design:
+  a picture of the printed symbol was looked at, and the drawing was written and corrected by eye. No pixel
+  and no path of a publisher's file is in one, and nothing was traced. Nine stand in a text (twig, resin,
+  pebble, berry, card, point, open, four players or more, Nightweave), and nine are the signs of a card's
+  frame and of a forest board, which no text names (any resource, the worker space, the symbol of each of
+  the five card types in white, and the sign OPEN as a board and its rim). One follows no printed symbol:
+  the spider of the Nightweave is a figure of this site's own, and its credit line says so.
 - **The background and the ornaments** are AI-made for this site: the trees behind the top of the page and
   the sprig beside the name, each drawn for the light and for the dark page, the same sprig on a tile as
   the icon in the browser's tab, the edges of the wooden bar that the search box stands on, and the ends
@@ -183,60 +240,65 @@ the three games, the note on what is missing and a search that finds nothing are
   preview is shown where no page of the site is, so the sentence stands in the picture.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
-that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The symbols
-and the colour marks stand out 3:1 or more from the grounds they are on, in both themes;
-`test/pictures.test.mjs` holds that.
+that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The colour
+marks stand out 3:1 or more from the grounds they are on, in both themes; `test/pictures.test.mjs` holds
+that. A symbol is a drawing of several colours with an outline of its own, one file for a light ground and
+for a dark one: no one colour of it can be held against a ground, and no test of the repository measures
+it ("The symbols" below).
 
-**What a model made is said on the page.** A round button with the letter i, at the top of the list,
-opens the sentence "The background and the ornaments are AI-made for this site. None of them is the game's
-art." and the way to the credits; the footer has the same sentence, and the credits page lists them with
-"AI-made" in the place of an author. On a screen from 480 px the button stands in the header's row, beside
-the choice of the theme; on a narrower one it stands at the end of the row above the search box.
+**What a model made is said on every page.** The site shows such pictures on its owner's ruling, which
+is written down in `docs/rulings/2026-12-04-pictures.md`, and it says so in three places. A round button
+with the letter i, at the top of the list, opens the sentence "The background and the ornaments are
+AI-made for this site. None of them is the game's art." and the way to the credits. The notice has the
+same sentence as its last paragraph, in the footer and at the end of every page written at build time,
+which is what a visitor without scripts reads; the paragraph before it says what the site shows of the
+cards' art, and that the frame and the symbols are drawn in code by an AI model after the look of the
+games' own symbols. While the art is shown, the button has a second line: that the pictures on the cards
+are the printed cards' own art, shown without a licence. And the credits page lists each of them first, under "Made
+by an AI model", with the model, the owner's ruling and what may be done with them: they are not offered
+for reuse. On a screen from 480 px the button stands in the header's row, beside the choice of the theme;
+on a narrower one it stands at the end of the row above the search box.
 
-**No drawing is shown unsaid.** The site's script draws the button and the footer's line. While that line
-is in the page it marks the page, and the style sheet names the drawings for a marked page only: they come
-with the sentence and go with it. The icon in the browser's tab comes the same way. Every page names
-`public/favicon.svg` as its icon, which is a file with nothing in it, and the footer's line names the
-sprig on a tile in its place for as long as it is in the page. The pages written at build time, which a
-visitor without scripts reads, have no place for the line. They have the page's plain colour, the empty
-icon, and ask for no drawing.
+**The trees and the sprig stand on the page the script draws.** While the footer is in the page, the
+site's part in it marks the page's body, and the style sheet names the two drawings for a marked body
+only. The pages written at build time have no place for a part: they have the page's plain colour, on
+which their links read, and ask for neither drawing. The site's icon is the sprig on a tile
+(`site.icon`), and every page names it.
 
 **And it is on a record.** `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the five drawings into
-`src/game/drawn/`, each from colours that the script names and the trees from a seed, the empty
-`public/favicon.svg`, the link-preview picture, and their record, `data/drawn.json`: every drawing with
-where it is shown (in the page, in the tab), its seed, its colours, its size and its SHA-256, and every
-ornament with the rule of the style sheet that draws it. For the link preview a browser is shown a page
-that holds the two drawings of the light page, two fonts of the site, the name and the sentence, and what
-it shows is saved as a JPEG; the record has the SHA-256 of each drawing and font, the words, the SHA-256
-of that page and of the JPEG. `npm run drawn:make -- --no-browser` writes everything but the picture, and
-stops when the picture would be another than the one the record describes. The trees end in the colour of the
-page and the words of the link preview are in its ink, both of which the script reads from
-`src/game/theme.css`: run it again when one of them changes. What a model made is part of the site's
-source, under the licence of the code (MIT). A new one goes onto the record first: a drawing as an entry
-of `drawings` in that script, an ornament as an entry of `ORNAMENTS`. The kit's `npm run preview:image`
-(a screenshot of the front page) is not used here: it would write a picture that no record describes.
+`public/drawn/`, each from colours that the script names and the trees from a seed, the link-preview
+picture, their entries in `data/sources.json` and their record, `data/drawn.json`. An entry names the
+model in an author's place, says how the picture was made (`madeByModel`: the model, the day, written as
+code) and names the owner's ruling as its permission; an ornament of the style sheet has such an entry
+too, with the rule's element in the place of a file. The model and the day are the ones the history of
+this repository names for the commits that brought them. The record has every drawing with where it is
+shown (in the page, in the tab), its seed, its colours, its size and its SHA-256. For the link preview a
+browser is shown a page that holds the two drawings of the light page, two fonts of the site, the name
+and the sentence, and what it shows is saved as a JPEG; the record has the SHA-256 of each drawing and
+font, the words, the SHA-256 of that page and of the JPEG. `npm run drawn:make -- --no-browser` writes
+everything but the picture, and stops when the picture would be another than the one the record
+describes. The trees end in the colour of the page and the words of the link preview are in its ink, both
+of which the script reads from `src/game/theme.css`: run it again when one of them changes. A new one
+goes onto the record first: a drawing as an entry of `drawings` in that script, an ornament as an entry
+of `ORNAMENTS`. The kit's `npm run preview:image` (a screenshot of the front page) is not used here: it
+would write a picture that no record describes.
 
-`test/pictures.test.mjs` holds most of it. It fails for a file in `public/` without an author who is
-someone else, the empty icon and the link preview of the record aside; for a picture file anywhere else in
-the repository that is neither an icon as it was fetched nor a drawing of the record; for a drawing that
-is not the file `drawn:make` writes; for an entry or a credit line that says a file was made for this site
-and is not on the record as AI-made; for an icon that every page names and that holds a shape, for a
-drawing put into the tab by anything but the footer's line, and for code of the site that names the icon
-of the page in any other place; for a link preview that is not the picture its
-record describes, or whose words are not the site's name and the sentence; for a shape
-in the site's own code or style sheet that the record does not name; and for a rule of the style sheet
-that names a drawing for a page the footer's line has not marked. A shape in the code is an inline SVG, a
-canvas or a picture as a data address; in the style sheet a turned or slanted box, a cut-out or a mask, a
-border with a side left out, a side of its own colour or sides of two widths, a box without a size, more
-than one shadow, a gradient, several backgrounds, unevenly rounded corners. The rule is wider than the test: a shape made in
-a way the test does not know is a drawing all the same, and goes onto the record or is not written.
-`e2e/theme.spec.ts` holds the page to the record: every picture a page asks for is a file of `public/`
-with its entry or one of the recorded drawings, a page read without scripts asks for none and names the
-empty icon, a page with the footer's line names the recorded drawing as the icon of its tab, the link
-preview as it is served is what a browser shows of the recorded page (a changed word, one changed letter
-or an ink a shade off is past the limits of that comparison), the round button opens and closes
-with the keyboard and lies on no other control at any width, and its sentence is word for word the
-footer's.
+The kit's data tests hold who made each picture: they fail for a file in `public/` without an author who
+is someone else or a model on record, for an entry that names not exactly one of an open licence, a
+permission and the ground a card's picture is shown on without either, for a picture file anywhere else in the repository that no entry
+names, for an inline SVG, a canvas or a picture as a data address in the site's code, and for a shape in
+a style sheet that no entry names as an ornament (`docs/KIT.md`, "say who made each picture" and "show
+pictures made by a model", lists the forms). The rule is wider than the test: a shape made in a way the
+test does not know is a drawing all the same, and goes onto the record or is not written.
+`test/pictures.test.mjs` holds what is the site's own: a drawing is the file `drawn:make` writes and its
+entry the one that script writes, the link preview is the picture its record describes and its words are
+the site's name and the sentence, the sentence of the button is the notice's word for word, and the style
+sheet names the trees and the sprig for a marked body only. `e2e/theme.spec.ts` holds the page to the
+record: every picture a page asks for is a file of `public/` with its entry, a page read without scripts
+asks for neither the trees nor the sprig, says the sentence and names the site's icon, the link preview
+as it is served is what a browser shows of the recorded page (a changed word, one changed letter or an
+ink a shade off is past the limits of that comparison), the round button opens and closes with the
+keyboard and lies on no other control at any width, and its sentence is word for word the notice's.
 
 **Words on the trees.** The page's ink and its soft ink read on every colour the two drawings are drawn
 in, 4.5:1 or more; `test/theme.test.mjs` works that out from the colours as they are written, with every
@@ -253,28 +315,41 @@ keep none (with a finger, with a mouse), and in four wider windows up to 3840 px
 run when a drawing, a palette or the top of the page changes.
 
 ```sh
-npm run icons:make                   # the symbols, from the fetched icons in data/icons/
+npm run art:make                     # the entries of the cards' pictures, held to data/art.json
+npm run frame:make                   # the style sheet of a card's frame, and its entry
+npm run icons:make                   # the symbols, from the drawings in src/game/signs.mjs
 npm run drawn:make                   # the AI-made drawings, the link-preview picture and their record
 npm run drawn:make -- --no-browser   # the same without a browser: the link-preview picture is left as it is
 ```
 
-**The symbols.** The nine files are in `data/icons/game-icons/` as they came from the set's repository
-(`game-icons/icons` on GitHub), with the set's own `license.txt` beside them. The set gives every icon as a
-white shape on a black square and says how to give it other colours. `npm run icons:make` does that and
-nothing else: it leaves the square out and gives the shape one colour, so that it reads on the light and on
-the dark page. A card is a light sheet on both pages, and an icon on it is as the file has it; on the
-credits of the dark page, where the icons stand on a dark sheet, a style rule makes them lighter. The shape
-is copied character for character, and no icon is drawn, traced or touched up here. The licence asks that a change is named: each
-credit line says "Recoloured by a script of this site; the shape is unchanged", and the same line is inside
-each file. `data/icons.json` names for each symbol the icon, its artist, the address, the time of the fetch
-and the SHA-256 of the fetched file and of the written one. A new symbol is an icon of an open set by a
-named artist, fetched and recorded the same way (the head of `src/game/import-icons.mjs` says how).
+**The symbols.** `src/game/signs.mjs` holds each drawing as SVG shapes, with what it shows in words.
+`npm run icons:make` (`src/game/make-signs.mjs`) writes the files of `public/icons/` from it and from
+nothing else, each with a comment that says what it is, and writes the entry of each in
+`data/sources.json` in the form of a picture that a model made: the model in an author's place, the day,
+that it was written as code, the owner's ruling as its permission, no licence. Seven of the frame's files
+are a drawing taken apart or given a colour: the symbol of a card type in white, for the gem that a
+card's style sheet draws, and the sign OPEN as two layers, its board and its rim. Every file of the
+folder is an icon of the config (`icons` in `src/game/config.ts`), which is what the kit asks of that
+folder, and `test/pictures.test.mjs` holds the folder, the config and the entries to the script: a shape
+touched by hand fails there. A symbol is shown as its file has it, on a card, which is a light sheet on
+both pages, and on the credits page, light or dark; no style rule gives it another colour. When they were
+drawn, the symbols were measured from their pixels at 16, 24 and 48 px on the grounds of this site (a
+card, a panel and the page, light and dark): how many pixels of a symbol, and how much of its edge, stand
+out 3:1 from the ground. No test of the repository holds that: a changed drawing is measured again by
+whoever changes it.
 
-**Where the files come from.** A picture file in `public/` that a person made was downloaded with a tool
-that keeps a log of each download: the time, the address, the size and the SHA-256 of what came. The nine
-icons and the set's licence file were fetched that way on 4 December 2026; `data/icons/fetched.tsv` has
-their log lines, and `icons:make` refuses an icon that has no line or is not the file of its line. The two
-other pictures in `public/`, the empty icon and the link preview, are written by `drawn:make`.
+**Where the files come from.** The files of `public/art/` are the one kind of picture that was taken
+from somewhere: the picture of each card as the card's page on the rules site Dized showed it. A
+tool that is not in this repository cut, extended and resampled them, from records that are not public,
+and wrote `data/art.json`: for each card what was done to its picture, and its files with their size
+and SHA-256. `npm run art:make` (`src/game/make-art.mjs`) reads no picture; it holds every file to that
+record and writes the entries of `data/sources.json`: the artist, the card's page as the source, what
+was done to the file, and in the place of a licence the ground the file is shown on. Such an entry never
+has the form of a permission: nobody gave one. `test/art.test.mjs` holds the folder, the record and the
+entries to each other, and `e2e/cards.spec.ts` the cards on the built page, with the art shown and with
+it off. The symbols are written by `icons:make`, the frame by `frame:make`, the drawings and the link
+preview by `drawn:make`. The fonts came from their npm packages, which their entries in
+`data/sources.json` name.
 
 ## Publishing
 
@@ -303,9 +378,8 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   page says that only the host is to be named, and whatever the visitor goes on to learns
   `https://navarog.github.io/` and no more. The kit does this, for every link of the page and for a page
   that a script opens (`docs/KIT.md`, "know what a link tells the next page"). From an address that holds
-  none of it (the credits, the list of all three as a first visit shows it, an entry's own address while
-  the browser has kept no game) a page of this host is told that address, and another host only the
-  host, by the browser's own rule. The site's own links to the publisher's documents (an entry's source,
+  none of it (the credits; a list and an entry are given their game on arrival) a page of this host is
+  told that address, and another host only the host, by the browser's own rule. The site's own links to the publisher's documents (an entry's source,
   the list on the credits page, "What goes together") tell the publisher nothing at all. A browser test
   shows the build under its live name, follows links to a stand-in and reads what arrives. The kit's
   script puts that word into the page: the pages written at build time, which are what a visitor without
@@ -313,11 +387,56 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - `robots.txt`: the site is a folder of a host, where no crawler reads the file. `npm run build` says so and
   prints the sitemap line for the file of the host's own site (`navarog.github.io`).
 
+## How to take the cards' art off
+
+For the day the publisher asks for the pictures to go, or the owner decides it, and the rest of the site
+stays. It is one commit, small enough to make on the repository's page from a phone.
+
+1. **Turn the switch.** In `src/game/shown.ts` change the one line of code to
+   `export const ART_SHOWN = false;`. Nothing else changes: the tests hold with the switch on and off.
+2. **Test, where there is time.** `npm test` on a branch. Without it the run that the push starts is the
+   test: it builds and tests before it publishes, and a run that fails publishes nothing, so look that
+   it ends green.
+3. **Push the commit to `main`.** The run publishes the site without the art a few minutes later
+   ("Publishing" above).
+4. **Look.** Open the site in a private window. Each of the 48 cards shows a tinted area with the words
+   of what its picture shows; the notice says "The site shows no card's art"; the credits page has no
+   list of the cards' art; and the page asks for no address under `art/` (one typed in by hand answers
+   "404").
+
+What the build does with the switch off: it ships no file of `public/art/`, builds the page's script
+without the pictures' entries and without the name of a card's picture, and its service worker removes
+what the one before it saved in a visitor's browser (`docs/KIT.md`, "show a picture that has neither a
+licence nor a permission"). The kit's browser tests hold that for a build with the switch off, and
+`e2e/cards.spec.ts` what a card shows then.
+
+What the commit does not gain:
+
+- **The files stay in the repository.** `public/art/`, `data/art.json` and the entries are still on
+  `main`, which is what lets the switch bring the art back. Taking them out of the tree is a second,
+  larger change (the record, the entries, the cards' pictures in `data/cards.json` and the tests of the
+  art go with them) and was not tried.
+- **A file of an earlier commit stays reachable.** GitHub shows any file of any commit of a public
+  repository to whoever has its address, also once the file is gone from `main`. Only step 3 of "How to
+  take this site down" ends that (the repository private, or deleted); rewriting the history would too,
+  and was not tried.
+- **How long GitHub Pages goes on answering for a file after the new build is out** was not checked.
+- **A visitor's browser keeps what it saved.** The site saves a picture for use without a network when
+  it is first shown. A browser that comes back with a network takes the new build, which removes those
+  copies; one that stays without a network goes on showing them. Nothing done on GitHub reaches into a
+  browser.
+- **Copies outside the owner's reach**: a clone or a fork of the repository, a web archive, the picture
+  cache of a search engine, a visitor's download. "How to take this site down" says what is known of
+  each.
+
+The switch brings the art back the same way (`true`), on the owner's word alone.
+
 ## How to take this site down
 
 For the day the publisher asks for it, or the owner decides it. The line for the publisher in the footer of
 every page leads to this repository's issues, so that is where such a request arrives. The order takes the
-pages off the web first, then the repository, which holds the same names and texts in `data/cards.json`. The
+pages off the web first, then the repository, which holds the same names and texts in `data/cards.json` and
+the cards' pictures in `public/art/`. The
 steps were read in GitHub's documentation on 4 December 2026; the address under each step is where.
 
 1. **Unpublish the site.** On GitHub, in the repository's Pages settings (Settings, then Pages in the
@@ -398,7 +517,10 @@ The links between entries are read from the English texts and would stay as they
 
 The code is MIT (see `LICENSE`). Everdell, its names, card names, texts, rules, icons and art belong to
 Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). Every picture, icon and font on
-the site is listed with its author, source and licence in `data/sources.json` and on the site's credits page.
-The icons are by Lorc and Delapouite (game-icons.net, CC BY 3.0) and are not covered by the MIT licence
-either; the fonts are under the SIL Open Font License. The background, the ornaments and the link-preview
-picture are AI-made for this site and are part of its source: the MIT licence covers them.
+the site is listed with its author and source in `data/sources.json` and on the site's credits page: with
+its licence or, for the cards' pictures, with the plain statement that no licence was given. The pictures
+in `public/art/` are the publisher's art and are in this repository without a licence: nobody may take
+them from here as free to use. The fonts are under the SIL Open Font License. The symbols, the frame of a
+card, the background, the ornaments and the link-preview picture were made by an AI model for this site
+and are shown on its owner's ruling: they are not offered for reuse, and the MIT licence does not cover
+them.

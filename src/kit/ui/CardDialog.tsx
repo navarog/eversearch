@@ -3,8 +3,8 @@
  * <dialog> gives the focus trap and Esc; Back closes it because opening it
  * added a history entry; focus goes back to where it came from.
  */
-import { useEffect, useId, useRef, useState } from 'react';
-import { CardTitleIdContext, useKit } from '../app/context.tsx';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { CardTextsContext, CardTitleIdContext, useKit, type CardTexts } from '../app/context.tsx';
 import type { AnyCard } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import type { ViewState } from '../core/view.ts';
@@ -19,11 +19,21 @@ interface CardDialogProps {
 }
 
 export function CardDialog({ card, list, view }: CardDialogProps) {
-  const { game, t, store, slugOf, CardFace, parts } = useKit();
+  const { game, t, language, store, slugOf, originalOf, translated, CardFace, parts } = useKit();
   const dialog = useRef<HTMLDialogElement>(null);
   const beside = useClickBeside(dialog, () => store.closeCard());
   const titleId = useId();
   const [copied, setCopied] = useState(false);
+  // What the site's note asked for, about the card it was asked for: another card starts without.
+  const [note, setNote] = useState<{ readonly id: string; readonly inOriginal: readonly string[]; readonly marked: readonly string[] }>({ id: card.id, inOriginal: [], marked: [] });
+  const { inOriginal, marked } = note.id === card.id ? note : { inOriginal: [], marked: [] };
+  const original = originalOf.get(card.id) ?? card;
+  // The card with the texts the note asked for in the first language: each says so itself (ui/CardParts.tsx).
+  const shown = useMemo(
+    () => (inOriginal.length === 0 ? card : { ...card, ...Object.fromEntries(inOriginal.filter((field) => game.fields[field]?.kind === 'text' && field in original).map((field) => [field, original[field]])) }),
+    [card, original, inOriginal, game],
+  );
+  const texts = useMemo<CardTexts>(() => ({ card: shown, marked }), [shown, marked]);
 
   useEffect(() => {
     const element = dialog.current!;
@@ -82,8 +92,10 @@ export function CardDialog({ card, list, view }: CardDialogProps) {
       onKeyDown={(event) => {
         // Plain arrows only: Alt+Left is the browser's Back, and must stay just that.
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        if (event.key === 'ArrowLeft') step(previous);
-        else if (event.key === 'ArrowRight') step(next);
+        // The arrow that points the way the list is read leads on: the left one in a language written from right to left.
+        const [back, on] = t.dir === 'rtl' ? ['ArrowRight', 'ArrowLeft'] : ['ArrowLeft', 'ArrowRight'];
+        if (event.key === back) step(previous);
+        else if (event.key === on) step(next);
       }}
     >
       <div className="kit-dialog__bar">
@@ -116,8 +128,24 @@ export function CardDialog({ card, list, view }: CardDialogProps) {
       </div>
       <div className="kit-dialog__body">
         <CardTitleIdContext.Provider value={titleId}>
-          <CardFace card={card} variant="full" />
+          <CardTextsContext.Provider value={texts}>
+            <CardFace card={shown} variant="full" />
+          </CardTextsContext.Provider>
         </CardTitleIdContext.Provider>
+        {parts.note && language !== game.languages[0] ? (
+          <Part name="note">
+            <parts.note
+              card={card}
+              original={original}
+              language={language}
+              texts={translated(card.id)}
+              inOriginal={inOriginal}
+              showOriginal={(fields) => setNote({ id: card.id, inOriginal: fields, marked })}
+              marked={marked}
+              mark={(fields) => setNote({ id: card.id, inOriginal, marked: fields })}
+            />
+          </Part>
+        ) : null}
         {parts.card ? (
           <Part name="card">
             <parts.card card={card} />

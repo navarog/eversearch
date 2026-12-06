@@ -11,17 +11,27 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 ## This site
 
-- Edit only `src/game/`, `data/`, `public/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`, `theme.test.mjs`,
-  `everdell.spec.ts`, `theme.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`, and `home.ts`, which
-  the specs share),
+- Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
+  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
+  `theme.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
+  `kind-order.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
-  In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`):
+  In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
+  `frame:make`, `printed:pull`, `art:make`):
   `kit:update` sets the kit's scripts back.
-- Game data comes from the publisher's own material only. Record where each batch came from in the commit.
+- Game data comes from the publisher's own material only, with one exception on the owner's word (ruled
+  by the site's owner, 5 Dec 2026): what is printed on the 48 base cards and the publisher's lists leave
+  out is read from each card's page on the rules site Dized (`rules.dized.com`). Dized is a site of its
+  own, not the publisher's: no file calls it the publisher's, and each such value is on the record as
+  read from a Dized card page, with the page's address and the day (`data/printed.json`).
+  `test/cards.test.mjs` fails for the wordings it lists (`THE_PUBLISHERS`): the publisher, by that
+  word or by its name, "its", "their" or "official" right before the words for the site, and the
+  publisher's beside "Dized". The rule is wider than the test: the same said the other way round,
+  with "of the publisher" after those words, passes it and is as wrong. Record where each batch
+  came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
   reader of the repository can look up. Say the rule, and what would go wrong without it.
@@ -30,19 +40,40 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 ## What may be shown (the owner's rule for this site)
 
-Card names, rules text, traits and links only, in our own layout. No card faces, no artwork, icons or logos
-from the game, its boxes, its rulebooks or BoardGameGeek, and nothing traced, coloured or lettered after
-them. A picture that a model made is shown in one way only: it is on the record as AI-made and the page
-says so (the background and the ornaments, below; the link preview, which is shown where no page is,
-says it in the picture). The publisher was not asked before the site went up;
+Card names, rules text, traits and links, in a layout that follows the printed card. Three kinds of
+picture may be on a card, each on the record and each told to the visitor. (1) The card's own art: the
+picture panel of a printed card, cut by a program, unchanged in its middle; around it the picture is
+extended for this site, by an image-editing model from the printed picture or by mirroring and blurring
+the card's own art, and the record says which for each card. (2) The frame and the signs: drawings
+written as code by an AI model after the look of the game's own symbols, which are the publisher's
+design; no pixel and no path of a publisher's file is in them. (3) A picture a model made stands in only
+where a card's own art cannot be shown, and says so on the picture. Never: a whole card face, a logo, a
+publisher's file used as an icon, anything from a host that refused us. One setting takes every picture
+off the same day (ruled by the site's owner, 5 Dec 2026).
+
+As it is built: the art is on the 48 critters and constructions of Everdell's base game ("The cards' own
+art" below), no card has a picture of the third kind, and the one setting is `ART_SHOWN` in
+`src/game/shown.ts`. It takes off the cards' art, which is every picture here that is the publisher's;
+the frame and the signs, which are drawings of this site's own, stay. Beside the cards, the page has a
+background and ornaments that a model made. Whatever a model made is shown on the owner's ruling
+(`docs/rulings/2026-12-04-pictures.md`), in one way only: it is on the record as made by a model and
+every page says so (the background and the ornaments, below; the link preview, which is shown where no
+page is, says it in the picture). The publisher was not asked before the site went up;
 the owner writes to it after the publication. What the publisher wants changed or removed is changed or
 removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
 down").
 
-- Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in three
-  paragraphs. The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
+- Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in four
+  paragraphs, and after them the kit's paragraph about what a model made (below). The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
   Tabletop Tycoon site and has no official connection to Everdell."); the second names the publisher and
-  the designers and says whose the names, texts and art are; the third links the publisher's documents.
+  the designers and says whose the names, texts and art are; the third links the publisher's documents;
+  the fourth says what the site shows of the cards (`PICTURES`): "The site shows the art of each card's
+  picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the
+  publisher's permission; the publisher can have it removed the same day. The middle of each picture is
+  the printed picture; its edges are extended for this site. The frame and the symbols are drawn in code
+  by an AI model after the look of the games' own symbols, which are the publisher's design. The site
+  shows no whole card face and no logo." The wording is the owner's. Its first two sentences (`ART_SAID`)
+  stand while the art is shown and go with the switch, which puts "no card's art" into the last.
   The designers are named as the publisher's books credit them (`DESIGNED_BY`; `README.md`, "The data", has
   the pages): a name is added or changed there only with the page that prints it.
   The kit prints it in the footer and at the end of every page it writes at build time (the front page,
@@ -68,7 +99,7 @@ down").
   `src/game/config.ts`): "Tabletop Tycoon: if you want anything here changed or removed, or the site taken
   down, say so and it is done the same day." "say so" leads to the repository's page for a new issue
   (`SAY_SO`). The line publishes nothing of the owner's: an e-mail address or a name goes into it only on
-  the owner's word. It is no paragraph of the notice, which stays three, and says nothing of whose the game
+  the owner's word. It is no paragraph of the notice, which stays four, and says nothing of whose the game
   is. It is a part in the kit's `footer` place (`src/game/parts.tsx`; "Three games in the kit's one list"
   below), so it stands where the kit has that place: under the row "More card searches" and above the row
   of links, with that row between it and the notice. To stand right under the notice it would have to be
@@ -88,39 +119,43 @@ down").
   trees behind the top of the page and the sprig beside the name, each for the light and for the dark
   page, and the sprig on a tile for the browser's tab), two ornaments (the edges of the wooden bar, and
   the ends of the trees thinning into the page in a window wider than the drawing) and one picture set
-  from the drawings, the link preview. They are allowed because of two things, and neither may go:
-  - the record. `npm run drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into
-    `src/game/drawn/`, the link preview `public/preview.jpg`, their record `data/drawn.json` (each
-    drawing with where it is shown, its seed, colours, size and SHA-256; each ornament with its rule in
-    `theme.css`; the link preview with what it is set from) and their entries in `data/sources.json`,
-    with "AI-made" in the place of an author and the licence of the code: they are part of the site's
-    source. Edit no file in `src/game/drawn/`, and neither `public/preview.jpg` nor
-    `public/favicon.svg`. The trees end in the page's colour and the words of the link preview are in
-    its ink, which the script reads from `theme.css`: run it again when `--kit-bg`, `--kit-ink` or
-    `--kit-line` changes;
-  - the page saying so, in one sentence (`es.info.sentence`): "The background and the ornaments are
-    AI-made for this site. None of them is the game's art." `src/game/parts.tsx` puts it into two of the
-    kit's places: a round button with the letter i above the search box, which opens it with the way to
-    the credits, and a line in the kit's footer. The wording is the owner's. It is true of every
-    drawing and ornament of the record, and stays so: what is drawn next is a background or an ornament,
-    or the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
-    `e2e/theme.spec.ts`. The icon of the tab is the sprig, an ornament; the link preview is the
+  from the drawings, the link preview. They are allowed because of three things, and none may go:
+  - the ruling. The owner ruled that the site shows them; the file above has what he asked and his own
+    words, and the head of `data/sources.json` names it (`modelPictures`). Nobody writes a ruling for
+    the owner;
+  - the record, in the kit's form (`docs/KIT.md`, "show pictures made by a model"). `npm run
+    drawn:make` (`src/game/make-drawn.mjs`) writes the drawings into `public/drawn/`, the link preview
+    `public/preview.jpg`, the entry of each in `data/sources.json` (the model in an author's place,
+    `madeByModel` with the model, the day and `"code": true`, the ruling as its permission, no licence),
+    an entry of the same form for each ornament, which names the rule's element in `theme.css` in the
+    place of a file, and their record `data/drawn.json` (each drawing with where it is shown, its seed,
+    colours, size and SHA-256; each ornament with its rule; the link preview with what it is set from).
+    The model and the day are read from the repository's history, never guessed. Edit no file in
+    `public/drawn/`, and not `public/preview.jpg`. The trees end in the page's colour and the words of
+    the link preview are in its ink, which the script reads from `theme.css`: run it again when
+    `--kit-bg`, `--kit-ink` or `--kit-line` changes;
+  - the page saying so, in one sentence (`AI_MADE` in `config.ts`): "The background and the ornaments
+    are AI-made for this site. None of them is the game's art." It stands in two places: a round button
+    with the letter i above the search box opens it with the way to the credits (`es.info.sentence`,
+    `src/game/parts.tsx`), and the kit's notice has it as its last paragraph (`footer.model`), in the
+    footer and at the end of every page written at build time. The credits page lists what a model
+    made first, under a heading of its own. The wording is the owner's. It is true of every drawing
+    and ornament of the record, and stays so: what is drawn next is a background or an ornament, or
+    the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
+    `e2e/theme.spec.ts`. The site's icon is the sprig, an ornament; the link preview is the
     background, the sprig and words.
 
-  No drawing shows where the sentence is not. The footer's line marks the page's root while it is in the
-  page (`data-es-ai-said`, set and taken off in `AiMade` of `parts.tsx`), and `theme.css` names the
-  drawings for a marked root only, and lays the ornament over them there: they come with the sentence
-  and go with it. The kit's script draws the line. The pages written at build time have no place for a
-  part, so they have no mark: the page's plain colour, no drawing and no ornament, until the kit has
-  such a place. A rule that names a drawing for every page would show it there unsaid.
+  The trees and the sprig stand on the page the kit's script draws. The site's part in the footer
+  marks the page's body while it is in the page (`data-es-ai-said`, set and taken off in `Foot` of
+  `parts.tsx`), and `theme.css` names the two drawings for a marked body only, and lays the ornament
+  over them there. The pages written at build time have no place for a part, so they have no mark:
+  the page's plain colour, on which their links read, and neither drawing. A rule that names a
+  drawing for every page would show it there, under a link that does not read on it.
 
   Two pictures are named in the head of every page, which the kit writes, also on the pages written at
   build time: the icon and the link preview. So:
-  - the icon that every page names, `public/favicon.svg`, is a file with nothing in it (`EMPTY_ICON`),
-    the site's own. The drawing for the tab (`icon.svg`, `where: "tab"` on the record) is imported by
-    `parts.tsx`, and the footer's line puts its address into the page's `link rel="icon"` before the
-    page is painted and the plain one back when it goes. A page without scripts shows no icon. A file
-    of `public/` that holds the sprig would show it in the tab of every such page, unsaid;
+  - the site's icon is the drawing for the tab, `public/drawn/icon.svg` (`site.icon` in `config.ts`,
+    `where: "tab"` on the record). No code of the site changes the icon a page names;
   - the link preview is shown by other sites, where no line of this one stands. The sentence is set
     into the picture, word for word, under the name: `PREVIEW` in `make-drawn.mjs` has the words,
     `test/pictures.test.mjs` holds them to `site.name` and `es.info.sentence`. A browser is shown a
@@ -136,54 +171,114 @@ down").
     use the kit's `npm run preview:image` here: it writes a screenshot of the front page over the
     picture, which no record describes.
 
-  A new drawing or ornament goes onto the record first (`drawings` and `ORNAMENTS` in that script), or
-  it is not written. None is a card's picture or a symbol of a text, and none is made after the game:
-  open no picture of the publisher's for it, trace no shape, take no colour and no lettering from the
-  game. A symbol is an icon that a person made, from an open set, fetched and recorded; or it is no
-  picture at all: a word, a character of the page's type, a box that a style rule only colours and
-  rounds. When no open icon fits and words read badly, that is the owner's to decide: do not draw one.
-  `test/pictures.test.mjs` fails for a file in `public/` whose author is this site and that is not
-  empty, for one that is AI-made and that the record does not name, for a picture file
-  elsewhere in the repository that is neither an icon as it was fetched nor a drawing of the record, for
-  a drawing that is not the file `drawn:make` writes, for an entry or a credit line that says a file was
-  made for this site and is not on the record as AI-made, for a drawing put into the tab by anything
-  but the footer's line, for code of the site that names the icon of the page in any other place, for a
-  link preview that is not the picture its record describes, for a
-  drawing in `src/game/` that the record does not name, in the forms it knows (`drawnInStyles` lists those of a style sheet, each with a
-  rule that must fail), for a rule of the style sheet that names a drawing and is not kept to the marked
-  root, and for an ornament on a part that a page written at build time has. The rule is wider than
-  the test: a shape made in a way the test does not know is a drawing all the same. A declaration the
-  test takes for a drawing and that is plain styling gets its case among the test's `plain` rules, with
-  the reason, not a way around the test.
+  A new drawing or ornament of the page goes onto the record first (`drawings` and `ORNAMENTS` in that
+  script), or it is not written. None is a card's picture or a symbol of a text, and none is made after
+  the game: open no picture of the publisher's for it, trace no shape, take no colour and no lettering
+  from the game. What is drawn after the look of the game's own is of the second kind of the rule and
+  has its own scripts and records: the symbols (`icons:make`, below) and the frame of a card
+  (`frame:make`, "The cards in the printed card's frame"). A new symbol or a new part of the frame is a
+  drawing written as code there, on the record as a model's, with what it follows said in its credit
+  line; a publisher's file is never used as one, and nothing is traced.
+  The kit's data tests fail for a picture in `public/` whose entry names neither someone else as its
+  author nor a model with the ruling, for a picture file elsewhere in the repository that no entry
+  names, for a drawing in the site's code, and for a shape of a style sheet that no entry names as an
+  ornament (`src/kit/core/drawings.ts` has the forms). `test/pictures.test.mjs` fails for a drawing
+  that is not the file `drawn:make` writes, for an entry of a drawing or an ornament that is not the
+  one that script writes, for an entry that says a model made it and is not that script's, for a link
+  preview that is not the picture its record describes, for a sentence of the button that is not the
+  notice's, for a rule of the style sheet that names a drawing and is not kept to the marked body, and
+  for an ornament on a part that a page written at build time has. The rule is wider than the test: a
+  shape made in a way the test does not know is a drawing all the same.
   `e2e/theme.spec.ts` holds the built page to the record: every picture a page asks for is a file of
-  `public/` with its entry or a drawing of the record, a page read without scripts asks for no drawing,
-  names the empty icon and says nothing of a drawing, a page with the footer's line names the drawing
-  of the record as its icon, the button opens and closes with the keyboard, is hit at its middle on a
-  first visit and lies on no other control above the list at any width, and its sentence is word for
-  word the footer's. The browser of the tests draws no tab: what a tab shows of the icon was looked at
-  by nobody, and neither was a link preview on a site that shows one.
-- The symbols in `public/icons/` are nine icons of the game-icons.net set, by Lorc and Delapouite
-  (CC BY 3.0): another picture of the same thing, never an imitation of the game's symbol.
-  `npm run icons:make` writes them from the files in `data/icons/game-icons/`, which are kept as they were
-  fetched: it leaves out the set's black square and gives the shape one colour (`ICONS` in
-  `src/game/import-icons.mjs`), and writes their entries in `data/sources.json` and `data/icons.json`.
-  Edit no file in `public/icons/` or `data/icons/game-icons/`: a test compares both with the fetch log
-  (`data/icons/fetched.tsv`). The licence asks for the credit and for the change to be named: both are in
-  the credit line, on the credits page and inside each file. Each colour stands out 3:1 or more from
-  every ground an icon stands on, in both themes (a card is a light sheet on both pages; on the credits
-  of the dark page, a dark sheet, `theme.css` makes the icons lighter);
-  `test/pictures.test.mjs` computes that from `ICONS` and `theme.css`. A new symbol: the head of that
-  script says how.
+  `public/` with its entry, a page read without scripts asks for neither the trees nor the sprig, says
+  the sentence in its notice and names the site's icon, the button opens and closes with the keyboard,
+  is hit at its middle on a first visit and lies on no other control above the list at any width, and
+  its sentence is word for word the notice's. The browser of the tests draws no tab: what a tab shows
+  of the icon was looked at by nobody, and neither was a link preview on a site that shows one.
+- The symbols in `public/icons/` are drawings that an AI model wrote as code after the look of the
+  game's own symbols, which are the publisher's design: a picture of the printed symbol was looked at,
+  and the drawing was written and corrected by eye. No pixel and no path of a publisher's file is in
+  one, and nothing was traced. One follows no printed symbol and says so in its credit line: the spider
+  of the Nightweave (`OWN_FIGURE`). `src/game/signs.mjs` has the shapes, and `npm run icons:make`
+  (`src/game/make-signs.mjs`) writes the files from it, and their entries in `data/sources.json` in the
+  kit's form for a picture that a model made (the model, the day, `"code": true`, the ruling as its
+  permission, no licence). Edit no file in `public/icons/`: `test/pictures.test.mjs` compares each with
+  what the script writes. Every file of the folder is an icon of the config, as the kit asks of that
+  folder: nine stand in a text as a token (`TOKENS`: twig, resin, pebble, berry, card, point, open, 4p,
+  nightweave), and nine are the signs of a card's frame and of a forest board, which no text names
+  (`FRAME_SIGNS`: any, worker, `symbol-<colour>` for each of the five card types, white for the gem
+  that a style sheet draws, and `open-board` and `open-rim`, the sign OPEN in two layers). A sign is a
+  drawing of several colours with an outline of its own, one file for a light ground and for a dark
+  one, and it is shown as the file has it: `theme.css` gives it no other colour, and the same test
+  fails for a rule that does. The signs were measured from their pixels at 16, 24 and 48 px on the
+  site's grounds when they were drawn (how many pixels of each, and how much of its edge, stand out
+  3:1); no test of the repository holds that, so a changed drawing is measured again by whoever changes
+  it. A new sign is a drawing in `signs.mjs`, with its name in that script and in the config.
 - A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
   filter). The six colours stand out 3:1 or more from a card and from a chip in both themes, held by the
   same test (the bands of the cards have darker colours of their own, under white text); on a chip that
   is on, the ring around the mark does it. A pairing is words. The mark before "what is missing" is a
   plus or a minus sign with an empty spoken text (`content: '+' / ''`), so a screen reader says the
   summary's words and no "plus".
-- The site has no picture of a card and no picture that decorates the page: the three games, the note on
-  what is missing and a search that finds nothing are words. The game declares no `picture` field and
-  `public/` has no folder `art/`; `test/everdell.test.mjs` fails when either comes, and
-  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol nor a drawing.
+- The cards' own art (`public/art/`): for each of the 48 critters and constructions of Everdell's base
+  game the picture of its printed card in three widths, and for 22 constructions the face of the paired
+  critter. By Andrew Bosley; they belong to Tabletop Tycoon, Inc. No licence was given for them and
+  nobody was asked: they are shown by the owner's decision (ruled by the site's owner, 5 Dec 2026) and
+  are removed the same day if the publisher asks. So:
+  - an entry of such a file in `data/sources.json` has the kit's form for a picture with neither a
+    licence nor a permission (`ground`; `docs/KIT.md` has the section). It never gets a `permission`
+    and never `madeByModel`: nobody allowed the picture, and it is no model's picture. No sentence of
+    the site, of a file or of a commit may read as if the publisher or the rules site had allowed it;
+  - the files and `data/art.json` are written by a tool that is not in this repository, from records
+    that are not public. `data/art.json` says for each card how its edges were extended (by the
+    image-editing model all round, by the model in part and by mirroring and blurring in the rest, or
+    by mirroring and blurring alone), and has each file's size and SHA-256. `npm run art:make`
+    (`src/game/make-art.mjs`) holds the files to it and writes their entries, and the list of the
+    constructions whose banner gets a thin light edge (`src/game/frame/edge.ts`: where more than half
+    of the pixels around the banner stand less than 1.25:1 from its brown, as the record states).
+    Edit no file of `public/art/`, not `data/art.json`, and no entry of a picture. After the record
+    changed, run `npm run art:make` and `npm run data:pull`: a card names its widest file as its
+    `picture`. No name of a file of the publisher's and no address of a picture comes into the
+    repository: an entry's source is the card's page;
+  - the visitor is told: under every card that shows its picture the entry's credit line ("Art: Andrew
+    Bosley / Tabletop Tycoon; edges extended for this site."), under an opened card the sentence of the
+    ground after it, in the notice its fourth paragraph, behind the round button a second line
+    (`es.info.art`), in the note on what is missing a sentence (`es.missing.art`), and on the credits
+    page the pictures under a heading of the site's own wording (`credits.ground.title`,
+    `credits.ground.intro`). The art is never called AI-made, and its extended edges are told as what
+    they are. The credit lines stand in `make-art.mjs` and reach the page through the entries alone: a
+    file that the page loads does not repeat them (with the switch off the kit builds the page without
+    the entries, and its test looks through the script for their lines);
+  - one switch takes the art off: `ART_SHOWN` in `src/game/shown.ts`, which `src/game/build.ts` hands
+    to the kit (`ground.show`) and the notice follows. Off, the build ships no file of `public/art/`,
+    no page asks for one, and each card shows its tint with the words of what its picture shows
+    (`data/picture-words.json`). Every test holds with the switch on and off: the commit that turns it
+    is published by a green run. `README.md`, "How to take the cards' art off", has the steps and what
+    they do not gain; keep it true.
+
+  `test/art.test.mjs` holds the files, the record, the entries, the switch, and what `NOTICE` and
+  `README.md` say. `e2e/cards.spec.ts` holds the cards on the built page, in the list and opened, on
+  both pages and both test screens: every part of the frame at its place, no pixel of a face showing
+  the ground, nothing outside its card, the credit, the sign OPEN's rim by a floor, and what a page
+  asks for with the art shown and off. It also presses the credit under a card, which is no control
+  (the link that opens a card lies over the whole of it), and then Tab, with the card brought under
+  the search bar first: the kit's test of that presses a card that is whole on the screen at one
+  place of the list, and on a phone a list of printed cards has none there (a card is two thirds of
+  the screen high), so the kit's test is skipped on that screen. With the art off a card has no
+  credit and nothing is pressed. It compares no two pictures of a page to the pixel: a browser paints
+  a card with a blended part (the rim, on the Inn and the Post Office) through a layer of its own, a
+  pixel beside such a card differs by 1 or 2 of 255 from one picture to the next, and a long list of
+  pictures is painted a little differently each time. And after one drawing of a card has changed,
+  a browser may paint the box of that drawing alone again: what reaches out of the box (the gem
+  and the lobe, over the sign OPEN) then has other pixels at its edges than in a card painted
+  whole, by up to 16 of 255. The test of the rim hides the rim's drawing, so it has the card
+  painted anew before each picture. A limit there is coarse, and a place that
+  fails is pictured again before it counts.
+- Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
+  note on what is missing and a search that finds nothing are words. Only a critter or a construction
+  of Everdell's base game has a `picture`; `test/everdell.test.mjs` fails for another, and for a folder
+  of `public/` that is none of the four the site has, and `e2e/everdell.spec.ts` when a page asks for a
+  picture that is neither a symbol, a drawing nor the art of a framed card.
 
 ## The data: never by hand
 
@@ -289,7 +384,7 @@ down").
 The kit has lists that are never looked through together (`sections`) and places for a site's own parts
 (both in `docs/KIT.md`). This site has no sections, and parts in two of the places
 (`src/game/parts.tsx`): in `aboveSearch` the round button about what a model made, and in `footer` the
-site's two lines, the line for the publisher and the line about what a model made. The kit draws those
+site's line for the publisher. The kit draws those
 parts with its page, on every page, so they need none of what follows: no code places them, shows them by
 the address or listens for the address, and they change with the kit's page on Back and Forward. The three
 games are one list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's
@@ -367,17 +462,20 @@ page. What follows is how that works:
     order, and that is what is kept from then on. While that list is on screen the button stays where
     it is with `aria-disabled` and a sentence for a screen reader (`es.reset.here`), and a press does
     nothing: the `disabled` of a button would take it out of the keyboard's path, and the focus with it;
-  - a browser that has kept nothing is shown what the address says (`FIRST_VISIT` in `kept.ts` is
-    `null`): at the plain address all three games. The owner asked for Everdell with the base game
-    there. The kit's inherited tests open the plain address in a browser that has kept nothing and want
-    every entry, with the address as it was typed (the first limit below): with `FIRST_VISIT = START`
-    they fail, so that constant changes on the day the kit's tests can be told what a first visit shows,
-    and `e2e/first-visit.spec.ts` then holds the other value without a change. With nothing kept, a card
-    opened by its address belongs to no game and closes to the list of all three, for the same reason.
+  - a browser that has kept nothing is shown Everdell with the base game at an address that names no
+    game (`FIRST_VISIT` in `kept.ts` is `START`; asked by the site's owner, 5 Dec 2026): the plain
+    address becomes `?game=everdell&box=base`, and a card opened by its address gets that list where
+    the list holds it, else the card's game with every box. The list of all three is the address that
+    names the three. The kit's inherited tests work on the list of every entry and are told where it
+    is: `e2e.whole` in `config.ts` is `?game=everdell,duo,emerland` (`docs/KIT.md`, "tell the tests
+    where the whole list is"). In the site's own specs `openGrid(page)` opens the plain address, which
+    is what a first visit shows, and `openList(page)` the list of all three; `e2e/first-visit.spec.ts`
+    holds the rule with a choice for a first visit and with none.
 - The kit's inherited tests set limits that are easy to break:
-  - the plain address must show every entry (so a first visit shows all three games);
+  - the address the config names for them (`e2e.whole`) must show every entry, be written as the site
+    writes it, and stay as it is when it is opened: the site leaves an address that names a game alone;
   - from the search box, the first card must be reached in 40 presses of Tab on a wide screen, where the
-    filter panel is open. The kit tests the plain address (21 presses: while all three games are shown only
+    filter panel is open. The kit tests the list of all three (21 presses: while all three games are shown only
     the kinds are offered, 18 chips). Everdell has the most filters and is at 40 exactly (37 chips; the kind
     "Promo card" is left out there, being the same 49 entries as the box "Promo cards"). Duo 8, Emerland 9.
     `e2e/everdell.spec.ts` counts all four: one more chip for Everdell breaks it;
@@ -386,8 +484,10 @@ page. What follows is how that works:
   lower than the kit's (`theme.css`), and on a phone a game alone, or a game with its boxes, shows its
   count on the line of the sort order. First card at 1280×800: 501 px with Everdell chosen, 466 px with
   its base game alone, 326 px for Duo and Emerland; at 390×844: 406 px with a game chosen, 408 px with
-  all three. The first row of cards is whole on the first screen in every game
-  (`e2e/everdell.spec.ts`). "Reset" begins the row of "works with": from about 800 px the two and the
+  all three. The first row of cards begins on the first screen with the name of each card on it; it
+  is whole there where the cards are words on a sheet (Duo, Emerland), and not where a list has the
+  printed card's height ("The cards in the printed card's frame" below; `e2e/everdell.spec.ts`).
+  "Reset" begins the row of "works with": from about 800 px the two and the
   way to the note share that row, and under that width "Reset" costs a row of 44 to 48 px.
   From 1280 px the games stand in the header's row ("The look" below); under that width they have a row
   of their own, and at 1000 px Everdell's first card begins at 651 px with a mouse. The place changes
@@ -454,6 +554,94 @@ page. What follows is how that works:
   both test screens: the base game's five groups, all of Everdell, Duo, "previous" and "next", the menu,
   a search, and a browser that speaks Slovak, which has a letter "ch" after "h" (the names are sorted by
   the site's language, not the browser's). Its views are opened by their address, with the game in it.
+
+## The cards in the printed card's frame
+
+The 48 critters and constructions of Everdell's base game are drawn in the frame of the printed card,
+in the list and opened, and a forest location (22 entries, in four boxes) as a board on its post:
+opened, and in a list that has the room for one. Every other entry is words on a sheet
+(`CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
+
+- The frame is a style sheet, `src/game/frame.css`, which `npm run frame:make`
+  (`src/game/make-frame.mjs`) writes from numbers: the places of the parts as shares of the card's
+  width (`frame/geometry.ts`), the print's colours and copy marks (`frame/spec.ts`), the sizes of the
+  type and what is worked out for one card (`frame/fit.ts`: the size and the middle of its name, its
+  pairing, its marks). Edit no rule of `frame.css`. The script writes the frame's entry in
+  `data/sources.json` as well: one ornament with every shape of the sheet named, on the record as
+  written by a model after the look of the printed card, with the colours that are the print's own
+  (`printColours`). The component (`PrintedCard.tsx`) draws nothing: a sign is a file of
+  `public/icons/`, a shape a rule of the sheet.
+- What a card's frame shows and the publisher's lists leave out (colour, cost, points, Unique or
+  Common, pairing, the number in the deck, the words printed on the card, what its picture shows) is
+  in `data/printed.json`: one record for each card, read from the card's own page on the rules site
+  Dized, with the page and the day. `npm run printed:pull -- <the reading's file>`
+  (`src/game/import-printed.mjs`) writes it and its checksum; never by hand. No picture and no address
+  of one is in it. `data/cards.json` is not changed by it: an opened card says under the frame what the
+  lists leave out, as on every other entry, and that the frame's values were read from the card's page, with the day.
+  `data/picture-words.json` has one short line of what each picture shows.
+- A printed text is taken apart by `frame/text.ts`: the small line in italics, a worker space or a
+  point token that stands above the text, and each symbol in square brackets. Four symbols have no
+  drawing and stand as words in a small box (`test/cards.test.mjs` lists them with the reason). The
+  words are the record's, but for two that the record describes in a sentence ("symbol: a card with an
+  arrow pointing down", on the Ranger and the Dungeon): set into a card's text, a sentence reads as
+  words of the card. The frame shows a few words of the site's for each (`SHORT_FOR` in
+  `frame/text.ts`, the texts `frame.symbol.…`), made of words the record has for the symbol, and a
+  screen reader and the pointer are given the record's words. The record is not changed for it.
+- An opened card is the frame as large as the window allows, growing with its text, the link
+  "Original card" to the card's page (`rel="noreferrer"`), and under it a sheet (`.es-sheet`) with
+  what the entry has on every other card: its own text from the publisher's list, the links, the
+  note, what is missing, the source.
+- The kit gives every card of a list one height. Two kinds of list have the printed card's (1024 of
+  733, a little more on a card narrower than 300 px, and the room for the credit under it): a list
+  that can hold one of the 48, and a list of forest locations alone (the only kind its address
+  names). Every other list keeps 232 px. `placeHeight` (`place.ts`) reads which from the list's
+  address (the game, the boxes, the kinds) when the kit asks for the height, and reads it as the kit
+  does: a value that is no game, box or kind of the config is no filter (`kind=event`, a capital, a
+  stop taken into a link), and the kit shows the list without it. Read as it stands, such a value
+  would give the low place to a list that holds the 48, and each printed card would be cut there at
+  232 px. So no printed card stands in a low place, whatever an address names: `test/cards.test.mjs`
+  holds that over the kit's own reading of the addresses it builds from the three filters: each
+  known value, and unknown ones in each place, among them a known value with a capital, which a
+  rule that read values without their case would take for a box, a kind or a game without printed
+  cards. `e2e/cards.spec.ts` opens three such addresses and types a letter into the
+  search, which the kit shows a moment before it writes the address. A box whose only such
+  entries are its few forest locations keeps the low place (Pearlbrook has 4 among 46 entries,
+  Bellfaire 4 among 29, Newleaf 3 among 74): there a forest location is words on a sheet, as the
+  entries around it, and its board is in the opened entry. `CardFace.tsx` asks the same rule
+  (`tallHere`), so a board is never drawn into a low place; `e2e/cards.spec.ts` opens the three
+  boxes, and goes from a list of forest locations to the whole box and back in the page. In a list
+  of Everdell with every box, which holds the 48, an entry of words stands in a place as high as a
+  printed card: 449 px against 232 px on a wide screen and 546 px on a phone, for 451 entries. A
+  wider card is never lower: the kit's test of the height walks the whole list once for every width
+  from which a card would get less, and on the phone of the tests one such walk more does not fit
+  the test's time.
+- In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
+  (`useLinesThatFit` in `PrintedCard.tsx`) and is whole in the opened card. On the wide test screen
+  that is eight of the 48 (the Cemetery, the Chapel, the Clock Tower, the Crane, the Dungeon, the
+  Monastery, the Post Office, the University; the Cemetery and the Monastery keep one line), on the
+  phone's five. With the art off a card has no credit under it and its face has that room as well:
+  the Dungeon alone is cut on the wide screen, three cards on the phone's (`CUT` in
+  `e2e/cards.spec.ts`, which fails when a changed size of the type or of the sheet costs or gains a
+  card). The lines that fit are counted when the card is drawn, and again
+  when the text's part of the sheet or anything in it changes its height: a text counted for one
+  height and drawn at another is cut through the middle of a line, with no ellipsis. So what stands
+  above a text has its height from the style sheet before its picture is there (the sign of a worker
+  space: the ratio of its drawing's box, which `frame:make` reads from `signs.mjs`).
+  `e2e/cards.spec.ts` opens lists by their address with that sign's file held back, reloads far down
+  a list and makes the words wider after the cards are drawn, and finds no text under its sheet.
+- The name is the heading and, in the list, the link that opens the card. The heading is a line
+  without a height at the band's middle and the name lies across it, so the link has the name's box:
+  the kit's tests press a card's link at its middle. `e2e/cards.spec.ts` holds the name inside its
+  band, its middle at the band's, and the words of the text inside their sheet: the frame's own
+  sheet is held by a data test, a rule of `theme.css` or a font is not.
+- A forest location has no name in the publisher's documents. The import names each by the kind's
+  words and what it gives ("Forest location: 3 berries"; `forestName` in `frame/forest.ts`, called
+  from `transform.ts`), which is its heading, its address and its name for "previous" and "next". Its
+  board shows what it gives in signs where the whole text is gains, and in words otherwise; the text
+  stands on the sheet under it.
+- `test/cards.test.mjs` holds the style sheet and its entry to the script, the record of the 48 to
+  its checksum and to the entries, the texts taken apart, the inks of the frame against their parts,
+  the forest names, and which addresses get the taller place.
 
 ## The look: two pages, the trees, the wood
 
@@ -571,8 +759,8 @@ the light page's colours and no trees ("What may be shown" above).
   view (the game, a search, a filter, "works with", a sort order), the kit keeps
   `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
   `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
-  an address without a view (the credits, the list of all three as a first visit shows it, an entry's
-  own address while the browser has kept no game) a page of this host is told that address, a sister
+  an address without a view (the credits; a list and an entry are given their game on arrival, also on
+  a first visit) a page of this host is told that address, a sister
   site as well as an entry opened in a new tab, and another host the host alone, which is the browser's
   own rule. No code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own
   word, and the kit's inherited test, which follows a link of the footer from the credits, fails then. A

@@ -107,7 +107,7 @@
 
   .kit-skip {
     position: absolute;
-    left: 8px;
+    inset-inline-start: 8px;
     top: -60px;
     z-index: 30;
     padding: 8px 12px;
@@ -210,6 +210,206 @@
     color: var(--kit-accent-ink);
   }
 
+  /* --------------------------------------------------------- languages */
+
+  /* A site with more than one language: the choice of languages stands beside the theme, and the
+     two keep the far end of the header, also when they stand under a long name. */
+  .kit-header__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px 8px;
+    margin-inline-start: auto;
+  }
+
+  /* The button is one of the kit's buttons, whose rule stands further down: named with both classes here. */
+  .kit-button.kit-language {
+    min-height: 36px;
+    padding: 2px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
+
+  .kit-language__code {
+    display: none;
+  }
+
+  /* On a narrow screen: a finger's width, and beside the site's mark the code in place of the name
+     (the name is still what a screen reader says). Without a mark the name stays: a code alone says little. */
+  @media (max-width: 599px) {
+    .kit-button.kit-language {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    .kit-language--marked .kit-language__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .kit-language--marked .kit-language__code {
+      display: inline;
+    }
+  }
+
+  /* The list. Where there is room it opens under the button, its far edge on the button's or as near
+     to it as keeps the whole list inside the window (the two distances are set when it opens:
+     ui/Languages.tsx), as tall as the window allows and no taller. */
+  .kit-languages {
+    position: fixed;
+    inset-block: var(--kit-languages-top, 56px) auto;
+    inset-inline: auto var(--kit-languages-end, 8px);
+    width: min(560px, calc(100vw - 16px));
+    max-width: none;
+    max-height: calc(100dvh - var(--kit-languages-top, 56px) - 12px);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-bg);
+    color: var(--kit-ink);
+    box-shadow: 0 12px 48px rgb(0 0 0 / 0.4);
+  }
+
+  .kit-languages[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kit-languages::backdrop {
+    background: rgb(10 14 20 / 0.4);
+  }
+
+  .kit-languages__bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .kit-languages__search {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-size: 1rem;
+  }
+
+  .kit-languages__bar .kit-button {
+    flex: none;
+    min-height: 44px;
+  }
+
+  /* The rows scroll, the box to type in stays. */
+  .kit-languages__lists {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0 8px 8px;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .kit-languages__group {
+    margin: 8px 10px 4px;
+    color: var(--kit-ink-soft);
+    font-family: var(--kit-font-body);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  /* Two columns that are read across, then down: reading on is scrolling one way. */
+  .kit-languages ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-languages__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-content: center;
+    gap: 0 8px;
+    min-height: 40px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .kit-languages__row:hover {
+    background: var(--kit-raised);
+  }
+
+  .kit-languages__row[aria-current='true'] {
+    background: var(--kit-accent);
+    color: var(--kit-accent-ink);
+  }
+
+  /* The name in the site's first language: for a row whose own script the device cannot draw. */
+  .kit-languages__other {
+    color: var(--kit-ink-soft);
+    font-size: 0.8rem;
+  }
+
+  .kit-languages__tag {
+    padding: 0 6px;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    color: var(--kit-ink-soft);
+    font-size: 0.72rem;
+  }
+
+  .kit-languages__row[aria-current='true'] .kit-languages__other,
+  .kit-languages__row[aria-current='true'] .kit-languages__tag {
+    color: inherit;
+  }
+
+  .kit-languages__none {
+    margin: 0;
+    padding: 0 10px;
+    color: var(--kit-ink-soft);
+  }
+
+  .kit-languages__none:empty {
+    display: none;
+  }
+
+  /* On a narrow screen: a sheet at the foot of the window, one column, rows a finger can hit. */
+  @media (max-width: 599px) {
+    .kit-languages {
+      inset-block: auto 8px;
+      inset-inline: 8px;
+      width: auto;
+      height: 86dvh;
+      max-height: none;
+    }
+
+    .kit-languages ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .kit-languages__row {
+      min-height: 46px;
+    }
+  }
+
   /* ---------------------------------------------------------- sections */
 
   /* The choice of lists, between the header and the search box. One row while the names fit;
@@ -306,7 +506,8 @@
   .kit-search input {
     width: 100%;
     height: 48px;
-    padding: 0 44px 0 14px;
+    padding: 0;
+    padding-inline: 14px 44px;
     border: 1.5px solid var(--kit-line);
     border-radius: var(--kit-radius);
     background: var(--kit-raised);
@@ -327,7 +528,7 @@
 
   .kit-search__clear {
     position: absolute;
-    right: 2px;
+    inset-inline-end: 2px;
     top: 2px;
     width: 44px;
     height: 44px;
@@ -441,22 +642,16 @@
     background: none;
     font-size: 0.95rem;
     font-weight: 700;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
   }
 
-  /* The mark turns from "there is more" to "this is open". */
+  /* The mark says "there is more" or "this is open": a plus or a minus of the page's font, in the
+     place the name has always begun after. Nothing is drawn. */
   .kit-group__mark {
     width: 0.5em;
-    height: 0.5em;
     margin: 0 0.2em;
-    border-right: 2px solid currentColor;
-    border-bottom: 2px solid currentColor;
-    transform: rotate(-45deg);
-  }
-
-  .kit-group__button[aria-expanded='true'] .kit-group__mark {
-    transform: rotate(45deg);
+    text-align: center;
   }
 
   .kit-group__body {
@@ -539,8 +734,7 @@
 
   .kit-range__track {
     position: absolute;
-    left: 13px;
-    right: 13px;
+    inset-inline: 13px;
     top: 16px;
     height: 4px;
     border-radius: 2px;
@@ -650,7 +844,7 @@
   .kit-switch::before {
     content: '';
     position: absolute;
-    left: 3px;
+    inset-inline-start: 3px;
     top: 3px;
     width: 19px;
     height: 19px;
@@ -664,7 +858,7 @@
   }
 
   .kit-switch:checked::before {
-    left: 21px;
+    inset-inline-start: 21px;
     background: var(--kit-accent-ink);
   }
 
@@ -690,7 +884,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: 0.9rem;
   }
 
@@ -734,7 +928,7 @@
 
   .kit-grid__item {
     position: absolute;
-    left: 0;
+    inset-inline-start: 0;
     top: 0;
     contain: layout style;
   }
@@ -759,6 +953,50 @@
     height: 1.2em;
     margin: 0 0.06em;
     vertical-align: -0.24em;
+  }
+
+  /* An icon in the colour of the text around it: the colour fills the box, the picture's shape cuts it out.
+     A browser leaves grounds out of what it prints, and a ground is all there is of this icon: it is
+     asked to keep this one. */
+  .kit-icon--ink {
+    background-color: currentColor;
+    -webkit-mask: var(--kit-icon-file) center / contain no-repeat;
+    mask: var(--kit-icon-file) center / contain no-repeat;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* A system that sets the colours itself (forced colours) takes a box's ground away, and the ground is
+     all there is of this icon: keep it, in the colour the system gives the text around it, which in a
+     link or a button is another than for plain text. That colour is handed on to the icon whatever a
+     class of the site says. A browser that cannot hand it on takes the system's colour for plain text. */
+  @media (forced-colors: active) {
+    .kit-icon--ink {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+    }
+
+    @supports (forced-color-adjust: preserve-parent-color) {
+      .kit-icon--ink {
+        forced-color-adjust: preserve-parent-color;
+        color: inherit !important;
+        background-color: currentColor !important;
+      }
+    }
+  }
+
+  /* A word in place of an icon's picture: a small chip in the colour of the text around it. */
+  .kit-icon-word {
+    display: inline-block;
+    margin: 0 0.06em;
+    padding: 0 0.4em;
+    border: 1px solid currentColor;
+    border-radius: 0.5em;
+    font-size: 0.8em;
+    font-weight: 700;
+    line-height: 1.3;
+    white-space: nowrap;
+    vertical-align: 0.05em;
   }
 
   .kit-card {
@@ -866,6 +1104,12 @@
     font-style: italic;
   }
 
+  /* A text the site's note points at (the place `note` of a site's parts): a ground under the words. */
+  .kit-card [data-marked] {
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--kit-accent) 22%, transparent);
+  }
+
   /* In the grid a long text is cut with "…"; the details show all of it. */
   .kit-card--grid .kit-card__text {
     display: -webkit-box;
@@ -912,7 +1156,7 @@
     flex: none;
     align-items: center;
     gap: 2px;
-    margin-left: auto;
+    margin-inline-start: auto;
     font-size: 1.15rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
@@ -1014,12 +1258,12 @@
   }
 
   .kit-dialog__id {
-    margin-right: auto;
+    margin-inline-end: auto;
   }
 
   /* Without the id (site.idShown: false) the button keeps its side. */
   .kit-dialog__foot > .kit-button:first-child {
-    margin-left: auto;
+    margin-inline-start: auto;
   }
 
   /* ----------------------------------------------------------- credits */
@@ -1055,6 +1299,34 @@
   .kit-credits__line {
     color: var(--kit-ink-soft);
     font-size: 0.9rem;
+  }
+
+  /* A title, a credit line and the terms of a permission are the site's data, in whatever language
+     they were written: each runs its own way and keeps its stops at its own end, whichever way the
+     page runs. (On a page written from right to left a line in Latin letters had its last stop or
+     bracket before its first letter.) */
+  .kit-credits__list strong,
+  .kit-credits__line,
+  .kit-credits__terms {
+    unicode-bidi: plaintext;
+  }
+
+  /* Files with one author, licence and credit line: side by side, and under them what they share. */
+  .kit-credits__list li.kit-credits__group {
+    display: block;
+  }
+
+  .kit-credits__members {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-credits__list .kit-credits__members li {
+    gap: 8px;
   }
 
   /* What is shown with permission and is not open: apart from the lists that name a licence. */
@@ -1114,10 +1386,6 @@
     text-decoration: underline;
   }
 
-  .kit-footer select {
-    min-height: 32px;
-  }
-
   /* ----------------------------------------------------------- consent */
 
   /* On a first visit the question is a block of the page, between the header
@@ -1141,7 +1409,7 @@
     margin: 0;
   }
 
-  /* Two answers of the same width, side by side, at every screen size. */
+  /* Two answers, side by side, each on one line, at every screen size. */
   .kit-consent__buttons {
     display: flex;
     flex: 1 0 auto;
@@ -1154,6 +1422,22 @@
     max-width: 11rem;
     min-height: 44px;
     white-space: nowrap;
+  }
+
+  /* On a phone held upright the row has a line to itself, and in a language whose words are longer
+     the two answers on one line each may be wider than the question. There the row gives way, and an
+     answer of two words breaks between them. (A row that could not give way reached out of the
+     question's box.) On a wider screen the row may stand beside the question, as narrow as its
+     words. There it gives nothing: an answer would break in two while the row could have the whole
+     of the next line. */
+  @media (max-width: 479px) {
+    .kit-consent__buttons {
+      flex-shrink: 1;
+    }
+
+    .kit-consent__buttons .kit-button {
+      white-space: normal;
+    }
   }
 
   /* Opened again from the footer: a small dialog in the middle of the screen. */

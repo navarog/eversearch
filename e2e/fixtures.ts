@@ -10,16 +10,41 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 import { game as config } from '../src/game/config.ts';
-import type { AnyCard, AnyGame } from '../src/kit/core/define.ts';
+import { GRID_GAP, gridColumns, gridTightWidths, groundShown, withBuild, type AnyCard, type AnyGame, type BuildConfig } from '../src/kit/core/define.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
-import { permittedAssets, type AssetSource } from '../src/kit/core/sources.ts';
+import { groundAssets, madeByModel, modelAssets, onGround as standsOnGround, permittedAssets, withoutPictures, type AssetSource } from '../src/kit/core/sources.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
-import { viewQuery } from '../src/kit/core/url.ts';
-import { EMPTY_VIEW, defaultSection, sectionFacts } from '../src/kit/core/view.ts';
+import { parseView, viewQuery } from '../src/kit/core/url.ts';
+import { EMPTY_VIEW, defaultSection, sectionFacts, type ViewState } from '../src/kit/core/view.ts';
 
-export const game: AnyGame = config;
-export const cards = (JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8')) as { cards: AnyCard[] })
-  .cards;
+/**
+ * What only the build and the workflow read (`deploy`, `robots`, and the switch for the files on a
+ * ground), when the site keeps it in `src/game/build.ts`, where the page does not get it; undefined
+ * for a site without that file.
+ */
+const buildFile = new URL('../src/game/build.ts', import.meta.url);
+export const buildOnly: BuildConfig | undefined = existsSync(buildFile) ? ((await import(buildFile.href)) as { build: BuildConfig }).build : undefined;
+/** The game as the build sees it: the config, with those settings. */
+export const game: AnyGame = withBuild<AnyGame>(config, buildOnly);
+/** The config as the page gets it. */
+export const pageConfig: AnyGame = config;
+
+/**
+ * `data/sources.json` as it is in the repository, and the files of it that stand on a ground: nobody
+ * licensed them and nobody permitted the site to show them. The switch of `src/game/build.ts` says
+ * whether the site shows them (`onGround`) or has taken them off (`offGround`). One of the two lists is
+ * empty, and both are in a site without such a file.
+ */
+export const sourcesOnRecord = (JSON.parse(readFileSync(new URL('../data/sources.json', import.meta.url), 'utf8')) as { assets: AssetSource[] }).assets;
+const grounded = groundAssets(sourcesOnRecord);
+export const onGround = groundShown(buildOnly) ? grounded : [];
+export const offGround = groundShown(buildOnly) ? [] : grounded;
+
+/** `data/cards.json` as it is in the repository. */
+export const cardsOnRecord = (JSON.parse(readFileSync(new URL('../data/cards.json', import.meta.url), 'utf8')) as { cards: AnyCard[] }).cards;
+const pictureFields = Object.entries(game.fields).flatMap(([name, def]) => (def.kind === 'picture' ? [name] : []));
+/** The cards as the page gets them: while the files on a ground are switched off, without the pictures that are such files. */
+export const cards = offGround.length > 0 ? withoutPictures(cardsOnRecord, pictureFields, offGround) : cardsOnRecord;
 export const slugs = cardSlugs(cards);
 export const basePath = game.site.basePath;
 export const cardById = (id: string) => cards.find((card) => card.id === id)!;
@@ -36,19 +61,49 @@ export const firstSection = defaultSection(game);
 export const listed = sectionField ? cards.filter((card) => card[sectionField] === firstSection) : cards;
 export const filters = sections[firstSection]!.filters.filter((filter) => !filter.hidden);
 export const sorts = sections[firstSection]!.sorts;
-/** The address of every list of the site, as a query: one for a game without sections. */
+/** The address of a section's list, as a query. */
 export const sectionQuery = (section: string) => viewQuery(game, { ...EMPTY_VIEW, section });
+
+/**
+ * The list the inherited tests work on, as a query. It is the plain address (`''`) unless the site names
+ * another (`e2e.whole` in the config): a site whose plain address shows a browser that has kept nothing
+ * a part of its cards names the address that shows them all (`'?game=a,b,c'`). Every test that needs
+ * the list opens that address, with `openList`, and `listed`, `filters` and `sorts` are about it.
+ */
+export const whole = game.e2e.whole ?? '';
+/** That address with more asked of the list: `listQuery('?find=lantern')`. With nothing more, the list itself. */
+export const listQuery = (more = ''): string => (whole === '' ? more : more === '' ? whole : `${whole}&${more.replace(/^\?/, '')}`);
+/** What that address turns on, as a view; nothing for a site that names none. */
+const wholeView = parseView(game, whole);
+/**
+ * A view as it is asked of that list: what the list's own address turns on stays on beside it. For a
+ * test that writes an address with `viewQuery`; a site that names no address gets the view back as it is.
+ */
+export const listView = (view: ViewState): ViewState =>
+  whole === '' ? view : { ...view, chips: { ...wholeView.chips, ...view.chips }, ranges: { ...wholeView.ranges, ...view.ranges }, toggles: { ...wholeView.toggles, ...view.toggles } };
+/**
+ * How many of the filters in the panel that address turns on: the "Filters" button counts them with
+ * the ones a test turns on, and "Clear all" is offered while they are on. Read from the address and the
+ * config, not from the kit's own count.
+ */
+export const listFilters = [...new Set(new URLSearchParams(whole).keys())].filter((id) => game.filters.some((filter) => filter.id === id && !filter.hidden)).length;
+/** The address of every list of the site, as a query: one for a game without sections. */
 export const lists = Object.keys(sections)
   .filter((section) => sections[section]!.total > 0)
-  .map(sectionQuery);
+  .map((section) => whole || sectionQuery(section));
 
 /** Cards that carry a picture (a field of the kind `picture`), if the game has any. */
 export const pictureField = Object.entries(game.fields).find(([, def]) => def.kind === 'picture')?.[0];
 export const cardsWithPicture = pictureField ? cards.filter((card) => typeof card[pictureField] === 'string') : [];
 
-/** The entries of `data/sources.json`, and those of them that are shown with permission and are not open. */
-export const sources = (JSON.parse(readFileSync(new URL('../data/sources.json', import.meta.url), 'utf8')) as { assets: AssetSource[] }).assets;
-export const permitted = permittedAssets(sources);
+/**
+ * The entries of `data/sources.json` as the page gets them (without the files on a ground while those
+ * are switched off); those of them that are shown with the permission of their owners and are not
+ * open; and the pictures a model made, which a site shows on its owner's ruling only.
+ */
+export const sources = offGround.length > 0 ? sourcesOnRecord.filter((entry) => !standsOnGround(entry)) : sourcesOnRecord;
+export const byModel = modelAssets(sources);
+export const permitted = permittedAssets(sources).filter((entry) => !madeByModel(entry));
 
 /** The card texts of another language (`data/cards.<language>.json`), if the game has them. */
 export function cardTranslations(language: string): Record<string, { name?: string }> {
@@ -155,6 +210,34 @@ export async function openFilters(page: Page): Promise<void> {
 }
 
 /**
+ * Whether what the page offers can be had: each element of the selector that is shown is brought on
+ * screen and asked for at its middle, and the ones where something else lies there are named. For a
+ * test of a first visit, when the question about counting stands in the page: nothing may lie over a
+ * control. The middle is that of the element's first line: a link that runs over two lines has the
+ * middle of its box beside its words.
+ */
+export async function missedAtTheMiddle(page: Page, selector: string): Promise<{ tried: number; missed: string[] }> {
+  return page.locator(selector).evaluateAll((elements) => {
+    const name = (element: Element) => `<${element.tagName.toLowerCase()}${element.className && typeof element.className === 'string' ? ` class="${element.className}"` : ''}>`;
+    const missed: string[] = [];
+    let tried = 0;
+    for (const element of elements) {
+      const style = getComputedStyle(element);
+      if (style.display === 'none' || style.visibility === 'hidden' || element.getClientRects().length === 0) continue;
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const box = element.getClientRects()[0]!;
+      const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+      const hit = document.elementFromPoint(x, y);
+      tried += 1;
+      if (hit === null || !(hit === element || element.contains(hit))) {
+        missed.push(`${name(element)} "${(element.textContent ?? '').trim().slice(0, 40)}" at ${Math.round(x)},${Math.round(y)}: ${hit ? name(hit) : 'nothing'} is there`);
+      }
+    }
+    return { tried, missed };
+  });
+}
+
+/**
  * Walks down the whole list, a screen at a time, and calls `visit` at every stop: at the top, and after
  * each scroll once the rows for the new position are drawn. Only the rows near the screen are in the page,
  * so this is how a test gets to see every card. Returns the number of stops.
@@ -191,8 +274,101 @@ export async function walkList(page: Page, visit: () => Promise<void>): Promise<
   }
 }
 
-/** Opens the grid and waits for the first cards. */
+/**
+ * Opens the address given and waits for the first cards: with no query the plain address, whatever the
+ * site shows a browser there. A test that needs the list the tests work on opens it with `openList`.
+ */
 export async function openGrid(page: Page, query = ''): Promise<void> {
   await page.goto(basePath + query);
   await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+}
+
+/**
+ * Opens the list the tests work on and waits for the first cards: the plain address, or the address the
+ * site names for it (`e2e.whole`). `more` asks more of that list: `openList(page, '?find=lantern')`.
+ */
+export async function openList(page: Page, more = ''): Promise<void> {
+  await openGrid(page, listQuery(more));
+}
+
+/**
+ * Picks a language the way a visitor does: the button in the header, then the language's row in the
+ * list of all of them. For a site with more than one language.
+ */
+export async function pickLanguage(page: Page, language: string): Promise<void> {
+  await page.locator('[data-language-button]').click();
+  const row = page.locator(`dialog[data-languages] [data-languages-group="all"] a[data-language="${language}"]`);
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await expect(page.locator('dialog[data-languages]')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('lang', language);
+}
+
+/**
+ * The cards that hold more than their place in the grid gives them (`grid.cardHeight`), each named with
+ * the pixels it lacks. The grid gives every card the same height. Text is cut with an ellipsis; anything
+ * else that does not fit would be cut off without a sign.
+ *
+ * The whole list is walked, of every section, on this screen and on a screen for each card width at
+ * which a card has the least room: the narrowest card, and every width from which `cardHeight` gives
+ * less. Each in as many columns as this screen has, or in fewer when cards that wide do not come in that
+ * many. With `language` (a site with more than one) the pages are opened in that language and looked at
+ * once its card texts are in; without, as the page comes.
+ */
+export async function cardsTooTall(page: Page, language?: string): Promise<string[]> {
+  const size = page.viewportSize()!;
+  const walked = Object.keys(sections).filter((section) => sections[section]!.total > 0);
+  const open = async (section: string) => {
+    await openGrid(page, viewQuery(game, listView({ ...EMPTY_VIEW, section, ...(language === undefined ? {} : { lang: language }) })));
+    // The card texts of a language come after the first draw.
+    if (language !== undefined) await expect(page.locator(`.kit-page[data-card-texts="${language}"]`)).toHaveCount(1);
+  };
+  if (language === undefined) await openList(page);
+  else await open(firstSection);
+  const shown = (await page.locator('html').getAttribute('lang')) ?? game.languages[0]!;
+  const listWidth = () => page.evaluate(() => document.getElementById('cards')!.clientWidth);
+  const here = gridColumns(game.grid, await listWidth());
+  const around = size.width - (await listWidth());
+
+  const tooTall = new Map<string, string>();
+  /** Walks down every list on a screen of this width and notes every card that holds more than its frame. */
+  const look = async (width: number) => {
+    for (const section of walked) {
+      if (walked.length > 1) await open(section);
+      await walkList(page, async () => {
+        const over = await page.evaluate(() =>
+          [...document.querySelectorAll<HTMLElement>('.kit-grid__item')].flatMap((item) => {
+            // What the card holds against the room inside its frame.
+            const card = item.querySelector<HTMLElement>('.kit-card');
+            const extra = card ? card.scrollHeight - card.clientHeight : 0;
+            return extra > 0 ? [[item.dataset.cardId ?? '', extra, Math.round(item.clientWidth)] as [string, number, number]] : [];
+          }),
+        );
+        for (const [id, extra, cardWidth] of over) {
+          tooTall.set(`${id}@${width}`, `${language === undefined ? '' : `${language}: `}${cardById(id).name}: ${extra} px too tall in a card ${cardWidth} px wide`);
+        }
+      });
+    }
+  };
+
+  await look(size.width);
+  for (const cardWidth of gridTightWidths(game.grid, shown)) {
+    for (let columns = here.columns; columns >= 1; columns--) {
+      const list = columns * cardWidth + (columns - 1) * GRID_GAP;
+      if (gridColumns(game.grid, list).columns !== columns) continue; // one more column would fit
+      let width = Math.max(320, list + around);
+      await page.setViewportSize({ width, height: size.height });
+      // The space beside the list may differ on that screen.
+      const short = list - (await listWidth());
+      if (short > 0) {
+        width += short;
+        await page.setViewportSize({ width, height: size.height });
+      }
+      if ((await listWidth()) < list) continue; // the page never gets that wide
+      await look(width);
+      break;
+    }
+  }
+  await page.setViewportSize(size);
+  return [...tooTall.values()];
 }

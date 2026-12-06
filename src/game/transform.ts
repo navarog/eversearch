@@ -3,9 +3,11 @@
  *
  * The data repository (everdell-data) holds what the publisher's documents
  * say, field by field, with a source or a reason for every gap. This file
- * turns it into the flat cards the kit wants. It adds nothing of its own and
- * invents no value: a printed field the data does not have is listed under
- * `unknown`, and the site says so.
+ * turns it into the flat cards the kit wants. It invents no value: a printed
+ * field the data does not have is listed under `unknown`, and the site says
+ * so. Two things are the site's own and say so where they are made: the name
+ * of a forest location, which no document gives, and the name of the file of
+ * a card's picture (data/art.json).
  *
  * Plain data in, plain data out: `import.mjs` writes the result to
  * data/cards.json and records the checksum of what it wrote in
@@ -14,6 +16,7 @@
  * is not part of the site.)
  */
 import { COLOUR_TOKENS, KIND_WORDS, cardToken, linkEntries, type LinkEntry } from './relations.ts';
+import { forestName } from './frame/forest.ts';
 
 // ------------------------------------------------- the data repository's shapes
 
@@ -188,6 +191,8 @@ export interface SiteCard {
   unknown?: string[];
   doc: string;
   page?: number;
+  /** The file of the card's picture in public/art/. */
+  picture?: string;
 }
 
 export interface SiteData {
@@ -239,7 +244,11 @@ function lean(card: SiteCard): SiteCard {
   return out as unknown as SiteCard;
 }
 
-export function buildSite(data: DataRepository): SiteData {
+/**
+ * `pictures` is the site's own: for each entry that has one, the name of the file of its picture in
+ * public/art/ (the import reads it from data/art.json).
+ */
+export function buildSite(data: DataRepository, pictures: Readonly<Record<string, string>> = {}): SiteData {
   const { cards: city, promos } = data.city;
   const { cards: other, notes } = data.other;
   const noteOf = (section: string) => notes.find((note) => note.section === section)?.text;
@@ -277,6 +286,7 @@ export function buildSite(data: DataRepository): SiteData {
       unknown,
       doc: card.source.doc,
       page: card.source.page,
+      picture: pictures[card.id],
     });
     links.push({
       id: card.id,
@@ -293,9 +303,12 @@ export function buildSite(data: DataRepository): SiteData {
   for (const card of other) {
     const bigCritter = card.icons.includes('big-critter');
     const note = card.type === 'forest' ? forestNote : card.type === 'visitor' ? visitorNote : bigCritter ? bigCritterNote : undefined;
+    // A forest location has no name in the publisher's documents; the list numbers them. The site names
+    // each by what it gives ("Forest location: 3 berries"), which is what its board shows.
+    const name = card.type === 'forest' ? forestName(siteText(card.text)) : card.name;
     cards.push({
       id: card.id,
-      name: card.name,
+      name,
       game: 'everdell',
       kind: card.type,
       box: card.box,
@@ -311,7 +324,7 @@ export function buildSite(data: DataRepository): SiteData {
     links.push({
       id: card.id,
       game: 'everdell',
-      name: card.name,
+      name,
       text: [card.text, card.foil ?? ''].join('\n'),
       colours: card.mentions,
     });

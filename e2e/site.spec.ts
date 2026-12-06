@@ -3,12 +3,13 @@
  * production build, served under the base path, at a desktop size and at
  * 390×844 (see playwright.config.ts).
  */
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import type { Page } from '@playwright/test';
-import { GRID_GAP, gridColumns, gridTightWidths } from '../src/kit/core/define.ts';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import type { Locator, Page } from '@playwright/test';
+import { gridColumns } from '../src/kit/core/define.ts';
 import { escapeHtml, picturesSavedAhead } from '../src/kit/core/pages.ts';
 import { makeTranslator } from '../src/kit/core/i18n.ts';
-import { OPEN_LICENCES } from '../src/kit/core/sources.ts';
+import { GROUND_DESCRIPTION, GROUND_TEXTS, OPEN_LICENCES } from '../src/kit/core/sources.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
 import { viewQuery } from '../src/kit/core/url.ts';
@@ -17,22 +18,35 @@ import { en } from '../src/kit/i18n/en.ts';
 import {
   ANALYTICS,
   basePath,
+  buildOnly,
+  byModel,
   cardById,
   cardPath,
   cardTranslations,
   cards,
+  cardsOnRecord,
+  cardsTooTall,
   cardsWithPicture,
   expect,
   filters,
   firstCardId,
   firstSection,
   game,
+  listFilters,
+  listQuery,
+  listView,
   listed,
   lists,
+  missedAtTheMiddle,
+  offGround,
+  onGround,
   openFilterPanel,
   openFilters,
   openGrid,
+  openList,
+  pageConfig,
   permitted,
+  pickLanguage,
   pictureField,
   prepareContext,
   resultCount,
@@ -42,28 +56,34 @@ import {
   slugs,
   sorts,
   sources,
+  sourcesOnRecord,
   test,
   walkList,
+  whole,
 } from './fixtures.ts';
 
 const { e2e } = game;
 /**
- * The address of the first list as the app writes it: the plain address, and with the section's name in
- * a game that remembers the section (there the plain address is the site's door).
+ * The address of the list the tests work on, as the app writes it: the plain address; with the section's
+ * name in a game that remembers the section (there the plain address is the site's door); the address
+ * the site names for its whole list, where it names one (`e2e.whole`).
  */
-const firstList = new RegExp(`${(basePath + sectionQuery(firstSection)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+const firstQuery = whole || sectionQuery(firstSection);
+const firstList = new RegExp(`${(basePath + firstQuery).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
+/** The address of a card that was opened from that list: what the list's own address turns on rides along. */
+const cardOnList = (id: string) => new RegExp(`${(cardPath(id) + whole).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
 const known = cardById(e2e.search.id);
 
 test.describe('the grid', () => {
   test('cards render, and the count says how many there are', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     expect(await resultCount(page)).toBe(listed.length);
     await expect(page.locator('.kit-grid__item').first().locator('.kit-card__title a')).toBeVisible();
     await expect(page).toHaveTitle(game.site.name);
   });
 
   test('only the cards near the screen are in the page', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const rendered = await page.locator('.kit-grid__item').count();
     const screens = await page.evaluate(() => document.getElementById('cards')!.getBoundingClientRect().height / window.innerHeight);
     // A list several screens tall is never in the page whole (a short one may be).
@@ -82,64 +102,14 @@ test.describe('the grid', () => {
   test('every card fits its place in the grid', async ({ page }) => {
     // The grid gives each card the same height (grid.cardHeight in the config).
     // Text is cut with an ellipsis; anything else that does not fit would be
-    // cut off without a sign. Raise the height until this passes.
-    await openGrid(page);
-    const size = page.viewportSize()!;
-    const listWidth = () => page.evaluate(() => document.getElementById('cards')!.clientWidth);
-    const here = gridColumns(game.grid, await listWidth());
-    const around = size.width - (await listWidth());
-
-    const tooTall = new Map<string, string>();
-    /**
-     * Walks down the whole list on a screen of this width and notes every card that holds more than its
-     * frame. A game with sections has a list for each of them, and every one is walked.
-     */
-    const look = async (width: number) => {
-      for (const list of lists) {
-        if (lists.length > 1) await openGrid(page, list);
-        await walkList(page, async () => {
-          const over = await page.evaluate(() =>
-            [...document.querySelectorAll<HTMLElement>('.kit-grid__item')].flatMap((item) => {
-              // What the card holds against the room inside its frame.
-              const card = item.querySelector<HTMLElement>('.kit-card');
-              const extra = card ? card.scrollHeight - card.clientHeight : 0;
-              return extra > 0 ? [[item.dataset.cardId ?? '', extra, Math.round(item.clientWidth)] as [string, number, number]] : [];
-            }),
-          );
-          for (const [id, extra, cardWidth] of over) {
-            tooTall.set(`${id}@${width}`, `${cardById(id).name}: ${extra} px too tall in a card ${cardWidth} px wide`);
-          }
-        });
-      }
-    };
-
-    // Looked at on this screen, and on a screen for each card width at which a
-    // card has the least room: the narrowest card, and every width from which
-    // cardHeight gives less. Each in as many columns as this screen has, or in
-    // fewer when cards that wide do not come in that many.
-    await look(size.width);
-    for (const cardWidth of gridTightWidths(game.grid)) {
-      for (let columns = here.columns; columns >= 1; columns--) {
-        const list = columns * cardWidth + (columns - 1) * GRID_GAP;
-        if (gridColumns(game.grid, list).columns !== columns) continue; // one more column would fit
-        let width = Math.max(320, list + around);
-        await page.setViewportSize({ width, height: size.height });
-        // The space beside the list may differ on that screen.
-        const short = list - (await listWidth());
-        if (short > 0) {
-          width += short;
-          await page.setViewportSize({ width, height: size.height });
-        }
-        if ((await listWidth()) < list) continue; // the page never gets that wide
-        await look(width);
-        break;
-      }
-    }
-    expect([...tooTall.values()], 'cards whose content is taller than grid.cardHeight allows').toEqual([]);
+    // cut off without a sign. Raise the height until this passes. Looked at on
+    // this screen and at every card width where the height is tightest; the
+    // other languages of a site that has them are walked in languages.spec.ts.
+    expect(await cardsTooTall(page), 'cards whose content is taller than grid.cardHeight allows').toEqual([]);
   });
 
   test('the walk down the list sees every card and ends with the last one, however much stands under the list', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     // Under the list, something taller than the screen: a long footer, or a part of the site's own.
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('.kit-footer')!.style.minHeight = `${2 * window.innerHeight}px`;
@@ -157,7 +127,7 @@ test.describe('the grid', () => {
   test('nothing is wider than a 320 px screen', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'phone', 'checked once, at the phone size');
     await page.setViewportSize({ width: 320, height: 640 });
-    await openGrid(page);
+    await openList(page);
     await openFilters(page);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0);
@@ -180,7 +150,7 @@ test.describe('the grid when the list moves', () => {
         if (list && !block.isConnected) list.before(block);
       }).observe(document, { childList: true, subtree: true });
     });
-    await page.goto(basePath);
+    await page.goto(basePath + listQuery());
     await expect(page.locator('#cards')).toBeAttached();
     await expect(page.locator('[data-test-block]')).toHaveCount(1);
     // The grid has seen where the list stands now: so far below the screen that few of its rows, or none, are in the page.
@@ -205,7 +175,7 @@ test.describe('the grid when the list moves', () => {
 
 test.describe('search', () => {
   test('a search finds a known card', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', e2e.search.query);
     await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
     expect(await resultCount(page)).toBeLessThan(listed.length);
@@ -214,13 +184,13 @@ test.describe('search', () => {
   });
 
   test('a misspelt search still finds it', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', e2e.typo.query);
     await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.typo.id);
   });
 
   test('a nonsense search shows the empty state, and "clear" brings the cards back', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', e2e.nonsense);
     await expect(page.locator('[data-empty]')).toBeVisible();
     expect(await resultCount(page)).toBe(0);
@@ -233,7 +203,7 @@ test.describe('search', () => {
 
 test.describe('filters', () => {
   test('a filter narrows, the address says so, and Back undoes it', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await openFilters(page);
     const chip = page.locator(`[data-filter="${e2e.filter.id}"] [data-value="${e2e.filter.value}"]`);
     const promised = Number(await chip.locator('.kit-chip__count').textContent());
@@ -251,7 +221,7 @@ test.describe('filters', () => {
   });
 
   test('a filtered view can be shared: the address restores it', async ({ page }) => {
-    const query = `?find=${encodeURIComponent(e2e.search.query)}&${e2e.filter.id}=${e2e.filter.value}`;
+    const query = listQuery(`?find=${encodeURIComponent(e2e.search.query)}&${e2e.filter.id}=${e2e.filter.value}`);
     await page.goto(basePath + query);
     await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
     await openFilters(page);
@@ -259,12 +229,14 @@ test.describe('filters', () => {
       'aria-pressed',
       'true',
     );
-    await expect(page.locator('.kit-badge')).toHaveText('1');
+    // The number on "Filters": this filter, and the ones the list's own address turns on. (A group of
+    // filters has a number of its own, on its button in the panel.)
+    await expect(page.locator('.kit-searchbar .kit-badge')).toHaveText(String(1 + listFilters));
   });
 
   test('a link from before the search text was called "find" opens the same view, and the address says "find"', async ({ page }) => {
     // The address of the first list, as the site writes it, with the search under each name.
-    const list = sectionQuery(firstSection);
+    const list = firstQuery;
     const asked = (name: string) => `${basePath}${list ? `${list}&` : '?'}${name}=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`;
     const shown = () => page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId));
     const ends = (address: string) => new RegExp(`${address.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`);
@@ -294,7 +266,7 @@ test.describe('filters', () => {
   });
 
   test('"clear all" removes every filter', async ({ page }) => {
-    await page.goto(`${basePath}?${e2e.filter.id}=${e2e.filter.value}`);
+    await page.goto(basePath + listQuery(`?${e2e.filter.id}=${e2e.filter.value}`));
     await expect.poll(() => resultCount(page)).toBeLessThan(listed.length);
     await page.locator('.kit-results__clear').click();
     await expect.poll(() => resultCount(page)).toBe(listed.length);
@@ -304,7 +276,7 @@ test.describe('filters', () => {
   test('a number range works from the keyboard and lands in the address', async ({ page }) => {
     const range = filters.find((filter) => filter.kind === 'range');
     test.skip(!range, 'the game has no range filter');
-    await openGrid(page);
+    await openList(page);
     await openFilters(page);
     const low = page.locator(`[data-range="${range!.id}-low"]`);
     test.skip((await low.count()) === 0, 'every card has the same value');
@@ -328,7 +300,7 @@ test.describe('filters', () => {
     test.skip(!(min < max), 'every card has the same value');
 
     // Too high at the top: the slider stops at the highest value and stays in its box.
-    await openGrid(page, `?${range!.id}=${min + 1}..${max + 400}`);
+    await openList(page, `?${range!.id}=${min + 1}..${max + 400}`);
     await openFilters(page);
     await expect(page.locator(`[data-range="${range!.id}-low"]`)).toHaveValue(String(min + 1));
     await expect(page.locator(`[data-range="${range!.id}-high"]`)).toHaveValue(String(max));
@@ -336,16 +308,17 @@ test.describe('filters', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow, 'horizontal overflow in px').toBeLessThanOrEqual(0);
 
-    // Wider than the data on both sides: no filter at all, and nothing to clear.
-    await openGrid(page, `?${range!.id}=${min - 5}..${max + 400}`);
+    // Wider than the data on both sides: no filter at all, and nothing to clear (but what the list's
+    // own address turns on, where the site names one).
+    await openList(page, `?${range!.id}=${min - 5}..${max + 400}`);
     expect(await resultCount(page)).toBe(listed.length);
-    await expect(page.locator('.kit-results__clear')).toHaveCount(0);
+    if (whole === '') await expect(page.locator('.kit-results__clear')).toHaveCount(0);
   });
 
   test('a switch works and lands in the address', async ({ page }) => {
     const toggle = filters.find((filter) => filter.kind === 'toggle');
     test.skip(!toggle, 'the game has no switch');
-    await openGrid(page);
+    await openList(page);
     await openFilters(page);
     await page.locator(`[data-toggle="${toggle!.id}"]`).check();
     await expect(page).toHaveURL(new RegExp(`[?&]${toggle!.id}=1`));
@@ -354,7 +327,7 @@ test.describe('filters', () => {
 
   test('a sort order lands in the address', async ({ page }) => {
     test.skip(sorts.length < 2, 'the game has one sort order');
-    await openGrid(page);
+    await openList(page);
     const second = sorts[1]!.id;
     await page.locator('.kit-results__sort select').selectOption(second);
     await expect(page).toHaveURL(new RegExp(`[?&]sort=${second}`));
@@ -368,13 +341,17 @@ test.describe('groups of filters that fold', () => {
   const texts = game.texts[game.languages[0]!] ?? {};
   const button = (page: Page, id: string) => page.locator(`#kit-filters [data-group="${id}"] > .kit-group__head > button`);
   const body = (page: Page, id: string) => page.locator(`#kit-filters [data-group="${id}"] > .kit-group__body`);
+  /** What the list's own address turns on (`e2e.whole`): nothing, for a site that names none. */
+  const own = listView(EMPTY_VIEW);
+  const ownValues = (filter: (typeof groups)[number]['filters'][number]) =>
+    filter.kind === 'chips' ? (own.chips[filter.id]?.length ?? 0) : filter.kind === 'range' ? (own.ranges[filter.id] ? 1 : 0) : own.toggles[filter.id] ? 1 : 0;
 
   test.beforeEach(() => {
     test.skip(groups.length === 0, 'the game has no groups of filters');
   });
 
   test('a group opens and closes by click and by keyboard, says which it is, and starts closed on a phone', async ({ page }, testInfo) => {
-    await openGrid(page);
+    await openList(page);
     await openFilterPanel(page);
     for (const { group, filters: inside } of groups) {
       const toggle = button(page, group.id);
@@ -389,8 +366,19 @@ test.describe('groups of filters that fold', () => {
       expect((await toggle.boundingBox())!.height, 'big enough for a finger').toBeGreaterThanOrEqual(44);
 
       const first = page.locator(`#kit-filters [data-group="${group.id}"] [data-filter="${inside[0]!.id}"]`);
+      // The mark before the name is a character of the page's font, and no shape made in the style
+      // sheet: a plus while there is more, a minus while the group is open. It is not read out.
+      const mark = toggle.locator('.kit-group__mark');
+      await expect(mark).toHaveAttribute('aria-hidden', 'true');
+      expect(
+        await mark.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return [style.transform, style.rotate, style.borderRightWidth, style.borderBottomWidth, style.backgroundImage, style.clipPath];
+        }),
+      ).toEqual(['none', 'none', '0px', '0px', 'none', 'none']);
       const shut = async () => {
         await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        await expect(mark).toHaveText('+');
         await expect(first).toBeHidden();
         // Closed, nothing of it takes the focus: Tab from the button leaves the group.
         await toggle.focus();
@@ -399,6 +387,7 @@ test.describe('groups of filters that fold', () => {
       };
       const opened = async () => {
         await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        await expect(mark).toHaveText('−');
         await expect(first).toBeVisible();
         expect(
           await body(page, group.id).locator('[data-filter]').evaluateAll((drawn) => drawn.map((filter) => (filter as HTMLElement).dataset.filter)),
@@ -427,15 +416,20 @@ test.describe('groups of filters that fold', () => {
   });
 
   test('a group says how many of its values are chosen, open or closed, and keeps its state over a reload', async ({ page }) => {
-    // One value of the group's first filter, through the address.
+    // One value of the group's first filter, through the address: the first that the list's own
+    // address leaves alone. What that address chooses in the group is counted with it.
     const { group, filters: inside } = groups[0]!;
-    const filter = inside[0]!;
-    const value = filter.kind === 'chips' ? sections[firstSection]!.values[filter.id]![0]! : filter.kind === 'toggle' ? '1' : '';
-    test.skip(filter.kind === 'range', 'the first filter of the first group is a range');
-    await openGrid(page);
+    const filter = inside.find((one) => ownValues(one) === 0);
+    test.skip(!filter, "every filter of the first group is turned on by the list's own address");
+    const value = filter!.kind === 'chips' ? sections[firstSection]!.values[filter!.id]![0]! : filter!.kind === 'toggle' ? '1' : '';
+    test.skip(filter!.kind === 'range', "the first filter of the first group that the list's own address leaves alone is a range");
+    const chosen = inside.reduce((sum, one) => sum + ownValues(one), 0);
+    await openList(page);
     await openFilterPanel(page);
     const toggle = button(page, group.id);
-    await expect(toggle.locator('.kit-badge')).toHaveCount(0);
+    const badge = toggle.locator('.kit-badge');
+    const untouched = () => (chosen === 0 ? expect(badge).toHaveCount(0) : expect(badge).toHaveText(String(chosen)));
+    await untouched();
     const before = (await toggle.getAttribute('aria-expanded')) === 'true';
 
     // The visitor changes the group's state: it is kept, for this site alone.
@@ -443,27 +437,27 @@ test.describe('groups of filters that fold', () => {
     await expect(toggle).toHaveAttribute('aria-expanded', String(!before));
     expect(JSON.parse((await page.evaluate((key) => localStorage.getItem(key), siteKey(game, 'groups')))!)).toEqual({ [group.id]: !before });
 
-    await page.goto(`${basePath}?${filter.id}=${value}`);
+    await page.goto(basePath + listQuery(`?${filter!.id}=${value}`));
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     await openFilterPanel(page);
     await expect(toggle).toHaveAttribute('aria-expanded', String(!before));
-    const badge = toggle.locator('.kit-badge');
-    await expect(badge).toHaveText('1');
-    expect((await badge.getAttribute('aria-label'))?.trim(), 'what a screen reader says for the number').toMatch(/1/);
-    await expect(page.locator('.kit-searchbar .kit-badge')).toHaveText('1');
+    const one = String(1 + chosen);
+    await expect(badge).toHaveText(one);
+    expect((await badge.getAttribute('aria-label'))?.trim(), 'what a screen reader says for the number').toMatch(new RegExp(one));
+    await expect(page.locator('.kit-searchbar .kit-badge')).toHaveText(String(1 + listFilters));
     // The number stays when the group is folded the other way.
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', String(before));
-    await expect(badge).toHaveText('1');
+    await expect(badge).toHaveText(one);
 
     await page.reload();
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     await openFilterPanel(page);
     await expect(toggle).toHaveAttribute('aria-expanded', String(before));
-    await expect(badge).toHaveText('1');
+    await expect(badge).toHaveText(one);
     // "Clear all" takes the number away and leaves the group as it is.
     await page.locator('.kit-results__clear').click();
-    await expect(badge).toHaveCount(0);
+    await untouched();
     await expect(toggle).toHaveAttribute('aria-expanded', String(before));
   });
 });
@@ -473,20 +467,26 @@ test.describe('a filter the site draws itself', () => {
   // The kit still reads it from the address, applies it and clears it, and does not count it on "Filters".
   const facts = sections[firstSection]!;
   const hidden = facts.filters.filter((filter) => filter.hidden);
+  // A hidden filter that the list's own address turns on (`e2e.whole`) is the site's choice of list,
+  // with a control of the site's own. The site puts it back after "Clear all", so it is not narrowed
+  // and cleared here: those steps take the hidden filters that the address leaves alone.
+  const ofList = new Set(new URLSearchParams(whole).keys());
+  const kept = hidden.filter((filter) => ofList.has(filter.id));
+  const free = hidden.filter((filter) => !ofList.has(filter.id));
   const all = prepare(game, cards);
   const count = (view: typeof EMPTY_VIEW) => runView(all, view).cards.length;
   /** The first list with the filter on, at a value that leaves some of its cards and not all of them. */
   const turnedOn = (filter: (typeof hidden)[number]): typeof EMPTY_VIEW | undefined => {
-    const base = { ...EMPTY_VIEW, section: firstSection };
+    const base = listView({ ...EMPTY_VIEW, section: firstSection });
     const lowest = facts.bounds[filter.id]?.[0];
     const views: (typeof EMPTY_VIEW)[] =
       filter.kind === 'chips'
-        ? (facts.values[filter.id] ?? []).map((value) => ({ ...base, chips: { [filter.id]: [value] } }))
+        ? (facts.values[filter.id] ?? []).map((value) => ({ ...base, chips: { ...base.chips, [filter.id]: [value] } }))
         : filter.kind === 'toggle'
-          ? [{ ...base, toggles: { [filter.id]: true } }]
+          ? [{ ...base, toggles: { ...base.toggles, [filter.id]: true } }]
           : lowest === undefined
             ? []
-            : [{ ...base, ranges: { [filter.id]: [lowest, lowest] } }];
+            : [{ ...base, ranges: { ...base.ranges, [filter.id]: [lowest, lowest] } }];
     return views.find((view) => count(view) > 0 && count(view) < listed.length);
   };
 
@@ -495,21 +495,31 @@ test.describe('a filter the site draws itself', () => {
   });
 
   test('it narrows the list from the address and "Clear all" clears it; it has no control in the panel and the "Filters" button does not count it', async ({ page }) => {
-    const narrowing = hidden.flatMap((filter) => {
+    const total = page.locator('[data-result-count]');
+    const badge = page.locator('.kit-searchbar .kit-badge');
+    if (kept.length > 0) {
+      // The list's own: at its address every card is shown, the panel has no control for the filter,
+      // and the number on "Filters" does not count it.
+      await openList(page);
+      await expect(total).toHaveAttribute('data-result-count', String(listed.length));
+      await openFilters(page);
+      for (const filter of kept) await expect(page.locator(`#kit-filters [data-filter="${filter.id}"]`), 'a control in the panel').toHaveCount(0);
+      await (listFilters === 0 ? expect(badge).toHaveCount(0) : expect(badge).toHaveText(String(listFilters)));
+    }
+    const narrowing = free.flatMap((filter) => {
       const view = turnedOn(filter);
       return view ? [{ filter, view }] : [];
     });
-    expect(narrowing.length, 'hidden filters that can narrow the first list').toBeGreaterThan(0);
-    const total = page.locator('[data-result-count]');
-    const badge = page.locator('.kit-searchbar .kit-badge');
+    if (free.length > 0) expect(narrowing.length, 'hidden filters that can narrow the first list').toBeGreaterThan(0);
     for (const { filter, view } of narrowing) {
       // Read from the address and applied: fewer cards than the list has.
       await page.goto(basePath + viewQuery(game, view));
       await expect(total).toHaveAttribute('data-result-count', String(count(view)));
       await openFilters(page);
       await expect(page.locator(`#kit-filters [data-filter="${filter.id}"]`), 'a control in the panel').toHaveCount(0);
-      // The number on "Filters" says how many filters of the panel are on: none.
-      await expect(badge).toHaveCount(0);
+      // The number on "Filters" says how many filters of the panel are on: none (but the ones the
+      // list's own address turns on, where the site names one).
+      await (listFilters === 0 ? expect(badge).toHaveCount(0) : expect(badge).toHaveText(String(listFilters)));
       // "Clear all" clears it with the rest: the whole list, at its own address.
       await page.locator('.kit-results__clear').click();
       await expect(total).toHaveAttribute('data-result-count', String(listed.length));
@@ -518,7 +528,7 @@ test.describe('a filter the site draws itself', () => {
       // With a filter of the panel on as well, the number is one.
       if (e2e.filter.id === filter.id) continue;
       await page.goto(basePath + viewQuery(game, { ...view, chips: { ...view.chips, [e2e.filter.id]: [e2e.filter.value] } }));
-      await expect(badge).toHaveText('1');
+      await expect(badge).toHaveText(String(1 + listFilters));
       expect(new URL(page.url()).searchParams.has(filter.id), 'the hidden filter is still in the address').toBe(true);
     }
   });
@@ -793,14 +803,14 @@ test.describe('sections', () => {
 
 test.describe('card details', () => {
   test('open by click, close with Esc, focus returns to the card', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const id = (await firstCardId(page))!;
     const link = page.locator(`.kit-grid__item[data-card-id="${id}"] a`);
     await link.click();
     const dialog = page.locator('dialog.kit-dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.locator('.kit-card__title')).toHaveText(cardById(id).name);
-    await expect(page).toHaveURL(new RegExp(`${cardPath(id)}$`));
+    await expect(page).toHaveURL(cardOnList(id));
     await expect(page).toHaveTitle(`${cardById(id).name} · ${game.site.name}`);
 
     await page.keyboard.press('Escape');
@@ -810,7 +820,7 @@ test.describe('card details', () => {
   });
 
   test('a press that begins on the card and is let go beside it leaves the details open; a click beside them closes them', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const id = (await firstCardId(page))!;
     await page.locator(`.kit-grid__item[data-card-id="${id}"] a`).click();
     const dialog = page.locator('dialog.kit-dialog');
@@ -824,7 +834,7 @@ test.describe('card details', () => {
     await page.mouse.up();
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
     await expect(dialog).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`${cardPath(id)}$`));
+    await expect(page).toHaveURL(cardOnList(id));
 
     await page.mouse.click(3, 3);
     await expect(dialog).toHaveCount(0);
@@ -840,15 +850,15 @@ test.describe('card details', () => {
       // An id that is a key of the data file and printed on no card: not shown, and the button keeps its side.
       await expect(dialog.locator('.kit-dialog__id')).toHaveCount(0);
       await expect(foot).not.toContainText(known.id);
-      const [whole, button] = [await foot.boundingBox(), await foot.locator('.kit-button').first().boundingBox()];
-      expect(button!.x, 'the button stays on the right').toBeGreaterThan(whole!.x + whole!.width / 2);
+      const [row, button] = [await foot.boundingBox(), await foot.locator('.kit-button').first().boundingBox()];
+      expect(button!.x, 'the button stays on the right').toBeGreaterThan(row!.x + row!.width / 2);
     } else {
       await expect(dialog.locator('.kit-dialog__id')).toContainText(known.id);
     }
   });
 
   test('Back closes the details and Forward opens them again', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const id = (await firstCardId(page))!;
     await page.locator(`.kit-grid__item[data-card-id="${id}"] a`).click();
     const dialog = page.locator('dialog.kit-dialog');
@@ -862,7 +872,8 @@ test.describe('card details', () => {
   });
 
   test('open by address: a real page with its own title and link-preview tags', async ({ page }) => {
-    const response = await page.goto(cardPath(known.id));
+    // The card's own address, on the list the tests work on: closing the card leads there.
+    const response = await page.goto(cardPath(known.id) + listQuery());
     expect(response!.status()).toBe(200);
     const html = await response!.text();
     const title = escapeHtml(`${known.name} · ${game.site.name}`);
@@ -882,7 +893,7 @@ test.describe('card details', () => {
   });
 
   test('the keyboard is enough: Tab to a card, Enter, Esc', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.locator('#kit-search').focus();
     const id = (await firstCardId(page))!;
     const link = page.locator(`.kit-grid__item[data-card-id="${id}"] a`);
@@ -900,25 +911,159 @@ test.describe('card details', () => {
 
   test('icons in card text are pictures with a text alternative', async ({ page }) => {
     await page.goto(cardPath(e2e.iconCard));
-    const icons = page.locator('dialog.kit-dialog .kit-card__text .kit-icon');
+    // An icon is a picture, a picture drawn in the colour of the text, or a word in its place.
+    const icons = page.locator('dialog.kit-dialog .kit-card__text :is(.kit-icon, .kit-icon-word)');
     await expect(icons.first()).toBeVisible();
     const state = () =>
-      icons.evaluateAll((images) =>
-        (images as HTMLImageElement[]).map((image) => ({ alt: image.alt, loaded: image.complete && image.naturalWidth > 0 })),
+      icons.evaluateAll((drawn) =>
+        drawn.map((icon) => {
+          const image = icon instanceof HTMLImageElement ? icon : null;
+          return {
+            // The kit's `Icon` names its token. A card face that draws its marks itself does not.
+            token: (icon as HTMLElement).dataset.icon,
+            alt: image ? image.alt : (icon.getAttribute('aria-label') ?? ''),
+            role: image ? 'img' : icon.getAttribute('role'),
+            words: icon.textContent ?? '',
+            // A picture is there when it has loaded. A word is there as it is; the file of a picture in the
+            // text's colour is looked at below.
+            loaded: image ? image.complete && image.naturalWidth > 0 : true,
+          };
+        }),
       );
     // The pictures arrive a moment after the card: wait for them rather than look once.
     await expect.poll(async () => (await state()).every((icon) => icon.loaded), { message: 'every icon loads' }).toBe(true);
     const found = await state();
     expect(found.length).toBeGreaterThan(0);
     // Where an icon's file is, is the site's business (a site may draw its marks from files of its own):
-    // that each of them loaded is what counts, also for an icon whose file the config names.
-    for (const icon of found) expect(icon.alt).not.toBe('');
+    // that each of them loaded is what counts, also for an icon whose file the config names. What an
+    // icon of the kit's says in place of the picture is the config's; one the card face draws itself
+    // says something, as a picture does.
+    for (const icon of found) {
+      expect(icon.role, `[${icon.token ?? icon.alt}]`).toBe('img');
+      if (icon.token === undefined) {
+        expect(icon.alt, "the text alternative of an icon the card face draws itself").not.toBe('');
+        continue;
+      }
+      const declared = game.icons[icon.token];
+      expect(declared, `the icon [${icon.token}] of the config`).toBeTruthy();
+      expect(icon.alt, `[${icon.token}]`).toBe(declared!.alt);
+      expect(icon.words, `[${icon.token}]`).toBe(declared!.word ?? '');
+    }
+    // A card's text is drawn by the kit's parts or by the face itself, not by both: where one icon names
+    // its token, each does.
+    const namedByKit = found.filter((icon) => icon.token !== undefined).length;
+    expect([0, found.length], 'icons of the text that name their token').toContain(namedByKit);
     await expect(page.locator('.kit-icon-missing')).toHaveCount(0);
+  });
+
+  test('an icon that is a word stands as a chip in the text, and one drawn in the colour of the text follows it in both themes', async ({ page, request }) => {
+    const word = cardWithIcon((icon) => icon.word !== undefined);
+    const ink = cardWithIcon((icon) => icon.ink === true);
+    test.skip(!word && !ink, 'no card text holds an icon that is a word or is drawn in the colour of the text');
+
+    if (word) {
+      const declared = game.icons[word.token]!;
+      await page.goto(cardPath(word.card.id));
+      const chip = page.locator(`dialog.kit-dialog .kit-card__text [data-icon="${word.token}"]`).first();
+      await expect(chip).toBeVisible();
+      await expect(chip).toHaveText(declared.word!);
+      await expect(chip).toHaveAttribute('aria-label', declared.alt);
+      // No picture is asked for, and the chip has the colour of the words around it.
+      expect(await chip.evaluate((element) => element.querySelector('img') === null && !(element instanceof HTMLImageElement))).toBe(true);
+      expect(await chip.evaluate((element) => getComputedStyle(element).color === getComputedStyle(element.parentElement!).color)).toBe(true);
+      // The grid shows it too, and the card keeps its place.
+      await openList(page, `?find=${encodeURIComponent(word.card.name)}`);
+      await expect(page.locator(`.kit-grid__item[data-card-id="${word.card.id}"] [data-icon="${word.token}"]`).first()).toHaveText(declared.word!);
+    }
+
+    if (ink) {
+      const declared = game.icons[ink.token]!;
+      const file = basePath + `icons/${declared.file ?? `${ink.token}.svg`}`;
+      expect((await request.get(file)).status(), file).toBe(200);
+      const colours: string[] = [];
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(cardPath(ink.card.id));
+        await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+        const icon = page.locator(`dialog.kit-dialog .kit-card__text [data-icon="${ink.token}"]`).first();
+        await expect(icon).toBeVisible();
+        await expect(icon).toHaveAttribute('aria-label', declared.alt);
+        const painted = await icon.evaluate((element) => {
+          const style = getComputedStyle(element);
+          return { colour: style.backgroundColor, text: getComputedStyle(element.parentElement!).color, cut: style.maskImage || style.webkitMaskImage };
+        });
+        // The colour of the text fills the icon, and the icon's file cuts its shape out of it.
+        expect(painted.colour, `${scheme}: the icon has the colour of the text`).toBe(painted.text);
+        expect(painted.cut, `${scheme}: the file that gives the shape`).toContain(file);
+        colours.push(painted.colour);
+        // Something is painted, and it is not the whole box: with the file's shape it looks otherwise
+        // than a box filled with the colour, and otherwise than a box with nothing in it.
+        await page.evaluate(() => document.fonts.ready);
+        const asDrawn = await icon.screenshot();
+        const filled = await shotWith(icon, '-webkit-mask: none; mask: none;');
+        const empty = await shotWith(icon, 'background-color: transparent;');
+        expect(asDrawn.equals(filled), `${scheme}: the icon is a box filled with the colour of the text`).toBe(false);
+        expect(asDrawn.equals(empty), `${scheme}: nothing of the icon is painted`).toBe(false);
+      }
+      expect(colours[0], 'the icon has one colour on the light page and another on the dark one').not.toBe(colours[1]);
+      // A system that sets the colours itself takes a box's ground away: the icon is still there.
+      await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' });
+      await page.goto(cardPath(ink.card.id));
+      const forced = page.locator(`dialog.kit-dialog .kit-card__text [data-icon="${ink.token}"]`).first();
+      await expect(forced).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      expect((await forced.screenshot()).equals(await shotWith(forced, 'opacity: 0;')), 'with forced colours nothing of the icon is painted').toBe(false);
+      // The system gives the words of a link a colour of their own. An icon stands in the colour of the
+      // words around it there too: the same icon put into a link, and one more with a colour that a
+      // class of the site might give it.
+      const around = await forced.evaluate((element) => {
+        const link = document.createElement('a');
+        link.href = '#';
+        link.textContent = 'a link';
+        const inLink = element.cloneNode(true) as HTMLElement;
+        const coloured = element.cloneNode(true) as HTMLElement;
+        coloured.style.color = 'rgb(200, 30, 30)';
+        link.append(inLink, coloured);
+        element.after(link);
+        const ground = (icon: Element) => getComputedStyle(icon).backgroundColor;
+        return { words: getComputedStyle(element.parentElement!).color, icon: ground(element), link: getComputedStyle(link).color, inLink: ground(inLink), coloured: ground(coloured) };
+      });
+      expect(around.icon, 'forced colours: the icon has the colour of the words around it').toBe(around.words);
+      expect(around.link, 'forced colours: a link has the colour of the words around it, so this test sees nothing').not.toBe(around.words);
+      expect(around.inLink, 'forced colours: an icon in a link has the colour of the link').toBe(around.link);
+      expect(around.coloured, 'forced colours: an icon that a class gives a colour of its own does not have the colour of the link').toBe(around.link);
+    }
+  });
+
+  test('an icon drawn in the colour of the text is on paper too, where a browser leaves the grounds out', async ({ page }) => {
+    const ink = cardWithIcon((icon) => icon.ink === true);
+    test.skip(!ink, 'no card text holds an icon that is drawn in the colour of the text');
+    // The icon alone on a page that has no ground of its own, printed as a browser prints (the grounds
+    // left out) and once more with the grounds. The icon is a ground and nothing else: what is drawn
+    // on the two pages is the same only where the browser keeps it.
+    const printed = async (how: 'as it is' | 'as any other ground') => {
+      await page.goto(cardPath(ink!.card.id));
+      const icon = page.locator(`dialog.kit-dialog .kit-card__text [data-icon="${ink!.token}"]`).first();
+      await expect(icon).toBeVisible();
+      await icon.evaluate((element, leftOut) => {
+        if (leftOut) element.setAttribute('style', `${element.getAttribute('style') ?? ''}; -webkit-print-color-adjust: economy; print-color-adjust: economy;`);
+        document.body.replaceChildren(element);
+        const bare = document.createElement('style');
+        bare.textContent = 'html, body, html::before, html::after, body::before, body::after { background: none !important; border: 0 !important; box-shadow: none !important; }';
+        document.head.append(bare);
+      }, how === 'as any other ground');
+      return { without: drawnOnPaper(await page.pdf({ printBackground: false })), with: drawnOnPaper(await page.pdf({ printBackground: true })) };
+    };
+    // The measure itself: a ground that the browser may leave out is left out, and the two pages differ.
+    const other = await printed('as any other ground');
+    expect(other.without, 'a ground the browser may leave out is on both pages: this test sees nothing').not.toEqual(other.with);
+    const icon = await printed('as it is');
+    expect(icon.without, 'the icon is not on the page as a browser prints it').toEqual(icon.with);
   });
 
   test('previous and next step through the view without adding history', async ({ page }) => {
     test.skip(listed.length < 2, 'one card only');
-    await openGrid(page);
+    await openList(page);
     const id = (await firstCardId(page))!;
     await page.locator(`.kit-grid__item[data-card-id="${id}"] a`).click();
     const dialog = page.locator('dialog.kit-dialog');
@@ -931,7 +1076,7 @@ test.describe('card details', () => {
 
   test('the arrow keys step through the cards, but not with Alt, Ctrl or Shift held', async ({ page }) => {
     test.skip(listed.length < 2, 'one card only');
-    await openGrid(page);
+    await openList(page);
     const id = (await firstCardId(page))!;
     await page.locator(`.kit-grid__item[data-card-id="${id}"] a`).click();
     const dialog = page.locator('dialog.kit-dialog');
@@ -964,7 +1109,7 @@ test.describe('card details', () => {
 test.describe('the place in the list', () => {
   /** Scrolls a few screens down the list. Skips the test when there is nothing to scroll. */
   async function scrollIntoList(page: Page): Promise<void> {
-    await openGrid(page);
+    await openList(page);
     const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     test.skip(room < 800, 'the whole list fits on about one screen');
     const target = Math.min(2400, room - 300);
@@ -1048,7 +1193,7 @@ test.describe('the place in the list', () => {
   });
 
   test('Back to a longer list returns to the place in it, however short the list left behind', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const room = () => page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     test.skip((await room()) < 800, 'the whole list fits on about one screen');
     // A shorter answer first: one filter value, chosen at the top of the page.
@@ -1185,7 +1330,7 @@ test.describe('the place in the list', () => {
     test(`a reload returns to a place above the list when the site puts something in above it after the first draw (a browser that ${browser})`, async ({ page }) => {
       await asBrowser(page);
       await noteOfTheSite(page, 'under the header');
-      await openGrid(page);
+      await openList(page);
       await expect(page.locator('[data-test-note]')).toHaveCount(1);
       await drawn(page);
       // A place where the list has not begun yet, below where the note went in.
@@ -1222,7 +1367,7 @@ test.describe('the place in the list', () => {
         const notes = where === 'under the list' ? 1 : 2;
         if (notes === 2) await noteOfTheSite(page, 'under the header', 96);
         await noteOfTheSite(page, 'before the footer');
-        await openGrid(page);
+        await openList(page);
         await expect(page.locator('[data-test-note]')).toHaveCount(notes);
         await drawn(page);
         const room = () => page.evaluate(() => Math.round(document.documentElement.scrollHeight - window.innerHeight));
@@ -1279,7 +1424,7 @@ test.describe('the place in the list', () => {
         });
         look.observe(document, { childList: true, subtree: true });
       });
-      await openGrid(page);
+      await openList(page);
       await expect(page.locator('html[data-test-fonts="in"]')).toHaveCount(1);
       await scrollIntoList(page);
       await drawn(page);
@@ -1398,7 +1543,7 @@ test.describe('the place in the list', () => {
 
   test('the link that skips to the cards makes a history entry of its own, and the places around it are kept', async ({ page }) => {
     test.skip(sorts.length < 2, 'the game has one sort order');
-    await openGrid(page);
+    await openList(page);
     const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     test.skip(room < 800, 'the whole list fits on about one screen');
     await page.locator('.kit-skip').focus();
@@ -1446,7 +1591,7 @@ test.describe('the place in the list', () => {
   });
 
   test('a click on a card\'s edge and then Tab goes on from that card, and the page stays where it is', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.evaluate(() => window.scrollTo(0, 1500));
     await drawn(page);
     await drawn(page);
@@ -1479,7 +1624,7 @@ test.describe('the place in the list', () => {
   });
 
   test('Back from the credits page returns to the place in the list', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
     test.skip(room < 800, 'the whole list fits on about one screen');
     // The credits link is in the footer, below the whole list.
@@ -1507,12 +1652,15 @@ test.describe('addresses on a static host', () => {
     await expect(page.locator('[data-not-found]')).toBeVisible();
     await page.locator('[data-not-found] a').click();
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-    await expect(page).toHaveURL(firstList);
+    // The link leads to the plain address. A site that begins a first visit with a part of its cards
+    // (`e2e.whole`) may write the address of that part there: a list of the site, whichever it is.
+    if (whole === '') await expect(page).toHaveURL(firstList);
+    else await expect.poll(() => new URL(page.url()).pathname).toBe(basePath);
   });
 
   test('a card address that no longer exists shows a notice above the grid', async ({ page, watch }) => {
     watch.allow(/404/);
-    const response = await page.goto(`${basePath}card/no-such-card-zz/?${e2e.filter.id}=${e2e.filter.value}`);
+    const response = await page.goto(`${basePath}card/no-such-card-zz/${listQuery(`?${e2e.filter.id}=${e2e.filter.value}`)}`);
     expect(response!.status()).toBe(404);
     await expect(page.locator('[data-not-found]')).toBeVisible();
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
@@ -1523,6 +1671,31 @@ test.describe('addresses on a static host', () => {
   test('a card address without the trailing slash still arrives', async ({ page }) => {
     await page.goto(cardPath(known.id).replace(/\/$/, ''));
     await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(known.name);
+  });
+
+  test('every page names the site icon of the config, and the file is there; a site without one says so and names no file', async ({ page, request }) => {
+    // From the config, not from the kit's function for it: the file it names, none for `false`. A
+    // config that says nothing is a site from before the setting: the kit writes favicon.svg there, and
+    // a step of the site's own may have put another icon in its place, as it could before. Then every
+    // page names one icon, the same one, and that file is there.
+    const said = game.site.icon;
+    const pages = [basePath, cardPath(known.id), `${basePath}credits/`];
+    const named: string[][] = [];
+    for (const address of pages) {
+      const written = await (await request.get(address)).text();
+      named.push([...written.matchAll(/<link rel="icon" href="([^"]*)"/g)].map((match) => match[1]!));
+    }
+    const expected = said === false ? 'data:,' : said === undefined ? named[0]![0] : basePath + said;
+    expect(expected, `the icon ${basePath} names as it is written at build time`).toBeTruthy();
+    pages.forEach((address, index) => expect(named[index], `${address} as it is written at build time`).toEqual([expected]));
+    if (said !== false) {
+      const file = await request.get(expected!);
+      expect(file.status(), expected).toBe(200);
+      expect((await file.body()).length).toBeGreaterThan(0);
+    }
+    // And in the page as the browser has it: one icon, and it stays the one the build wrote.
+    await openList(page);
+    expect(await page.locator('link[rel~="icon"]').evaluateAll((links) => links.map((link) => link.getAttribute('href')))).toEqual([expected]);
   });
 
   test('sitemap.xml lists every card, robots.txt points to it', async ({ request }) => {
@@ -1546,6 +1719,48 @@ test.describe('addresses on a static host', () => {
       const own = groups.filter((group) => group.some((line) => line.toLowerCase() === `user-agent: ${name.toLowerCase()}`));
       expect(own.length, `groups of robots.txt that name ${name}`).toBe(1);
       expect(own[0], `the group that names ${name}`).toContain('Disallow: /');
+    }
+    // The site's note stands above that group, every line of it a comment: no crawler reads it as a rule.
+    const note = game.robots?.note?.trim();
+    const above = robots.slice(0, robots.indexOf('User-agent:')).split('\n').slice(0, -1);
+    expect(above, 'the lines of robots.txt above its first group').toEqual(note ? note.split(/\r?\n/).map((line) => (line.trim() ? `# ${line.trim()}` : '#')) : []);
+  });
+
+  test('what only the build reads is not in the script a visitor is sent', () => {
+    // The crawlers a site names and its note about them stand in src/game/build.ts, which the page does
+    // not import. What the page is told anyway (a notice that names a crawler) is not looked for.
+    const told = JSON.stringify(pageConfig);
+    const names = (buildOnly?.robots?.disallow ?? []).filter((name) => !told.includes(name));
+    const lines = (buildOnly?.robots?.note ?? '').split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== '' && !told.includes(line));
+    // Neither are the files an entry of data/sources.json keeps outside public/ (`original`, `copies`):
+    // the checks read them, and the page is handed the record without them.
+    const kept = [...new Set(sources.flatMap((entry) => [entry.original, ...(entry.copies ?? [])]))].filter((file): file is string => typeof file === 'string' && !told.includes(file));
+    // Nor is how a model made a picture, beyond the model's name: the prompt is in the repository.
+    const prompts = [...new Set(byModel.map((entry) => entry.madeByModel?.prompt))].filter((prompt): prompt is string => typeof prompt === 'string' && prompt.trim() !== '' && !told.includes(prompt));
+    // Nor what the record of a file on a ground holds beside its words and whose the file is (the day
+    // of the decision, what was done to the file): the longer texts of it are looked for.
+    const beside = [
+      ...new Set(sourcesOnRecord.flatMap((entry) => Object.entries(entry.ground ?? {}).flatMap(([key, value]) => (key !== 'words' && key !== 'owner' && typeof value === 'string' && value.trim().length >= 16 ? [value] : [])))),
+    ].filter((value) => !told.includes(value));
+    test.skip(
+      names.length + lines.length + kept.length + prompts.length + beside.length === 0,
+      'the site keeps no crawler and no note in src/game/build.ts, no file outside public/ that an entry names, no prompt of a picture, and nothing more in the record of a file on a ground',
+    );
+    const app = new URL('../dist/app/', import.meta.url);
+    const scripts = readdirSync(app).filter((name) => name.endsWith('.js'));
+    expect(scripts.length, 'scripts in dist/app').toBeGreaterThan(0);
+    const why = 'which stands in src/game/build.ts: something the page loads imports that file, and every visitor is sent it';
+    for (const script of scripts) {
+      const text = readFileSync(new URL(script, app), 'utf8');
+      // A name stands in a script as a text of its own, between quotes; a line of the note inside a longer one.
+      for (const name of names) expect(new RegExp(`["'\`]${name}["'\`]`).test(text), `dist/app/${script} holds the crawler name ${name}, ${why}`).toBe(false);
+      for (const line of lines) expect(text.includes(line), `dist/app/${script} holds "${line}" of the note in robots.txt, ${why}`).toBe(false);
+      const sent = kept.filter((file) => text.includes(file));
+      expect(sent, `dist/app/${script} holds files that entries of data/sources.json keep outside public/: the page is to get the record without "original" and "copies"`).toEqual([]);
+      const asked = prompts.filter((prompt) => text.includes(JSON.stringify(prompt).slice(1, -1)));
+      expect(asked, `dist/app/${script} holds prompts of pictures a model made: the page is to get the record with the model's name and no more of how it was made`).toEqual([]);
+      const more = beside.filter((value) => text.includes(JSON.stringify(value).slice(1, -1)));
+      expect(more, `dist/app/${script} holds more of the record of a file on a ground than its words and whose the file is`).toEqual([]);
     }
   });
 });
@@ -1573,15 +1788,15 @@ test.describe("the site's own parts and its notice", () => {
     await prepareContext(context);
     const plain = await context.newPage();
     await plain.goto(cardPath(known.id));
-    await expect(plain.locator('[data-notice] p:not([data-permission-notice])')).toHaveCount(notice.length);
+    await expect(plain.locator('[data-notice] p:not([data-permission-notice]):not([data-model-notice])')).toHaveCount(notice.length);
     await expect(plain.locator('[data-notice]')).toBeVisible();
     expect(await plain.locator('[data-notice]').evaluate((foot) => foot.getBoundingClientRect().top >= document.querySelector('main')!.getBoundingClientRect().bottom)).toBe(true);
     await context.close();
   });
 
   test("the footer shows the notice paragraph by paragraph with its links, and the site's own links in its row", async ({ page }) => {
-    await openGrid(page);
-    const paragraphs = page.locator('.kit-footer p.kit-footer__notice:not([data-permission-notice])');
+    await openList(page);
+    const paragraphs = page.locator('.kit-footer p.kit-footer__notice:not([data-permission-notice]):not([data-model-notice])');
     await expect(paragraphs).toHaveCount(notice.length);
     for (const [index, pieces] of notice.entries()) {
       await expect(paragraphs.nth(index)).toHaveText(pieces.map((piece) => piece.text).join(''));
@@ -1597,7 +1812,7 @@ test.describe("the site's own parts and its notice", () => {
   });
 
   test('each part of the site stands in its place, once, and stays there while the list changes', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     const declared = ((await page.locator('.kit-page').getAttribute('data-parts')) ?? '').split(' ').filter(Boolean);
     test.skip(declared.length === 0, 'the site has no parts of its own');
 
@@ -1678,7 +1893,7 @@ test.describe("the site's own parts and its notice", () => {
   test('a part can ask the list something else: the address and Back follow', async ({ page }) => {
     // What a part does is the site's; this looks at the one the kit's demo has when its settings are
     // switched on, a suggestion under "No card matches".
-    await page.goto(`${basePath}?find=${e2e.nonsense}`);
+    await page.goto(basePath + listQuery(`?find=${e2e.nonsense}`));
     await expect(page.locator('[data-empty]')).toBeVisible();
     const suggestion = page.locator('[data-part="empty"] [data-demo-suggestion]');
     test.skip((await suggestion.count()) === 0, 'for the demo of the kit with its settings on');
@@ -1693,7 +1908,7 @@ test.describe("the site's own parts and its notice", () => {
 
 test.describe('credits', () => {
   test('the footer leads to the credits page, which lists the assets', async ({ page }) => {
-    await openGrid(page);
+    await openList(page);
     await page.locator('.kit-footer a', { hasText: /credits/i }).first().click();
     await expect(page).toHaveURL(new RegExp(`${basePath}credits/$`));
     await expect(page.locator('[data-credits]')).toBeVisible();
@@ -1706,13 +1921,65 @@ test.describe('credits', () => {
     const response = await page.goto(`${basePath}credits/`);
     const written = await response!.text();
     await expect(page.locator('[data-credits]')).toBeVisible();
-    const shown = await page
-      .locator('[data-credit]')
-      .evaluateAll((items) =>
-        items.map((item) => [(item as HTMLElement).dataset.credit, item.querySelector('[data-credit-line]')?.textContent?.trim() ?? null] as const),
-      );
+    // An asset has its line in its own entry, or shares the line of its group: assets with the same
+    // author, licence and credit line stand together, and the line is there once.
+    const shown = await page.locator('[data-credit]').evaluateAll((items) =>
+      items.map((item) => {
+        const line = item.querySelector('[data-credit-line]') ?? item.closest('[data-credit-group]')?.querySelector('[data-credit-line]');
+        return [(item as HTMLElement).dataset.credit, line?.textContent?.trim() ?? null] as const;
+      }),
+    );
     expect(Object.fromEntries(shown)).toEqual(Object.fromEntries(sources.map((entry) => [entry.file ?? entry.title, entry.credit.trim()])));
     for (const entry of sources) expect(written, 'the page as it is written at build time').toContain(escapeHtml(entry.credit));
+
+    // The groups, from data/sources.json: per kind in the app, over all open files in the page as built.
+    // The pictures a model made stand under their own heading, together where the model, the way it made
+    // them, the line and the ruling are the same; a file shown with permission stands alone. The files on
+    // a ground stand under theirs, together where the author, the owner, the line and the ground are the same.
+    const same = (entry: (typeof sources)[number]) => JSON.stringify([entry.author, entry.licence, entry.licenceUrl, entry.licenceFile, entry.credit]);
+    const sameMaking = (entry: (typeof sources)[number]) => JSON.stringify(['a model', entry.madeByModel!.model, entry.madeByModel!.code === true, entry.credit, entry.permission]);
+    const sameGround = (entry: (typeof sources)[number]) => JSON.stringify(['on a ground', entry.author, entry.ground!.owner, entry.credit, entry.ground!.words]);
+    const groupsOf = (entries: typeof sources, key: (entry: (typeof sources)[number]) => string) => {
+      const groups = new Map<string, string[]>();
+      entries.forEach((entry, at) => {
+        const name = entry.ground ? sameGround(entry) : entry.madeByModel ? sameMaking(entry) : entry.permission ? `alone ${at}` : key(entry);
+        groups.set(name, [...(groups.get(name) ?? []), entry.file ?? entry.title]);
+      });
+      return [...groups.values()];
+    };
+    const expected = groupsOf(sources, (entry) => `${entry.kind} ${same(entry)}`);
+    const together = await page
+      .locator('[data-credit-group]')
+      .evaluateAll((groups) => groups.map((group) => [...group.querySelectorAll('[data-credit]')].map((item) => (item as HTMLElement).dataset.credit)));
+    expect(together.map((group) => group.join('\n')).sort(), 'the assets that stand together').toEqual(expected.filter((group) => group.length > 1).map((group) => group.join('\n')).sort());
+    await expect(page.locator('[data-credit-line]'), 'one line for each asset that stands alone and one for each group').toHaveCount(expected.length);
+    // Each member of a group keeps its title and the way to where it came from. The members are read
+    // from the page in one go: a group may have hundreds, and a question to the page for each is slow.
+    const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+    const members = await page.locator('[data-credit-group] [data-credit]').evaluateAll((items) =>
+      items.map((item) => ({
+        name: (item as HTMLElement).dataset.credit ?? '',
+        text: (item.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        links: [...item.querySelectorAll('a')].map((link) => link.getAttribute('href')),
+      })),
+    );
+    for (const group of together) {
+      for (const member of group) {
+        const entry = sources.find((candidate) => (candidate.file ?? candidate.title) === member)!;
+        expect(shown.filter(([name]) => name === member).length, `the places of ${member} on the credits page`).toBe(1);
+        const place = members.find((candidate) => candidate.name === member)!;
+        expect(place.text, member).toContain(plain(entry.title));
+        if (entry.source !== 'original') expect(place.links.filter((href) => href === entry.source).length, `the way to where ${member} came from`).toBe(1);
+      }
+    }
+    // As built: a line is written once for each group of files that share it.
+    const lines = new Map<string, number>();
+    for (const group of groupsOf(sources, same)) {
+      const credit = escapeHtml(sources.find((entry) => (entry.file ?? entry.title) === group[0])!.credit);
+      lines.set(credit, (lines.get(credit) ?? 0) + 1);
+    }
+    const main = written.slice(written.indexOf('<main'), written.indexOf('</main>'));
+    for (const [credit, times] of lines) expect(main.split(credit).length - 1, `"${credit}" in the page as it is written at build time`).toBe(times);
   });
 
   test('a click on a credit\'s words and then Tab goes on to the next link, and the page stays where it is', async ({ page }) => {
@@ -1729,15 +1996,32 @@ test.describe('credits', () => {
     expect(response!.status()).toBe(200);
     expect(await response!.text()).toContain(`<title>Credits · ${escapeHtml(game.site.name)}</title>`);
     await expect(page.locator('[data-credits]')).toBeVisible();
-    // Every picture on the page loads.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect
-      .poll(() =>
-        page
-          .locator('[data-credits] img')
-          .evaluateAll((images) => (images as HTMLImageElement[]).filter((image) => !(image.complete && image.naturalWidth > 0)).length),
-      )
-      .toBe(0);
+    // Every picture on the page loads. A picture is asked for when it comes near the screen, so the page
+    // is walked from its top to its end, a screen at a time, and each screen waits for its own: a jump to
+    // the end leaves the middle of a long page unasked.
+    const notLoaded = await page.evaluate(async () => {
+      const images = [...document.querySelectorAll<HTMLImageElement>('[data-credits] img')];
+      const loaded = (image: HTMLImageElement) => image.complete && image.naturalWidth > 0;
+      for (let top = 0; top < document.documentElement.scrollHeight; top += window.innerHeight) {
+        window.scrollTo({ top, behavior: 'instant' });
+        const onScreen = images.filter((image) => {
+          const box = image.getBoundingClientRect();
+          return box.bottom > 0 && box.top < window.innerHeight && !image.complete;
+        });
+        await Promise.all(
+          onScreen.map(
+            (image) =>
+              new Promise<void>((done) => {
+                image.addEventListener('load', () => done(), { once: true });
+                image.addEventListener('error', () => done(), { once: true });
+                setTimeout(done, 5000);
+              }),
+          ),
+        );
+      }
+      return images.filter((image) => !loaded(image)).map((image) => image.getAttribute('src'));
+    });
+    expect(notLoaded, 'pictures of the credits page that did not load').toEqual([]);
   });
 
   test('a picture that does not load leaves an empty place on the credits page, not a broken image', async ({ page, watch }) => {
@@ -1762,7 +2046,8 @@ test.describe('files shown with permission, not open', () => {
   // anywhere: each test looks for that too.
   const first = game.languages[0]!;
   const t = makeTranslator(first, [game.texts[first] ?? {}, en]);
-  const open = sources.filter((entry) => !entry.permission);
+  // (A file on a ground names no licence either, and stands in none of the lists that name one.)
+  const open = sources.filter((entry) => !entry.permission && !entry.madeByModel && !entry.ground);
 
   test('the credits page lists them first, under their own heading, with who allowed it and where that is written down, and in no list that names a licence', async ({ page }) => {
     const response = await page.goto(`${basePath}credits/`);
@@ -1815,7 +2100,11 @@ test.describe('files shown with permission, not open', () => {
       expect(notOpen).toContain(escapeHtml(entry.permission!.record));
       expect(rest, `${entry.file} in the list of open files`).not.toContain(line);
     }
-    for (const entry of open) expect(rest).toContain(`<li>${escapeHtml(entry.title)}, ${escapeHtml(entry.author)}, ${escapeHtml(entry.licence!)}`);
+    // An open file is in the other list, alone or among the files it shares its author, licence and line with.
+    const literal = (text: string) => escapeHtml(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const entry of open) {
+      expect(rest).toMatch(new RegExp(`<li>(?:[^<]*; )?${literal(entry.title)}(?:; [^<]*)?, ${literal(entry.author)}, ${literal(entry.licence!)}`));
+    }
   });
 
   test('every notice says that the site shows files that are not open: the pages written at build time, with the way to the credits, and the footer', async ({ page, browser, baseURL }) => {
@@ -1827,7 +2116,7 @@ test.describe('files shown with permission, not open', () => {
       if (permitted.length > 0) expect(notice, `the notice of ${address}`).toContain(sentence);
       else expect(written, address).not.toContain('data-permission-notice');
     }
-    await openGrid(page);
+    await openList(page);
     const said = page.locator('.kit-footer [data-permission-notice]');
     if (permitted.length === 0) {
       await expect(said).toHaveCount(0);
@@ -1863,10 +2152,391 @@ test.describe('files shown with permission, not open', () => {
   });
 });
 
+test.describe('pictures made by a model', () => {
+  // The rule is that a site shows none, and most sites and the demo as it comes show none: each test
+  // looks for that too. A site whose owner has ruled otherwise, on record, says so to every visitor
+  // wherever the kit credits a picture: on the credits page, in every notice, under the picture of a card.
+  const first = game.languages[0]!;
+  const t = makeTranslator(first, [game.texts[first] ?? {}, en]);
+  const nameOf = (entry: (typeof sources)[number]) => entry.file ?? entry.title;
+  const how = (entry: (typeof sources)[number]) => t(entry.madeByModel!.code ? 'credits.model.written' : 'credits.model.generated', { model: entry.madeByModel!.model });
+
+  test("the credits page lists them apart, under their own heading, with the model in an author's place and the ruling they are shown on, and in no list that names a licence", async ({ page }) => {
+    const response = await page.goto(`${basePath}credits/`);
+    const written = await response!.text();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    const apart = page.locator('[data-credits] section[data-model]');
+    if (byModel.length === 0) {
+      await expect(apart).toHaveCount(0);
+      expect(written).not.toContain('data-model');
+      return;
+    }
+    await expect(apart).toHaveCount(1);
+    await expect(apart.locator('h3')).toHaveText(t('credits.model.title'));
+    await expect(apart).toContainText(t('credits.model.intro'));
+    // None stands among the open files, each of which names a licence, or among the files shown with
+    // the permission of their owners; and their list comes before every list that names a licence.
+    const elsewhere = await page.locator('[data-credits] section:not([data-model]) [data-credit]').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.credit));
+    expect(elsewhere.filter((name) => byModel.some((entry) => nameOf(entry) === name)), 'pictures made by a model in another list of the credits').toEqual([]);
+    const order = await page.locator('[data-credits] section').evaluateAll((parts) => parts.map((part) => (part.hasAttribute('data-model') ? 'model' : part.hasAttribute('data-open') ? 'open' : 'permission')));
+    expect(order.slice(0, order.indexOf('model')).includes('open'), `the sections of the credits: ${order.join(', ')}`).toBe(false);
+    // The list is read from the page in one go: a site may show hundreds of such pictures in one group,
+    // and a question to the page for each of them, about what the whole group shares, is too slow.
+    // Each picture's own place, and what stands once in its own entry or in its group's.
+    await expect(apart.locator('[data-credit]')).toHaveCount(byModel.length);
+    const onPage = await apart.evaluate((section) => {
+      const textOf = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const all = (within: Element, selector: string) => [...within.querySelectorAll(selector)];
+      const holders: Element[] = [];
+      const places = all(section, '[data-credit]').map((item) => {
+        const holder = item.querySelector('[data-model-by]') ? item : item.closest('[data-credit-group]');
+        if (holder && !holders.includes(holder)) holders.push(holder);
+        return { name: (item as HTMLElement).dataset.credit ?? '', text: textOf(item), pictures: all(item, 'img').length, shared: holder ? holders.indexOf(holder) : -1 };
+      });
+      const shared = holders.map((holder) => ({
+        by: all(holder, '[data-model-by]').map(textOf),
+        line: all(holder, '[data-credit-line]').map(textOf),
+        ruling: all(holder, '[data-permission-by]').map(textOf),
+        record: all(holder, '[data-permission-record]').map((where) => ({ text: textOf(where), href: where.getAttribute('href'), links: all(where, 'a').map((link) => link.getAttribute('href')) })),
+        text: textOf(holder),
+        words: (holder as HTMLElement).innerText.split(/[^A-Za-z0-9.-]+/),
+      }));
+      return { places, shared };
+    });
+    const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+    for (const entry of byModel) {
+      const name = nameOf(entry);
+      const places = onPage.places.filter((place) => place.name === name);
+      expect(places.length, `the places of ${name} in the list of what a model made`).toBe(1);
+      const place = places[0]!;
+      expect(place.text, name).toContain(plain(entry.title));
+      // A picture has its place for a small copy; an ornament of a style sheet is no file and has none.
+      expect(place.pictures, `the small picture of ${name}`).toBe(entry.file && /\.(svg|png|jpe?g|webp|avif)$/.test(entry.file) ? 1 : 0);
+      // What it shares with the pictures made the same way stands once: in its own entry, or in its group's.
+      const shared = onPage.shared[place.shared];
+      expect(shared, `the entry or the group that says how ${name} was made`).toBeDefined();
+      expect(shared!.by, `how ${name} was made`).toEqual([plain(how(entry))]);
+      expect(shared!.line, `the credit line of ${name}`).toEqual([plain(entry.credit)]);
+      expect(shared!.ruling, `the ruling ${name} is shown on`).toEqual([plain(t('credits.model.ruling', { by: entry.permission!.by }))]);
+      const record = entry.permission!.record;
+      expect(shared!.record.length, `where the ruling for ${name} is written down`).toBe(1);
+      const where = shared!.record[0]!;
+      expect(where.text, name).toContain(plain(t('credits.model.record')));
+      if (record.startsWith('https://')) expect(where.href, name).toBe(record);
+      else {
+        // A file of the repository is not served: the page says where it is, with the way to the repository.
+        expect(where.text, name).toContain(plain(t('credits.permission.file', { file: record })));
+        expect(where.links, name).toEqual([game.site.sourceUrl]);
+      }
+      if (entry.permission!.terms) expect(shared!.text, name).toContain(plain(entry.permission!.terms));
+      // Nothing about it names a licence, and nothing calls its owner's ruling a permission of its owners.
+      expect(OPEN_LICENCES.filter((licence) => shared!.words.includes(licence)), `licences named beside ${name}`).toEqual([]);
+      expect(shared!.text, name).not.toContain(plain(t('credits.permission.by', { by: entry.permission!.by })));
+    }
+    // As the page is written at build time: their own section, after the files shown with permission
+    // and before the open ones, and none of them in the list that follows.
+    const at = written.indexOf('<section data-model>');
+    const end = written.indexOf('</section>', at);
+    expect(at).toBeGreaterThan(-1);
+    const [made, rest] = [written.slice(at, end), written.slice(end, written.indexOf('</main>'))];
+    expect(made).toContain(`<h2>${escapeHtml(t('credits.model.title'))}</h2><p>${escapeHtml(t('credits.model.intro'))}</p>`);
+    expect(rest).toContain(`<h2>${escapeHtml(t('credits.open'))}</h2>`);
+    const literal = (text: string) => escapeHtml(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const entry of byModel) {
+      expect(made).toMatch(new RegExp(`<li>(?:[^<]*; )?${literal(entry.title)}(?:; [^<]*)?, ${literal(how(entry))}\\. ${literal(t('credits.model.ruling', { by: entry.permission!.by }))} \\(`));
+      expect(made).toContain(escapeHtml(entry.permission!.record));
+      expect(made).toContain(escapeHtml(entry.credit));
+      expect(rest, `${nameOf(entry)} in the list of open files`).not.toMatch(new RegExp(`<li>(?:[^<]*; )?${literal(entry.title)}(?:; [^<]*)?, `));
+    }
+  });
+
+  test('every notice says that the site shows pictures made by a model: the pages written at build time, with the way to the credits, and the footer', async ({ page, browser, baseURL }) => {
+    const words = t('footer.model');
+    const sentence = `<p data-model-notice>${escapeHtml(words)} <a href="${basePath}credits/">${escapeHtml(t('footer.credits'))}</a></p>`;
+    for (const address of [basePath, cardPath(known.id), `${basePath}credits/`, `${basePath}no-such-page/`]) {
+      const written = await (await page.request.get(address)).text();
+      const at = written.indexOf('data-notice');
+      const notice = written.slice(at, written.indexOf('</footer>', at));
+      if (byModel.length > 0) expect(notice, `the notice of ${address}`).toContain(sentence);
+      else expect(written, address).not.toContain('data-model-notice');
+    }
+    await openList(page);
+    const said = page.locator('.kit-footer [data-model-notice]');
+    if (byModel.length === 0) {
+      await expect(said).toHaveCount(0);
+      return;
+    }
+    // The site may word the sentence; it may not leave it empty.
+    expect(words.trim(), 'the text footer.model').not.toBe('');
+    await expect(said).toHaveText(words);
+    await expect(said).toBeVisible();
+    // Without scripts the sentence leads to the credits, where the pictures are named.
+    const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+    await prepareContext(context);
+    const plain = await context.newPage();
+    await plain.goto(cardPath(known.id));
+    await plain.locator('[data-notice] [data-model-notice] a').click();
+    await expect(plain).toHaveURL(new RegExp(`${basePath}credits/$`));
+    await expect(plain.locator('section[data-model] h2')).toHaveText(t('credits.model.title'));
+    await expect(plain.locator('section[data-model] li').first()).toBeVisible();
+    await context.close();
+  });
+
+  test("a card's details say under a picture made by a model that a model made it, and under any other picture nothing of the kind", async ({ page }) => {
+    const made = new Set(byModel.map((entry) => entry.file));
+    const fileOf = (card: (typeof cards)[number]) => `public/art/${String(card[pictureField!])}`;
+    const model = cardsWithPicture.find((card) => made.has(fileOf(card)));
+    const other = cardsWithPicture.find((card) => !made.has(fileOf(card)));
+    const words = t('card.picture.model');
+    for (const [card, says] of [[model, true], [other, false]] as const) {
+      if (!card) continue;
+      await page.goto(cardPath(card.id));
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog.locator('img').first()).toBeVisible();
+      if (says) {
+        expect(words.trim(), 'the text card.picture.model').not.toBe('');
+        await expect(dialog).toContainText(words);
+        // The ruling it is shown on is no permission of an owner: the line for such files is not said of it.
+        await expect(dialog).not.toContainText(t('card.picture.permission'));
+      } else await expect(dialog).not.toContainText(words);
+    }
+  });
+});
+
+test.describe('files on a ground: neither a licence nor a permission', () => {
+  // A file that nobody gave a licence for and nobody permitted the site to show, shown by the decision
+  // of the site's owner: its entry names the ground in the place of both. Most sites, and the demo as it
+  // comes, have no such file and say nothing of the kind anywhere: each test looks for that too. And a
+  // site that has taken its files off (`ground: { show: false }` in src/game/build.ts) is held to
+  // having none: not shipped, not asked for, not listed.
+  const first = game.languages[0]!;
+  const t = makeTranslator(first, [game.texts[first] ?? {}, en]);
+  const nameOf = (entry: (typeof sourcesOnRecord)[number]) => entry.file ?? entry.title;
+  const plain = (text: string) => text.replace(/\s+/g, ' ').trim();
+  const literal = (text: string) => escapeHtml(text).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const fileOf = (card: (typeof cards)[number]) => `public/art/${String(card[pictureField!])}`;
+  /** The address of a list that has the card: its section, and its name looked for. */
+  const listWith = (card: (typeof cards)[number]) => basePath + viewQuery(game, listView({ ...EMPTY_VIEW, q: String(card.name), ...(sectionField ? { section: String(card[sectionField]) } : {}) }));
+  /** What the kit says of a file that someone permitted, or that a model made: none of it is said of a file on a ground. */
+  const notSaid = [t('card.picture.permission'), t('credits.permission.title'), t('credits.permission.by', { by: '' }), t('card.picture.model'), t('credits.model.title'), t('credits.model.ruling', { by: '' })].map(plain).filter(Boolean);
+
+  test("the credits page lists them under a heading the site words, each with its credit line and its ground, and in no other list", async ({ page }) => {
+    const response = await page.goto(`${basePath}credits/`);
+    const written = await response!.text();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    const apart = page.locator('[data-credits] section[data-ground]');
+    if (onGround.length === 0) {
+      await expect(apart).toHaveCount(0);
+      expect(written).not.toContain('data-ground');
+      return;
+    }
+    await expect(apart).toHaveCount(1);
+    // The heading and the sentence under it are the site's own texts: the kit has no words for such files.
+    const [title, intro] = [game.texts[first]?.[GROUND_TEXTS.title], game.texts[first]?.[GROUND_TEXTS.intro]];
+    expect([title?.trim() ?? '', intro?.trim() ?? ''], `texts.${first}: "${GROUND_TEXTS.title}" and "${GROUND_TEXTS.intro}"`).not.toContain('');
+    expect(Object.keys(en).filter((key) => key.startsWith('credits.ground') || key.includes('.ground')), 'texts of the kit for the files on a ground').toEqual([]);
+    await expect(apart.locator('h3')).toHaveText(title!);
+    await expect(apart).toContainText(plain(intro!));
+    // What a search engine and a link preview say of this page is the site's too: the kit's sentence
+    // for it speaks of "authors and licences", and these files have no licence.
+    expect(game.texts[first]?.[GROUND_DESCRIPTION]?.trim() ?? '', `texts.${first}: "${GROUND_DESCRIPTION}"`).not.toBe('');
+    expect(written).toContain(`<meta name="description" content="${escapeHtml(t(GROUND_DESCRIPTION, { site: game.site.name }))}">`);
+    expect(written, "the kit's description of the credits page, which speaks of licences").not.toContain(escapeHtml(en[GROUND_DESCRIPTION].replace('{site}', game.site.name)));
+    // None stands under the heading of the files shown with permission, under that of what a model made
+    // or in a list that names a licence; and their list comes before every list that names one.
+    const elsewhere = await page.locator('[data-credits] section:not([data-ground]) [data-credit]').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.credit));
+    expect(elsewhere.filter((name) => onGround.some((entry) => nameOf(entry) === name)), 'files on a ground in another list of the credits').toEqual([]);
+    const order = await page
+      .locator('[data-credits] section')
+      .evaluateAll((parts) => parts.map((part) => (part.hasAttribute('data-ground') ? 'ground' : part.hasAttribute('data-open') ? 'open' : part.hasAttribute('data-model') ? 'model' : 'permission')));
+    expect(order.slice(0, order.indexOf('ground')).includes('open'), `the sections of the credits: ${order.join(', ')}`).toBe(false);
+    expect(order.slice(order.indexOf('ground') + 1).filter((kind) => kind !== 'open'), `the sections of the credits after the files on a ground: ${order.join(', ')}`).toEqual([]);
+    // The list is read from the page in one go: a site may show hundreds of such files in one group.
+    await expect(apart.locator('[data-credit]')).toHaveCount(onGround.length);
+    const onPage = await apart.evaluate((section) => {
+      const textOf = (element: Element) => (element.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const all = (within: Element, selector: string) => [...within.querySelectorAll(selector)];
+      const holders: Element[] = [];
+      const places = all(section, '[data-credit]').map((item) => {
+        const holder = item.querySelector('[data-ground-words]') ? item : item.closest('[data-credit-group]');
+        if (holder && !holders.includes(holder)) holders.push(holder);
+        return { name: (item as HTMLElement).dataset.credit ?? '', text: textOf(item), pictures: all(item, 'img').length, links: all(item, 'a').map((link) => link.getAttribute('href')), shared: holder ? holders.indexOf(holder) : -1 };
+      });
+      const shared = holders.map((holder) => ({
+        line: all(holder, '[data-credit-line]').map(textOf),
+        ground: all(holder, '[data-ground-words]').map(textOf),
+        owner: all(holder, '[data-ground-owner]').map(textOf),
+        text: textOf(holder),
+        words: (holder as HTMLElement).innerText.split(/[^A-Za-z0-9.-]+/),
+        links: all(holder, 'a').map((link) => link.getAttribute('href')),
+      }));
+      return { places, shared };
+    });
+    const licences = sources.flatMap((entry) => (entry.licenceUrl ? [entry.licenceUrl] : []));
+    for (const entry of onGround) {
+      const name = nameOf(entry);
+      const places = onPage.places.filter((place) => place.name === name);
+      expect(places.length, `the places of ${name} in the list of the files on a ground`).toBe(1);
+      const place = places[0]!;
+      expect(place.text, name).toContain(plain(entry.title));
+      expect(place.pictures, `the small picture of ${name}`).toBe(1);
+      expect(place.links.filter((href) => href === entry.source).length, `the way to where ${name} came from`).toBe(1);
+      // What it shares with the files of its group stands once: in its own entry, or in its group's.
+      const shared = onPage.shared[place.shared];
+      expect(shared, `the entry or the group that says on what ground ${name} is shown`).toBeDefined();
+      expect(shared!.line, `the credit line of ${name}`).toEqual([plain(entry.credit)]);
+      expect(shared!.ground, `the ground ${name} is shown on`).toEqual([plain(entry.ground!.words)]);
+      expect(shared!.owner, `whose ${name} is`).toEqual(entry.ground!.owner ? [`© ${plain(entry.ground!.owner)}`] : []);
+      expect(shared!.text, name).toContain(plain(t('credits.by', { author: entry.author })));
+      // Nothing about it names a licence or links to one, and nothing says that someone permitted it.
+      expect(OPEN_LICENCES.filter((licence) => shared!.words.includes(licence)), `licences named beside ${name}`).toEqual([]);
+      expect(shared!.links.filter((href) => href !== null && licences.includes(href)), `links to a licence beside ${name}`).toEqual([]);
+      const own = [entry.credit, entry.ground!.words, entry.title, entry.author, entry.ground!.owner ?? ''].map(plain).join(' ');
+      expect(notSaid.filter((words) => shared!.text.includes(words) && !own.includes(words)), `what is said of ${name} and is true of another kind of file`).toEqual([]);
+    }
+    // As the page is written at build time: their own section under the site's heading, after the files
+    // shown with permission and what a model made, before the open ones, and none of them in another list.
+    const at = written.indexOf('<section data-ground>');
+    const end = written.indexOf('</section>', at);
+    expect(at).toBeGreaterThan(-1);
+    const [before, section, rest] = [written.slice(written.indexOf('<main'), at), written.slice(at, end), written.slice(end, written.indexOf('</main>'))];
+    expect(section).toContain(`<h2>${escapeHtml(title!)}</h2><p>${escapeHtml(intro!)}</p>`);
+    expect(rest).toContain(`<h2>${escapeHtml(t('credits.open'))}</h2>`);
+    expect(rest).not.toContain('<section');
+    for (const entry of onGround) {
+      const owner = entry.ground!.owner ? `, © ${literal(entry.ground!.owner)}` : '';
+      expect(section).toMatch(new RegExp(`<li>(?:[^<]*; )?${literal(entry.title)}(?:; [^<]*)?, ${literal(entry.author)}${owner}<br>${literal(entry.credit)}<br>${literal(entry.ground!.words)}</li>`));
+      const elsewhereWritten = new RegExp(`<li>(?:[^<]*; )?${literal(entry.title)}(?:; [^<]*)?, `);
+      expect(rest, `${nameOf(entry)} in the list of open files`).not.toMatch(elsewhereWritten);
+      expect(before, `${nameOf(entry)} in a list before its own`).not.toMatch(elsewhereWritten);
+    }
+  });
+
+  test("a card's picture on a ground has the site's credit line under it in the list, and the line with the ground after it under the opened card", async ({ page }) => {
+    const grounds = new Map(onGround.map((entry) => [entry.file, entry]));
+    const card = cardsWithPicture.find((one) => grounds.has(fileOf(one)));
+    const other = cardsWithPicture.find((one) => !grounds.has(fileOf(one)));
+    if (other) {
+      // Under any other picture there is nothing of the kind, in a site with such files and in one without.
+      await page.goto(cardPath(other.id));
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog.locator('img').first()).toBeVisible();
+      await expect(dialog.locator('[data-ground]')).toHaveCount(0);
+    }
+    if (!card) {
+      await openList(page);
+      await expect(page.locator('[data-ground]')).toHaveCount(0);
+      return;
+    }
+    const entry = grounds.get(fileOf(card))!;
+    const [credit, words] = [plain(entry.credit), plain(entry.ground!.words)];
+    const src = `${basePath}art/${String(card[pictureField!])}`;
+    // In the list, where the card face draws the picture there: the credit line, short, and not the ground.
+    // The test sees the picture where the card has an <img> of the picture's own file. A face that shows
+    // it some other way (another size of it, a <picture>, a ground of a box) owes the line all the same,
+    // and this test does not look (docs/KIT.md says so).
+    await page.goto(listWith(card));
+    const item = page.locator(`.kit-grid__item[data-card-id="${card.id}"]`);
+    await expect(item).toBeVisible();
+    if ((await item.locator(`img[src="${src}"]`).count()) > 0) {
+      await expect(item, 'the credit line under the picture in the list').toContainText(credit);
+      const line = item.locator('figcaption[data-ground]');
+      // The kit's picture slot: the line as the entry has it, with no word before or after it.
+      if ((await line.count()) > 0) {
+        await expect(line).toHaveAttribute('data-ground', 'grid');
+        expect(plain(await line.innerText())).toBe(credit);
+        await expect(line).toBeVisible();
+      }
+    }
+    // Under the opened card: the line, and the ground after it.
+    // The card is drawn once it has a picture, as in the tests of a permitted picture and of a model's:
+    // how a face of the site's own draws this one (which file, which element) is the site's.
+    await page.goto(cardPath(card.id));
+    const dialog = page.locator('dialog[open]');
+    await expect(dialog.locator('img').first()).toBeVisible();
+    await expect(dialog).toContainText(credit);
+    await expect(dialog).toContainText(words);
+    const line = dialog.locator('figcaption[data-ground]');
+    if ((await line.count()) > 0) {
+      // The kit's picture slot: the picture's own file, with the line right under it.
+      await expect(dialog.locator(`figure:has(> figcaption[data-ground]) img[src="${src}"]`)).toBeVisible();
+      await expect(line).toHaveAttribute('data-ground', 'full');
+      expect(plain(await line.innerText()), 'the line under the picture is the site\'s words and nothing else').toBe(`${credit} ${words}`);
+    }
+    // Nobody permitted it and no model made it: the kit's lines for such pictures are not said of it.
+    const said = plain(await dialog.locator('.kit-card').innerText());
+    expect(notSaid.filter((one) => said.includes(one) && !`${credit} ${words}`.includes(one)), 'what the opened card says and is true of another kind of picture').toEqual([]);
+  });
+
+  test('a site that shows no file on a ground is sent nothing of the code and the styles for them, and one that shows some is', () => {
+    const app = new URL('../dist/app/', import.meta.url);
+    const built = readdirSync(app);
+    const holding = (ending: string, mark: string) => built.filter((name) => name.endsWith(ending) && readFileSync(new URL(name, app), 'utf8').includes(mark));
+    const shown = onGround.length > 0;
+    expect(holding('.js', 'data-ground-words').length > 0, 'the script draws the list and the line of the files on a ground').toBe(shown);
+    expect(holding('.css', 'kit-credits__ground').length > 0, 'the style sheet has the rules for their list').toBe(shown);
+  });
+
+  test('switched off, the files on a ground are not shipped, no page asks for one, the credits list none and the script knows of none', async ({ page, request }) => {
+    test.skip(offGround.length === 0, 'the site has no file on a ground that is switched off');
+    const gone = offGround.map((entry) => basePath + entry.file!.replace(/^public\//, ''));
+    // Not shipped: the address of each answers as any address the site does not have, and the worker saves none.
+    for (const address of gone) {
+      expect((await request.get(address)).status(), address).toBe(404);
+      expect(existsSync(new URL(`../dist/${address.slice(basePath.length)}`, import.meta.url)), `dist/${address.slice(basePath.length)}`).toBe(false);
+    }
+    const worker = await (await request.get(`${basePath}sw.js`)).text();
+    expect(gone.filter((address) => worker.includes(address.slice(basePath.length))), 'files on a ground that sw.js names').toEqual([]);
+    // Not asked for: every address the page asks for on a walk down every list of the site, in the
+    // details of the cards that had such a picture, and on the credits page.
+    const asked: string[] = [];
+    page.on('request', (sent) => asked.push(new URL(sent.url()).pathname));
+    const field = pictureField;
+    const had = field === undefined ? [] : cardsOnRecord.filter((card) => offGround.some((entry) => entry.file === `public/art/${String(card[field])}`));
+    expect(had.length, 'cards whose picture is a file on a ground').toBeGreaterThan(0);
+    for (const list of lists) {
+      await page.goto(basePath + list);
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await walkList(page, async () => {});
+    }
+    for (const card of had.slice(0, 3)) {
+      // The card is whole without its picture: its name, and no place for a picture.
+      expect(Object.keys(cardById(card.id)), `the picture of ${card.id} as the page gets the card`).not.toContain(field);
+      await page.goto(cardPath(card.id));
+      const dialog = page.locator('dialog[open]');
+      await expect(dialog.locator('.kit-card__title')).toHaveText(String(card.name));
+      await expect(dialog.locator('.kit-card__picture')).toHaveCount(0);
+      await expect(dialog.locator('[data-ground]')).toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+    }
+    // Not listed: neither in the page nor in the page as it is written at build time.
+    const response = await page.goto(`${basePath}credits/`);
+    const written = await response!.text();
+    await expect(page.locator('[data-credits]')).toBeVisible();
+    await expect(page.locator('[data-credits] [data-ground]')).toHaveCount(0);
+    for (const entry of offGround) {
+      await expect(page.locator(`[data-credit="${nameOf(entry)}"]`)).toHaveCount(0);
+      expect(written, `the ground of ${nameOf(entry)} in the credits as built`).not.toContain(escapeHtml(entry.ground!.words));
+    }
+    expect(written).not.toContain('data-ground');
+    await page.waitForLoadState('networkidle');
+    expect(asked.filter((path) => gone.includes(path)), 'files on a ground that a page asked for').toEqual([]);
+    // Not known to the script: no file's name, no credit line that is theirs alone, no ground.
+    const app = new URL('../dist/app/', import.meta.url);
+    const kept = sources.map((entry) => entry.credit);
+    for (const script of readdirSync(app).filter((name) => name.endsWith('.js'))) {
+      const text = readFileSync(new URL(script, app), 'utf8');
+      const inScript = (value: string) => text.includes(JSON.stringify(value).slice(1, -1));
+      const found = offGround.flatMap((entry) => [entry.file!.replace(/^public\/art\//, ''), entry.ground!.words, ...(kept.includes(entry.credit) ? [] : [entry.credit])]).filter(inScript);
+      expect([...new Set(found)], `dist/app/${script} knows of files on a ground that are switched off`).toEqual([]);
+    }
+  });
+});
+
 test.describe('theme and looks', () => {
   test('the theme follows the system, can be switched, and is remembered', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
-    await openGrid(page);
+    await openList(page);
     const html = page.locator('html');
     await expect(html).toHaveAttribute('data-theme', 'dark');
     await page.locator('[data-theme-choice="light"]').click();
@@ -1880,7 +2550,7 @@ test.describe('theme and looks', () => {
   for (const theme of ['light', 'dark'] as const) {
     test(`text contrast is AA in the ${theme} theme`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme });
-      await page.goto(`${basePath}?${e2e.filter.id}=${e2e.filter.value}`);
+      await page.goto(basePath + listQuery(`?${e2e.filter.id}=${e2e.filter.value}`));
       await expect(page.locator('.kit-grid__item').first()).toBeVisible();
       await openFilters(page);
       await page.evaluate(() => document.fonts.ready);
@@ -1890,47 +2560,189 @@ test.describe('theme and looks', () => {
   }
 });
 
-test.describe('languages', () => {
-  test('with more than one language: the footer switches, the choice is remembered, addresses stay', async ({ page }) => {
-    test.skip(game.languages.length < 2, 'the game has one language');
-    await openGrid(page);
-    const html = page.locator('html');
-    const started = (await html.getAttribute('lang'))!;
-    expect(game.languages).toContain(started);
-    const other = game.languages.find((language) => language !== started)!;
-    const address = await page.locator('.kit-grid__item .kit-card__title a').first().getAttribute('href');
+test.describe('a browser that gives the page no storage', () => {
+  // A browser may refuse a page its storage, and nothing can be kept then. The page is there all the
+  // same: the kit reads and writes the storage for the theme, the groups of filters, the section, the
+  // language, the answer about visit counting and the places in the list, and each of them does
+  // without. Three forms of it, the first two as Chromium was seen to do it:
+  //  - with all site data blocked, `localStorage` and `sessionStorage` throw where they are named,
+  //    and a service worker is refused when it is registered;
+  //  - in a frame without `allow-same-origin` they throw the same, and so do the cookies and the read
+  //    of `navigator.serviceWorker`;
+  //  - a storage that is there and throws at every call.
+  // The fixtures leave the storage alone here: a site that counts visits asks its question, as it
+  // does of such a visitor.
+  test.use({ consent: 'ask' });
 
-    await page.locator('.kit-footer select').selectOption(other);
-    await expect(html).toHaveAttribute('lang', other);
-    // Texts the game translated show in the new language (where its table has them).
-    const texts = game.texts[other] ?? {};
-    if (texts['filters.button']) await expect(page.locator('[aria-controls="kit-filters"]')).toContainText(texts['filters.button']);
-    if (texts['footer.credits']) await expect(page.locator('.kit-footer a[href$="credits/"]')).toHaveText(texts['footer.credits']);
-    // Addresses keep the names of the first language.
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const byAddress = page.locator(`.kit-grid__item .kit-card__title a[href="${address}"]`);
-    await expect(byAddress).toHaveCount(1);
+  interface Refusal {
+    /** Runs in the page before any script of it. */
+    readonly refuse: () => void;
+    /** What the page then meets, as the test's control reads it. */
+    readonly meets: { readonly storage: string; readonly cookies: string; readonly worker: string };
+  }
+  const refusals: Record<string, Refusal> = {
+    'reading the storage throws and a worker is refused': {
+      refuse: () => {
+        const refused = (what: string) => new DOMException(`${what}: access is denied for this document.`, 'SecurityError');
+        for (const name of ['localStorage', 'sessionStorage']) {
+          Object.defineProperty(window, name, {
+            configurable: true,
+            get() {
+              throw refused(name);
+            },
+          });
+        }
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register = () => Promise.reject(new DOMException('The user denied permission to use Service Worker.', 'NotSupportedError'));
+        }
+      },
+      meets: { storage: 'threw', cookies: 'answered', worker: 'refused' },
+    },
+    'the storage, the cookies and the worker throw where they are named': {
+      refuse: () => {
+        const refused = (what: string) => new DOMException(`${what}: the document is sandboxed.`, 'SecurityError');
+        const throwing = (what: string) => ({
+          configurable: true,
+          get() {
+            throw refused(what);
+          },
+          set() {
+            throw refused(what);
+          },
+        });
+        Object.defineProperty(window, 'localStorage', throwing('localStorage'));
+        Object.defineProperty(window, 'sessionStorage', throwing('sessionStorage'));
+        Object.defineProperty(Document.prototype, 'cookie', throwing('cookie'));
+        Object.defineProperty(Navigator.prototype, 'serviceWorker', throwing('serviceWorker'));
+      },
+      meets: { storage: 'threw', cookies: 'threw', worker: 'threw' },
+    },
+    'every call of the storage throws': {
+      refuse: () => {
+        for (const method of ['getItem', 'setItem', 'removeItem', 'clear', 'key'] as const) {
+          Storage.prototype[method] = () => {
+            throw new DOMException('The operation is insecure.', 'SecurityError');
+          };
+        }
+      },
+      meets: { storage: 'threw', cookies: 'answered', worker: 'answered' },
+    },
+  };
 
-    // A translated card shows its translated name, at the same address.
-    const [id, translated] = Object.entries(cardTranslations(other)).find(([, entry]) => entry.name) ?? [];
-    if (id && translated?.name) {
-      await page.goto(cardPath(id));
-      await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(translated.name);
-      await expect(page).toHaveURL(new RegExp(`${cardPath(id)}$`));
-    } else {
+  for (const [how, { refuse, meets }] of Object.entries(refusals)) {
+    test(`where ${how}, the page is there and works, and what it would keep lasts as long as the page`, async ({ page }) => {
+      await page.addInitScript(refuse);
+      await openList(page);
+      // The control: this browser does refuse what the test says it refuses.
+      const met = await page.evaluate(async (registers) => {
+        const attempt = async (what: () => unknown, refusedAs = 'threw') => {
+          try {
+            await what();
+            return 'answered';
+          } catch {
+            return refusedAs;
+          }
+        };
+        const storages = await Promise.all(['localStorage', 'sessionStorage'].map((name) => attempt(() => (window as unknown as Record<string, Storage>)[name]!.getItem('kit:theme'))));
+        // A worker is asked for only where the test stands in for the browser's answer to that.
+        const worker = registers ? await attempt(() => navigator.serviceWorker.register('sw.js'), 'refused') : await attempt(() => navigator.serviceWorker);
+        return { storage: storages.join(' '), cookies: await attempt(() => document.cookie), worker };
+      }, meets.worker === 'refused');
+      expect(met, 'what the page meets in this browser').toEqual({ ...meets, storage: `${meets.storage} ${meets.storage}` });
+      expect(await resultCount(page)).toBe(listed.length);
+
+      // The theme: switched, for this page.
+      const html = page.locator('html');
+      for (const theme of ['dark', 'light']) {
+        await page.locator(`[data-theme-choice="${theme}"]`).click();
+        await expect(html).toHaveAttribute('data-theme', theme);
+      }
+      // A search and its address.
+      await page.fill('#kit-search', e2e.search.query);
+      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
+      await expect(page).toHaveURL(/[?&]find=/);
+      await page.fill('#kit-search', '');
+      await expect.poll(() => resultCount(page)).toBe(listed.length);
+      await expect(page).not.toHaveURL(/[?&]find=/);
+      // The filters: a group folds and unfolds (which way it stands is kept, where it can be), a chip narrows, Back undoes it.
+      await openFilterPanel(page);
+      const group = page.locator('#kit-filters .kit-group__button').first();
+      if ((await group.count()) > 0) {
+        const open = (await group.getAttribute('aria-expanded')) === 'true';
+        await group.click();
+        await expect(group).toHaveAttribute('aria-expanded', String(!open));
+        await group.click();
+        await expect(group).toHaveAttribute('aria-expanded', String(open));
+      }
+      await openFilters(page);
+      const chip = page.locator(`[data-filter="${e2e.filter.id}"] [data-value="${e2e.filter.value}"]`);
+      await chip.click();
+      await expect(chip).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => resultCount(page)).toBeLessThan(listed.length);
+      await page.goBack();
+      await expect.poll(() => resultCount(page)).toBe(listed.length);
+      // A card, opened and closed.
+      const id = (await firstCardId(page))!;
+      await page.locator(`.kit-grid__item[data-card-id="${id}"] a`).click();
+      const dialog = page.locator('dialog.kit-dialog');
+      await expect(dialog.locator('.kit-card__title')).toHaveText(cardById(id).name);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      // Another section, in a game that has several (one that remembers the section would keep it).
+      const other = Object.keys(sections).find((section) => section !== firstSection && sections[section]!.total > 0);
+      if (other) {
+        await page.locator(`[data-sections] [data-section="${other}"]`).click();
+        await expect.poll(() => resultCount(page)).toBe(sections[other]!.total);
+        await page.locator(`[data-sections] [data-section="${firstSection}"]`).click();
+        await expect.poll(() => resultCount(page)).toBe(listed.length);
+      }
+      // The answer about visit counting, in a game that asks: taken, for this page.
+      const question = page.locator('[data-consent="page"]');
+      if (game.analytics) {
+        await expect(question).toBeVisible();
+        await question.locator('[data-consent-answer="no"]').click();
+        await expect(question).toHaveCount(0);
+      }
+      // Another language, in a game that has several: the pick cannot be kept, so the address carries it.
+      const shown = (await html.getAttribute('lang'))!;
+      const picked = game.languages.find((code) => code !== shown);
+      if (picked) {
+        await pickLanguage(page, picked);
+        await expect(page).toHaveURL(new RegExp(`[?&]lang=${picked}(&|$)`));
+      }
+
+      // The page is left: its places in the list are written then. The event is played first, because
+      // what goes wrong in the last moment of a page is heard by nobody, this test included.
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
+      // Loaded anew, the page is there again. Nothing was kept: the question is asked again, and the
+      // language is the one in the address.
       await page.reload();
-    }
-    await expect(html).toHaveAttribute('lang', other);
-  });
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      expect(await resultCount(page)).toBe(listed.length);
+      if (game.analytics) await expect(question).toBeVisible();
+      if (picked) await expect(html).toHaveAttribute('lang', picked);
+      // And a card by its own address, and the credits.
+      await page.goto(cardPath(known.id));
+      await expect(dialog.locator('.kit-card__title')).toHaveText(known.name);
+      await page.goto(`${basePath}credits/`);
+      await expect(page.locator('[data-credits]')).toBeVisible();
+    });
+  }
 });
 
 test.describe('offline and privacy', () => {
-  test('the site works offline after the first visit', async ({ browser, contextOptions, baseURL }) => {
+  test('the site works offline after the first visit', async ({ browser, contextOptions, baseURL, request }) => {
     test.skip(!game.offline, 'the game switched offline support off');
+    // What the worker saves at once is listed in it, each file once: handed one address twice (a site
+    // icon that is also one of the game's icons) it saves nothing, and nothing below would ever come.
+    const worker = await (await request.get(`${basePath}sw.js`)).text();
+    const saved = JSON.parse(/const PRECACHE = (\[.*?\]);/s.exec(worker)?.[1] ?? 'null') as string[] | null;
+    expect(saved, 'the list of what sw.js saves at once').not.toBeNull();
+    expect(saved!.filter((file, index) => saved!.indexOf(file) !== index), 'files that sw.js is told to save twice').toEqual([]);
     const context = await browser.newContext({ ...contextOptions, baseURL, serviceWorkers: 'allow' });
     await prepareContext(context);
     const page = await context.newPage();
-    await page.goto(basePath);
+    await page.goto(basePath + listQuery());
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
@@ -1960,8 +2772,11 @@ test.describe('offline and privacy', () => {
 
     // While the pictures are few they are all saved ahead: each answers without a network, seen or not.
     const art = new URL('../public/art/', import.meta.url);
+    // (The files on a ground that are switched off are in the repository and not in what is shipped.)
     const pictures = existsSync(art)
-      ? readdirSync(art).map((name) => ({ file: `art/${name}`, bytes: statSync(new URL(name, art)).size }))
+      ? readdirSync(art)
+          .filter((name) => !offGround.some((entry) => entry.file === `public/art/${name}`))
+          .map((name) => ({ file: `art/${name}`, bytes: statSync(new URL(name, art)).size }))
       : [];
     const answers = await page.evaluate(
       (files) => Promise.all(files.map((file) => fetch(file).then((response) => (response.ok ? '' : file), () => file))),
@@ -1977,7 +2792,7 @@ test.describe('offline and privacy', () => {
     const bare = await browser.newContext({ ...contextOptions, baseURL });
     await bare.route(ANALYTICS, (route) => route.abort());
     const asked = await bare.newPage();
-    await asked.goto(basePath);
+    await asked.goto(basePath + listQuery());
     await expect(asked.locator('[data-consent="page"]')).toBeVisible();
     const lower = (await asked.locator('#kit-search').boundingBox())!.y;
     await bare.close();
@@ -1985,7 +2800,7 @@ test.describe('offline and privacy', () => {
     const context = await browser.newContext({ ...contextOptions, baseURL });
     const cutOff = await prepareContext(context);
     const page = await context.newPage();
-    await page.goto(basePath);
+    await page.goto(basePath + listQuery());
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     await expect(page.locator('[data-consent]')).toHaveCount(0);
     expect((await page.locator('#kit-search').boundingBox())!.y, 'the search box stands where it does without the question').toBeLessThan(lower);
@@ -2002,7 +2817,7 @@ test.describe('offline and privacy', () => {
     const open = await browser.newContext({ ...contextOptions, baseURL });
     await prepareContext(open, 'ask');
     const unanswered = await open.newPage();
-    await unanswered.goto(basePath);
+    await unanswered.goto(basePath + listQuery());
     await expect(unanswered.locator('[data-consent="page"]')).toBeVisible();
     await open.close();
   });
@@ -2010,13 +2825,12 @@ test.describe('offline and privacy', () => {
   test('what the site keeps in the browser is kept under its base path', async ({ page }) => {
     // Storage belongs to the host, and GitHub Pages serves every site of an account from one host: a name
     // without the base path is shared with every other site there. The theme is, on purpose, and nothing else.
-    await openGrid(page);
+    await openList(page);
     await page.locator('[data-theme-choice="dark"]').click();
     const language = (await page.locator('html').getAttribute('lang'))!;
     const other = game.languages.find((have) => have !== language);
     if (other) {
-      await page.locator('.kit-footer select').selectOption(other);
-      await expect(page.locator('html')).toHaveAttribute('lang', other);
+      await pickLanguage(page, other);
     }
     await page.reload(); // the places in the list are written when the page is left
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
@@ -2059,12 +2873,14 @@ test.describe('offline and privacy', () => {
         if (own) link.referrerPolicy = own;
         document.querySelector('.kit-footer')!.append(link);
       }, policy);
-    const view = `?find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`;
+    // A search, asked of the list the tests work on, and the address that holds it.
+    const search = `?find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`;
+    const view = listQuery(search);
     const searched = /[?&]find=/;
 
     let followed = 0;
     for (const selector of drawn) {
-      await openGrid(page, view);
+      await openList(page, search);
       await withOwnLink();
       if ((await page.locator(selector).count()) === 0) continue;
       expect(await follow(selector), `the referrer of ${selector}, followed from a view`).toBe(`${origin}/`);
@@ -2077,7 +2893,7 @@ test.describe('offline and privacy', () => {
     await page.keyboard.press('Escape');
     expect(await follow(source)).toBe(`${origin}/`);
     // A link that says for itself what it tells keeps its word.
-    await openGrid(page, view);
+    await openList(page, search);
     await withOwnLink('no-referrer');
     expect(await follow('[data-test-link]')).toBeUndefined();
 
@@ -2093,7 +2909,7 @@ test.describe('offline and privacy', () => {
       await tab.close();
       return told;
     };
-    await openGrid(page, view);
+    await openList(page, search);
     expect(await inNewTab(() => page.locator('.kit-grid__item .kit-card__title a').first().click({ button: 'middle' }))).toBe(`${origin}/`);
     // Nothing has to be done to a link first: the page says it for whatever comes next, also for a
     // page that a script of the site opens, in a new tab or in this one.
@@ -2104,12 +2920,12 @@ test.describe('offline and privacy', () => {
     await page.waitForURL(target);
 
     // A view the visitor typed, not one they arrived with: from the moment the address holds it.
-    await openGrid(page);
+    await openList(page);
     await page.fill('#kit-search', e2e.search.query);
     await expect(page).toHaveURL(searched);
     expect(await follow(source)).toBe(`${origin}/`);
     // And a view the page was reloaded on: the kit writes nothing into such an entry as it starts.
-    await openGrid(page, view);
+    await openList(page, search);
     await page.reload();
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     expect(await follow(source)).toBe(`${origin}/`);
@@ -2121,21 +2937,24 @@ test.describe('offline and privacy', () => {
       "what a link of the kit's tells the next page from an address without a view: the whole address. " +
       'Less, when code of the site has given that link a referrerpolicy of its own ' +
       '(docs/KIT.md, "know what a link tells the next page")';
-    await openGrid(page, view);
+    await openList(page, search);
     await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
     await expect(page.locator('[data-credits]')).toBeVisible();
     const credits = page.url();
     expect(new URL(credits).search).toBe('');
     expect(await follow(source), unmarked).toBe(credits);
-    // The same after the search box is emptied. (In a game that names its section in every list's
-    // address, the list's address still holds that.)
-    await openGrid(page, view);
+    // The same after the search box is emptied. In a game that names its section in every list's
+    // address, and in one whose list has an address of its own (`e2e.whole`), the list's address still
+    // holds that: it is a view, and the next page is told the site alone.
+    await openList(page, search);
     await page.fill('#kit-search', '');
     await expect(page).not.toHaveURL(searched);
     const list = page.url();
-    expect(await follow(source), unmarked).toBe(new URL(list).search === '' ? list : `${origin}/`);
+    const plain = new URL(list).search === '';
+    const sectionLeft = "what a link of the kit's tells the next page while the address still names the section or the list, which is a view: the site alone";
+    expect(await follow(source), plain ? unmarked : sectionLeft).toBe(plain ? list : `${origin}/`);
     // And Back to the view is a view again.
-    await openGrid(page, view);
+    await openList(page, search);
     await page.locator(`.kit-footer__links a[href="${basePath}credits/"]`).click();
     await expect(page.locator('[data-credits]')).toBeVisible();
     await page.goBack();
@@ -2152,7 +2971,7 @@ test.describe('offline and privacy', () => {
       window.addEventListener('popstate', () => heard.first++, true);
       window.addEventListener('popstate', () => heard.plain++);
     });
-    await openGrid(page);
+    await openList(page);
     await page.evaluate(() => window.addEventListener('popstate', () => (window as unknown as { heard: Heard }).heard.late++, true));
     await openFilters(page);
     const chosen = new RegExp(`[?&]${e2e.filter.id}=${e2e.filter.value}(&|$)`);
@@ -2179,7 +2998,7 @@ test.describe('offline and privacy', () => {
         localStorage.setItem('kit:/some-other-site/:consent', 'granted');
         localStorage.setItem('kit:consent', 'granted');
       });
-      await openGrid(page);
+      await openList(page);
       const banner = page.locator('[data-consent]');
       await expect(banner).toBeVisible();
       await page.waitForTimeout(500);
@@ -2195,7 +3014,7 @@ test.describe('offline and privacy', () => {
 
     test('nothing goes to Google before the visitor agrees', async ({ page, watch }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       const banner = page.locator('[data-consent]');
       await expect(banner).toBeVisible();
       await page.fill('#kit-search', e2e.search.query);
@@ -2212,7 +3031,7 @@ test.describe('offline and privacy', () => {
 
     test('after a yes the tag loads, and the answer is remembered', async ({ page, watch }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       await page.locator('[data-consent-answer="yes"]').click();
       await expect.poll(() => watch.analytics.length).toBeGreaterThan(0);
       expect(watch.analytics[0]).toContain(game.analytics!.id);
@@ -2230,12 +3049,13 @@ test.describe('offline and privacy', () => {
     // - It reports a page shown again from the back/forward cache as a page view of the address bar.
     // - It reports every click, with the address it was given.
     // - It reads where the visitor came from (document.referrer) and sends that along with every hit.
+    // - It reads the page's title (document.title) and sends that along with every hit.
     // Its hits go to Google's address for hits and are answered here. It counts them in the page.
     const STAND_IN = `(() => {
       let told = null;
       window.standInHits = 0;
       const hit = (event, address, term) =>
-        fetch("https://www.google-analytics.com/g/collect?n=" + ++window.standInHits + "&en=" + event + "&dl=" + encodeURIComponent(address) + (document.referrer ? "&dr=" + encodeURIComponent(document.referrer) : "") + (term === undefined ? "" : "&ep.search_term=" + encodeURIComponent(term)), { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {});
+        fetch("https://www.google-analytics.com/g/collect?n=" + ++window.standInHits + "&en=" + event + "&dl=" + encodeURIComponent(address) + "&dt=" + encodeURIComponent(document.title) + (document.referrer ? "&dr=" + encodeURIComponent(document.referrer) : "") + (term === undefined ? "" : "&ep.search_term=" + encodeURIComponent(term)), { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {});
       const run = (args) => {
         if (args[0] !== "config") return;
         told = (args[2] && args[2].page_location) || null;
@@ -2266,7 +3086,7 @@ test.describe('offline and privacy', () => {
     type Hit = [event: string, address: string, term?: string];
     /** Answers every request to an analytics host here, the one for the tag with the stand-in, and keeps them all. */
     async function standIn(page: Page) {
-      const sent: { url: string; referer: string | undefined; load: number; n: number; hit: Hit | null; cameFrom: string | null }[] = [];
+      const sent: { url: string; referer: string | undefined; load: number; n: number; hit: Hit | null; cameFrom: string | null; title: string | null }[] = [];
       const tag = {
         sent,
         /** How often the tag was asked for: once for every page load after a yes. */
@@ -2286,7 +3106,7 @@ test.describe('offline and privacy', () => {
         const term = url.searchParams.get('ep.search_term');
         const reported: [string, string] = [url.searchParams.get('en') ?? '', url.searchParams.get('dl') ?? ''];
         const hit: Hit | null = !url.searchParams.has('en') ? null : term === null ? reported : [...reported, term];
-        sent.push({ url: request.url(), referer: request.headers().referer, load: tag.loads, n: Number(url.searchParams.get('n')), hit, cameFrom: url.searchParams.get('dr') });
+        sent.push({ url: request.url(), referer: request.headers().referer, load: tag.loads, n: Number(url.searchParams.get('n')), hit, cameFrom: url.searchParams.get('dr'), title: url.searchParams.get('dt') });
         if (isTag) return route.fulfill({ contentType: 'text/javascript', body: STAND_IN });
         return route.fulfill({ status: 204, body: '' });
       });
@@ -2322,12 +3142,14 @@ test.describe('offline and privacy', () => {
       const tag = await standIn(page);
       const word = encodeURIComponent(e2e.search.query).replace(/%20/g, '+');
       const searched = new RegExp(`[?&]find=${word.replace(/\+/g, '\\+')}(&|$)`);
-      await openGrid(page);
+      await openList(page);
       // The address the tag is told for the list: scheme, host name and path, as the tag puts one together itself.
       const { protocol, hostname, origin } = new URL(page.url());
       const plain = `${protocol}//${hostname}${basePath}`;
       const view = () => new URL(page.url()).search;
-      const loaded = (times: number) => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(times);
+      /** The tag is asked for once more: page loads after the yes are counted as the test goes. */
+      let loads = 0;
+      const loaded = () => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(++loads);
       /** Where the visitor came from, as the stand-in read it for each hit of this page load. */
       const cameFrom = () => tag.sent.filter((request) => request.load === tag.loads && request.hit).map((request) => request.cameFrom);
       const dialog = page.locator('dialog.kit-dialog');
@@ -2336,7 +3158,7 @@ test.describe('offline and privacy', () => {
       await page.fill('#kit-search', e2e.search.query);
       await expect(page).toHaveURL(searched);
       await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
-      await loaded(1);
+      await loaded();
       await expectHits(page, tag, plain, [['page_view', plain]]);
       expect(await page.evaluate(() => (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === 'config'))).toEqual([
         ['config', game.analytics!.id, { page_location: plain }],
@@ -2399,7 +3221,7 @@ test.describe('offline and privacy', () => {
       if (sorted) expect(filtered).toMatch(sorted);
       await page.reload();
       await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await loaded(2);
+      await loaded();
       await expectHits(page, tag, plain, [['page_view', plain]]);
       await expect(page).toHaveURL(filtered);
       // A card of that list, and the next card in its place where the list has one: the kit writes the
@@ -2418,19 +3240,52 @@ test.describe('offline and privacy', () => {
       await expect(page).toHaveURL(filtered);
       await expectHits(page, tag, plain, [['page_view', plain]]);
 
+      // The language, in a game that has more than one. Picked from the list in the header, it is the
+      // visitor's own and the address of the list says nothing of it; a search would be read in the first
+      // language, so there the address names it. Both are written through the browser's own method: the
+      // tag hears of neither.
+      if (game.languages.length > 1) {
+        const shown = (await page.locator('html').getAttribute('lang'))!;
+        const picked = game.languages.find((code) => code !== shown && code !== game.languages[0]) ?? game.languages.find((code) => code !== shown)!;
+        const named = new RegExp(`[?&]lang=${picked}(&|$)`);
+        await pickLanguage(page, picked);
+        await expect(page).toHaveURL(filtered);
+        await page.fill('#kit-search', e2e.search.query);
+        await expect(page).toHaveURL(named);
+        await expectHits(page, tag, plain, [['page_view', plain]]);
+        // That address loaded anew: one page view, of the plain address.
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('lang', picked);
+        await loaded();
+        await expectHits(page, tag, plain, [['page_view', plain]]);
+        // A card by its own address in that language, one the language has a name for where it has any.
+        // The tag reads the page's title with every hit: it is the card's name in the first language.
+        const told = Object.entries(cardTranslations(picked)).find(([, entry]) => entry.name)?.[0] ?? e2e.search.id;
+        await page.goto(`${cardPath(told)}?lang=${picked}`);
+        await expect(dialog).toBeVisible();
+        await expect(page.locator(`.kit-page[data-card-texts="${picked}"]`)).toHaveCount(1);
+        await loaded();
+        const there = `${protocol}//${hostname}${cardPath(told)}`;
+        await dialog.locator('.kit-dialog__body').dispatchEvent('click');
+        await comeBack(page);
+        await expectHits(page, tag, there, [['page_view', there], ['page_view', `${origin}${cardPath(told)}`]]);
+        expect(tag.hits().filter(([event]) => event === 'click'), 'the click it reported').toEqual([['click', there]]);
+        await expect(page.locator('html')).toHaveAttribute('lang', picked);
+      }
+
       // A link from before the search text was called "find": the address bar says "find" before the
       // tag starts, so the tag finds no search in it.
-      const list = sectionQuery(firstSection);
+      const list = firstQuery;
       const asked = (query: string) => `${basePath}${list ? `${list}&` : '?'}${query}`;
       await page.goto(asked(`q=${word}`));
       await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
-      await loaded(3);
+      await loaded();
       await expectHits(page, tag, plain, [['page_view', plain]]);
       await expect(page).toHaveURL(searched);
       // What an address holds that is not the kit's (a mark of where the visitor came from) is passed on as it came.
-      await page.goto(`${basePath}?utm_source=a+letter&find=${word}`);
+      await page.goto(basePath + listQuery(`?utm_source=a+letter&find=${word}`));
       await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
-      await loaded(4);
+      await loaded();
       await expectHits(page, tag, `${plain}?utm_source=a+letter`, [['page_view', `${plain}?utm_source=a+letter`]]);
 
       // Everything a view can put into an address, at once: the section, the search, a filter, each
@@ -2438,29 +3293,33 @@ test.describe('offline and privacy', () => {
       const facts = sections[firstSection]!;
       const drawnBySite = facts.filters.filter((filter) => filter.hidden);
       const fullest =
-        viewQuery(game, {
-          ...EMPTY_VIEW,
-          ...(game.sections ? { section: firstSection } : {}),
-          q: e2e.search.query,
-          sort: sorts.length > 1 ? sorts[1]!.id : null,
-          chips: Object.fromEntries([
-            [e2e.filter.id, [e2e.filter.value]],
-            ...drawnBySite.filter((filter) => filter.kind === 'chips').map((filter) => [filter.id, (facts.values[filter.id] ?? []).slice(0, 1)]),
-          ]),
-          toggles: Object.fromEntries(drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => [filter.id, true as const])),
-          ranges: Object.fromEntries(
-            drawnBySite.flatMap((filter) => {
-              const lowest = facts.bounds[filter.id]?.[0];
-              return filter.kind === 'range' && lowest !== undefined ? [[filter.id, [lowest, lowest] as const]] : [];
-            }),
-          ),
-        }) + `&lang=${game.languages.at(-1)}`;
+        viewQuery(
+          game,
+          // (Asked of the list the tests work on: what its own address turns on is in it too.)
+          listView({
+            ...EMPTY_VIEW,
+            ...(game.sections ? { section: firstSection } : {}),
+            q: e2e.search.query,
+            sort: sorts.length > 1 ? sorts[1]!.id : null,
+            chips: Object.fromEntries([
+              [e2e.filter.id, [e2e.filter.value]],
+              ...drawnBySite.filter((filter) => filter.kind === 'chips').map((filter) => [filter.id, (facts.values[filter.id] ?? []).slice(0, 1)]),
+            ]),
+            toggles: Object.fromEntries(drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => [filter.id, true as const])),
+            ranges: Object.fromEntries(
+              drawnBySite.flatMap((filter) => {
+                const lowest = facts.bounds[filter.id]?.[0];
+                return filter.kind === 'range' && lowest !== undefined ? [[filter.id, [lowest, lowest] as const]] : [];
+              }),
+            ),
+          }),
+        ) + `&lang=${game.languages.at(-1)}`;
       const inFullest = [...new URLSearchParams(fullest).keys()];
       expect(inFullest).toEqual(expect.arrayContaining(['find', e2e.filter.id, 'lang', ...(sorts.length > 1 ? ['sort'] : []), ...drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => filter.id)]));
       // The list asked with all of it, and shown again from the cache.
       await page.goto(`${basePath}${fullest}`);
       await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
-      await loaded(5);
+      await loaded();
       await expectHits(page, tag, plain, [['page_view', plain]]);
       const full = page.url();
       await comeBack(page);
@@ -2470,7 +3329,7 @@ test.describe('offline and privacy', () => {
       // in the same entry, and the tag hears nothing.
       await page.goto(`${cardPath(e2e.search.id)}${fullest}`);
       await expect(dialog).toBeVisible();
-      await loaded(6);
+      await loaded();
       const card = `${protocol}//${hostname}${cardPath(e2e.search.id)}`;
       await expectHits(page, tag, card, [['page_view', card]]);
       await page.keyboard.press('Escape');
@@ -2490,14 +3349,18 @@ test.describe('offline and privacy', () => {
       }, cardPath(e2e.search.id));
       await page.locator('[data-test-link]').click();
       await expect(dialog).toBeVisible();
-      await loaded(7);
+      await loaded();
       await expectHits(page, tag, card, [['page_view', card]]);
       expect(cameFrom()).toEqual([`${origin}/`]);
 
       // Nothing the browser sent to an analytics host holds a parameter of the view or the words of the
       // search: not in the address a hit is about, not in the address the visitor came from. The names
-      // are the config's: the section, every filter, and the kit's own four.
+      // are the config's: the section, every filter, and the kit's own four. And the title sent with a
+      // hit is the page's in the first language, whatever language the page was in: the site's name, or
+      // a card's name as the cards have it, before it.
       const names = [...(game.sections ? [game.sections.id] : []), ...game.filters.map((filter) => filter.id), 'find', 'q', 'sort', 'lang'];
+      const titles = new Set([game.site.name, ...cards.map((one) => `${String(one.name)} · ${game.site.name}`)]);
+      expect(tag.sent.some((request) => request.hit && request.title !== game.site.name), 'a hit with the title of a card').toBe(true);
       expect(tag.sent.length).toBeGreaterThanOrEqual(7 + 9);
       for (const request of tag.sent) {
         const url = new URL(request.url);
@@ -2508,6 +3371,10 @@ test.describe('offline and privacy', () => {
           url.searchParams.delete(key);
           return [new URL(address).search];
         });
+        // (The title is looked at by itself: a card's page is titled with the card's name, which names
+        // the card as the page's address does, and the card the search finds has the word in its name.)
+        if (request.hit) expect(titles, `the title sent with a hit of ${request.hit[1]}`).toContain(request.title);
+        url.searchParams.delete('dt');
         expect(decodeURIComponent(`${url.search} ${queries.join(' ')}`).toLowerCase()).not.toContain(e2e.search.query.toLowerCase());
         // (To another host a browser names the site alone as it is. Kept as a record of what was sent.)
         expect(request.referer).toBe(`${origin}/`);
@@ -2522,7 +3389,7 @@ test.describe('offline and privacy', () => {
       await page.goto(asked(`keyword=${word}`));
       await expect(page.locator('.kit-grid__item').first()).toBeVisible();
       await expect(page.locator('#kit-search')).toHaveValue('');
-      await loaded(8);
+      await loaded();
       await expectHits(page, tag, `${plain}?keyword=${word}`, [
         ['page_view', `${plain}?keyword=${word}`],
         ['view_search_results', `${plain}?keyword=${word}`, e2e.search.query],
@@ -2549,10 +3416,11 @@ test.describe('offline and privacy', () => {
       const from = `${origin}${basePath}?find=${word}`;
       const arrived = `${alone}?q=${word}`;
       await page.goto(arrived, { referer: from });
-      await loaded(9);
+      await loaded();
       const spoken: Hit[] = [['page_view', arrived], ['view_search_results', arrived, e2e.search.query]];
       await expectHits(page, tag, arrived, spoken);
       expect(cameFrom()).toEqual([from, from]);
+      expect(tag.sent.filter((request) => request.load === tag.loads && request.hit).map((request) => request.title), 'the title it read').toEqual(['The stand-in alone', 'The stand-in alone']);
       // The two History methods it wrapped, Back, a link to a place in the page, a return from the cache.
       await page.evaluate(() => {
         history.pushState(null, '', '?step=1');
@@ -2574,9 +3442,90 @@ test.describe('offline and privacy', () => {
       await expectHits(page, tag, arrived, spoken);
     });
 
+    test('a language picked before the answer rides in the address, and the tag that a yes brings learns nothing of it', async ({ page }) => {
+      test.skip(!game.analytics, 'the game does not count visits');
+      test.skip(game.languages.length < 2, 'the game has one language');
+      const tag = await standIn(page);
+      await openList(page);
+      const { protocol, hostname, origin } = new URL(page.url());
+      const plain = `${protocol}//${hostname}${basePath}`;
+      let loads = 0;
+      const loaded = () => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(++loads);
+      const shown = (await page.locator('html').getAttribute('lang'))!;
+      const picked = game.languages.find((code) => code !== shown && code !== game.languages[0]) ?? game.languages.find((code) => code !== shown)!;
+      const named = new RegExp(`[?&]lang=${picked}(&|$)`);
+
+      // Picked while the question stands: the pick is kept nowhere, so the address carries it. Loaded
+      // anew, the page arrives with `lang` in its address. Nothing has been asked of an analytics host.
+      await pickLanguage(page, picked);
+      await expect(page).toHaveURL(named);
+      await page.reload();
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await expect(page.locator('html')).toHaveAttribute('lang', picked);
+      await expect(page).toHaveURL(named);
+      expect(tag.sent.map((request) => request.url), 'requests to an analytics host before the answer').toEqual([]);
+
+      // Yes. The tag is told the address the page arrived with, without the language, once. The answer
+      // keeps the pick and takes `lang` out of the address through the browser's own method: the tag,
+      // which wraps the History methods when it starts, hears of no change.
+      await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
+      await loaded();
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+      await expect(page).not.toHaveURL(named);
+      await expect(page.locator('html')).toHaveAttribute('lang', picked);
+      expect(await page.evaluate(() => (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === 'config'))).toEqual([
+        ['config', game.analytics!.id, { page_location: plain }],
+      ]);
+
+      // A search in that language: the address names the language again, and the tag hears nothing.
+      // The page shown again from the back/forward cache: the tag reads the address bar, which is
+      // without the view, the language with it, for that moment.
+      await page.fill('#kit-search', e2e.search.query);
+      await expect(page).toHaveURL(named);
+      const held = page.url();
+      await comeBack(page);
+      await expectHits(page, tag, plain, [['page_view', plain], ['page_view', `${origin}${basePath}`]]);
+      await expect(page).toHaveURL(held);
+      // That address loaded anew, the answer kept: one page view, of the plain address.
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', picked);
+      await loaded();
+      await expectHits(page, tag, plain, [['page_view', plain]]);
+
+      // Nothing the browser sent to an analytics host names the language: not the address a hit is
+      // about, not the address the visitor came from, and the title is the site's in its first language.
+      expect(tag.sent.filter((request) => request.hit).length, 'the hits looked at: the page view after the yes, the return from the cache, the page loaded anew').toBeGreaterThanOrEqual(3);
+      for (const request of tag.sent) {
+        expect(decodeURIComponent(request.url), 'a request to an analytics host').not.toMatch(/[?&]lang=/);
+        if (request.hit) expect(request.title, `the title sent with a hit of ${request.hit[1]}`).toBe(game.site.name);
+        expect(request.referer).toBe(`${origin}/`);
+      }
+
+      // The stand-in alone, on a page of this host that the kit is not in, with a language in its
+      // address: it reports the address as it stands. (Above it was shown none. A stand-in that could
+      // not tell of one would pass for a guard that works.)
+      const alone = `${origin}${basePath}the-stand-in-alone/`;
+      await page.route(
+        (url) => url.pathname === new URL(alone).pathname,
+        (route) =>
+          route.fulfill({
+            contentType: 'text/html',
+            body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The stand-in alone</title><link rel="icon" href="data:,"></head><body>
+              <script>window.dataLayer = [["config", "G-ALONE"]];</script>
+              <script src="https://www.googletagmanager.com/gtag/js?id=G-ALONE"></script></body></html>`,
+          }),
+      );
+      const arrived = `${alone}?lang=${picked}`;
+      await page.goto(arrived);
+      await loaded();
+      await expectHits(page, tag, arrived, [['page_view', arrived]]);
+      await comeBack(page);
+      await expectHits(page, tag, arrived, [['page_view', arrived], ['page_view', arrived]]);
+    });
+
     test('on a first visit the question stands in the page before the list, and covers nothing', async ({ page }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       const question = page.locator('[data-consent]');
       await expect(question).toBeVisible();
       const found = await page.evaluate(() => {
@@ -2589,16 +3538,27 @@ test.describe('offline and privacy', () => {
           return at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top;
         };
         const follows = (other: Element) => Boolean(asked.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
+        // What a site puts between the header and the search box: the choice of sections, its part above the search.
+        const own = [...document.querySelectorAll('[data-sections], [data-part="aboveSearch"]')];
         return {
+          'it stands right under the header': document.querySelector('.kit-header')!.nextElementSibling === asked,
           'the search box comes after it': follows(search),
           'the list comes after it': follows(list),
+          "the choice of sections and the site's part above the search that come before it": own.filter((part) => !follows(part)).length,
+          'those of them that begin above its end': own.filter((part) => part.getBoundingClientRect().top < box.bottom).length,
           'cards and search box it lies over': [search, ...document.querySelectorAll('.kit-grid__item')].filter(meets).length,
           'it is inside the screen': box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0,
         };
       });
+      // The question is the first thing under the header: it is asked once, of everyone, about the whole
+      // site, and what belongs to one list (the sections, a part of the site's) comes after it. A site
+      // that puts something of its own behind the header puts it into the place above the search.
       expect(found).toEqual({
+        'it stands right under the header': true,
         'the search box comes after it': true,
         'the list comes after it': true,
+        "the choice of sections and the site's part above the search that come before it": 0,
+        'those of them that begin above its end': 0,
         'cards and search box it lies over': 0,
         'it is inside the screen': true,
       });
@@ -2615,9 +3575,132 @@ test.describe('offline and privacy', () => {
       expect(widths[0]).toBe(widths[1]);
     });
 
+    test('from a phone held sideways to a desk, each answer of the question stands on one line, inside the question', async ({ page }) => {
+      test.skip(!game.analytics, 'the game does not count visits');
+      // Where the row of the answers stands beside the question it is as narrow as its words (with the
+      // kit's English ones from 568 to 646 px). An answer of two words must not break in two there:
+      // the row has all the room of the line below. Narrower than 480 px the row has a line to itself
+      // and may give way: what holds there is asked of every language, in languages.spec.ts. The widths
+      // are set here, whatever the screen of the test.
+      await openList(page);
+      const question = page.locator('[data-consent="page"]');
+      await expect(question).toBeVisible();
+      const height = page.viewportSize()!.height;
+      const wrong: string[] = [];
+      let looked = 0;
+      for (let width = 480; width <= 1280; width += 8) {
+        await page.setViewportSize({ width, height });
+        const seen = await question.evaluate((box) => {
+          const frame = box.getBoundingClientRect();
+          return [...box.querySelectorAll<HTMLElement>('[data-consent-answer]')].map((answer) => {
+            const words = document.createRange();
+            words.selectNodeContents(answer);
+            const at = answer.getBoundingClientRect();
+            return {
+              said: (answer.textContent ?? '').trim(),
+              lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
+              past: Math.max(0, frame.left - at.left, at.right - frame.right, frame.top - at.top, at.bottom - frame.bottom),
+            };
+          });
+        });
+        looked += seen.length;
+        for (const answer of seen) {
+          if (answer.lines !== 1) wrong.push(`${width} px: "${answer.said}" stands on ${answer.lines} lines`);
+          if (answer.past > 0.5) wrong.push(`${width} px: "${answer.said}" reaches ${Math.round(answer.past)} px out of the question`);
+        }
+      }
+      expect(looked, 'two answers at each of 101 widths').toBe(202);
+      expect(wrong).toEqual([]);
+    });
+
+    test('on a first visit the groups of filters and the links of the credits are hit at their middle and work, at the width of this screen and at one between a desk and a phone', async ({ page, isMobile }) => {
+      test.skip(!game.analytics, 'the game does not count visits');
+      // The question unanswered, at 1280 px and at 1000 px on the desktop and at 390 px on the phone: at
+      // a width in between a page is laid out as at neither end, and the question stands where it has the room.
+      const own = page.viewportSize()!;
+      for (const width of isMobile ? [own.width] : [own.width, 1000]) {
+        await page.setViewportSize({ width, height: own.height });
+        await openList(page);
+        const question = page.locator('[data-consent]');
+        await expect(question).toBeVisible();
+        await openFilterPanel(page);
+        // Each group opens and closes under the question, and its mark says which.
+        const groups = page.locator('#kit-filters .kit-group__button');
+        for (let at = 0; at < (await groups.count()); at++) {
+          const group = groups.nth(at);
+          for (let turn = 0; turn < 2; turn++) {
+            const open = (await group.getAttribute('aria-expanded')) === 'true';
+            await group.click();
+            await expect(group, `${width} px: a click on a group of filters`).toHaveAttribute('aria-expanded', String(!open));
+            await expect(group.locator('.kit-group__mark')).toHaveText(open ? '+' : '−');
+          }
+        }
+        const onList = await missedAtTheMiddle(page, '[data-consent-answer], #kit-filters .kit-group__button, #kit-filters .kit-group__mark');
+        expect(onList.missed, `${width} px, the list: something lies over these`).toEqual([]);
+        expect(onList.tried, `${width} px: the two answers, and the button and the mark of each group`).toBe(2 + 2 * (await groups.count()));
+        await expect(question, 'the question is still asked').toBeVisible();
+
+        await page.goto(basePath + 'credits/');
+        await expect(page.locator('[data-credits]')).toBeVisible();
+        await expect(question).toBeVisible();
+        const links = await page.locator('[data-credits] a[href]').count();
+        const onCredits = await missedAtTheMiddle(page, '[data-consent-answer], [data-credits] a[href]');
+        expect(onCredits.missed, `${width} px, the credits: something lies over these`).toEqual([]);
+        expect(onCredits.tried, `${width} px: the two answers and every link of the credits`).toBe(2 + links);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px: the credits are no wider than the screen`).toBe(true);
+        // In a site that shows pictures made by a model, what says so on this page: the heading of their
+        // list, the line of each entry or group, and the sentence of the footer's notice.
+        if (byModel.length > 0) {
+          const notes = '[data-credits] [data-model] h3, [data-credits] [data-model] [data-model-by], .kit-footer [data-model-notice]';
+          const said = await missedAtTheMiddle(page, notes);
+          expect(said.missed, `${width} px, the credits: something lies over what is said of pictures made by a model`).toEqual([]);
+          expect(said.tried, `${width} px: the heading, a line for each entry or group, and the notice's sentence`).toBe(await page.locator(notes).count());
+          expect(said.tried).toBeGreaterThanOrEqual(3);
+        }
+        // In a site that shows files on a ground, what is said of them: on this page the heading of their
+        // list, and whose each is, its line and its ground; then the line under such a picture in the
+        // list and under the opened card, with the question still unanswered above them.
+        if (onGround.length > 0) {
+          const notes = '[data-credits] [data-ground] h3, [data-credits] [data-ground] [data-ground-owner], [data-credits] [data-ground] [data-credit-line], [data-credits] [data-ground] [data-ground-words]';
+          const said = await missedAtTheMiddle(page, notes);
+          expect(said.missed, `${width} px, the credits: something lies over what is said of the files on a ground`).toEqual([]);
+          expect(said.tried, `${width} px: the heading, and the line and the ground of each entry or group`).toBe(await page.locator(notes).count());
+          expect(said.tried).toBeGreaterThanOrEqual(3);
+          const pictured = cardsWithPicture.find((card) => onGround.some((entry) => entry.file === `public/art/${String(card[pictureField!])}`));
+          if (pictured) {
+            await page.goto(basePath + viewQuery(game, listView({ ...EMPTY_VIEW, q: String(pictured.name), ...(sectionField ? { section: String(pictured[sectionField]) } : {}) })));
+            await expect(page.locator(`.kit-grid__item[data-card-id="${pictured.id}"]`)).toBeVisible();
+            await expect(question).toBeVisible();
+            // In the list the whole card is its link: what is hit at the middle of the line is that card
+            // (the line itself, or the card's link over it), and a click there opens the card.
+            const inList = page.locator(`.kit-grid__item[data-card-id="${pictured.id}"] figcaption[data-ground]`);
+            if ((await inList.count()) > 0) {
+              const hit = await inList.first().evaluate((line) => {
+                line.scrollIntoView({ block: 'center', behavior: 'instant' });
+                const box = line.getClientRects()[0]!;
+                const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+                const there = document.elementFromPoint(x, y);
+                return { x, y, card: there?.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId ?? null, question: there?.closest('[data-consent]') !== null && there !== null };
+              });
+              expect(hit, `${width} px, the list: the middle of the line under a picture on a ground`).toMatchObject({ card: pictured.id, question: false });
+              await page.mouse.click(hit.x, hit.y);
+              await expect(page.locator('dialog[open]'), `${width} px: a click on the line opens the card`).toHaveAttribute('data-card-id', pictured.id);
+            }
+            // The opened card lies over the page, as every opened card does: its own line is not covered.
+            await page.goto(cardPath(pictured.id));
+            const opened = 'dialog[open] figcaption[data-ground], dialog[open] [data-ground-words]';
+            await expect(page.locator('dialog[open] .kit-card')).toBeVisible();
+            const under = await missedAtTheMiddle(page, opened);
+            expect(under.missed, `${width} px, the opened card: something lies over the line under its picture`).toEqual([]);
+            expect(under.tried, `${width} px: the line under the picture of the opened card, and the ground in it`).toBe(await page.locator(opened).count());
+          }
+        }
+      }
+    });
+
     test('an answer with a pointer leaves the focus on the part that follows the question: not in the search box, and not on nothing', async ({ page, hasTouch }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       const no = page.locator('[data-consent="page"] [data-consent-answer="no"]');
       // A tap where the screen is touched, a click elsewhere.
       if (hasTouch) await no.tap();
@@ -2680,9 +3763,9 @@ test.describe('offline and privacy', () => {
       });
     }
 
-    test('the keyboard gets to the question before the search box, and an answer from it goes on to the search box', async ({ page }) => {
+    test('the keyboard gets to the question before the search box, the sections and a part of the site, and an answer from it goes on to the search box', async ({ page }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       await expect(page.locator('[data-consent]')).toBeVisible();
       const stops: string[] = [];
       for (let presses = 0; presses < 12 && !['an answer', 'the search box'].includes(stops.at(-1) ?? ''); presses++) {
@@ -2691,11 +3774,14 @@ test.describe('offline and privacy', () => {
           await page.evaluate(() => {
             const at = document.activeElement;
             if (at?.hasAttribute('data-consent-answer')) return 'an answer';
+            if (at?.closest('[data-sections]')) return 'a choice of section';
+            if (at?.closest('[data-part]')) return "a part of the site's";
             return at?.id === 'kit-search' ? 'the search box' : (at?.tagName.toLowerCase() ?? 'nothing');
           }),
         );
       }
       expect(stops.at(-1), `Tab from the top of the page stops at: ${stops.join(', ')}`).toBe('an answer');
+      expect(stops.filter((stop) => stop === 'a choice of section' || stop === "a part of the site's"), 'stops before the question that belong to one list').toEqual([]);
       await page.keyboard.press('Enter');
       await expect(page.locator('[data-consent]')).toHaveCount(0);
       await expect(page.locator('#kit-search')).toBeFocused();
@@ -2703,7 +3789,7 @@ test.describe('offline and privacy', () => {
 
     test('opened again from the footer the question is a dialog: Esc leaves the answer, an answer closes it, the focus returns', async ({ page }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       await page.locator('[data-consent-answer="no"]').click();
       await expect(page.locator('[data-consent]')).toHaveCount(0);
       const kept = () => page.evaluate((name) => localStorage.getItem(name), siteKey(game, 'consent'));
@@ -2740,7 +3826,7 @@ test.describe('offline and privacy', () => {
 
     test('a click on the reopened question itself, on its edge or between its parts, is no answer and leaves it open; a click beside it closes it', async ({ page }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       await page.locator('[data-consent-answer="no"]').click();
       await expect(page.locator('[data-consent]')).toHaveCount(0);
       const kept = () => page.evaluate((name) => localStorage.getItem(name), siteKey(game, 'consent'));
@@ -2795,7 +3881,7 @@ test.describe('offline and privacy', () => {
 
     test('opened from the footer before it was answered, the question in the page stays, and the page behind the dialog does not move', async ({ page }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       const inPage = page.locator('[data-consent="page"]');
       await expect(inPage).toBeVisible();
       // Where the list begins in the page, whatever the browser does to keep what is on screen in place.
@@ -2823,7 +3909,7 @@ test.describe('offline and privacy', () => {
 
     test('a yes after a no in the same visit counts from then on', async ({ page, watch }) => {
       test.skip(!game.analytics, 'the game does not count visits');
-      await openGrid(page);
+      await openList(page);
       // Google's own switch for this page: while it is true, a loaded tag sends nothing.
       const stopped = () => page.evaluate((id) => (window as unknown as Record<string, unknown>)[`ga-disable-${id}`], game.analytics!.id);
       await page.locator('[data-consent-answer="no"]').click();
@@ -2839,7 +3925,7 @@ test.describe('offline and privacy', () => {
       const own = `_ga_${game.analytics!.id.replace(/^G-/, '')}`;
       const cookies = () => page.evaluate(() => document.cookie.split('; ').map((cookie) => cookie.split('=')[0]).filter(Boolean).toSorted());
       const leave = (names: string[]) => page.evaluate((all) => all.forEach((name) => (document.cookie = `${name}=GA1.1.1.2; path=/; max-age=3600`)), names);
-      await openGrid(page);
+      await openList(page);
       // As an earlier yes left them, with another site of the host that counts as well and a cookie that is nobody's business here.
       await leave(['_ga', own, '_ga_OTHERSITE1', 'kept']);
       expect(await cookies()).toEqual(['_ga', '_ga_OTHERSITE1', own, 'kept'].toSorted());
@@ -2867,7 +3953,7 @@ test.describe('offline and privacy', () => {
         },
         [siteKey(game, 'consent'), siteKey(game, 'consent-date'), given(days! + 1)],
       );
-      await openGrid(page);
+      await openList(page);
       const question = page.locator('[data-consent]');
       await expect(question).toBeVisible();
       await page.waitForTimeout(500);
@@ -2951,6 +4037,49 @@ async function creditWords(page: Page): Promise<{ x: number; y: number }> {
     const box = element.getClientRects()[0]!;
     return { x: box.left + Math.min(box.width / 2, 24), y: box.top + box.height / 2 };
   });
+}
+
+/** The first card of the list whose text holds an icon of the wanted kind, with the icon's token. */
+function cardWithIcon(wanted: (icon: (typeof game.icons)[string]) => boolean): { card: (typeof listed)[number]; token: string } | undefined {
+  const iconFields = Object.entries(game.fields).flatMap(([key, def]) => (def.kind === 'text' && def.icons ? [key] : []));
+  for (const card of listed) {
+    for (const key of iconFields) {
+      const token = [...String(card[key] ?? '').matchAll(/\[([A-Za-z0-9_-]+)\]/g)].map((match) => match[1]!).find((name) => game.icons[name] && wanted(game.icons[name]!));
+      if (token) return { card, token };
+    }
+  }
+  return undefined;
+}
+
+/** What a printed page draws: the content of each stream of the PDF, unpacked. Its dates and ids are left out. */
+function drawnOnPaper(pdf: Buffer): string[] {
+  const text = pdf.toString('latin1');
+  const drawn: string[] = [];
+  for (let at = text.indexOf('stream\n'); at >= 0; at = text.indexOf('stream\n', at)) {
+    const end = text.indexOf('endstream', at);
+    const packed = Buffer.from(text.slice(at + 7, end), 'latin1');
+    try {
+      drawn.push(inflateSync(packed).toString('latin1'));
+    } catch {
+      drawn.push(packed.toString('latin1'));
+    }
+    at = end + 9;
+  }
+  return drawn;
+}
+
+/** A picture of one element as it stands, with some of its own styles set otherwise for the moment. */
+async function shotWith(element: Locator, styles: string): Promise<Buffer> {
+  const before = await element.evaluate((node, own) => {
+    const kept = node.getAttribute('style') ?? '';
+    node.setAttribute('style', `${kept}; ${own}`);
+    return kept;
+  }, styles);
+  try {
+    return await element.screenshot();
+  } finally {
+    await element.evaluate((node, kept) => node.setAttribute('style', kept), before);
+  }
 }
 
 /**

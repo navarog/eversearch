@@ -1,0 +1,1413 @@
+{
+  "note": "The pictures of the 48 critters and constructions of Everdell's base game, as the site shows them: for each card what was done to its picture, and its files in public/art/ with their size and SHA-256. Written by a tool that is not in this repository, from records that are not public; `npm run art:make` reads this file, holds the files to it and writes their entries in data/sources.json. Do not edit. A picture is the picture panel of the printed card, cut out by a program and unchanged in its middle (`size`, in px, with the panel at the print's place and scale), with the picture extended around it to the size of the whole card: \"model\" by an image-editing model all round, \"model-part\" by the model in a part of the extended area and by mirroring and blurring the card's own art in the rest, \"mirror\" by mirroring and blurring alone. `extended` is the share of the picture that is extension, `byModel` the share of the extension that the model painted, `resampled` whether the model's answer was scaled and shifted by a program so that its picture lies on the printed one. `face` is the round piece of the paired critter's picture that stands at the foot of a construction: cut by a program from the critter's card (`of`), made smaller, and mirrored where the print shows it mirrored. `banner` is the measure for the light edge of a construction's banner (below).",
+  "model": {
+    "name": "Qwen/Qwen-Image-Edit-2511",
+    "licence": "Apache-2.0",
+    "use": "extends the picture around the printed panel; the panel itself is not its work"
+  },
+  "size": [
+    733,
+    1024
+  ],
+  "widths": [
+    280,
+    400,
+    733
+  ],
+  "quality": 82,
+  "counts": {
+    "model": 34,
+    "model-part": 9,
+    "mirror": 5
+  },
+  "bytes": {
+    "280": 727396,
+    "400": 1129004,
+    "733": 2374606,
+    "faces": 150192,
+    "all": 4381198
+  },
+  "banner": {
+    "measure": "On the picture of 733 px, of the pixels within 5 px of the banner's box (above it, under it and at its left end): the share that stands less than 1.25:1 from the banner's brown #825233 (contrast as WCAG works it out).",
+    "rule": "A banner gets a thin light edge where that share is more than 0.5.",
+    "limit": 0.5,
+    "edged": [
+      "base:crane",
+      "base:lookout",
+      "base:palace",
+      "base:post-office"
+    ]
+  },
+  "cards": {
+    "base:architect": {
+      "edges": "model-part",
+      "extended": 0.593,
+      "byModel": 0.738,
+      "resampled": true,
+      "files": {
+        "architect-280.webp": {
+          "width": 280,
+          "bytes": 13788,
+          "sha256": "c54dc637dfb88f3e9f729372bd91fbf93802752f240312df61f1c841cae78bad"
+        },
+        "architect-400.webp": {
+          "width": 400,
+          "bytes": 20724,
+          "sha256": "1d42ab61d8a0b41ed0f50d60a2871b70e7d9611236a30229e24457c0d337f735"
+        },
+        "architect-733.webp": {
+          "width": 733,
+          "bytes": 43192,
+          "sha256": "ad42036a725022774980cfa2f126f6bcb337068ee2b4a5992f058f9e13f3ad89"
+        }
+      }
+    },
+    "base:bard": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "bard-280.webp": {
+          "width": 280,
+          "bytes": 18704,
+          "sha256": "3fb2e7accb4b74f5f45686158cb229b30d774ee47fa35b0676aa8dff708690c1"
+        },
+        "bard-400.webp": {
+          "width": 400,
+          "bytes": 29294,
+          "sha256": "fdcb8ce09624d2814e07f196bc42a10817dfe2797902af64c44bed4879098654"
+        },
+        "bard-733.webp": {
+          "width": 733,
+          "bytes": 59064,
+          "sha256": "87d54aa988187a5056bcaceaf88d04af0c1683d0a2cb05b05a0a468d8d5c0a20"
+        }
+      }
+    },
+    "base:barge-toad": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "barge-toad-280.webp": {
+          "width": 280,
+          "bytes": 15344,
+          "sha256": "d0780542aa97fc9335256741cefe7bec1625bb4bc41afe6bf55e5cef4c4fbf60"
+        },
+        "barge-toad-400.webp": {
+          "width": 400,
+          "bytes": 23992,
+          "sha256": "567259f3d35488e4138e0eae3ffbb19044a2af640d8440241dd41d8df4f5f34e"
+        },
+        "barge-toad-733.webp": {
+          "width": 733,
+          "bytes": 49888,
+          "sha256": "02eda712a95e06cf89b22b4c87fd07e88bc3b12629822c901e7565d2fc27f572"
+        }
+      }
+    },
+    "base:chip-sweep": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "chip-sweep-280.webp": {
+          "width": 280,
+          "bytes": 14524,
+          "sha256": "0f64963f67211a47c556463ddbca7d9f02d47159faa97b5852d8d9db4fcf58f8"
+        },
+        "chip-sweep-400.webp": {
+          "width": 400,
+          "bytes": 22142,
+          "sha256": "2aa4fd351f58cc78e9165c784133cb322397f6cab6e4162708a00a2cc4499585"
+        },
+        "chip-sweep-733.webp": {
+          "width": 733,
+          "bytes": 48686,
+          "sha256": "833014c123d84c3233d4b9dc8f0f717b918daab899d1fe0bff4a2f8fb5e28fdb"
+        }
+      }
+    },
+    "base:doctor": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": true,
+      "files": {
+        "doctor-280.webp": {
+          "width": 280,
+          "bytes": 13576,
+          "sha256": "b7cfb7e9ca1b53a9bd2e73c6409a77fe03d2c846ff7619ad47c1bbe7ad7ec244"
+        },
+        "doctor-400.webp": {
+          "width": 400,
+          "bytes": 20230,
+          "sha256": "be9e19d13ca276b0f25800b2e67ed52b5145de84fa144209fd867d3b4d8c0a78"
+        },
+        "doctor-733.webp": {
+          "width": 733,
+          "bytes": 41746,
+          "sha256": "45cfe2d182b974f7cda8c6b9f888be93dddb8dc1621bbc2f574bfd3bd67e4fca"
+        }
+      }
+    },
+    "base:fool": {
+      "edges": "model-part",
+      "extended": 0.593,
+      "byModel": 0.641,
+      "resampled": true,
+      "files": {
+        "fool-280.webp": {
+          "width": 280,
+          "bytes": 15364,
+          "sha256": "c2457d6e98f8c48976037f23cd42e1eb989f36aff5cfe592d07a063d41534085"
+        },
+        "fool-400.webp": {
+          "width": 400,
+          "bytes": 23824,
+          "sha256": "c1e460ae02a64220495e4c1bf95d726fe929ab3993f6f80dc8aca110ceb68bc6"
+        },
+        "fool-733.webp": {
+          "width": 733,
+          "bytes": 51246,
+          "sha256": "4a7ef8da12df226870d6cddcfa6cd11e90e2342eb0acdc0db22d3a9b68ccbc8b"
+        }
+      }
+    },
+    "base:historian": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "historian-280.webp": {
+          "width": 280,
+          "bytes": 8866,
+          "sha256": "72eeaa9d66b9eda83bf9910ba0bf45522a602bdfa067c9852fa6368873a94771"
+        },
+        "historian-400.webp": {
+          "width": 400,
+          "bytes": 13830,
+          "sha256": "e9a4a6ed61608cedad0aee48d53e07f0db464ed563035941125f3fb8974f4b82"
+        },
+        "historian-733.webp": {
+          "width": 733,
+          "bytes": 29202,
+          "sha256": "5c3f09cb125877b40077950b9947517cf49554917e1afa3ce009d837e132e1cb"
+        }
+      }
+    },
+    "base:harvester": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "harvester-280.webp": {
+          "width": 280,
+          "bytes": 14786,
+          "sha256": "01ade7f6e629ecd5f4f6ba29b30eb9c83a108430bec0d9b1a0f2d914a40f60d9"
+        },
+        "harvester-400.webp": {
+          "width": 400,
+          "bytes": 21950,
+          "sha256": "55bc00057c546879f55e6c6ed974e6675c93b8552209d6c227235cf83c253a73"
+        },
+        "harvester-733.webp": {
+          "width": 733,
+          "bytes": 45790,
+          "sha256": "d783e92bd4a47c3e86423274440cdc0f954ea46f15a7930f87f08c1608dcbc88"
+        }
+      }
+    },
+    "base:innkeeper": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "innkeeper-280.webp": {
+          "width": 280,
+          "bytes": 15802,
+          "sha256": "ed25395ffff3a6818e0a027a6dbd55c6f1124217098e351f1007d7fc789252ab"
+        },
+        "innkeeper-400.webp": {
+          "width": 400,
+          "bytes": 24958,
+          "sha256": "1fa499897977a2bd6b8fd2946cc6744efea98922fd75a269697389f717dcbde0"
+        },
+        "innkeeper-733.webp": {
+          "width": 733,
+          "bytes": 50356,
+          "sha256": "3716f49379a91613c22efafc60586edd684b29812588ca408a5bfec553ad5cb1"
+        }
+      }
+    },
+    "base:judge": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 0.998,
+      "resampled": false,
+      "files": {
+        "judge-280.webp": {
+          "width": 280,
+          "bytes": 16320,
+          "sha256": "9f5826f31f3d43216551063fa208e21c5803d00e70718e0684464a5b440aa9dd"
+        },
+        "judge-400.webp": {
+          "width": 400,
+          "bytes": 25298,
+          "sha256": "83fe7b6d9716cc8120ed87fb27bbe3c87f271468b66c6cb6059af60dc2657eaf"
+        },
+        "judge-733.webp": {
+          "width": 733,
+          "bytes": 54446,
+          "sha256": "ca5080ee1d577d7e817e942718581c571c8fa376d1be85daecd2c6a4b4868ff3"
+        }
+      }
+    },
+    "base:king": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "king-280.webp": {
+          "width": 280,
+          "bytes": 17818,
+          "sha256": "9e78b3f9ea4f673afc926e62e0d4d1a547aae3ba4492c8e4b252c45795b57586"
+        },
+        "king-400.webp": {
+          "width": 400,
+          "bytes": 27660,
+          "sha256": "024d1339bf798cd5ec50f8878bfee439bbd5e14653716bd9cb5849976f233a99"
+        },
+        "king-733.webp": {
+          "width": 733,
+          "bytes": 59860,
+          "sha256": "6bb2e23505a1121371e258c557335b3cd8ebec02a8c3398f719774704b5982ed"
+        }
+      }
+    },
+    "base:miner-mole": {
+      "edges": "mirror",
+      "extended": 0.593,
+      "byModel": 0,
+      "resampled": false,
+      "files": {
+        "miner-mole-280.webp": {
+          "width": 280,
+          "bytes": 10376,
+          "sha256": "fbe2725768716bbcf1d5f4387a5203333e345f8d64fc0cfcf5ebce601351923a"
+        },
+        "miner-mole-400.webp": {
+          "width": 400,
+          "bytes": 15802,
+          "sha256": "f191f652aff55a9f4e5745c6c54c12e241839c87c9abaf53d126f0575fce624d"
+        },
+        "miner-mole-733.webp": {
+          "width": 733,
+          "bytes": 32110,
+          "sha256": "ac755ec8b08630e02979da932842b6d38a73249ccf9c064242f2c26da11ebd75"
+        }
+      }
+    },
+    "base:monk": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "monk-280.webp": {
+          "width": 280,
+          "bytes": 16374,
+          "sha256": "3e5bd1d38f6b677edc3cd0a256cb63d1ea19d6be1a6152031f9e7daf27873849"
+        },
+        "monk-400.webp": {
+          "width": 400,
+          "bytes": 25592,
+          "sha256": "1aef19db9a6a229d21164cc9312561ad79698273ae9225de4f887a3deb686c1d"
+        },
+        "monk-733.webp": {
+          "width": 733,
+          "bytes": 53218,
+          "sha256": "ba0b63002c36389bce2e819f8b552ac7d471191e26c0c4ed0af83bd054a01f2f"
+        }
+      }
+    },
+    "base:peddler": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "peddler-280.webp": {
+          "width": 280,
+          "bytes": 15286,
+          "sha256": "e93b4317aca8557314737e40befecef1eb8ae73e0848a50effcc89dad67fb14c"
+        },
+        "peddler-400.webp": {
+          "width": 400,
+          "bytes": 23582,
+          "sha256": "46e1e2c8f39b6710df3fbfa0e5b90d473fc45b2e9757f2aa2c62e2c2bfd3820d"
+        },
+        "peddler-733.webp": {
+          "width": 733,
+          "bytes": 51742,
+          "sha256": "6cad87f1052d14f4d70d1275c3c212106402ab9fb9212def98c889755cbee13e"
+        }
+      }
+    },
+    "base:postal-pigeon": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "postal-pigeon-280.webp": {
+          "width": 280,
+          "bytes": 18904,
+          "sha256": "f7a56ad0da68ee00fbfe4f8c9d826cf2a168da2abcaa7e03c5ff61f5ed05d934"
+        },
+        "postal-pigeon-400.webp": {
+          "width": 400,
+          "bytes": 29262,
+          "sha256": "637dd660d48cf947cf9d60d454c5e491dac0fa6ef5fa0c8b94f488db04998e7d"
+        },
+        "postal-pigeon-733.webp": {
+          "width": 733,
+          "bytes": 60800,
+          "sha256": "fef6c18df84d4d6fa852bd66b7f6e22f5cfa82e091603b9918d3efb1b89a0294"
+        }
+      }
+    },
+    "base:queen": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "queen-280.webp": {
+          "width": 280,
+          "bytes": 15260,
+          "sha256": "e0793bf0081ee84722a6300709b6da2e6fffb8d4e7f78098081f93c904d34dac"
+        },
+        "queen-400.webp": {
+          "width": 400,
+          "bytes": 23474,
+          "sha256": "ff3a20cd25aa0e2e0676f6d5785a55480681e1f052e5bcc4d9fe89d2bbd2add8"
+        },
+        "queen-733.webp": {
+          "width": 733,
+          "bytes": 48180,
+          "sha256": "b5b0c26e34eb681b4f43ec4d9c45dc4f1f22626def20b8bb02a295ddfb98ee98"
+        }
+      }
+    },
+    "base:ranger": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "ranger-280.webp": {
+          "width": 280,
+          "bytes": 13010,
+          "sha256": "56f3993c8fe540ae3cc799ae647aaa2315ec6aac7183694a689e9792f6177edd"
+        },
+        "ranger-400.webp": {
+          "width": 400,
+          "bytes": 19760,
+          "sha256": "b9a6cb69647fd209ca96b94d4fa774f911e331158e41622bb0c6e35405cec84a"
+        },
+        "ranger-733.webp": {
+          "width": 733,
+          "bytes": 41770,
+          "sha256": "ab168409d988540c37a8a6ca594ecab35c1859de6064bd2b76b340add946efd8"
+        }
+      }
+    },
+    "base:shepherd": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 0.998,
+      "resampled": false,
+      "files": {
+        "shepherd-280.webp": {
+          "width": 280,
+          "bytes": 19944,
+          "sha256": "6acf7aa853e6ce4b7a3dfafabb109326a42e9d6a6c878d0353815007c003cf62"
+        },
+        "shepherd-400.webp": {
+          "width": 400,
+          "bytes": 31268,
+          "sha256": "58e6b09aac7c0ab256f957f6933d0e5bf8b1147c3229f5ceabd45a8c0de1b507"
+        },
+        "shepherd-733.webp": {
+          "width": 733,
+          "bytes": 71334,
+          "sha256": "06fe74d170f28ed6ccf5a2cf68667dc14ddd60390bc2a5aff7dd8881d535e0e1"
+        }
+      }
+    },
+    "base:shopkeeper": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "shopkeeper-280.webp": {
+          "width": 280,
+          "bytes": 14170,
+          "sha256": "fa05c4d5c511ae3b5b8a9b52cb169feaef868f084cf587dafc7062739e4eb9a5"
+        },
+        "shopkeeper-400.webp": {
+          "width": 400,
+          "bytes": 21946,
+          "sha256": "7c912567707babf622062a5543779a12aec7b4d0215230fd02d779135836257a"
+        },
+        "shopkeeper-733.webp": {
+          "width": 733,
+          "bytes": 46372,
+          "sha256": "1580834d43ed56319aad777c67ee87d531f68d56e61a8fded6fd0080cdab4681"
+        }
+      }
+    },
+    "base:teacher": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "teacher-280.webp": {
+          "width": 280,
+          "bytes": 11398,
+          "sha256": "70cc1ee3db388b81d9bf3118553f63928d08ca7ee96847a1091fba46e6074640"
+        },
+        "teacher-400.webp": {
+          "width": 400,
+          "bytes": 17048,
+          "sha256": "843445f5bb154fcbeda8909dd3a52ad01345723943dd422e42422078d7452667"
+        },
+        "teacher-733.webp": {
+          "width": 733,
+          "bytes": 35874,
+          "sha256": "4e7768a1006127ab9356692bb6b91d925f78fde05c67fa5469cb315c14a45cb2"
+        }
+      }
+    },
+    "base:undertaker": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "undertaker-280.webp": {
+          "width": 280,
+          "bytes": 15164,
+          "sha256": "ff35233c187c249f9e65c20963063cba005c97e49fc16cd9a691b2f569e24f6b"
+        },
+        "undertaker-400.webp": {
+          "width": 400,
+          "bytes": 24118,
+          "sha256": "04981e400123c5228c675d23f704938474a87573a425c8743ce7aff031e661e0"
+        },
+        "undertaker-733.webp": {
+          "width": 733,
+          "bytes": 50668,
+          "sha256": "c2ea819f458d85915c565d46ca8b701a4fb76f1b0c9badb7051a92ac01c8b1a0"
+        }
+      }
+    },
+    "base:wanderer": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "wanderer-280.webp": {
+          "width": 280,
+          "bytes": 14276,
+          "sha256": "74543fbfc4cf3e04ec3b7e5227a79da66f8e8680ea5b4d12f7c6209a4641c057"
+        },
+        "wanderer-400.webp": {
+          "width": 400,
+          "bytes": 22274,
+          "sha256": "765d98364daca83131e8174c8b9c5019384b755170a8a93aff5de51a5038f205"
+        },
+        "wanderer-733.webp": {
+          "width": 733,
+          "bytes": 47506,
+          "sha256": "0b49aa4b8ccbf9d2794645d18fe078d07de6c75e32df43d01191182f370af00b"
+        }
+      }
+    },
+    "base:gatherer": {
+      "edges": "model-part",
+      "extended": 0.593,
+      "byModel": 0.455,
+      "resampled": true,
+      "files": {
+        "gatherer-280.webp": {
+          "width": 280,
+          "bytes": 14710,
+          "sha256": "b9f958193a608585a041c29880f17046ece32a0452707388d09fce50a1b7a052"
+        },
+        "gatherer-400.webp": {
+          "width": 400,
+          "bytes": 22540,
+          "sha256": "43caa5a3bc1558d4f261bc80b69c672d8643bf074a04180154d821299d72312f"
+        },
+        "gatherer-733.webp": {
+          "width": 733,
+          "bytes": 46042,
+          "sha256": "c2d0a14a1ee6d43fb7f2629687ffa1590b9697b7fc3c06a439b344b8525a1058"
+        }
+      }
+    },
+    "base:woodcarver": {
+      "edges": "model",
+      "extended": 0.593,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "woodcarver-280.webp": {
+          "width": 280,
+          "bytes": 14258,
+          "sha256": "eeaf82c8b19794efa62c437f616cf086db3fc19e14b57f117b231c90924ad0b5"
+        },
+        "woodcarver-400.webp": {
+          "width": 400,
+          "bytes": 21734,
+          "sha256": "648768925e1ca1d4ae5924c799caa8ee696948783322fecdbafe2ca26e71aab8"
+        },
+        "woodcarver-733.webp": {
+          "width": 733,
+          "bytes": 44118,
+          "sha256": "26245fb4e44369783dedd8a417abe1afc2c41480655819bf3d7ec790bdfff01e"
+        }
+      }
+    },
+    "base:castle": {
+      "edges": "model-part",
+      "extended": 0.596,
+      "byModel": 0.441,
+      "resampled": true,
+      "files": {
+        "castle-280.webp": {
+          "width": 280,
+          "bytes": 15788,
+          "sha256": "0c391cf59773f41fe70e8148545ea444a8a50cfb7f3582cecf60c31fe7e0cc3e"
+        },
+        "castle-400.webp": {
+          "width": 400,
+          "bytes": 24672,
+          "sha256": "bf40cccb9e74e83ed0fed359dae1333d7b2e2a9638acda0a16865d251eca7284"
+        },
+        "castle-733.webp": {
+          "width": 733,
+          "bytes": 49568,
+          "sha256": "0950c3c9feeccda669834465c14848eb518dab61ccbc4855b7dd12adba883350"
+        }
+      },
+      "face": {
+        "file": "castle-face.webp",
+        "of": "base:king",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 8314,
+        "sha256": "791e465f2e8477b4ef04c3a407cc6692965d8804f5aafe4470c64b541f464f40"
+      },
+      "banner": 0
+    },
+    "base:cemetery": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "cemetery-280.webp": {
+          "width": 280,
+          "bytes": 18316,
+          "sha256": "ce7bd6df29f8c2cf00203ca8a62505ad65225133f6fb5a4df28343bd88db1457"
+        },
+        "cemetery-400.webp": {
+          "width": 400,
+          "bytes": 28248,
+          "sha256": "1dd875725b4a00bccf4abc35900b759aa4c62126211bb3640bbe985a3b674bca"
+        },
+        "cemetery-733.webp": {
+          "width": 733,
+          "bytes": 58674,
+          "sha256": "7d9eb79bcbf2e58d99d407d22acf4b207c70e7183c456b5a5a63d155cc0cf604"
+        }
+      },
+      "face": {
+        "file": "cemetery-face.webp",
+        "of": "base:undertaker",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6830,
+        "sha256": "1f062be09f214df99760cf5ba4c363fd9b4ccf30ac4e1120fbe9b944afa320e5"
+      },
+      "banner": 0.163
+    },
+    "base:chapel": {
+      "edges": "model-part",
+      "extended": 0.596,
+      "byModel": 0.471,
+      "resampled": true,
+      "files": {
+        "chapel-280.webp": {
+          "width": 280,
+          "bytes": 12542,
+          "sha256": "b120fb4f75d851f1af75093887067e086ead662dc6fbc4fa4a9db734843927bf"
+        },
+        "chapel-400.webp": {
+          "width": 400,
+          "bytes": 19746,
+          "sha256": "4b481bf3bd8fb366c647fcf6d47a7e405eff14cd2042e8603817f1fbecbabf12"
+        },
+        "chapel-733.webp": {
+          "width": 733,
+          "bytes": 42388,
+          "sha256": "142f2c9a4feb5e05708f4f9ff56eda69cd639eac4ed7f4b98e14cd6c19725ca8"
+        }
+      },
+      "face": {
+        "file": "chapel-face.webp",
+        "of": "base:shepherd",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 9150,
+        "sha256": "04ffa5886a8a731396659bbf938bbd045b6d6e20ed2a843c258d8f14b36fc9ae"
+      },
+      "banner": 0.001
+    },
+    "base:clock-tower": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "clock-tower-280.webp": {
+          "width": 280,
+          "bytes": 12162,
+          "sha256": "ba87f6a4798ab538cd3a1dfc1dc59e34b3483d3ea80005e0685e432cb784101c"
+        },
+        "clock-tower-400.webp": {
+          "width": 400,
+          "bytes": 18774,
+          "sha256": "e2871b669ada8f9aeca7ec8aa6e78226e4f2b8c0d2ac3910d168380255986986"
+        },
+        "clock-tower-733.webp": {
+          "width": 733,
+          "bytes": 41236,
+          "sha256": "c407d474748aa1495191144396fe8052c02d188cf518ef3a17023065f0a1d551"
+        }
+      },
+      "face": {
+        "file": "clock-tower-face.webp",
+        "of": "base:historian",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 5260,
+        "sha256": "b9ff584875517d6809123d8155be66634a1910e458f5355abfeb507dcb3e075a"
+      },
+      "banner": 0.018
+    },
+    "base:courthouse": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": true,
+      "files": {
+        "courthouse-280.webp": {
+          "width": 280,
+          "bytes": 17478,
+          "sha256": "53dacdf0619d1d0c6e8e4979cd526f3f0c908befb89cac45fe012b305402e68b"
+        },
+        "courthouse-400.webp": {
+          "width": 400,
+          "bytes": 28724,
+          "sha256": "dabda8d7b5fa52a037015d385f7e3c63481ebc1f87c60eedffcc3104edc3d51e"
+        },
+        "courthouse-733.webp": {
+          "width": 733,
+          "bytes": 60798,
+          "sha256": "ea5560d879a34ed518a4a1b18dd879c82221560b40b4196bcfe326a80b54fb30"
+        }
+      },
+      "face": {
+        "file": "courthouse-face.webp",
+        "of": "base:judge",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 8006,
+        "sha256": "fd192e0d754815013615be88bdd89c2dd5ccc9d7d4017a51d4088a8eb91ca207"
+      },
+      "banner": 0
+    },
+    "base:crane": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "crane-280.webp": {
+          "width": 280,
+          "bytes": 17180,
+          "sha256": "3431e4cde7b05b1cfdd4dec249a40d87c5ebac6fd238687d275edac3f281ee5e"
+        },
+        "crane-400.webp": {
+          "width": 400,
+          "bytes": 26400,
+          "sha256": "67b49b559d4815d75e5b7492e517565a50674bbc74205c8536dde97fb1f40047"
+        },
+        "crane-733.webp": {
+          "width": 733,
+          "bytes": 56634,
+          "sha256": "a7f86f8a746de11e06ba1f4f7b3792ef1328484241edb142553b00b894bae1f2"
+        }
+      },
+      "face": {
+        "file": "crane-face.webp",
+        "of": "base:architect",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 7206,
+        "sha256": "066996a1758771e81b30481b2d82678a4ecb985ca979998253588556afb4f7cc"
+      },
+      "banner": 0.881
+    },
+    "base:dungeon": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "dungeon-280.webp": {
+          "width": 280,
+          "bytes": 14266,
+          "sha256": "9a437f69fd4b012372f4de5616275be504e0a9204bfd1fbafa3704277a84ef8f"
+        },
+        "dungeon-400.webp": {
+          "width": 400,
+          "bytes": 22326,
+          "sha256": "52e57b4c7e612410f415c3a65ed688ab6d9164a859411a199ac2d2a3d3ee5d62"
+        },
+        "dungeon-733.webp": {
+          "width": 733,
+          "bytes": 49536,
+          "sha256": "2dd93134412229d0865759c24f15db28c51dddf2fea2b3be546f59d2bafceb63"
+        }
+      },
+      "face": {
+        "file": "dungeon-face.webp",
+        "of": "base:ranger",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6080,
+        "sha256": "f4d62621e3ee88e9e6a2b816dcba5683a52d0650f3d9da0f7c8c9e27f6aaa2a7"
+      },
+      "banner": 0.01
+    },
+    "base:ever-tree": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "ever-tree-280.webp": {
+          "width": 280,
+          "bytes": 23970,
+          "sha256": "9079eff45950b97d17ab3a21dae6235f97c1f7156268d5c9c1a768e980405f46"
+        },
+        "ever-tree-400.webp": {
+          "width": 400,
+          "bytes": 37196,
+          "sha256": "c12e87684c2f9971d20f0d7a5c8118e1b44455328e564379c4c895aa2fb49fb4"
+        },
+        "ever-tree-733.webp": {
+          "width": 733,
+          "bytes": 77508,
+          "sha256": "2acfba3f7fa281ada8a110790696b35d037360e95c1f39f93bb87b26213dca20"
+        }
+      },
+      "banner": 0.301
+    },
+    "base:fairgrounds": {
+      "edges": "mirror",
+      "extended": 0.596,
+      "byModel": 0,
+      "resampled": false,
+      "files": {
+        "fairgrounds-280.webp": {
+          "width": 280,
+          "bytes": 13168,
+          "sha256": "4f48675cd71c8371da104111abcc6be4fea26ee7a109f4c1389f49c806ea0d06"
+        },
+        "fairgrounds-400.webp": {
+          "width": 400,
+          "bytes": 20150,
+          "sha256": "2d01323e65f86a82f0d44b6fee2a5fb78ee4ed7ca67a0c533f9a66cd404e46c9"
+        },
+        "fairgrounds-733.webp": {
+          "width": 733,
+          "bytes": 40612,
+          "sha256": "63c0837cb8edbe933cf0c93b956966e10d91ded0e093f6b74da9a63ea141c26d"
+        }
+      },
+      "face": {
+        "file": "fairgrounds-face.webp",
+        "of": "base:fool",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 5322,
+        "sha256": "bc5df85c367c90bccf0fb88c4113cee9476f436e6d721a3681f0276c5f983bb8"
+      },
+      "banner": 0
+    },
+    "base:farm": {
+      "edges": "mirror",
+      "extended": 0.596,
+      "byModel": 0,
+      "resampled": false,
+      "files": {
+        "farm-280.webp": {
+          "width": 280,
+          "bytes": 11164,
+          "sha256": "9128dede5251424f97f5f6ebc71836afc33b547e8163bb295a42a72b3d0a7034"
+        },
+        "farm-400.webp": {
+          "width": 400,
+          "bytes": 16702,
+          "sha256": "a6e08ba5fea383de50342135e64ac39f8e02194cb3bf76579394b213f1b8d44c"
+        },
+        "farm-733.webp": {
+          "width": 733,
+          "bytes": 33874,
+          "sha256": "881d4917180f4fcdf35dd7c15f6ab1c775e0ba65464e26025ea849acfc4aa8cb"
+        }
+      },
+      "banner": 0
+    },
+    "base:general-store": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "general-store-280.webp": {
+          "width": 280,
+          "bytes": 14860,
+          "sha256": "40ebe7faff9bf8d5a6056baa42c6b9ba763637efb29a5e2c26ecd923cb6ca0f8"
+        },
+        "general-store-400.webp": {
+          "width": 400,
+          "bytes": 23150,
+          "sha256": "da919f344d779efd1bbb91261b381dc09e572bd155d8226bbe1441508feaf2cf"
+        },
+        "general-store-733.webp": {
+          "width": 733,
+          "bytes": 50392,
+          "sha256": "7c0770a04349aab0028eb58e0b76ac4600af2e3f0e896dc013e1e99bbbc71ae3"
+        }
+      },
+      "face": {
+        "file": "general-store-face.webp",
+        "of": "base:shopkeeper",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6540,
+        "sha256": "64b7966d1aade2bbf0c188a41836e2b2b3c3da7ae234916ff54263edd89a35df"
+      },
+      "banner": 0.008
+    },
+    "base:inn": {
+      "edges": "model",
+      "extended": 0.601,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "inn-280.webp": {
+          "width": 280,
+          "bytes": 15034,
+          "sha256": "5eba869ccaed9d187f79a1b1d3fd236596bbcea0b85662cdd85cd7a39b043714"
+        },
+        "inn-400.webp": {
+          "width": 400,
+          "bytes": 23304,
+          "sha256": "dda549a933370288b56c67ef3e068307bfe32e1745c11f9a03fd7b0fadbc6f14"
+        },
+        "inn-733.webp": {
+          "width": 733,
+          "bytes": 49808,
+          "sha256": "b23b6f73307a8e21579045ab68238d82bc67fac9508523119564597e046af764"
+        }
+      },
+      "face": {
+        "file": "inn-face.webp",
+        "of": "base:innkeeper",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 7834,
+        "sha256": "a7578d2daf9600b9ac7ca1146b3ebc848fdd36c83318b4d06d3358f2065e9dd7"
+      },
+      "banner": 0
+    },
+    "base:lookout": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "lookout-280.webp": {
+          "width": 280,
+          "bytes": 14646,
+          "sha256": "17e857308aca2f363cc8fa3a97f042095e1a1b758afc069cb634401fe71122ac"
+        },
+        "lookout-400.webp": {
+          "width": 400,
+          "bytes": 22940,
+          "sha256": "de33c89d8f115830f0bffb13d7f966563446d4f600aa6446c0c2da8836fbd289"
+        },
+        "lookout-733.webp": {
+          "width": 733,
+          "bytes": 46662,
+          "sha256": "7d0806aed3e9c65ea1c8ce91af16e68b8918355325beaa89dd6eccdbf5322c27"
+        }
+      },
+      "face": {
+        "file": "lookout-face.webp",
+        "of": "base:wanderer",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 5868,
+        "sha256": "24859adb3e2c1b94273c69a0d934989f143ede2070d3184a02302e75bdae0e85"
+      },
+      "banner": 0.662
+    },
+    "base:mine": {
+      "edges": "model-part",
+      "extended": 0.596,
+      "byModel": 0.628,
+      "resampled": true,
+      "files": {
+        "mine-280.webp": {
+          "width": 280,
+          "bytes": 14462,
+          "sha256": "9641baf1329cfcee39b83f239d73fec1930149479f6216a4f7db28f3fcd26009"
+        },
+        "mine-400.webp": {
+          "width": 400,
+          "bytes": 22652,
+          "sha256": "22ac8f332bc94dab317732a6f4915e25c8e2f31e3ec8854e8342e2d9227ddf07"
+        },
+        "mine-733.webp": {
+          "width": 733,
+          "bytes": 47902,
+          "sha256": "a6807ec5bdc39ed5b848e0548a3c3b3057daa31d7f24a40dba29360bc4ea5fef"
+        }
+      },
+      "face": {
+        "file": "mine-face.webp",
+        "of": "base:miner-mole",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6220,
+        "sha256": "f0b65435847d464d1fc5acc8b611bcb02e73dd1d982e1dea844dc98975608ccc"
+      },
+      "banner": 0
+    },
+    "base:monastery": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "monastery-280.webp": {
+          "width": 280,
+          "bytes": 16108,
+          "sha256": "58906f21c4267e1a090db0b2dd955f9c0195c9c179ea119b6c33b074682b0c49"
+        },
+        "monastery-400.webp": {
+          "width": 400,
+          "bytes": 25132,
+          "sha256": "7cd78f6ada68d39eb9718895480cd5638b4b553378231ce0f86372c01db2197c"
+        },
+        "monastery-733.webp": {
+          "width": 733,
+          "bytes": 53314,
+          "sha256": "1476ae13c89af620481ab0fe07f0f71df0ea24a0c622b94393d8fcfcad10345c"
+        }
+      },
+      "face": {
+        "file": "monastery-face.webp",
+        "of": "base:monk",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6302,
+        "sha256": "996a3a770ea0982772a862c212e4b34ebdc00b4491aed0503eb652ae981d106f"
+      },
+      "banner": 0.417
+    },
+    "base:palace": {
+      "edges": "mirror",
+      "extended": 0.596,
+      "byModel": 0,
+      "resampled": false,
+      "files": {
+        "palace-280.webp": {
+          "width": 280,
+          "bytes": 12372,
+          "sha256": "6268c0816df1d35e8129918db2e30766c8d59e4115866c49cbab02d29651e130"
+        },
+        "palace-400.webp": {
+          "width": 400,
+          "bytes": 19224,
+          "sha256": "e14e3e4fad9a68bd1333b14e4e5321118290dda4aa72fe13208d81ae51840574"
+        },
+        "palace-733.webp": {
+          "width": 733,
+          "bytes": 37482,
+          "sha256": "1e9b366e8d9a4b606a46bc692a62caeee8568f0c1abc3fb460d974107b8e5600"
+        }
+      },
+      "face": {
+        "file": "palace-face.webp",
+        "of": "base:queen",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6974,
+        "sha256": "cdac6303b3bc7b3a95e3d35bcb37ac92881d1a7e9cd07a55ceec0eb26868b4ba"
+      },
+      "banner": 0.963
+    },
+    "base:post-office": {
+      "edges": "model-part",
+      "extended": 0.601,
+      "byModel": 0.508,
+      "resampled": true,
+      "files": {
+        "post-office-280.webp": {
+          "width": 280,
+          "bytes": 18698,
+          "sha256": "14944e0d8ee9f89679ef8f5a6ef60892088f95164a49f9dbf662f22c15d30959"
+        },
+        "post-office-400.webp": {
+          "width": 400,
+          "bytes": 29076,
+          "sha256": "a93397495cd1c4fbbc337e577ed8d50d45d90d0aef74cef9812b54ea5b91da99"
+        },
+        "post-office-733.webp": {
+          "width": 733,
+          "bytes": 60214,
+          "sha256": "1074203ddf2a7ba1286b35a582f43a9bdb56d6542ed1c276585876a9d86f22cf"
+        }
+      },
+      "face": {
+        "file": "post-office-face.webp",
+        "of": "base:postal-pigeon",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 5974,
+        "sha256": "3e0a3933f976cc537e2782abeb1fecc30dcb96ddfae07271923c8696edb19fb4"
+      },
+      "banner": 1
+    },
+    "base:resin-refinery": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "resin-refinery-280.webp": {
+          "width": 280,
+          "bytes": 17846,
+          "sha256": "2c33e41d9ea8d4f2429fe217da2374f86c3644778dca8e27545d84d89d439d17"
+        },
+        "resin-refinery-400.webp": {
+          "width": 400,
+          "bytes": 27680,
+          "sha256": "670852864a505f7be85ec7405bddaaa419125fe6495c6e82397ac32cac19772c"
+        },
+        "resin-refinery-733.webp": {
+          "width": 733,
+          "bytes": 58200,
+          "sha256": "0aec48037eb325c3e3776f03eaf960c90d207c0844801edbe8e1b4838daf8771"
+        }
+      },
+      "face": {
+        "file": "resin-refinery-face.webp",
+        "of": "base:chip-sweep",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6484,
+        "sha256": "91f418f9014036201859fd5ad8e3a6b2e95aba1bfbf93202a76cec73ab151796"
+      },
+      "banner": 0.033
+    },
+    "base:ruins": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "ruins-280.webp": {
+          "width": 280,
+          "bytes": 14014,
+          "sha256": "abcaf0eea0016ab2b976a123fa5159548a1b30c947ca19f868538d932d80f445"
+        },
+        "ruins-400.webp": {
+          "width": 400,
+          "bytes": 22700,
+          "sha256": "8258d8563e93efbc01eb6e6c4172e60c4647c8647e25781c04305d9eee978235"
+        },
+        "ruins-733.webp": {
+          "width": 733,
+          "bytes": 50852,
+          "sha256": "b758f93aef3d583c4cbaf0ed5cbfa9b8ef6d0047f0c6a03593e1743b38f7b2ff"
+        }
+      },
+      "face": {
+        "file": "ruins-face.webp",
+        "of": "base:peddler",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6730,
+        "sha256": "6009404ee5e3e164bef5bd22a983dd3b9efa8a6991bccf61657e62bf879eeca8"
+      },
+      "banner": 0
+    },
+    "base:school": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "school-280.webp": {
+          "width": 280,
+          "bytes": 20316,
+          "sha256": "3271960d0dd38571189c07c64f699597e201c51e9200f385a7a9bbd7094e6e97"
+        },
+        "school-400.webp": {
+          "width": 400,
+          "bytes": 31280,
+          "sha256": "64b4a7cd2993b945a1f1a40e24d614ef3f77cc50c1f4cbaa7f8b9a4aa83d27c6"
+        },
+        "school-733.webp": {
+          "width": 733,
+          "bytes": 64938,
+          "sha256": "86c9f8063179e06334c164c67dc0a3ee70dc2a34db6a275046c72dc5f96ad800"
+        }
+      },
+      "face": {
+        "file": "school-face.webp",
+        "of": "base:teacher",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 5826,
+        "sha256": "9c675aee5153f3b5590c6130e4449b34232d70a9d7c6370b0b191b63ea8e4cfd"
+      },
+      "banner": 0.134
+    },
+    "base:storehouse": {
+      "edges": "mirror",
+      "extended": 0.596,
+      "byModel": 0,
+      "resampled": false,
+      "files": {
+        "storehouse-280.webp": {
+          "width": 280,
+          "bytes": 9516,
+          "sha256": "389a7be89896fe2420253bbdc7fad32536c328f75bb2850ed6dd634645674a89"
+        },
+        "storehouse-400.webp": {
+          "width": 400,
+          "bytes": 14780,
+          "sha256": "4e62ee06e135a296d7392f6e4048cb971cba916486f2291f8f01c5602647ab9b"
+        },
+        "storehouse-733.webp": {
+          "width": 733,
+          "bytes": 30074,
+          "sha256": "c37cf75c68f495f682d773bc9332fa5a084d878e2a7be9ee9e5c0e523b67353f"
+        }
+      },
+      "face": {
+        "file": "storehouse-face.webp",
+        "of": "base:woodcarver",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 7276,
+        "sha256": "e5358e71e4dcd0e0a068a490a56ba8a97f33077374cab2b40c2d35aef35a2b87"
+      },
+      "banner": 0
+    },
+    "base:theater": {
+      "edges": "model-part",
+      "extended": 0.596,
+      "byModel": 0.951,
+      "resampled": true,
+      "files": {
+        "theater-280.webp": {
+          "width": 280,
+          "bytes": 17350,
+          "sha256": "3fcdf8783d82c747013dfda1da20aeb68587f4a4d5dee814307423d4b6b45222"
+        },
+        "theater-400.webp": {
+          "width": 400,
+          "bytes": 27742,
+          "sha256": "c0ecd29a47b48036bcc9d1619f4325d3080fa326f0b019d12f8d2852ff9d4874"
+        },
+        "theater-733.webp": {
+          "width": 733,
+          "bytes": 57740,
+          "sha256": "ba0a1399f71d2cee88256551d6fe5f5f8305c768a0109f3eafe614d306309771"
+        }
+      },
+      "face": {
+        "file": "theater-face.webp",
+        "of": "base:bard",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 7902,
+        "sha256": "d49aff10f18dbed56ee67c35f0c88dbef7a92e7156c0f90323f1aa90eb9cb726"
+      },
+      "banner": 0
+    },
+    "base:twig-barge": {
+      "edges": "model",
+      "extended": 0.596,
+      "byModel": 1,
+      "resampled": false,
+      "files": {
+        "twig-barge-280.webp": {
+          "width": 280,
+          "bytes": 15280,
+          "sha256": "eba8a1779d52dbf92e16cde092f72d368ca654917fb179acc58caacf52eaf802"
+        },
+        "twig-barge-400.webp": {
+          "width": 400,
+          "bytes": 24034,
+          "sha256": "e07c4bd6ba228c03488f9b99a0881d6d726667ff5db6e528584b0607e633b3b3"
+        },
+        "twig-barge-733.webp": {
+          "width": 733,
+          "bytes": 51274,
+          "sha256": "5cb337d00fb744727f4890e140f7df415ba739acac30ebc7967fea3b1fb251f5"
+        }
+      },
+      "face": {
+        "file": "twig-barge-face.webp",
+        "of": "base:barge-toad",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 7428,
+        "sha256": "e1350a3902ba13b6994ec1de23db5d4812bc59ea046881daeb3ed68232d03e4c"
+      },
+      "banner": 0.39
+    },
+    "base:university": {
+      "edges": "model-part",
+      "extended": 0.596,
+      "byModel": 0.447,
+      "resampled": true,
+      "files": {
+        "university-280.webp": {
+          "width": 280,
+          "bytes": 12838,
+          "sha256": "4ccbde2a40e4d4889d5018de4b1310ead9fbc70fa02a8fa6c667fabf6fe66378"
+        },
+        "university-400.webp": {
+          "width": 400,
+          "bytes": 20070,
+          "sha256": "4e7913067076af95cf27925079103cd7e16e3af17bc11ee8a2d762cc98210428"
+        },
+        "university-733.webp": {
+          "width": 733,
+          "bytes": 41716,
+          "sha256": "dce4bdc536748c92ae5776959a0296688a48079e953e7eec63a893c12584436d"
+        }
+      },
+      "face": {
+        "file": "university-face.webp",
+        "of": "base:doctor",
+        "mirrored": false,
+        "size": [
+          204,
+          204
+        ],
+        "bytes": 6666,
+        "sha256": "a136933e52cc343f1aaeee135c43c35813c845ba4ed63a5d9c68c4c0e74ac879"
+      },
+      "banner": 0.417
+    }
+  }
+}

@@ -9,12 +9,12 @@ import { Filters, WIDE } from '../ui/Filters.tsx';
 import { Grid } from '../ui/Grid.tsx';
 import { Part } from '../ui/Parts.tsx';
 import { Sections } from '../ui/Sections.tsx';
-import { consentState, keptConsent, loadAnalytics, stopAnalytics, storeConsent } from './consent.ts';
+import { consentNow, loadAnalytics, stopAnalytics, storeConsent } from './consent.ts';
 import { useKit, type ListPartProps } from './context.tsx';
 import { rememberSection } from './store.ts';
 
 export function App() {
-  const { game, cards, cardOf, slugOf, store, language, t, parts } = useKit();
+  const { game, cards, cardTexts, cardOf, originalOf, slugOf, store, language, t, first, parts } = useKit();
   const place = useSyncExternalStore(store.subscribe, store.get);
   const { route, view } = place;
 
@@ -44,20 +44,19 @@ export function App() {
     if (grid && grid.getBoundingClientRect().top < 0) window.scrollTo(0, 0);
   }, [place, result, shownView, store]);
 
-  // The tab shows where you are.
+  // The tab shows where you are: in the site's first language, whatever the page is in. The title is
+  // what the built page of the same address has, and visit counting reads a page's title by itself:
+  // a title in the visitor's language would tell it the language.
   const openCard = route.name === 'card' ? cardOf.get(bySlug(slugOf, route.slug) ?? '') : undefined;
+  const titled = openCard ? (originalOf.get(openCard.id) ?? openCard).name : undefined;
   useEffect(() => {
-    if (openCard) document.title = `${openCard.name} · ${game.site.name}`;
-    else if (route.name === 'credits') document.title = `${t('credits.title')} · ${game.site.name}`;
+    if (titled !== undefined) document.title = `${titled} · ${game.site.name}`;
+    else if (route.name === 'credits') document.title = `${first('credits.title')} · ${game.site.name}`;
     else document.title = game.site.name;
-  }, [openCard, route.name, game, t]);
+  }, [titled, route.name, game, first]);
 
   // Visit counting: only if the game asks for it, and only after a yes.
-  const [consent, setConsent] = useState(() => {
-    const kept = keptConsent(game);
-    const signal = (navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
-    return consentState(game.analytics, kept.answer, signal, kept.daysAgo);
-  });
+  const [consent, setConsent] = useState(() => consentNow(game));
   // The question opened again from the footer: a dialog. Unanswered, it stands in the page, and stays
   // there under the dialog: taken out, the page behind the dialog would move up, and down again on Esc.
   const [askedAgain, setAskedAgain] = useState(false);
@@ -68,6 +67,8 @@ export function App() {
   const answer = (agreed: boolean, byKeyboard: boolean) => {
     storeConsent(game, agreed ? 'granted' : 'denied');
     if (!agreed && game.analytics) stopAnalytics(game.analytics);
+    // A language picked while the question stood rode in the address: it is kept now, either way.
+    store.answered();
     // The question in the page goes away with the button that had the focus, and the focus must not
     // be left on nothing. An answer from the keyboard goes on to the search box. An answer with a
     // pointer goes to the part that follows the question, which is no input: a phone's keyboard stays
@@ -114,8 +115,14 @@ export function App() {
   };
 
   return (
-    // Which places the site fills is said here, for the browser tests to look in each of them.
-    <div className="kit-page" data-parts={Object.keys(parts).join(' ') || undefined}>
+    // Which places the site fills is said here, for the browser tests to look in each of them. A site in
+    // more than one language says as well when the cards are in the language shown: its card texts come
+    // after the first draw.
+    <div
+      className="kit-page"
+      data-parts={Object.keys(parts).join(' ') || undefined}
+      data-card-texts={game.languages.length > 1 && cardTexts ? language : undefined}
+    >
       <a className="kit-skip" href="#cards">
         {t('site.skip')}
       </a>

@@ -28,11 +28,20 @@
  * shown again has the address without the view for as long as the tag looks.
  * The tag is told one address, `counted()`, when it starts (app/consent.ts).
  * A game that counts nothing gets none of this: its history is called as ever.
+ *
+ * And the store knows the language the page is shown in (core/language.ts has the rule). It is read
+ * from the address the visitor arrives at, changes when the visitor picks another, and is the same on
+ * every history entry of the page load from then on: Back and Forward keep it. Every address the store
+ * writes says `lang` where it has to, and the visitor's pick is kept in the browser when it may be:
+ * in a game that counts visits, once the question about that is answered. Until then the pick rides
+ * in the address, and the history entry says that it is one (`kitPicked`), so a reload still knows.
  */
 import type { AnyGame } from '../core/define.ts';
+import { browserLanguage, ownLanguage, readLanguage, writtenLanguage, type LanguageCame } from '../core/language.ts';
 import { siteKey } from '../core/storage.ts';
-import { addressWithoutView, currentQuery, parsePlace, parseSection, placeHref, viewQuery, withoutView, type Known, type Place, type Route } from '../core/url.ts';
+import { addressWithoutView, currentQuery, parseLanguage, parsePlace, parseSection, placeHref, viewQuery, withoutView, type Known, type Place, type Route } from '../core/url.ts';
 import { defaultSection, isEmptyView, sectionValues, type ViewState } from '../core/view.ts';
+import { consentNow } from './consent.ts';
 
 const TYPING_PAUSE = 300;
 
@@ -61,6 +70,29 @@ export interface PlaceStore {
    * something added above the list), until the page has settled or the visitor scrolls.
    */
   settle(): boolean;
+  /** The language the page is shown in. */
+  language(): string;
+  /** How it was come by: named by the address, picked by the visitor, asked for by the browser, or the site's first. */
+  languageCame(): LanguageCame;
+  /** The language of the site that the browser asks for first; undefined when it asks for none the site has. */
+  browserLanguage(): string | undefined;
+  /**
+   * The visitor picks a language. The page is in it from now on, on every history entry; the address
+   * of the current entry is rewritten (Back does not undo a pick); and the pick is kept in the
+   * browser, or, while it may not be, rides in the address.
+   */
+  setLanguage(language: string): void;
+  /**
+   * To be called when the question about visit counting has been answered, either way: a pick that
+   * rode in the address is kept now and the address goes plain. Where nothing was picked in this page
+   * load, what the visitor picked on an earlier visit is read again.
+   */
+  answered(): void;
+  /**
+   * A view with the `lang` its address needs for the language shown, and without one where it needs
+   * none: for a link to a view that was not made from the current one.
+   */
+  speak(view: ViewState): ViewState;
 }
 
 interface KitHistoryState {
@@ -68,6 +100,8 @@ interface KitHistoryState {
   kitOpened?: boolean;
   /** A name for the entry, to keep its scroll position by. */
   kitEntry?: string;
+  /** The language in this entry's address is one the visitor picked, which could not be kept in the browser then. */
+  kitPicked?: string;
 }
 
 /** Where the page stood in one history entry. */
@@ -129,6 +163,11 @@ export function createStore(
   cardSection?: (slug: string) => string | undefined,
   /** Called whenever the address may have changed: at the start, after each write of the store's, after Back and Forward. */
   addressed?: () => void,
+  /**
+   * May the language the visitor picked be kept in the browser, and one kept there be read? Left out:
+   * always in a game that counts no visits, and in one that does once the question is answered.
+   */
+  mayKeep: () => boolean = () => consentNow(game, win) !== 'ask',
 ): PlaceStore {
   const read = (): Place => parsePlace(game, win.location.pathname, win.location.search, known, cardSection);
   // What the address holds on arrival that is not the kit's. Read before the store changes anything.
@@ -187,6 +226,69 @@ export function createStore(
       place = { route: place.route, view: { ...place.view, section: sectionFor(place.view) } };
       replaceState(win.history.state, placeHref(game, place.route, place.view) + (win.location.hash ?? ''));
     }
+  }
+  // ---- the language (the rule is in core/language.ts)
+  const many = game.languages.length > 1;
+  const languageKey = siteKey(game, 'language');
+  /** What the visitor picked on an earlier visit, where that may be read. */
+  const keptLanguage = (): string | null => {
+    if (!many || !mayKeep()) return null;
+    try {
+      return win.localStorage.getItem(languageKey);
+    } catch {
+      return null; // no storage: nothing was kept
+    }
+  };
+  const wanted = (): readonly string[] => {
+    const asked: unknown = (win as { navigator?: { languages?: unknown } }).navigator?.languages;
+    return Array.isArray(asked) ? (asked as unknown[]).filter((one): one is string => typeof one === 'string') : [];
+  };
+  /** The visitor's own language: what an address that names none, and asks nothing, is read as. */
+  let home = ownLanguage(game, keptLanguage(), wanted());
+  let { language: shown, came } = readLanguage(game, place.view, home);
+  // A pick from before a reload that could not be kept (the question still stands, or the browser
+  // gives no storage): the entry says that it is one, and its address carries it on. (The same `lang`
+  // in a link that was followed is no pick, and no entry says so.)
+  let carried = many && came === 'address' && (win.history.state as KitHistoryState | null)?.kitPicked === shown && keptLanguage() !== shown;
+  if (carried) came = 'choice';
+  const speak = (view: ViewState): ViewState => {
+    const lang = writtenLanguage(game, shown, view.q, home.language, carried);
+    if (view.lang === lang) return view;
+    const { lang: _was, ...rest } = view;
+    return lang === undefined ? rest : { ...rest, lang };
+  };
+  /** A history state that says whether the entry's language is a pick that rides in its address. */
+  const marked = (state: unknown): KitHistoryState => {
+    const { kitPicked: _was, ...rest } = (state ?? {}) as KitHistoryState;
+    return carried ? { ...rest, kitPicked: shown } : rest;
+  };
+  /** Does the current entry say of the language what is so: its address, and whether it is a pick? */
+  const spoken = (view: ViewState) =>
+    view.lang === parseLanguage(game, win.location.search) && ((win.history.state as KitHistoryState | null)?.kitPicked ?? null) === (carried ? shown : null);
+  /** Writes the current entry anew, for the language. A page the kit does not know keeps its own path. */
+  const respeak = () => {
+    const href = place.route.name === 'notFound' ? win.location.pathname + viewQuery(game, place.view) : placeHref(game, place.route, place.view);
+    try {
+      replaceState(marked(win.history.state), href + (win.location.hash ?? ''));
+    } catch {
+      // Refused (Safari allows a hundred changes in thirty seconds): the next step writes it.
+    }
+  };
+  /** Keeps a pick in the browser, where it may be kept and the browser will. */
+  const keep = (language: string): boolean => {
+    if (!mayKeep()) return false;
+    try {
+      win.localStorage.setItem(languageKey, language);
+    } catch {
+      return false; // no storage: the address carries the pick
+    }
+    home = { language, came: 'choice' };
+    return true;
+  };
+  if (many) {
+    // The address the visitor arrived at says `lang` where it has to, and nowhere else.
+    place = { route: place.route, view: speak(place.view) };
+    if (!spoken(place.view)) respeak();
   }
   addressed?.();
   let timer: number | undefined;
@@ -351,7 +453,7 @@ export function createStore(
   };
   const push = (state: KitHistoryState, href: string) => {
     leave();
-    pushState({ ...state, kitEntry: newEntry() }, href);
+    pushState({ ...state, kitEntry: newEntry(), ...(carried ? { kitPicked: shown } : {}) }, href);
     current = entry();
     pending = undefined;
   };
@@ -377,10 +479,16 @@ export function createStore(
     rename();
     addressed?.();
     const next = read();
+    // The language is the page's, not the entry's: Back and Forward keep it, whatever the entry's
+    // address said when it was written.
+    const view = speak(next.view);
     // The same question keeps the same object, so nothing is worked out again
     // (closing a card must not search, sort and redraw the list).
-    const same = viewQuery(game, next.view) === viewQuery(game, place.view);
-    place = { route: next.route, view: same ? place.view : next.view };
+    const same = viewQuery(game, view) === viewQuery(game, place.view);
+    place = { route: next.route, view: same ? place.view : view };
+    // An entry written before the visitor picked another language says it from now on: a reload
+    // here must not go back to the language it was written in.
+    if (many && !spoken(place.view)) respeak();
     current = named();
     pending = positions.get(current);
     cause = 'history';
@@ -451,7 +559,7 @@ export function createStore(
       flush();
       // A link inside the app to the door (the site's name, the way back from the credits) leads
       // where the door leads from outside: one address, one list, however it is opened.
-      const view = remembers && route.name === 'grid' && to.section === undefined ? { ...to, section: sectionFor(to) } : to;
+      const view = speak(remembers && route.name === 'grid' && to.section === undefined ? { ...to, section: sectionFor(to) } : to);
       const href = placeHref(game, route, view);
       if (mode === 'replace') replaceState(win.history.state, href);
       else if (href !== win.location.pathname + win.location.search) push({}, href);
@@ -460,7 +568,9 @@ export function createStore(
       held = undefined;
       emit();
     },
-    type(view) {
+    type(typed) {
+      // A search text decides what an address without `lang` is read as: the view is told anew.
+      const view = speak(typed);
       place = { route: place.route, view };
       if (timer !== undefined) win.clearTimeout(timer);
       timer = win.setTimeout(flush, TYPING_PAUSE);
@@ -504,6 +614,37 @@ export function createStore(
       attempt();
       return true;
     },
+    language: () => shown,
+    languageCame: () => came,
+    browserLanguage: () => (many ? browserLanguage(game, wanted()) : undefined),
+    setLanguage(language) {
+      if (!many || !game.languages.includes(language)) return;
+      flush();
+      shown = language;
+      came = 'choice';
+      carried = !keep(language);
+      place = { route: place.route, view: speak(place.view) };
+      respeak();
+      emit();
+    },
+    answered() {
+      if (!many) return;
+      if (carried) {
+        if (!keep(shown)) return;
+        carried = false;
+      } else {
+        // Nothing was picked in this page load. What the visitor picked on an earlier visit could
+        // not be read while the question stood (it is asked again after some days); it can be now,
+        // and a page that is in a language nobody chose turns to the one that was.
+        home = ownLanguage(game, keptLanguage(), wanted());
+        if (came !== 'address' && came !== 'choice' && place.view.q.trim() === '') ({ language: shown, came } = home);
+      }
+      const view = speak(place.view);
+      if (view !== place.view) place = { route: place.route, view };
+      if (!spoken(place.view)) respeak();
+      emit();
+    },
+    speak,
   };
   return store;
 }
