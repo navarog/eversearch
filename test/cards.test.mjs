@@ -394,6 +394,12 @@ test('the place of a list is read from its address as the kit reads it: a game, 
     '?game=everdell&box=base&kind=special+event',
     '?game=everdell&box=pearlbrook.&kind=event',
     '?box=bogus&kind=bogus',
+    // A value of the config written with a capital is no value of it. Read without its case, each of
+    // these would name a box, a kind or a game without printed cards, and the place would be the lower one.
+    '?game=everdell&box=Pearlbrook',
+    '?game=everdell&box=base&kind=Special-Event',
+    '?game=Duo',
+    '?game=Emerland&box=base',
   ];
   for (const query of odd) {
     assert.equal(holdsPrinted(query), true, `"${query}": the kit shows a list with printed cards in it`);
@@ -405,15 +411,21 @@ test('the place of a list is read from its address as the kit reads it: a game, 
   assert.equal(tallList('?game=duo,bogus'), false);
   assert.equal(tallList('?game=everdell&box=pearlbrook&kind=forest,bogus'), true);
   assert.equal(tallList('?game=everdell&box=base&kind=critter%2Cbogus'), true);
+  // The other way round: "Forest" is no kind, so the kit shows the whole box and not its forest
+  // locations alone, and a box without printed cards keeps the lower place.
+  assert.equal(holdsPrinted('?game=everdell&box=pearlbrook&kind=Forest'), false);
+  assert.equal(tallList('?game=everdell&box=pearlbrook&kind=Forest'), false);
 
-  // Every address of the three: each value of the config alone, some together, and unknown ones in
-  // every place. The rule, held for each: a list with one of the 48 in it has the taller place. And
-  // the place is the one of the address that the kit writes for what it read, and the one that the
-  // entries give.
+  // Addresses of the three, each built from one value of every list below: each value of the config
+  // alone, some together, and unknown ones in every place, among them values of the config with a
+  // capital whose place differs when they are read (`Duo`, `Pearlbrook`, `Special-Event`, `Forest`)
+  // and ones whose place does not. The rule, held for each: a list with one of the 48 in it has the
+  // taller place. And the place is the one of the address that the kit writes for what it read, and
+  // the one that the entries give.
   const values = (id) => game.fields[id].values;
-  const games = ['', ...values('game'), 'everdell,duo,emerland', 'bogus', 'Everdell', 'everdell,bogus', 'duo,bogus', 'bogus,emerland'];
-  const boxes = ['', ...values('box'), 'bogus', 'Base', 'base,bogus', 'pearlbrook,bogus', 'base,pearlbrook', 'pearlbrook,bellfaire,newleaf', 'bogus,spirecrest', 'base)', 'duo,base'];
-  const kinds = ['', ...values('kind'), 'event', 'Critter', 'critter,bogus', 'forest,bogus', 'forest.', 'special-event,forest', 'critter,forest', 'bogus,basic-event', 'construction,special-event'];
+  const games = ['', ...values('game'), 'everdell,duo,emerland', 'bogus', 'Everdell', 'everdell,bogus', 'duo,bogus', 'bogus,emerland', 'Duo'];
+  const boxes = ['', ...values('box'), 'bogus', 'Base', 'base,bogus', 'pearlbrook,bogus', 'base,pearlbrook', 'pearlbrook,bellfaire,newleaf', 'bogus,spirecrest', 'base)', 'duo,base', 'Pearlbrook'];
+  const kinds = ['', ...values('kind'), 'event', 'Critter', 'critter,bogus', 'forest,bogus', 'forest.', 'special-event,forest', 'critter,forest', 'bogus,basic-event', 'construction,special-event', 'Special-Event', 'Forest'];
   let read = 0;
   let printedLists = 0;
   for (const g of games) {

@@ -596,8 +596,10 @@ opened, and in a list that has the room for one. Every other entry is words on a
   stop taken into a link), and the kit shows the list without it. Read as it stands, such a value
   would give the low place to a list that holds the 48, and each printed card would be cut there at
   232 px. So no printed card stands in a low place, whatever an address names: `test/cards.test.mjs`
-  holds that over the kit's own reading of every address of the three filters, known values and
-  unknown ones, and `e2e/cards.spec.ts` opens three such addresses and types a letter into the
+  holds that over the kit's own reading of the addresses it builds from the three filters: each
+  known value, and unknown ones in each place, among them a known value with a capital, which a
+  rule that read values without their case would take for a box, a kind or a game without printed
+  cards. `e2e/cards.spec.ts` opens three such addresses and types a letter into the
   search, which the kit shows a moment before it writes the address. A box whose only such
   entries are its few forest locations keeps the low place (Pearlbrook has 4 among 46 entries,
   Bellfaire 4 among 29, Newleaf 3 among 74): there a forest location is words on a sheet, as the
