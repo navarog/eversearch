@@ -852,7 +852,8 @@ the light page's colours and no trees ("What may be shown" above).
   `test/publish.test.mjs` keeps `analytics` at `null` while either stands as it is (and wants its
   sentence here gone once it is changed):
   - `navigate`, which writes the address for the switch between the games, for "Reset", for "works
-    with", for the link to the list of documents and for the game that a list without one is given. It
+    with", for the link to the list of documents, for the mark that leads to the players' card lists
+    and for the game that a list without one is given. It
     calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
     change of the address by a wrap it puts around those two once it is loaded, and the kit's own
     changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,

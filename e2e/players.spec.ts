@@ -72,6 +72,18 @@ const onScreen = (heading: Locator) =>
     return box.top >= 0 && box.bottom <= window.innerHeight;
   });
 
+/**
+ * The parts of a block that reach past its right edge or the window's. A card cuts off what is wider than
+ * it, so the width of the page does not tell: each part is measured against the block it stands in.
+ */
+const outside = (root: Locator) =>
+  root.evaluate((element) => {
+    const limit = Math.min(element.getBoundingClientRect().right, window.innerWidth) + 1;
+    return [...element.querySelectorAll('*')]
+      .filter((part) => part.getClientRects().length > 0 && part.getBoundingClientRect().right > limit)
+      .map((part) => `${part.tagName.toLowerCase()}: ${Math.round(part.getBoundingClientRect().right)} px, past ${Math.round(limit)} px`);
+  });
+
 test.describe('the values from players\' card lists', () => {
   test('an opened card beyond the base game shows the values two lists agree on, under their mark, and no other', async ({ page }) => {
     // One card of each box that has such values: together they have every kind of value.
@@ -322,12 +334,15 @@ test.describe('the values from players\' card lists', () => {
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(await overflow(), 'an opened card with every kind of value but the base card').toBeLessThanOrEqual(0);
     expect(await dialog(page).evaluate((element) => element.scrollWidth - element.clientWidth), 'the dialog itself').toBeLessThanOrEqual(0);
+    expect(await outside(block(page)), 'the values and their mark, inside their card').toEqual([]);
     // The label of a Legends card's base card is the longest of the block.
     await openCard(page, 'legends:oleanders-opera-house');
     expect(await dialog(page).evaluate((element) => element.scrollWidth - element.clientWidth), 'a card of Legends').toBeLessThanOrEqual(0);
+    expect(await outside(block(page)), 'a card of Legends: the values and their mark, inside their card').toEqual([]);
     await page.goto(`${basePath}credits/#players-lists`);
     await expect(section(page)).toBeVisible();
     expect(await overflow(), 'the credits page').toBeLessThanOrEqual(0);
+    expect(await outside(section(page)), 'the paragraph about the lists, inside its column').toEqual([]);
     await context.close();
   });
 });
