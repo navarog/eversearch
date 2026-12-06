@@ -594,5 +594,5 @@ test('the pictures the site ships are the symbols, what is on the record as made
   assert.equal(game.texts.en['es.missing.drawn'], "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.");
 });
 
-// What holds for the site as a public one (the notice on every page, that visits are not counted, from
+// What holds for the site as a public one (the notice on every page, how visits are counted, from
 // where it is published, the record of the publisher's documents) is in test/publish.test.mjs.

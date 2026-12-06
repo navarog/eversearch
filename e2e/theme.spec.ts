@@ -316,8 +316,8 @@ async function withoutStrip(browser: Browser, baseURL: string | undefined, theme
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
   await context.route(ANALYTICS, (route) => route.abort());
   await keepAtHome(context, baseURL);
-  // In a site that counts visits the question about it stands above the search box and moves the list:
-  // it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
+  // In a site with Google Analytics the question about it stands above the search box and moves the
+  // list: it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
   await prepareContext(context);
   return context.newPage();
 }
@@ -600,7 +600,8 @@ test.describe('what a model made is said on the page', () => {
   });
 
   test('on a first visit the round button, the games and the theme are each hit at their middle', async ({ page }, testInfo) => {
-    // A first visit: nothing is kept in the browser, and the site asks nothing (it counts no visits).
+    // A first visit: nothing is kept in the browser, and the site asks nothing. It has no Google
+    // Analytics, and its count of visits keeps nothing in the browser and puts no question on the page.
     const sizes = testInfo.project.name === 'desktop' ? [{ width: 1280, height: 800 }, { width: 1000, height: 800 }, { width: 1920, height: 1080 }, { width: 540, height: 800 }] : [page.viewportSize()!];
     for (const size of sizes) {
       const where = `${size.width}×${size.height}`;

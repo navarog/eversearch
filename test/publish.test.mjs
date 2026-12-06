@@ -1,7 +1,7 @@
-// What holds for a site that is public: the line that begins its notice on every page, that visits
-// are not counted, from where it is published, that nothing in it links a repository that is not
-// there or names a folder of somebody's machine, the record of the publisher's documents, and that
-// the README says how the site is taken down.
+// What holds for a site that is public: the line that begins its notice on every page, how its
+// visits are counted and that its documents say so, from where it is published, that nothing in it
+// links a repository that is not there or names a folder of somebody's machine, the record of the
+// publisher's documents, and that the README says how the site is taken down.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -15,6 +15,7 @@ import { DOCUMENTS } from '../src/game/generated.ts';
 import { othersUse } from '../src/game/used.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
+import { count as countTexts } from '../src/kit/i18n/count.ts';
 import { noticeCounts } from '../src/kit/core/sources.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
 
@@ -114,31 +115,67 @@ test('every page written at build time ends with the whole notice, the line firs
 
 // ------------------------------------------------------------- visit counting
 
-test('visits are not counted, and the site says so', () => {
-  // The README tells a reader that the site counts no visits. The kit can count them (Google Analytics,
-  // after a yes), and keeps what a visitor looked for out of that counting (docs/KIT.md, "count visits
-  // with Google Analytics"). Whether this site counts is its owner's to decide, and not a setting to
-  // change alone: the README's sentence and this test change with it, and CLAUDE.md ("Publishing") names
-  // the two things in the site's own code that have to change first. The next test holds those.
-  assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that the site counts no visits: CLAUDE.md, "Publishing", has what changes with it');
-  assert.ok(read('README.md').replace(/\s+/g, ' ').includes('The site is free, has no advertising and counts no visits.'), 'README.md, "What it shows of the games, and what it does not": the sentence that the site counts no visits');
-  // And nothing of the site's own loads a counter past the kit.
+/** Where the site's visits are counted: its own GoatCounter site. An address to send to, no key and no secret. */
+const COUNTED_AT = 'https://navarog-eversearch.goatcounter.com/count';
+
+test('visits are counted without cookies, Google Analytics is off, and README.md and CLAUDE.md say what is sent', () => {
+  // The kit has two ways to count (docs/KIT.md). The count without cookies is on: a page of the
+  // published site sends GoatCounter one request for a page load, with nothing of what a visitor looked
+  // for, and the footer says so. Google Analytics is off, and the next test holds what stands in its
+  // way. README.md says both to a reader, and neither is a setting to change alone: with the `count`
+  // line taken out, another address put in or a second one added for page views, this fails until
+  // README.md and CLAUDE.md ("Publishing") say what is then the case.
+  assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that Google Analytics is off: CLAUDE.md, "Publishing", has what changes with it');
+  assert.deepEqual(
+    game.count,
+    { visits: COUNTED_AT },
+    'count in src/game/config.ts is not the one address for visits. README.md ("What it shows of the games, and what it does not", "Publishing") and CLAUDE.md ("Publishing") say what a page sends there: the setting and those sentences change together',
+  );
+  // The line of the footer is the kit's sentence, which the kit holds to what is sent. The site words
+  // none in its place, and both files quote the kit's word for word.
+  assert.equal(game.texts.en['count.said'], undefined, 'the site words the line of the footer itself: README.md and CLAUDE.md quote the kit\'s');
+  const said = countTexts['count.said'];
+  assert.equal(said, 'Every visit is counted without cookies by GoatCounter, with the site you came from and your country. That count stores nothing in your browser.');
+  const readme = read('README.md').replace(/\s+/g, ' ');
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  for (const [file, words] of [['README.md', readme], ['CLAUDE.md', notes]]) {
+    assert.ok(words.includes(`count: { visits: '${COUNTED_AT}' }`), `${file}, "Publishing", names the setting with its address`);
+    assert.ok(words.includes(`"${said}"`), `${file}, "Publishing", quotes the line of the footer word for word`);
+    assert.doesNotMatch(words, /counts no visits|visits are not counted|visit counting is off/i, `${file} says that the site counts nothing`);
+  }
+  for (const sentence of [
+    // "What it shows of the games, and what it does not"
+    'The site is free and has no advertising. Its visits are counted at GoatCounter, without cookies: a page of the published site sends the counter one request for a page load, with the site a visitor came from, and the counter works out the country.',
+    'Nothing of what a visitor looked for is in that request, and nobody is asked, because the count keeps nothing in the browser',
+    // "Publishing"
+    'A page of the published site sends that address one request for a page load, once the page is seen: `POST …/count?p=/`, with no body, no cookie and no `Referer` header.',
+    'Of the page\'s address the sender reads the host name, to tell the published site from a copy of it, and nothing else.',
+    'Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.',
+  ]) {
+    assert.ok(readme.includes(sentence), `README.md: ${sentence}`);
+  }
+  // And nothing of the site's own loads a counter past the kit. Google's hosts are named nowhere. A
+  // host of GoatCounter's is named once, in the line of the config: the address a request is sent to.
+  // A script of the counter's would come from a host of its own.
   const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
   for (const file of own) {
-    assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names a visit counter`);
+    assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names Google's counter`);
+    const hosts = read(file).match(/[\w.-]*goatcounter\.com[\w./-]*|gc\.zgo\.at[\w./-]*/gi) ?? [];
+    assert.deepEqual(hosts, file === 'src/game/config.ts' ? [new URL(COUNTED_AT).host + new URL(COUNTED_AT).pathname] : [], `${file} names a host of the counter's`);
   }
 });
 
-test('while the site\'s own code would tell a counter what a visitor looked for, visits are not counted and CLAUDE.md says what changes', () => {
-  // The kit keeps its own changes of the address from a counter's tag: it calls the History methods it
-  // took when it started, and stops Back and Forward at its own listener (docs/KIT.md, "count visits
-  // with Google Analytics"). Two things in src/game/bridge.ts go round that. `navigate` writes the
-  // address for the game switch and "works with" through `history`, where a wrap put on later hears it,
-  // with the search and the game in the address. The `popstate` listener is not of the capturing phase, and the kit's
-  // stops the event before it. While either is so, `analytics` is null, whatever the test above is made
-  // to say, and CLAUDE.md ("Publishing") names it. Once one is changed, its sentence there goes.
-  // This reads the letters of the code: it catches the setting switched on over them, not a new way of
-  // writing the address past the kit.
+test('while the site\'s own code would tell Google\'s tag what a visitor looked for, Google Analytics stays off and CLAUDE.md says what changes', () => {
+  // The count without cookies loads no script and hears no change of the address: this is about
+  // Google Analytics, whose tag does. The kit keeps its own changes of the address from that tag: it
+  // calls the History methods it took when it started, and stops Back and Forward at its own listener
+  // (docs/KIT.md, "count visits with Google Analytics"). Two things in src/game/bridge.ts go round
+  // that. `navigate` writes the address for the game switch and "works with" through `history`, where
+  // a wrap put on later hears it, with the search and the game in the address. The `popstate` listener
+  // is not of the capturing phase, and the kit's stops the event before it. While either is so,
+  // `analytics` is null, whatever the test above is made to say, and CLAUDE.md ("Publishing") names
+  // it. Once one is changed, its sentence there goes. This reads the letters of the code: it catches
+  // the setting switched on over them, not a new way of writing the address past the kit.
   const bridge = read('src/game/bridge.ts');
   const from = bridge.indexOf('export function navigate(');
   assert.ok(from >= 0, 'navigate in src/game/bridge.ts');
@@ -148,12 +185,12 @@ test('while the site\'s own code would tell a counter what a visitor looked for,
   const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
   const open = [
     {
-      what: '`navigate` in src/game/bridge.ts calls history.pushState or history.replaceState as they are at that moment: a counter\'s tag, which wraps both, would hear the game, the search and "works with" with every change the site makes itself',
+      what: '`navigate` in src/game/bridge.ts calls history.pushState or history.replaceState as they are at that moment: Google\'s tag, which wraps both, would hear the game, the search and "works with" with every change the site makes itself',
       stands: /\bhistory\.(pushState|replaceState)\(/.test(navigate),
       named: notes.includes('So `navigate` has to call the two that `bridge.ts` kept'),
     },
     {
-      what: 'the `popstate` listener in src/game/bridge.ts is not of the capturing phase: a kit that counts visits stops Back and Forward before it, and the site\'s parts do not follow them in every browser',
+      what: 'the `popstate` listener in src/game/bridge.ts is not of the capturing phase: with Google Analytics the kit stops Back and Forward before it, and the site\'s parts do not follow them in every browser',
       stands: !/^,\s*(true|\{[^}]*\bcapture:\s*true\b[^}]*\})$/.test(listener[1].trim()),
       named: notes.includes('This one is not: it gets `true` as its third argument.'),
     },
@@ -170,8 +207,11 @@ test('while the site\'s own code would tell a counter what a visitor looked for,
 
 test('every browser that the site\'s own tests start is cut off from the hosts of Google\'s counter', () => {
   // The kit's fixtures do it for the page a test is given. A browser context that a test makes itself is
-  // not theirs. Nothing is counted today, and a local build of a site that counts would still send real
-  // hits, so the line that refuses those hosts is the first thing after every `newContext(…)`.
+  // not theirs. Google Analytics is off today, and a local build of a site that has it would still send
+  // real hits, so the line that refuses those hosts is the first thing after every `newContext(…)`.
+  // The count without cookies is sent from the published host alone. A context that plays that host
+  // (`played` in e2e/everdell.spec.ts) stops the request itself and keeps what it was sent, and the
+  // next test holds that every such context refuses whatever is not for this machine.
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
   assert.ok(specs.includes('e2e/everdell.spec.ts'));
