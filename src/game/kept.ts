@@ -40,13 +40,13 @@ export type Boxes = Readonly<Record<GameId, readonly string[]>>;
 export const START: Kept = { game: 'everdell', boxes: ['base'] };
 
 /**
- * What a visitor is shown at an address that names no game when the browser has kept nothing. `null`: what
- * the address says, which for the site's own address is every entry of the three games. The kit's browser
- * tests open that address in a browser that has kept nothing and want every entry there, with the address
- * as it was typed (e2e/site.spec.ts, a file of the kit); with a choice here they fail. `arrival` below takes
- * this as `first` and is tested with a choice as well.
+ * What a visitor is shown at an address that names no game when the browser has kept nothing: Everdell
+ * with the base game (asked by the site's owner, 5 Dec 2026). `null` here would show what the address
+ * says, which for the site's own address is every entry of the three games. The kit's browser tests
+ * work on the list of every entry, and the config names its address for them (`e2e.whole` in
+ * config.ts). `arrival` below takes this as `first` and is tested with a choice and with none.
  */
-export const FIRST_VISIT: Kept | null = null;
+export const FIRST_VISIT: Kept | null = START;
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((value, at) => value === b[at]);
 

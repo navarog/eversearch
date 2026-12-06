@@ -489,5 +489,8 @@ export const game = defineGame({
     nonsense: 'zzqxjv kwpfh',
     filter: { id: 'kind', value: 'forest' },
     iconCard: 'nightweave-plot:web-levy',
+    // The list of every entry, for the kit's browser tests: the site's own address shows a first visit
+    // Everdell with the base game (`FIRST_VISIT` in kept.ts).
+    whole: '?game=everdell,duo,emerland',
   },
 });

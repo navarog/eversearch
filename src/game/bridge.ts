@@ -17,8 +17,8 @@
  * game and its boxes in the browser (kept.ts has the rules and what an
  * address says of a choice). An address that names no choice is given one in
  * two cases, and left alone in every other:
- *   - on arrival, when a choice is kept: the list gets the kept choice, and a
- *     card a list that holds it. A reload, Back and Forward are no arrival:
+ *   - on arrival: the list gets the kept choice, or the first visit's where
+ *     nothing is kept, and a card a list that holds it. A reload, Back and Forward are no arrival:
  *     they show the address as it is;
  *   - when the kit goes to a list without a choice and the list or card last
  *     on screen had one: the list keeps that game and those boxes, so "Clear
@@ -28,10 +28,12 @@
  * changes by the visitor's own hand: the switch and "Reset" (Site.tsx), and
  * a box of the filter panel (`changed` below).
  *
- * A browser that has kept nothing shows what the address says (`FIRST_VISIT`
- * in kept.ts): at the site's own address all three games, each entry marked
- * with its game or box. That list stays whole while it is searched, filtered
- * and sorted, also when it is reached again with Back. Back and Forward show
+ * A browser that has kept nothing is shown Everdell with the base game at the
+ * site's own address (`FIRST_VISIT` in kept.ts), and that choice is written
+ * into the address on arrival. The list of all three has an address of its
+ * own, each entry marked with its game or box. That list stays whole while it
+ * is searched, filtered and sorted, also when it is reached again with Back.
+ * Back and Forward show
  * every place as it was.
  */
 import cardData from '../../data/cards.json';
