@@ -970,8 +970,8 @@ test.describe('the cards in the printed card\'s frame', () => {
     };
 
     const problems: string[] = [];
-    // The lists the cut was seen in, each opened by its address: the constructions, where the first
-    // rows have such signs, a search for one card, and at 1000 px a card whose text fills its sheet.
+    // Three lists, each opened by its address: the constructions, where the first rows have such
+    // signs, a search for one card, and at 1000 px a card whose text fills its sheet.
     const lists: { query: string; width?: number }[] = [{ query: `${LIST}&kind=construction` }, { query: `${LIST}&find=post+office` }, ...(wide ? [{ query: `${LIST}&find=university`, width: 1000 }] : [])];
     for (const { query, width } of lists) {
       if (width) await page.setViewportSize({ width, height: page.viewportSize()!.height });

@@ -27,8 +27,11 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
   out is read from each card's page on the rules site Dized (`rules.dized.com`). Dized is a site of its
   own, not the publisher's: no file calls it the publisher's, and each such value is on the record as
   read from a Dized card page, with the page's address and the day (`data/printed.json`).
-  `test/cards.test.mjs` fails for a file that calls it the publisher's. Record where each batch came
-  from in the commit.
+  `test/cards.test.mjs` fails for the wordings it lists (`THE_PUBLISHERS`): the publisher, by that
+  word or by its name, "its", "their" or "official" right before the words for the site, and the
+  publisher's beside "Dized". The rule is wider than the test: the same said the other way round,
+  with "of the publisher" after those words, passes it and is as wrong. Record where each batch
+  came from in the commit.
 - A file says what is, not what was. A comment, a note or a test's message that speaks of an earlier state
   of the site ("the icons it once had", "no longer", "the notice it printed before") points at nothing a
   reader of the repository can look up. Say the rule, and what would go wrong without it.
