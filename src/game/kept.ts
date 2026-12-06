@@ -115,8 +115,8 @@ export function arrival({ page, view, fresh, kept, first, card, boxes }: Arrival
 /**
  * Inside the site, a list whose address names no choice ("Clear all", the site's name in the header, the
  * way back from the credits) keeps the choice of the list before it. Null where the address says its
- * own, and where the list before named none: from the list of all three that a plain address shows, the
- * plain address stays.
+ * own, and where the list before named none: a plain address that is shown as it is (after a reload,
+ * Back or Forward) is the list of all three, and from there the plain address stays.
  */
 export function staying(view: ViewState, ground: Choice | null, boxes: Boxes): ViewState | null {
   return ground && !choiceOf(view, boxes) ? withChoice(view, ground) : null;

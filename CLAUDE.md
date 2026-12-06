@@ -368,17 +368,20 @@ page. What follows is how that works:
     order, and that is what is kept from then on. While that list is on screen the button stays where
     it is with `aria-disabled` and a sentence for a screen reader (`es.reset.here`), and a press does
     nothing: the `disabled` of a button would take it out of the keyboard's path, and the focus with it;
-  - a browser that has kept nothing is shown what the address says (`FIRST_VISIT` in `kept.ts` is
-    `null`): at the plain address all three games. The owner asked for Everdell with the base game
-    there. The kit's inherited tests open the plain address in a browser that has kept nothing and want
-    every entry, with the address as it was typed (the first limit below): with `FIRST_VISIT = START`
-    they fail, so that constant changes on the day the kit's tests can be told what a first visit shows,
-    and `e2e/first-visit.spec.ts` then holds the other value without a change. With nothing kept, a card
-    opened by its address belongs to no game and closes to the list of all three, for the same reason.
+  - a browser that has kept nothing is shown Everdell with the base game at an address that names no
+    game (`FIRST_VISIT` in `kept.ts` is `START`; asked by the site's owner, 5 Dec 2026): the plain
+    address becomes `?game=everdell&box=base`, and a card opened by its address gets that list where
+    the list holds it, else the card's game with every box. The list of all three is the address that
+    names the three. The kit's inherited tests work on the list of every entry and are told where it
+    is: `e2e.whole` in `config.ts` is `?game=everdell,duo,emerland` (`docs/KIT.md`, "tell the tests
+    where the whole list is"). In the site's own specs `openGrid(page)` opens the plain address, which
+    is what a first visit shows, and `openList(page)` the list of all three; `e2e/first-visit.spec.ts`
+    holds the rule with a choice for a first visit and with none.
 - The kit's inherited tests set limits that are easy to break:
-  - the plain address must show every entry (so a first visit shows all three games);
+  - the address the config names for them (`e2e.whole`) must show every entry, be written as the site
+    writes it, and stay as it is when it is opened: the site leaves an address that names a game alone;
   - from the search box, the first card must be reached in 40 presses of Tab on a wide screen, where the
-    filter panel is open. The kit tests the plain address (21 presses: while all three games are shown only
+    filter panel is open. The kit tests the list of all three (21 presses: while all three games are shown only
     the kinds are offered, 18 chips). Everdell has the most filters and is at 40 exactly (37 chips; the kind
     "Promo card" is left out there, being the same 49 entries as the box "Promo cards"). Duo 8, Emerland 9.
     `e2e/everdell.spec.ts` counts all four: one more chip for Everdell breaks it;
@@ -563,8 +566,8 @@ the light page's colours and no trees ("What may be shown" above).
   view (the game, a search, a filter, "works with", a sort order), the kit keeps
   `<meta name="referrer" content="origin">` in the page, and whatever the visitor goes on to is told
   `https://navarog.github.io/` and no more (`docs/KIT.md`, "know what a link tells the next page"). From
-  an address without a view (the credits, the list of all three as a first visit shows it, an entry's
-  own address while the browser has kept no game) a page of this host is told that address, a sister
+  an address without a view (the credits; a list and an entry are given their game on arrival, also on
+  a first visit) a page of this host is told that address, a sister
   site as well as an entry opened in a new tab, and another host the host alone, which is the browser's
   own rule. No code of the site gives a link of the kit's a `referrerpolicy`: such a link keeps its own
   word, and the kit's inherited test, which follows a link of the footer from the credits, fails then. A

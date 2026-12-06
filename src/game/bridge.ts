@@ -174,7 +174,7 @@ function changed(): void {
   traversal = false;
   const now = read();
   // Back and Forward show what was there. A new list without a choice keeps the game and the boxes of the
-  // list before it; from the list of all three that a plain address shows, it stays that list.
+  // list before it; from a plain address shown as it is, which is the list of all three, it stays that list.
   const better = back || now.place.route.name !== 'grid' ? null : staying(now.place.view, ground, boxesOf);
   if (better) {
     navigate(placeHref(kitGame, now.place.route, better), 'replace');
