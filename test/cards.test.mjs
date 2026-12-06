@@ -15,7 +15,7 @@ import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { gridTightWidths } from '../src/kit/core/define.ts';
 import { iconFile } from '../src/kit/core/text.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { passes } from '../src/kit/core/view.ts';
+import { passes, sectionFacts } from '../src/kit/core/view.ts';
 import { forestName, givesOf, KIND_WORDS } from '../src/game/frame/forest.ts';
 import { TINT } from '../src/game/frame/fit.ts';
 import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
@@ -283,10 +283,15 @@ test('a forest location is named by what it gives, and its board shows that in s
   assert.equal(mine.length, 22);
 });
 
-/** The game, the boxes and the kinds of an address as the kit reads them, and the entries those three leave in its list. */
+/**
+ * The game, the boxes and the kinds of an address as the kit reads them, and the entries those three
+ * leave in its list. The address is read the way the page reads it: with what the data holds, which
+ * the kit's script hands to its store (src/kit/main.tsx).
+ */
 const PLACE_FILTERS = ['game', 'box', 'kind'].map((id) => game.filters.find((filter) => filter.id === id));
+const KNOWN = sectionFacts(game, cards);
 function listOf(query) {
-  const view = parseView(game, query);
+  const view = parseView(game, query, (section) => KNOWN[section]);
   return { kinds: view.chips.kind ?? [], entries: cards.filter((card) => PLACE_FILTERS.every((filter) => passes(card, filter, view))) };
 }
 /** Whether the list of an address has the taller place by its entries: it holds one of the 48, or it holds forest locations and names no other kind. */
@@ -420,7 +425,7 @@ test('the place of a list is read from its address as the kit reads it: a game, 
           printedLists += 1;
           assert.equal(tallList(query), true, `"${query}": its list holds printed cards, which the lower place would cut`);
         }
-        const written = viewQuery(game, parseView(game, query));
+        const written = viewQuery(game, parseView(game, query, (section) => KNOWN[section]));
         assert.equal(tallList(query), tallList(written === '' ? '' : `?${written.replace(/^\?/, '')}`), `"${query}" has the place of the address the kit writes for it ("${written}")`);
         assert.equal(tallList(query), held(query), `"${query}" against the entries`);
       }
