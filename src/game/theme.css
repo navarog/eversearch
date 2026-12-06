@@ -390,13 +390,15 @@ body {
 }
 
 /* A sort order that changes nothing in a game is not offered there: one box and no points in the list for
-   Duo, one box and one kind for Emerland, one card with points in Everdell. (A browser that shows every
-   option of a list regardless still shows them.) test/everdell.test.mjs holds the data to these words. */
+   Duo, one box and one kind for Emerland, one card with points in Everdell. With one kind, the order by
+   kind and the order by name are the same list: the first is the one a list has without a choice, so the
+   order by name is the one left out. (A browser that shows every option of a list regardless still shows
+   them.) test/everdell.test.mjs holds the data to these words. */
 :root[data-game='everdell'] .kit-results__sort option[value='points'],
 :root[data-game='duo'] .kit-results__sort option[value='points'],
 :root[data-game='duo'] .kit-results__sort option[value='box'],
 :root[data-game='emerland'] .kit-results__sort option[value='box'],
-:root[data-game='emerland'] .kit-results__sort option[value='kind'] {
+:root[data-game='emerland'] .kit-results__sort option[value='name'] {
   display: none;
 }
 

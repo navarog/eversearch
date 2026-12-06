@@ -105,14 +105,19 @@ export const BOXES = [
   'duo',
   'emerland',
 ] as const;
-/** `city` is a critter or a construction, where the official list does not say which (Emerland). */
+/**
+ * `city` is a critter or a construction, where the official list does not say which (Emerland).
+ *
+ * The order is the one a list stands in, group by group, and the order of the chips of the kind filter:
+ * critters, constructions, special events, basic events, every other kind, and the forest cards last
+ * (asked by the site's owner, 5 Dec 2026). A new kind goes before `forest`.
+ */
 export const KINDS = [
   'critter',
   'construction',
   'city',
   'special-event',
   'basic-event',
-  'forest',
   'player-power',
   'wonder',
   'river-destination',
@@ -125,6 +130,7 @@ export const KINDS = [
   'nightweave-plot',
   'nightweave-activity',
   'promo',
+  'forest',
 ] as const;
 /** `unknown`: a critter or construction whose colour is printed on the card only. */
 export const COLOURS = ['tan', 'green', 'red', 'blue', 'purple', 'orange', 'unknown'] as const;
