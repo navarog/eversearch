@@ -32,12 +32,18 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every job has a time limit: GitHub's own is six hours, and a step that hangs would hold the
-# runs queued behind it that long. The limits are several times what a healthy run takes;
-# measure the first runs and bring them down.
+# runs queued behind it that long. A limit ends a run in which nothing is wrong as well, so
+# each is well above what a sound run takes. Nearly all of a run is the browser tests. On
+# GitHub's runners, two browsers side by side, the slowest of three runs took 1.75 seconds a
+# test (6 Dec 2026: it was at test 517 after 15 minutes; the others took 1.1 and 1.6). The
+# step's limit is twice that or more for every test there is: 45 minutes are that for 771
+# tests. test/publish.test.mjs counts the tests and fails when they are more: give the step
+# more minutes then, or split the tests over several jobs. The job has more than its steps'
+# limits together (45, 10, 5 and 2), so its limit never ends a step that is inside its own.
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 70
     outputs:
       publish: ${{ steps.publish.outputs.publish }}
     steps:
@@ -100,7 +106,7 @@ jobs:
           fi
 
       - name: Browser tests against the production build
-        timeout-minutes: 15
+        timeout-minutes: 45
         run: npm run test:e2e
 
       - name: Upload the site
