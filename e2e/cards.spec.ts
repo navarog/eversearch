@@ -14,8 +14,9 @@
  *     an ink that reads; the way to the card's own page;
  *   - the sign OPEN's rim shows, by a floor, and darkens nothing;
  *   - a picture is asked for when its card comes near the screen, and is a file on the record.
- *   - a press on a card at a place that is no control, and then Tab, goes on from that card: the kit's
- *     test of it finds no card whole on a phone's screen at the place it scrolls a list of printed cards to.
+ *   - a press on the credit under a card, which is no control, and then Tab goes on from that card: the
+ *     kit's test of it finds no card whole on a phone's screen at the place it scrolls a list of printed
+ *     cards to. With the art off a card has no credit, every place of it is its link, and nothing is pressed.
  * And with the art switched off (src/game/shown.ts): no page asks for a file of art/, the build has
  * none, and each card shows the words of what its picture shows in the picture's place.
  *
@@ -598,10 +599,11 @@ test.describe('the cards in the printed card\'s frame', () => {
     await context.close();
   });
 
-  test('a press on a card that is whole on the screen, at a place that is no control, and then Tab goes on from that card, and the page stays where it is', async ({ page }) => {
-    // The kit's test of this presses a card that is whole on the screen at one place of the list. On a
-    // phone a list of printed cards has no such card at that place (a card is two thirds of the screen
-    // high), and the kit's test finds nothing to press. Here a card is brought under the search bar first.
+  test('a press on the credit under a card that is whole on the screen, and then Tab, goes on from that card, and the page stays where it is', async ({ page }) => {
+    // The kit's test of this presses a card that is whole on the screen at one place of the list, where
+    // the card is no control. On a phone a list of printed cards has no such card at that place (a card
+    // is two thirds of the screen high), and the kit's test finds nothing to press. Here a card is
+    // brought under the search bar first.
     await openGrid(page, LIST);
     await expect(page.locator('.kit-grid__item figure.ec:not(.ft)').first()).toBeVisible();
     // The first card of the second row. It is brought up twice: the search bar stays at the top of the
@@ -629,7 +631,7 @@ test.describe('the cards in the printed card\'s frame', () => {
         const item = document.querySelector(`.kit-grid__item[data-card-id="${card}"]`)!;
         const box = item.getBoundingClientRect();
         const bar = document.querySelector('.kit-searchbar')!.getBoundingClientRect().bottom;
-        if (!item.querySelector('figure.ec:not(.ft)') || box.top < bar + 8 || box.bottom > window.innerHeight - 8) return null;
+        if (!item.querySelector('figure.ec:not(.ft)') || box.top < bar + 8 || box.bottom > window.innerHeight - 8) return 'not whole on the screen';
         // The card's edge at its sides, and then every place of it, 12 px apart: the first that is no control.
         const places = [
           { x: box.right - 0.5, y: box.top + box.height / 2 },
@@ -653,9 +655,14 @@ test.describe('the cards in the printed card\'s frame', () => {
       },
       [STOPS, CONTROLS, id!] as const,
     );
-    expect(before, `${id}: the card is whole on the screen and has a place that is no control`).not.toBeNull();
-    expect(before!.stop, 'a stop after the place pressed').toBeGreaterThanOrEqual(0);
-    await page.mouse.click(before!.at.x, before!.at.y);
+    expect(before, `${id}: the card is brought under the search bar`).not.toBe('not whole on the screen');
+    // The link that opens a card lies over the whole of it. What is no control is the credit under the
+    // card: with the art off a card has none, and there is nothing to press.
+    if (!SHOWN && before === null) return;
+    expect(before, `${id}: a place of the card that is no control (the credit under it)`).not.toBeNull();
+    if (before === null || typeof before === 'string') return;
+    expect(before.stop, 'a stop after the place pressed').toBeGreaterThanOrEqual(0);
+    await page.mouse.click(before.at.x, before.at.y);
     await expect(page.locator('dialog.kit-dialog'), 'the press opened no card').toHaveCount(0);
     await page.keyboard.press('Tab');
     await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
@@ -666,9 +673,9 @@ test.describe('the cards in the printed card\'s frame', () => {
       const at = document.activeElement as HTMLElement | null;
       return { stop: at ? all.indexOf(at) : -1, name: (at?.textContent ?? '').trim().slice(0, 40), y: Math.round(window.scrollY) };
     }, STOPS);
-    expect({ stop: after.stop, name: after.name }, `${id}: Tab goes on to the next stop after the place pressed`).toEqual({ stop: before!.stop, name: before!.name });
+    expect({ stop: after.stop, name: after.name }, `${id}: Tab goes on to the next stop after the place pressed`).toEqual({ stop: before.stop, name: before.name });
     // A stop that was on the screen needs no scrolling; one under the screen may bring the page down, never up.
-    if (before!.onScreen) expect(Math.abs(after.y - before!.y), `px the page moved (it stood at ${before!.y})`).toBeLessThanOrEqual(1);
-    else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before!.y);
+    if (before.onScreen) expect(Math.abs(after.y - before.y), `px the page moved (it stood at ${before.y})`).toBeLessThanOrEqual(1);
+    else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before.y);
   });
 });

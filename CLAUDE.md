@@ -251,15 +251,16 @@ down").
   `README.md` say. `e2e/cards.spec.ts` holds the cards on the built page, in the list and opened, on
   both pages and both test screens: every part of the frame at its place, no pixel of a face showing
   the ground, nothing outside its card, the credit, the sign OPEN's rim by a floor, and what a page
-  asks for with the art shown and off. It also presses a card at a place that is no control and then
-  Tab, with the card brought under the search bar first: the kit's test of that presses a card that
-  is whole on the screen at one place of the list, and on a phone a list of printed cards has none
-  there (a card is two thirds of the screen high), so the kit's test is skipped on that screen. It
-  compares no two pictures of a page to the pixel: a browser paints a card with a blended part (the
-  rim, on the Inn and the Post Office) through a layer of its own, a pixel beside such a card differs
-  by 1 or 2 of 255 from one picture to the next, and a long list of pictures is painted a little
-  differently each time. A limit there is coarse, and a place that fails is pictured again before it
-  counts.
+  asks for with the art shown and off. It also presses the credit under a card, which is no control
+  (the link that opens a card lies over the whole of it), and then Tab, with the card brought under
+  the search bar first: the kit's test of that presses a card that is whole on the screen at one
+  place of the list, and on a phone a list of printed cards has none there (a card is two thirds of
+  the screen high), so the kit's test is skipped on that screen. With the art off a card has no
+  credit and nothing is pressed. It compares no two pictures of a page to the pixel: a browser paints
+  a card with a blended part (the rim, on the Inn and the Post Office) through a layer of its own, a
+  pixel beside such a card differs by 1 or 2 of 255 from one picture to the next, and a long list of
+  pictures is painted a little differently each time. A limit there is coarse, and a place that
+  fails is pictured again before it counts.
 - Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
   note on what is missing and a search that finds nothing are words. Only a critter or a construction
   of Everdell's base game has a `picture`; `test/everdell.test.mjs` fails for another, and for a folder
