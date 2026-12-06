@@ -470,10 +470,17 @@ function workerSigns(): { id: string; there: boolean; width: number; height: num
  * the sheet of a card in the list has, at the size its words are readable at. Each is whole in the
  * opened card. The list is here so that whoever changes a size of the frame's type or of the sheet
  * sees which cards it costs or gains, and so that what the site's guide says of it stays true.
+ * With the art off a card has no credit under it, its face has that room as well, and fewer are cut.
  */
 const CUT = {
-  wide: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:crane', 'base:dungeon', 'base:monastery', 'base:post-office', 'base:university'],
-  phone: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:dungeon', 'base:university'],
+  shown: {
+    wide: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:crane', 'base:dungeon', 'base:monastery', 'base:post-office', 'base:university'],
+    phone: ['base:cemetery', 'base:chapel', 'base:clock-tower', 'base:dungeon', 'base:university'],
+  },
+  off: {
+    wide: ['base:dungeon'],
+    phone: ['base:clock-tower', 'base:dungeon', 'base:university'],
+  },
 };
 
 /** The count of lines of each text of the list, which is what cuts a text at a whole line: one line for all of them, to compare. */
@@ -940,7 +947,7 @@ test.describe('the cards in the printed card\'s frame', () => {
       });
       if (!more) break;
     }
-    expect([...cut].sort(), 'the cards whose text is cut in the list on this screen').toEqual(wide ? CUT.wide : CUT.phone);
+    expect([...cut].sort(), `the cards whose text is cut in the list on this screen, with the art ${SHOWN ? 'shown' : 'off'}`).toEqual(CUT[SHOWN ? 'shown' : 'off'][wide ? 'wide' : 'phone']);
 
     // The words grow after the card is drawn, as they do when a font comes late: wider letters and
     // spaces, so a text wraps into more lines (far wider than a font makes them: on a phone the first

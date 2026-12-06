@@ -603,8 +603,10 @@ opened, and in a list that has the room for one. Every other entry is words on a
   (`useLinesThatFit` in `PrintedCard.tsx`) and is whole in the opened card. On the wide test screen
   that is eight of the 48 (the Cemetery, the Chapel, the Clock Tower, the Crane, the Dungeon, the
   Monastery, the Post Office, the University; the Cemetery and the Monastery keep one line), on the
-  phone's five (`CUT` in `e2e/cards.spec.ts`, which fails when a changed size of the type or of the
-  sheet costs or gains a card). The lines that fit are counted when the card is drawn, and again
+  phone's five. With the art off a card has no credit under it and its face has that room as well:
+  the Dungeon alone is cut on the wide screen, three cards on the phone's (`CUT` in
+  `e2e/cards.spec.ts`, which fails when a changed size of the type or of the sheet costs or gains a
+  card). The lines that fit are counted when the card is drawn, and again
   when the text's part of the sheet or anything in it changes its height: a text counted for one
   height and drawn at another is cut through the middle of a line, with no ellipsis. So what stands
   above a text has its height from the style sheet before its picture is there (the sign of a worker
