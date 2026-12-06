@@ -587,7 +587,13 @@ Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has th
   card would get less, and on the phone of the tests one such walk more does not fit the test's time.
 - In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
   (`useLinesThatFit` in `PrintedCard.tsx`; the Dungeon at every width, a few more on a narrow card)
-  and is whole in the opened card.
+  and is whole in the opened card. The lines that fit are counted when the card is drawn, and again
+  when the text's part of the sheet or anything in it changes its height: a text counted for one
+  height and drawn at another is cut through the middle of a line, with no ellipsis. So what stands
+  above a text has its height from the style sheet before its picture is there (the sign of a worker
+  space: the ratio of its drawing's box, which `frame:make` reads from `signs.mjs`).
+  `e2e/cards.spec.ts` opens lists by their address with that sign's file held back, reloads far down
+  a list and makes the words wider after the cards are drawn, and finds no text under its sheet.
 - The name is the heading and, in the list, the link that opens the card. The heading is a line
   without a height at the band's middle and the name lies across it, so the link has the name's box:
   the kit's tests press a card's link at its middle.

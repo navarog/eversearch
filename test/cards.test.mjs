@@ -53,6 +53,12 @@ test('the frame is the style sheet frame:make writes, on the record as written b
   assert.equal(made.madeByModel.printColours.band.green, '#65823e');
   assert.deepEqual(made.madeByModel.printColours.gemDark, PRINT.gemDark);
   for (const colour of Object.values(PRINT.gemDark)) assert.ok(frameCss().includes(colour), `${STYLE_SHEET} draws no gem in ${colour}`);
+  // The sign of a worker space above a text is as wide as its place, and as high as its drawing is
+  // for that width. The style sheet has the ratio of the file the page loads: a sign without a height
+  // before its picture is there moves the text under it once the picture comes, after the lines that
+  // fit were counted.
+  const [, , wide, high] = /viewBox="([^"]+)"/.exec(text('public/icons/worker.svg'))[1].split(' ').map(Number);
+  assert.match(frameCss(), new RegExp(`\\.ec-workersign \\.ec-sign \\{[^}]*\\baspect-ratio: ${wide} / ${high};`), `${STYLE_SHEET}: the worker space keeps ${wide} by ${high} before its picture is there`);
   // The style sheet names no file: a sign is a file of public/icons/ that the card's component puts into
   // the page, and a card's picture a file of public/art/.
   assert.doesNotMatch(frameCss(), /url\(|@import/, `${STYLE_SHEET} names a file`);

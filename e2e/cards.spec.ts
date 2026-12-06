@@ -17,6 +17,9 @@
  *   - a press on the credit under a card, which is no control, and then Tab goes on from that card: the
  *     kit's test of it finds no card whole on a phone's screen at the place it scrolls a list of printed
  *     cards to. With the art off a card has no credit, every place of it is its link, and nothing is pressed.
+ *   - a text of the list that needs more room than its sheet has is cut at a whole line, never through
+ *     one: in a list opened by its address while the sign above a text is still on its way, after a
+ *     reload far down the list, and when the words grow after the card is drawn.
  * And with the art switched off (src/game/shown.ts): no page asks for a file of art/, the build has
  * none, and each card shows the words of what its picture shows in the picture's place.
  *
@@ -407,6 +410,34 @@ async function bare(page: Page, faces: readonly Frame[], part?: Place): Promise<
 
 const wholeInWindow = (frame: Frame, height: number) => frame.at.top >= 0 && frame.at.top + frame.at.height <= height;
 
+/**
+ * The texts of the list's printed cards that reach under their part of the sheet, which hides what
+ * reaches out of it. A text that needs more room is cut at a whole line with an ellipsis, so none does;
+ * one that does is cut through the middle of a line, with no sign that words are missing. A pixel is
+ * allowed for: the count goes by whole pixels.
+ */
+function cutThrough(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('.kit-grid__item figure.ec:not(.ft) .ec-main')].flatMap((main) => {
+    const words = main.querySelector<HTMLElement>('.ec-words');
+    if (!words) return [];
+    const under = words.getBoundingClientRect().bottom - main.getBoundingClientRect().bottom;
+    if (under <= 1 && main.scrollHeight <= main.clientHeight) return [];
+    const id = main.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId;
+    return [`${id}: its text ends ${under.toFixed(1)} px under its part of the sheet (lines counted: ${words.style.getPropertyValue('-webkit-line-clamp') || 'none'})`];
+  });
+}
+
+/** The signs of a worker space above a text, in the list: whether each has its picture, and its box. */
+function workerSigns(): { id: string; there: boolean; width: number; height: number }[] {
+  return [...document.querySelectorAll<HTMLImageElement>('.kit-grid__item .ec-main .ec-lead.ec-workersign img')].map((img) => {
+    const at = img.getBoundingClientRect();
+    return { id: img.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId ?? '', there: img.complete && img.naturalWidth > 0, width: at.width, height: at.height };
+  });
+}
+
+/** The count of lines of each text of the list, which is what cuts a text at a whole line: one line for all of them, to compare. */
+const counted = () => [...document.querySelectorAll<HTMLElement>('.kit-grid__item figure.ec:not(.ft) .ec-words')].map((words) => `${words.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId}=${words.style.getPropertyValue('-webkit-line-clamp') || 'all'}`).join(' ');
+
 test.describe('the cards in the printed card\'s frame', () => {
   for (const theme of THEMES) {
     test(`the list, ${theme} page: each of the 48 has every part of its frame at its place, its picture over its whole face and its credit under it, and a forest location is a board`, async ({ page }) => {
@@ -677,5 +708,105 @@ test.describe('the cards in the printed card\'s frame', () => {
     // A stop that was on the screen needs no scrolling; one under the screen may bring the page down, never up.
     if (before.onScreen) expect(Math.abs(after.y - before.y), `px the page moved (it stood at ${before.y})`).toBeLessThanOrEqual(1);
     else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before.y);
+  });
+
+  test('a text of the list is cut at a whole line, never through one: with the sign above it still on its way, after a reload far down the list, and when the words grow after the card is drawn', async ({ page }) => {
+    // The sign of a worker space stands above a text, and the lines that fit under it are counted when
+    // the card is drawn. A sign without a height of its own until its picture is there lets the count
+    // go by a sheet with more room than the text gets: the text is then cut through a line. The test
+    // holds the sign's file back, so the card is drawn before the picture is there, as it is for a
+    // visitor who opens a list by its address.
+    let wait: Promise<void> = Promise.resolve();
+    const hold = () => {
+      let release = () => {};
+      wait = new Promise<void>((done) => (release = done));
+      return release;
+    };
+    await page.route(/\/icons\/worker\.svg(?:\?|$)/, async (route) => {
+      await wait;
+      await route.fallback();
+    });
+    const wide = page.viewportSize()!.width >= 1000;
+    const signsAreThere = () => page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.kit-grid__item .ec-workersign img')].every((img) => img.complete && img.naturalWidth > 0));
+    /** The whole list, a screen at a time: the kit has only the rows near the screen in the page. */
+    const walk = async (where: string): Promise<string[]> => {
+      const found = new Set<string>();
+      for (let step = 0; step < 60; step++) {
+        await settled(page, '.kit-grid');
+        await signsAreThere();
+        await frames(page);
+        for (const one of await page.evaluate(cutThrough)) found.add(`${where}: ${one}`);
+        const more = await page.evaluate(() => {
+          const before = scrollY;
+          scrollBy(0, innerHeight - 120);
+          return scrollY > before;
+        });
+        if (!more) break;
+      }
+      return [...found];
+    };
+
+    const problems: string[] = [];
+    // The lists the cut was seen in, each opened by its address: the constructions, where the first
+    // rows have such signs, a search for one card, and at 1000 px a card whose text fills its sheet.
+    const lists: { query: string; width?: number }[] = [{ query: `${LIST}&kind=construction` }, { query: `${LIST}&find=post+office` }, ...(wide ? [{ query: `${LIST}&find=university`, width: 1000 }] : [])];
+    for (const { query, width } of lists) {
+      if (width) await page.setViewportSize({ width, height: page.viewportSize()!.height });
+      const release = hold();
+      await page.goto(basePath + query, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('.kit-grid__item .ec-main .ec-lead.ec-workersign img').first()).toBeAttached();
+      await frames(page);
+      const signs = await page.evaluate(workerSigns);
+      expect(signs.filter((sign) => !sign.there).length, `${query}: signs of a worker space whose picture is still on its way`).toBeGreaterThan(0);
+      // The sign has its place before its picture: as high as the drawing is for its width (48 by 20).
+      for (const sign of signs) if (Math.abs(sign.height - (sign.width * 20) / 48) > 1) problems.push(`${query}: ${sign.id}: the sign above its text is ${sign.width.toFixed(1)} px wide and ${sign.height.toFixed(1)} px high ${sign.there ? 'with' : 'before'} its picture`);
+      for (const one of await page.evaluate(cutThrough)) problems.push(`${query}, before the sign's picture is there: ${one}`);
+      release();
+      problems.push(...(await walk(`${query}, with the sign's picture there`)));
+      if (width) await page.setViewportSize({ width: wide ? 1280 : 390, height: page.viewportSize()!.height });
+    }
+
+    // A reload far down the list: the kit puts the page back there, and the cards of that place are
+    // drawn while their signs are on their way again.
+    await openGrid(page, LIST);
+    await settled(page, '.kit-grid');
+    await page.evaluate(() => scrollTo(0, 4800));
+    await settled(page, '.kit-grid');
+    const there = await page.evaluate(() => scrollY);
+    expect(there, 'the list is long enough to stand far down in it').toBeGreaterThan(3000);
+    const release = hold();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.kit-grid__item figure.ec:not(.ft)').first()).toBeAttached();
+    await expect.poll(() => page.evaluate(() => scrollY), { message: 'the page is back where it was left' }).toBeGreaterThan(there - 600);
+    await frames(page);
+    for (const one of await page.evaluate(cutThrough)) problems.push(`after a reload ${there} px down, before the signs' pictures are there: ${one}`);
+    release();
+    await settled(page, '.kit-grid');
+    await signsAreThere();
+    await frames(page);
+    for (const one of await page.evaluate(cutThrough)) problems.push(`after a reload ${there} px down: ${one}`);
+
+    // The words grow after the card is drawn, as they do when a font comes late: wider letters and
+    // spaces, so a text wraps into more lines (far wider than a font makes them: on a phone the first
+    // text of the list is short, and it has to need more room than its sheet has). The sheet stays as
+    // it is, and the lines are counted again.
+    await openGrid(page, `${LIST}&kind=construction`);
+    await settled(page, '.kit-grid');
+    await signsAreThere();
+    await frames(page);
+    const before = await page.evaluate(counted);
+    await page.addStyleTag({ content: '.kit-grid__item .ec-words { letter-spacing: 0.6em; word-spacing: 3em; }' });
+    const again = await expect
+      .poll(() => page.evaluate(counted), { timeout: 5000 })
+      .not.toBe(before)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!again) problems.push(`with the words grown after the cards were drawn: no text's lines were counted again (${before})`);
+    await frames(page);
+    for (const one of await page.evaluate(cutThrough)) problems.push(`with the words grown after the cards were drawn: ${one}`);
+
+    expect(problems).toEqual([]);
   });
 });

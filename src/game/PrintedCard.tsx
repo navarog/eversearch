@@ -159,9 +159,14 @@ function Words({ text, t }: { text: string; t: T }) {
 /**
  * In the list a card has the height of its place, and a text that needs more room than its sheet has
  * there is cut at a whole line (the style sheet puts the ellipsis). This counts the lines that fit: the
- * room is the text's part of the sheet, which the style sheet sizes, and it is counted again when that
- * part changes its size. The opened card needs none of it: it grows with its text. The kit's list keeps
- * a card's component for that card alone (its key is the card's id), so the text never changes under it.
+ * room is the text's part of the sheet, which the style sheet sizes. It is counted again when that part
+ * changes its size, and when what stands in it does: the words (a font that comes late wraps them into
+ * other lines) and what stands above them (a sign, a token). Without the second a text counted for one
+ * height and drawn at another is cut through the middle of a line, with no ellipsis. What stands in the
+ * part is counted again in the next frame: the count changes the words' own height, and a watcher that
+ * changed what it watches while it is told of a change would be told again in the same frame.
+ * The opened card needs none of it: it grows with its text. The kit's list keeps a card's component
+ * for that card alone (its key is the card's id), so the text never changes under it.
  */
 function useLinesThatFit(on: boolean) {
   const main = useRef<HTMLDivElement>(null);
@@ -183,10 +188,29 @@ function useLinesThatFit(on: boolean) {
         words.style.setProperty('-webkit-line-clamp', String(lines));
       }
     };
-    fit();
-    const observer = new ResizeObserver(fit);
+    // The heights of what stands in the part, as the last count left them: a change of one of them that
+    // is not the count's own asks for another count.
+    const heights = () => Array.from(box.children, (part) => (part as HTMLElement).offsetHeight).join(' ');
+    let counted = '';
+    const count = () => {
+      fit();
+      counted = heights();
+    };
+    count();
+    const observer = new ResizeObserver(count);
     observer.observe(box);
-    return () => observer.disconnect();
+    let frame = 0;
+    const inside = new ResizeObserver(() => {
+      if (heights() === counted) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(count);
+    });
+    for (const part of box.children) inside.observe(part);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      inside.disconnect();
+    };
   }, [on]);
   return main;
 }

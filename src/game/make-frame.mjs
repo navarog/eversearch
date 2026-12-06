@@ -31,6 +31,7 @@ import { MODEL, RULING } from './make-drawn.mjs';
 import { BANNER_PAD, FLOOR, LOBE, POST_PAD, STEPS, TINT, TYPE } from './frame/fit.ts';
 import { TILE } from './frame/forest.ts';
 import { DRAWN, H, OURS, PARTS as P, PRINT, W, mix } from './frame/spec.ts';
+import { SIGNS } from './signs.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
@@ -39,6 +40,12 @@ export const STYLE_SHEET = 'src/game/frame.css';
 export const DAY = '2026-12-06';
 
 const q = (px) => `${((px / W) * 100).toFixed(3)}cqw`;
+
+/** The box of the worker space's drawing (signs.mjs): its width and its height, which the style sheet keeps for the sign before its picture is there. */
+export const WORKER = (() => {
+  const [, , wide, high] = SIGNS.find((sign) => sign.id === 'worker').box.split(' ').map(Number);
+  return { wide, high };
+})();
 
 /**
  * The signpost's outline: square at the left, and at the right the point, two straight edges from where
@@ -489,10 +496,14 @@ ${colours}
 .ec-spaces .ec-workersign {
   margin: 0 0 0.3em;
 }
+/* the sign is as wide as its place and as high as its drawing is for that width (${WORKER.wide} by ${WORKER.high}, the
+   box of the drawing in signs.mjs). The style sheet says so: a picture that is still on its way has no
+   height of its own, and the lines that fit under a sign are counted when the card is drawn. */
 .ec-workersign .ec-sign {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: ${WORKER.wide} / ${WORKER.high};
   vertical-align: 0;
 }
 .ec-workersign--inline {

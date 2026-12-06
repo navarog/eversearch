@@ -419,10 +419,14 @@
 .ec-spaces .ec-workersign {
   margin: 0 0 0.3em;
 }
+/* the sign is as wide as its place and as high as its drawing is for that width (48 by 20, the
+   box of the drawing in signs.mjs). The style sheet says so: a picture that is still on its way has no
+   height of its own, and the lines that fit under a sign are counted when the card is drawn. */
 .ec-workersign .ec-sign {
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 48 / 20;
   vertical-align: 0;
 }
 .ec-workersign--inline {
