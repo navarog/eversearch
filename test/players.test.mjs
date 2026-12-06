@@ -159,8 +159,8 @@ test('what stays off is in no record: one list alone, a value that needs the typ
     ['legends:everflame-tomb pairing', 'legends:jor-goldwing pairing', 'newleaf:ever-wall pairing', 'newleaf:inventor pairing', 'promo:kids copies', 'promo:kindergarten copies'],
   );
   assert.equal(typedOut.values, typedOut.which.length);
-  // With them the comparison before this one had as many values as the record says; without them, this many.
-  assert.equal(record.sums.inTheFirstComparison, record.sums.values + typedOut.values);
+  // As a witness the typed-out rulebook would add these and take nothing off: the record has that number too.
+  assert.equal(record.sums.withTheTypedOutRulebook, record.sums.values + typedOut.values);
   // The one value the lists differ on.
   assert.deepEqual(group(/the lists differ/).which, [{ id: 'rugwort:rugwort-the-robber', field: 'colour' }]);
   // Ruled off by the owner, by name: the points of one card, and one card whole.
@@ -209,7 +209,7 @@ test('the sums of the record are counted from its values, and where copies are s
   assert.equal(record.sums.values, values.length);
   assert.equal(record.sums.cards, record.cards.length);
   // The numbers as they stand: a comparison that gives others is a decision, not a slip.
-  assert.deepEqual(record.sums, { cards: 51, values: 195, byField: { colour: 50, cost: 7, points: 49, unique: 41, copies: 38, base: 10 }, inTheFirstComparison: 201 });
+  assert.deepEqual(record.sums, { cards: 51, values: 195, byField: { colour: 50, cost: 7, points: 49, unique: 41, copies: 38, base: 10 }, withTheTypedOutRulebook: 201 });
 
   const expected = readJson('data/expected-counts.json').city;
   const boxes = new Set(record.cards.map((card) => entryOf.get(card.id).box));
@@ -288,16 +288,29 @@ test('the page and the repository say what the values are: facts from four lists
   assert.ok(notice.includes('These are facts taken from the lists: no text and no code of them is in this repository'), 'NOTICE: what was taken');
   assert.ok(notice.includes('data/players.json has each value with the lists that state it'), 'NOTICE: the record');
   // README.md and CLAUDE.md give the numbers of the record, and name the four.
-  const { cards: count, values: all, inTheFirstComparison: first } = record.sums;
+  const { cards: count, values: all, byField, withTheTypedOutRulebook: withRulebook } = record.sums;
   const boxes = record.boxes.length;
+  // The count of the publisher's rulebook for each box whose numbers of cards in the deck are shown.
+  const sums = record.boxes.filter((box) => box.copies).map((box) => `${box.copies.sum} for ${texts[`value.box.${box.box}`]}`).join(', ');
   for (const file of ['README.md', 'CLAUDE.md']) {
     const words = plain(file);
     assert.ok(words.includes(`${all} values on ${count} entries`), `${file}: ${all} values on ${count} entries`);
+    // Wherever the file counts the values, the numbers are the record's: a number of another count in one place fails.
+    const counts = [...words.matchAll(/(\d+) values on (\d+) (?:entries|cards)/g)].map((found) => `${found[1]} values on ${found[2]}`);
+    assert.deepEqual([...new Set(counts)], [`${all} values on ${count}`], `${file}: the values and the entries, wherever it counts them`);
+    assert.ok(words.includes(sums), `${file}: ${sums}`);
     for (const repository of Object.keys(LISTS)) assert.ok(words.includes(repository), `${file}: ${repository}`);
     assert.ok(words.includes("from players' card lists (two agree)"), `${file}: the mark`);
   }
   assert.equal(boxes, 5);
-  assert.ok(plain('CLAUDE.md').includes(`a comparison that took the typed-out rulebook for a witness had ${first}`), 'CLAUDE.md: the number with the typed-out rulebook');
+  // README.md counts the values by their kind.
+  assert.ok(
+    plain('README.md').includes(
+      `the card colour of ${byField.colour}, the base points of ${byField.points}, Unique or Common for ${byField.unique}, the number of cards in the deck for ${byField.copies}, the cost of ${byField.cost}, and for ${byField.base} cards of Legends`,
+    ),
+    'README.md: the values by their kind',
+  );
+  assert.ok(plain('CLAUDE.md').includes(`six; with the typed-out rulebook as a witness the rule gives ${withRulebook} values`), 'CLAUDE.md: the number with the typed-out rulebook');
   // No file of the site names a list's file by a line of it, or holds one: the record names the file and the commit.
   for (const file of ['data/players.json', 'src/game/import-players.mjs', 'src/game/players.ts', 'src/game/agreed.ts']) {
     assert.doesNotMatch(text(file), /\bline \d+|raw\.githubusercontent\.com/, `${file}: a place in a list's file`);

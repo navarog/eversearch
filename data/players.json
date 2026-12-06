@@ -1,5 +1,5 @@
 {
-  "note": "Printed values of critters and constructions that the publisher's documents leave out, as card lists made by players state them. Written by src/game/import-players.mjs; do not edit. A value is here only where two of the lists under \"lists\" state it, of two authors, and none of them states another (src/game/agreed.ts; ruled by the site's owner, 5 Dec 2026): \"is\" is the value, \"lists\" the repositories of the lists that state it. \"unique\" is Unique (true) or Common (false); \"cost\" names each resource with its number, and is empty for a card that costs nothing; \"base\" is the id of the card of the base game that a card of Legends goes with. A list is a file of a public repository, read at the commit named, on the day \"read\"; \"licence\" is the licence its repository states, null where it states none; \"notFor\" names what a list is not counted for, with how many of the printed cards of the base game it has right. These are facts: no line, no field name and no layout of a list is in this file, and no text of one. \"off\" names what stays off and why, without its value. \"written\" is the SHA-256 of \"cards\" as written (JSON.stringify): a test computes it again.",
+  "note": "Printed values of critters and constructions that the publisher's documents leave out, as card lists made by players state them. Written by src/game/import-players.mjs; do not edit. A value is here only where two of the lists under \"lists\" state it, of two authors, and none of them states another (src/game/agreed.ts; ruled by the site's owner, 5 Dec 2026): \"is\" is the value, \"lists\" the repositories of the lists that state it. \"unique\" is Unique (true) or Common (false); \"cost\" names each resource with its number, and is empty for a card that costs nothing; \"base\" is the id of the card of the base game that a card of Legends goes with. A list is a file of a public repository, read at the commit named, on the day \"read\"; \"licence\" is the licence its repository states, null where it states none; \"notFor\" names what a list is not counted for, with how many of the printed cards of the base game it has right. These are facts: no line, no field name and no layout of a list is in this file, and no text of one. \"off\" names what stays off and why, without its value. \"sums\" counts what is here; \"withTheTypedOutRulebook\" is how many values the rule would give if a rulebook that someone typed out were a witness, which it is not. \"written\" is the SHA-256 of \"cards\" as written (JSON.stringify): a test computes it again.",
   "comparison": "302b5da2955eaf9bbf65436ed4ca825821bfc193a45655529a489b3670fabf53",
   "read": "2026-12-05",
   "lists": [
@@ -61,7 +61,7 @@
       "copies": 38,
       "base": 10
     },
-    "inTheFirstComparison": 201
+    "withTheTypedOutRulebook": 201
   },
   "boxes": [
     {

@@ -411,8 +411,8 @@ is shown where two card lists made by players state the same, and only there (ru
   The comparison is a file kept outside the repository: what each list states of each card, and what the
   typed-out rulebook states beside them. The script works every mark out by the rule and stops where the
   comparison's own mark is another, names each value that would be on if the typed-out rulebook counted
-  (six; a comparison that took the typed-out rulebook for a witness had 201 values), and takes a value
-  only for a field the entry names as left out (`unknown`). `--check` writes nothing and fails when the
+  (six; with the typed-out rulebook as a witness the rule gives 201 values), and takes a value only for
+  a field the entry names as left out (`unknown`). `--check` writes nothing and fails when the
   record is another: `PLAYERS_COMPARISON=<the comparison's file> npm run test:data` runs it, and without
   the file that test is skipped. After a `data:pull` that brings a value the record has, `npm run
   test:data` fails until the record is written again.

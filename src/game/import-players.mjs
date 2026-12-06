@@ -160,7 +160,7 @@ const nameOf = (source) => LISTS.find((list) => list.as === source)?.repository 
 const MARKS = { 'no witness': ['no source', 'check only'], 'one witness': ['one source'], 'the witnesses differ': ['disagree'] };
 const cards = new Map();
 const off = { one: [], typedOut: [], differ: [], ruled: [] };
-const sums = { first: 0, agreed: 0, byField: {}, byBox: {} };
+const sums = { withRulebook: 0, agreed: 0, byField: {}, byBox: {} };
 const count = (table, key) => (table[key] = (table[key] ?? 0) + 1);
 
 for (const box of comparison.boxes) {
@@ -196,8 +196,9 @@ for (const box of comparison.boxes) {
         if (mark.agreed) off.ruled.push(place);
         continue;
       }
-      // The comparison before this one took the typed-out rulebook for a witness: its number is said beside this one's.
-      if (card[field].in_the_first_list === 'agreed') sums.first += 1;
+      // What the rule would give if the typed-out rulebook were a witness, a list of an author of its own:
+      // the number is said beside the record's, and the comparison has it too.
+      if (verdict(field, stated, [...lists, { repository: typedOut, by: typedOut }]).agreed) sums.withRulebook += 1;
       if (!mark.agreed) {
         if (needs(field, stated, lists, typedOut)) off.typedOut.push(place);
         else if (mark.why === 'the witnesses differ') off.differ.push(place);
@@ -234,7 +235,9 @@ for (const [theirs, own] of Object.entries(KEYS)) {
   if (all !== (sums.byField[own] ?? 0)) fail(`${theirs}: ${all} agreed and new in the comparison, ${sums.byField[own] ?? 0} by the rule`);
 }
 if (decided.agreed_and_not_on_the_site_total !== sums.agreed) fail(`${decided.agreed_and_not_on_the_site_total} values in the comparison, ${sums.agreed} by the rule`);
-if (decided.in_the_first_list !== sums.first) fail(`${decided.in_the_first_list} values in the first list by the comparison, ${sums.first} counted here`);
+if (decided.in_the_first_list !== sums.withRulebook) fail(`${decided.in_the_first_list} values with the typed-out rulebook as a witness by the comparison, ${sums.withRulebook} by the rule`);
+// As a witness the typed-out rulebook would add the values that need it, and take none off.
+if (sums.withRulebook !== sums.agreed + off.typedOut.length) fail(`${sums.withRulebook} values with the typed-out rulebook as a witness: not the ${sums.agreed} of the rule and the ${off.typedOut.length} that need it`);
 const left = decided.left_the_set_because_the_second_witness_was_the_typed_out_rulebook.map((value) => `${value.card}: ${value.value}`).sort();
 const found = off.typedOut.map((place) => `${entryOf.get(place.id).name}: ${place.field}`).sort();
 if (left.join('\n') !== found.join('\n')) fail(`the values that need the typed-out rulebook: the comparison has\n${left.join('\n')}\nthe rule finds\n${found.join('\n')}`);
@@ -280,7 +283,7 @@ const record = {
     'A value is here only where two of the lists under "lists" state it, of two authors, and none of them states another (src/game/agreed.ts; ruled by the site\'s owner, 5 Dec 2026): "is" is the value, "lists" the repositories of the lists that state it. ' +
     '"unique" is Unique (true) or Common (false); "cost" names each resource with its number, and is empty for a card that costs nothing; "base" is the id of the card of the base game that a card of Legends goes with. ' +
     'A list is a file of a public repository, read at the commit named, on the day "read"; "licence" is the licence its repository states, null where it states none; "notFor" names what a list is not counted for, with how many of the printed cards of the base game it has right. ' +
-    'These are facts: no line, no field name and no layout of a list is in this file, and no text of one. "off" names what stays off and why, without its value. ' +
+    'These are facts: no line, no field name and no layout of a list is in this file, and no text of one. "off" names what stays off and why, without its value. "sums" counts what is here; "withTheTypedOutRulebook" is how many values the rule would give if a rulebook that someone typed out were a witness, which it is not. ' +
     '"written" is the SHA-256 of "cards" as written (JSON.stringify): a test computes it again.',
   comparison: createHash('sha256').update(bytes).digest('hex'),
   read: READ,
@@ -294,7 +297,7 @@ const record = {
     commit,
     ...(notFor ? { notFor: Object.fromEntries(Object.entries(notFor).map(([field, [same, of]]) => [KEYS[field], { right: same, of }])) } : {}),
   })),
-  sums: { cards: written.length, values: sums.agreed, byField: sums.byField, inTheFirstComparison: sums.first },
+  sums: { cards: written.length, values: sums.agreed, byField: sums.byField, withTheTypedOutRulebook: sums.withRulebook },
   boxes,
   off: [
     { why: 'one list alone states it', values: off.one.length },
@@ -311,5 +314,5 @@ if (check) {
 } else writeFileSync(path.join(root, 'data/players.json'), file);
 console.log(
   `${sums.agreed} values on ${written.length} cards (${Object.entries(sums.byField).map(([field, values]) => `${field} ${values}`).join(', ')}); ` +
-    `${sums.first} in the first comparison; off: ${off.one.length} of one list, ${off.typedOut.length} that need the typed-out rulebook, ${off.differ.length} where the lists differ, ${off.ruled.length} ruled off`,
+    `${sums.withRulebook} if the typed-out rulebook were a witness; off: ${off.one.length} of one list, ${off.typedOut.length} that need the typed-out rulebook, ${off.differ.length} where the lists differ, ${off.ruled.length} ruled off`,
 );
