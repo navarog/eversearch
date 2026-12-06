@@ -268,7 +268,11 @@ down").
   credit and nothing is pressed. It compares no two pictures of a page to the pixel: a browser paints
   a card with a blended part (the rim, on the Inn and the Post Office) through a layer of its own, a
   pixel beside such a card differs by 1 or 2 of 255 from one picture to the next, and a long list of
-  pictures is painted a little differently each time. A limit there is coarse, and a place that
+  pictures is painted a little differently each time. And after one drawing of a card has changed,
+  a browser may paint the box of that drawing alone again: what reaches out of the box (the gem
+  and the lobe, over the sign OPEN) then has other pixels at its edges than in a card painted
+  whole, by up to 16 of 255. The test of the rim hides the rim's drawing, so it has the card
+  painted anew before each picture. A limit there is coarse, and a place that
   fails is pictured again before it counts.
 - Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
   note on what is missing and a search that finds nothing are words. Only a critter or a construction

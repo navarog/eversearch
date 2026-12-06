@@ -72,6 +72,12 @@ const INSET = 1.5; // px: on a card's outermost pixels a browser blends its edge
 const TAKES = 3; // a place that shows the ground is pictured again, so many times in all
 /** The sign's rim: where it lies on a picture, so many of the pixels of the sign's box are lighter with it by more than `by` of 255. */
 const RIM = { by: 32, least: 0.04, darker: 8 };
+/** The rim's drawing hidden. Not the rim's element: it carries the blend, and without it a browser paints the card another way. */
+const NO_RIM = '.ec-open-rim img { visibility: hidden !important; }';
+// Of 255: two pictures of the sign's box with the rim are one picture when no pixel differs by more.
+// Measured: none differs at all between two pictures of a card painted whole, and 20 to 71 px differ, by
+// up to 16, between a card painted whole and one painted in part (the test of the rim says what that is).
+const AT_REST = 2;
 const INK = 4.5; // the credit's ink on its ground
 const NAME_OFF = 0.008; // of the card's width: how far the middle of the name may lie from the middle of its band (0.0041 at the most over the 48, from 320 to 1280 px)
 
@@ -383,13 +389,18 @@ async function settled(page: Page, scope: string): Promise<void> {
 /** A picture of the window, or of a part of it, with where its first pixel lies in the window. */
 type Shot = Picture & { x: number; y: number };
 
-/** The window, or a part of it, pictured with a rule of the test's own in the page. */
-async function pictured(page: Page, rule: string, part?: Place): Promise<Shot> {
+/** A rule of the test's own put into the page, and two frames for the page to be painted with it. */
+async function styled(page: Page, rule: string): Promise<void> {
   await page.evaluate((css) => {
     const style = document.getElementById('cards-spec') ?? document.head.appendChild(Object.assign(document.createElement('style'), { id: 'cards-spec' }));
     style.textContent = css;
   }, rule);
   await frames(page);
+}
+
+/** The window, or a part of it, pictured with a rule of the test's own in the page. */
+async function pictured(page: Page, rule: string, part?: Place): Promise<Shot> {
+  await styled(page, rule);
   // A part is pictured with a pixel's room around it, on whole pixels.
   const clip = part ? { x: Math.max(0, Math.floor(part.left) - 1), y: Math.max(0, Math.floor(part.top) - 1), width: Math.ceil(part.width) + 3, height: Math.ceil(part.height) + 3 } : undefined;
   return { ...pixelsOf(await page.screenshot({ scale: 'css', animations: 'disabled', caret: 'hide', ...(clip ? { clip } : {}) })), x: clip?.x ?? 0, y: clip?.y ?? 0 };
@@ -419,6 +430,16 @@ function showing(one: Shot, other: Shot, at: Place, corner: number): number {
       const [a, b] = [(y * one.width + x) * one.channels, (y * other.width + x) * other.channels];
       if (Math.abs(one.data[a]! - other.data[b]!) > SHOWS || Math.abs(one.data[a + 1]! - other.data[b + 1]!) > SHOWS) count += 1;
     }
+  }
+  return count;
+}
+
+/** How many pixels of two pictures of one part differ by more than `by` of 255 in red, green or blue. */
+function differing(one: Shot, other: Shot, by: number): number {
+  let count = 0;
+  for (let pixel = 0; pixel < one.width * one.height; pixel++) {
+    const [a, b] = [pixel * one.channels, pixel * other.channels];
+    if ([0, 1, 2].some((channel) => Math.abs(one.data[a + channel]! - other.data[b + channel]!) > by)) count += 1;
   }
   return count;
 }
@@ -573,11 +594,8 @@ test.describe('the cards in the printed card\'s frame', () => {
       const signed = framed.filter((card) => printed.get(card.id)?.open);
       expect(signed.map((card) => card.id).sort()).toEqual(['base:inn', 'base:post-office']);
       const problems: string[] = [];
-      /** The sign's box pictured with the rim's drawing and without it: the pixels the rim makes lighter by more than RIM.by, and darker by more than RIM.darker. */
-      const rim = async (frame: Frame, where: string) => {
-        // The drawing is hidden, not the rim's element: the element carries the blend, and without it a browser paints the card another way.
-        const [withRim, without] = [await pictured(page, '', frame.openAt!), await pictured(page, '.ec-open-rim img { visibility: hidden !important; }', frame.openAt!)];
-        await pictured(page, '', frame.openAt!);
+      /** One pair of pictures of the sign's box, with the rim's drawing and without it: the pixels the rim makes lighter by more than RIM.by, and darker by more than RIM.darker. */
+      const read = (frame: Frame, where: string, withRim: Shot, without: Shot): string[] => {
         const at = { left: frame.openAt!.left - withRim.x, top: frame.openAt!.top - withRim.y, width: frame.openAt!.width, height: frame.openAt!.height };
         let [lighter, darker, of] = [0, 0, 0];
         for (let y = Math.floor(at.top); y < Math.ceil(at.top + at.height); y++) {
@@ -589,9 +607,47 @@ test.describe('the cards in the printed card\'s frame', () => {
             if (Math.min(...by) < -RIM.darker) darker += 1;
           }
         }
+        const found: string[] = [];
         // With the art off the sign lies on the card's light tint, where its rim is not to show at all.
-        if (SHOWN && lighter < RIM.least * of) problems.push(`${frame.id}, ${where}: the sign's rim makes ${lighter} of the ${of} px of the sign's box lighter by more than ${RIM.by} of 255 (held: ${RIM.least} of them)`);
-        if (darker > 0) problems.push(`${frame.id}, ${where}: the sign's rim makes ${darker} px darker by more than ${RIM.darker} of 255`);
+        if (SHOWN && lighter < RIM.least * of) found.push(`${frame.id}, ${where}: the sign's rim makes ${lighter} of the ${of} px of the sign's box lighter by more than ${RIM.by} of 255 (held: ${RIM.least} of them)`);
+        if (darker > 0) found.push(`${frame.id}, ${where}: the sign's rim makes ${darker} px darker by more than ${RIM.darker} of 255`);
+        return found;
+      };
+      /**
+       * The sign's box pictured with the rim's drawing and without it, the card painted whole each time.
+       *
+       * After a drawing of a card has changed, a browser paints the box of that drawing again and
+       * leaves the rest of the page as it has it, or paints the whole tile of the page around it
+       * again: which of the two, it decides at that moment. The gem, its symbol and the lobe
+       * lie over the sign and reach out of the rim's box. Painted through that box, the pixels of
+       * their edges come out a little other than painted whole (20 to 71 px of the sign's box on the
+       * wide screen, by up to 16 of 255). A picture taken after the rim's drawing was hidden or shown
+       * is therefore one of two pictures, and a pair of one of each reads an edge of the gem as darker
+       * with the rim, which the rim did not make so. (Chromium's switch --disable-partial-raster
+       * leaves one picture.) No visitor sees the other one: the page never hides the rim's drawing.
+       *
+       * So the card is painted anew before each picture: hidden whole and shown again, with the rim's
+       * drawing as the picture wants it. That is the picture of a card when it is first painted. A
+       * pair counts when the picture with the rim is the same before the one without it and after. A
+       * pair that names a problem is taken again, TAKES times in all, and the problem stands when
+       * every pair names one.
+       */
+      const rim = async (frame: Frame, where: string, scope: string) => {
+        const away = `${scope} figure.ec[data-card="${frame.id}"] { visibility: hidden !important; }`;
+        const anew = async (rule: string) => {
+          await styled(page, `${rule} ${away}`);
+          return pictured(page, rule, frame.openAt!);
+        };
+        let found: string[] = [];
+        for (let take = 0; take < TAKES; take++) {
+          const withRim = await anew('');
+          const without = await anew(NO_RIM);
+          const again = await anew('');
+          const moved = differing(withRim, again, AT_REST);
+          found = moved > 0 ? [`${frame.id}, ${where}: ${moved} px of the sign's box differ between two pictures with the rim, one before the picture without it and one after`] : read(frame, where, withRim, without);
+          if (found.length === 0) break;
+        }
+        problems.push(...found);
       };
       for (const card of signed) {
         // In the list, which is searched for the card so that it stands at the top.
@@ -602,7 +658,7 @@ test.describe('the cards in the printed card\'s frame', () => {
         await settled(page, '.kit-grid');
         const listed = (await page.evaluate(readFrames, '.kit-grid')).find((frame) => frame.id === card.id)!;
         expect(listed.openAt, `${card.id}: the sign in the list`).not.toBeNull();
-        await rim(listed, 'in the list');
+        await rim(listed, 'in the list', '.kit-grid');
         // Opened.
         await item.locator('.kit-card__title a').click();
         const dialog = page.locator('dialog.kit-dialog');
@@ -610,7 +666,7 @@ test.describe('the cards in the printed card\'s frame', () => {
         await dialog.locator('.ec-open').evaluate((sign) => sign.scrollIntoView({ block: 'center' }));
         await settled(page, 'dialog.kit-dialog');
         const [opened] = await page.evaluate(readFrames, 'dialog.kit-dialog');
-        await rim(opened!, 'opened');
+        await rim(opened!, 'opened', 'dialog.kit-dialog');
       }
       expect(problems).toEqual([]);
     });
