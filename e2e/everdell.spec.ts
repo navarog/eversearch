@@ -1324,7 +1324,9 @@ test.describe('the look', () => {
     expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
     // And of the 48 cards in the printed card's frame: where the frame's values were read, and, while the art is shown, whose the pictures are.
     await expect(page.locator('[data-missing] [data-frame]')).toHaveText(onGround.length > 0 ? `${text('es.missing.frame')} ${text('es.missing.art')}` : text('es.missing.frame'));
-    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(4);
+    // And of the values from players' card lists, in one sentence (e2e/players.spec.ts has its words).
+    await expect(page.locator('[data-missing] [data-from-players]')).toBeVisible();
+    await expect(page.locator('[data-missing] .es-missing__data')).toHaveCount(5);
     expect(await before()).toEqual({ content: '"\u2212" / ""', transform: 'none', border: '0px' });
     await expect(summary).toHaveAccessibleName(text('es.missing.summary'));
 
@@ -1550,14 +1552,18 @@ test.describe('the look', () => {
       await check('a game, with "works with" on and the note open');
       await openGrid(page, '?game=emerland');
       await check('a list with card colours');
-      for (const id of ['base:harvester', 'emerland:academy', 'nightweave-plan:snagged', 'base:fool']) {
+      await openGrid(page, '?game=everdell&box=pearlbrook');
+      await expect(page.locator('.kit-grid__item .es-marked').first()).toBeVisible();
+      await check('a list with values from players\' card lists');
+      for (const id of ['base:harvester', 'emerland:academy', 'nightweave-plan:snagged', 'base:fool', 'pearlbrook:bridge']) {
         await page.goto(`${cardPath(id)}?game=${cardById(id).game}`);
         await expect(dialog(page)).toBeVisible();
         await check(`the entry ${id}`);
       }
       await page.goto(`${basePath}credits/`);
       await expect(page.locator('[data-documents] [data-documents-row]')).toHaveCount(record.documents.length);
-      await check('the credits page, with the publisher\'s documents');
+      await expect(page.locator('[data-players-lists] [data-players-list]').first()).toBeVisible();
+      await check('the credits page, with the publisher\'s documents and the players\' card lists');
     });
   }
 });
@@ -2419,6 +2425,7 @@ function contrastFailures(): string[] {
     '.es-documents li > p',
     '.es-documents a',
     '.es-documents code',
+    '.es-players-lists__boxes li',
     '.es-about p',
     '.es-about a',
     '.es-info__about h2',
@@ -2434,6 +2441,8 @@ function contrastFailures(): string[] {
     '.es-foil',
     '.es-facts dt',
     '.es-facts dd',
+    '.es-players h3 a',
+    '.es-marked',
     '.es-links h3',
     '.es-link',
     '.es-links__all a',

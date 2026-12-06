@@ -2,7 +2,8 @@
  * The parts of the page that are this site's own, drawn beside the kit's:
  *
  *   under the header   the game switch, "Reset", "works with", the note on what is missing
- *   above the footer   on the credits page the publisher's documents, each with its checksum;
+ *   above the footer   on the credits page the publisher's documents, each with its checksum, and
+ *                      the card lists made by players that some printed values are from;
  *                      on every page what goes together, with the rulebook pages that say so
  *
  * They are not in the kit's tree. The kit has places for a site's parts, and
@@ -13,7 +14,7 @@
  *
  * All of them are in the page on every page. Which of them shows is the style sheet's to say, by what
  * the kit has drawn (theme.css, "which of the site's parts show"): the parts under the header where the
- * kit has its search box, the documents where it has its credits. A part then comes and goes in the step
+ * kit has its search box, the documents and the players' lists where it has its credits. A part then comes and goes in the step
  * in which the kit's page changes, and the kit notes a place, and puts the page back to it, on a page of
  * one shape. Drawn or left out by the address, a part would change a moment before the kit does on Back
  * and Forward (bridge.ts hears of them first), and the place the kit notes would be of a page that is
@@ -38,6 +39,7 @@ import { ART_SHOWN } from './shown.ts';
 import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
 import { entryIndex, isClassToken } from './index.ts';
 import { START, START_VIEW, isStart } from './kept.ts';
+import { PLAYERS_BOXES, PLAYERS_FIELDS, PLAYERS_LISTS } from './players.ts';
 import { GAMES } from './transform.ts';
 
 const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
@@ -76,9 +78,15 @@ function inApp(href: () => string, then?: () => void) {
 }
 
 const listHref = (view: ViewState) => placeHref(kitGame, { name: 'grid' }, view);
-/** The list of the publisher's documents: a part of the credits page, named in the address. */
+/**
+ * The parts of the credits page that an address names: the list of the publisher's documents, and what
+ * the page says of the card lists made by players.
+ */
 const DOCUMENTS_ID = 'documents';
-const documentsHref = () => `${placeHref(kitGame, { name: 'credits' }, EMPTY_VIEW)}#${DOCUMENTS_ID}`;
+const PLAYERS_ID = 'players-lists';
+const partHref = (id: string) => `${placeHref(kitGame, { name: 'credits' }, EMPTY_VIEW)}#${id}`;
+const documentsHref = () => partHref(DOCUMENTS_ID);
+const playersHref = () => partHref(PLAYERS_ID);
 
 // ------------------------------------------------------------ the game switch
 
@@ -257,7 +265,7 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         <p>{t('es.missing.help')}</p>
         <p className="es-missing__data" data-read-on>
           {t('es.missing.data', { entries: entries.all, when: readOn })}{' '}
-          <a data-documents-link {...inApp(documentsHref, showDocuments)}>
+          <a data-documents-link {...inApp(documentsHref, () => ask(DOCUMENTS_ID))}>
             {t('es.missing.documents', { count: documents.length })}
           </a>
         </p>
@@ -268,6 +276,13 @@ function Missing({ chosen }: { chosen: GameId | null }) {
           {t('es.missing.frame')}
           {ART_SHOWN ? ` ${t('es.missing.art')}` : null}
         </p>
+        <p className="es-missing__data" data-from-players>
+          {t('es.missing.players', {
+            cards: PLAYERS_BOXES.reduce((sum, box) => sum + box.cards, 0),
+            boxes: PLAYERS_BOXES.map((box) => t(`value.box.${box.box}`)).join(', '),
+            mark: t('es.players.mark'),
+          })}
+        </p>
         <p className="es-missing__data" data-symbols>
           {t('es.missing.symbols')}
         </p>
@@ -276,25 +291,58 @@ function Missing({ chosen }: { chosen: GameId | null }) {
   );
 }
 
+// ------------------------------------------- a part of the credits page, asked for
+
+/**
+ * The heading of a part of the credits page. When the part is what the visitor asked for, the page goes
+ * to the heading once, after the credits above it are drawn, and the keyboard goes on from there: the
+ * next Tab is the part's first link. `on` says that the address is the credits page's; the step begins
+ * when that page does.
+ */
+function useAsked(id: string, on: boolean) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!on || asked !== id) return undefined;
+    const stop = onceInPlace(
+      () => title.current,
+      (heading) => {
+        asked = null;
+        heading.scrollIntoView();
+        heading.focus({ preventScroll: true });
+      },
+    );
+    return () => {
+      if (asked === id) asked = null;
+      stop();
+    };
+  }, [id, on]);
+  return title;
+}
+
 // --------------------------------------------------- the publisher's documents
 
 /**
- * Whether the list of documents is what the visitor asked for: by the link in the note on what is missing,
- * or by arriving at the address that names it (`…/credits/#documents`). A browser goes to the part an
- * address names by itself when the part is shown as the page arrives; this one is shown a moment later,
- * with the kit's credits. A reload, Back and Forward are not such an arrival: the kit puts the page where
- * the visitor left it.
+ * The part of the credits page that the visitor asked for, if any: by a link of the site that leads to it
+ * (the note on what is missing to the list of documents, the mark under an opened card to the players'
+ * lists), or by arriving at the address that names it (`…/credits/#documents`). A browser goes to the
+ * part an address names by itself when the part is shown as the page arrives; these are shown a moment
+ * later, with the kit's credits. A reload, Back and Forward are not such an arrival: the kit puts the
+ * page where the visitor left it.
  */
-let shown =
-  location.pathname + location.hash === documentsHref() &&
-  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate';
+let asked: string | null =
+  (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'navigate'
+    ? ([DOCUMENTS_ID, PLAYERS_ID].find((id) => location.pathname + location.hash === partHref(id)) ?? null)
+    : null;
 
-function showDocuments(): void {
-  shown = true;
+function ask(id: string): void {
+  asked = id;
 }
 
+/** The mark of a value that is from players' card lists leads here: a link for CardFace.tsx. */
+export const toPlayersLists = () => inApp(playersHref, () => ask(PLAYERS_ID));
+
 /**
- * Calls `then` once the list is shown under the kit's credits and the fonts are in: it is then where it
+ * Calls `then` once the part is shown under the kit's credits and the fonts are in: it is then where it
  * stays. Looks once a frame, for two seconds of frames at the most (a tab that is out of sight has no
  * frames, and goes on looking when it is seen).
  */
@@ -335,23 +383,7 @@ function onceInPlace(heading: () => HTMLElement | null, then: (heading: HTMLElem
  * goes to its heading for a visitor who asked begins when the credits page does.
  */
 function Documents({ on }: { on: boolean }) {
-  const title = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    if (!on || !shown) return undefined;
-    const stop = onceInPlace(
-      () => title.current,
-      (heading) => {
-        shown = false;
-        heading.scrollIntoView();
-        // The keyboard goes on from the list: the next Tab is its first address.
-        heading.focus({ preventScroll: true });
-      },
-    );
-    return () => {
-      shown = false;
-      stop();
-    };
-  }, [on]);
+  const title = useAsked(DOCUMENTS_ID, on);
   return (
     <section className="es-documents" id={DOCUMENTS_ID} aria-labelledby="es-documents-title" data-documents data-on={on ? '' : undefined}>
       <h3 id="es-documents-title" tabIndex={-1} ref={title}>
@@ -392,6 +424,53 @@ function Documents({ on }: { on: boolean }) {
           </li>
         ))}
       </ol>
+    </section>
+  );
+}
+
+// ------------------------------------------------- the players' card lists
+
+/**
+ * What the credits page says of the values that are from card lists made by players (data/players.json):
+ * which values, the rule they are shown by, the four lists by name and licence, and what is shown of
+ * each box. The numbers and the names are the record's; nothing here is typed. The mark of such a value
+ * under an opened card leads here.
+ */
+function Players({ on }: { on: boolean }) {
+  const title = useAsked(PLAYERS_ID, on);
+  const boxes = PLAYERS_BOXES.map((box) => t(`value.box.${box.box}`));
+  return (
+    <section className="es-documents es-players-lists" id={PLAYERS_ID} aria-labelledby="es-players-title" data-players-lists data-on={on ? '' : undefined}>
+      <h3 id="es-players-title" tabIndex={-1} ref={title}>
+        {t('es.players.title')}
+      </h3>
+      <p data-players-about>{t('es.players.about', { boxes: boxes.join(', '), mark: t('es.players.mark') })}</p>
+      <ul className="es-documents__list">
+        {PLAYERS_LISTS.map((list) => (
+          <li key={list.repository} data-players-list={list.repository}>
+            <a href={list.address} rel="noreferrer">
+              <strong>{list.repository}</strong>
+            </a>
+            <p>
+              {t(`es.players.what.${list.what}`, { by: list.by })} <span data-players-licence>{list.licence ? t('es.players.licence', { licence: list.licence }) : t('es.players.licence.none')}</span>
+              {list.notFor ? ` ${t('es.players.notFor', { fields: Object.keys(list.notFor).map((field) => t(`es.players.field.${field}`)).join(', ') })}` : null}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <p data-players-taken>{t('es.players.taken')}</p>
+      <p>{t('es.players.shown')}</p>
+      <ul className="es-players-lists__boxes">
+        {PLAYERS_BOXES.map((box) => (
+          <li key={box.box} data-players-box={box.box}>
+            <strong>{t(`value.box.${box.box}`)}</strong>:{' '}
+            {PLAYERS_FIELDS.filter((field) => box.values[field] !== undefined)
+              .map((field) => t('es.players.count', { field: t(`es.players.field.${field}`), count: box.values[field]! }))
+              .join(', ')}
+            .{box.copies ? <span data-players-adds> {t('es.players.adds', { sum: box.copies.sum, counted: box.copies.counted })}</span> : null}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -460,6 +539,7 @@ export function Site({ top, about }: { top: HTMLElement; about: HTMLElement }) {
       {portal(
         <>
           <Documents on={place.route.name === 'credits'} />
+          <Players on={place.route.name === 'credits'} />
           <About />
         </>,
         about,

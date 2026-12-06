@@ -13,20 +13,23 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
-  `theme.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
-  `kind-order.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `theme.test.mjs`, `players.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
+  `kind-order.spec.ts`, `players.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
   `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
-  `frame:make`, `printed:pull`, `art:make`):
+  `frame:make`, `printed:pull`, `players:pull`, `art:make`):
   `kit:update` sets the kit's scripts back.
-- Game data comes from the publisher's own material only, with one exception on the owner's word (ruled
-  by the site's owner, 5 Dec 2026): what is printed on the 48 base cards and the publisher's lists leave
+- Game data comes from the publisher's own material only, with two exceptions on the owner's word (ruled
+  by the site's owner, 5 Dec 2026). The first: what is printed on the 48 base cards and the publisher's lists leave
   out is read from each card's page on the rules site Dized (`rules.dized.com`). Dized is a site of its
   own, not the publisher's: no file calls it the publisher's, and each such value is on the record as
   read from a Dized card page, with the page's address and the day (`data/printed.json`).
+  The second: beyond the base game, a printed value that the publisher's lists leave out is shown where
+  two card lists made by players state the same, under its mark (`data/players.json`; "The values from
+  players' card lists" below).
   `test/cards.test.mjs` fails for the wordings it lists (`THE_PUBLISHERS`): the publisher, by that
   word or by its name, "its", "their" or "official" right before the words for the site, and the
   publisher's beside "Dized". The rule is wider than the test: the same said the other way round,
@@ -339,7 +342,9 @@ down").
   place for a part of the site: there the list is missing until the kit has such a place.
 - The note on what is missing leads to the list (the link at the end of its sentence on the data). Asked
   for that way, or by arriving at the address that names it, the page goes to the list's heading once,
-  after the credits above are drawn, and the keyboard goes on from there. That is the one place where the
+  after the credits above are drawn, and the keyboard goes on from there. The mark of a value from
+  players' card lists leads to its paragraph of the same page in the same way (`useAsked` in `Site.tsx`
+  is the one step for both). Those are the two places where the
   site's code moves the page, and it does so for a visitor who asked: never on a reload, on Back or on
   Forward. There the kit puts the page where it was left, and `e2e/everdell.spec.ts` holds that for the
   credits page: Back and Forward from a place in the kit's lists, from the top of the list of documents,
@@ -368,7 +373,9 @@ down").
   the places it lists with their reason ("during Production" is an event of a season, a "River
   Destination" a place on the river). A word in a new place fails the test until someone has decided.
 - Show nothing the data does not have. A printed field the official lists leave out is listed in the card's
-  `unknown` and named on the entry; no value is put in its place. A filter that depends on such a field is not
+  `unknown` and named on the entry; no value is put in its place. A value that two card lists made by
+  players agree on stands apart from the entry's own, under its mark ("The values from players' card
+  lists" below); the entry names the field as left out all the same. A filter that depends on such a field is not
   offered for that game (`theme.css` hides the filter groups per game: boxes for Everdell only, card colour
   for Emerland only, kinds not for Emerland, traits for Everdell and Duo).
 - `colour: "unknown"` and `kind: "city"` are the site's words for "not in the list" (a critter or
@@ -378,6 +385,71 @@ down").
 - 75 names are shared: 67 between games (Everdell and Duo both have a Harvester), 8 by a promo card and its
   art card inside Everdell. The kit then appends the id to the address, for 154 entries:
   `/card/harvester-base-harvester/`.
+
+## The values from players' card lists
+
+What is printed on a critter or a construction beyond the base game (the card colour, the cost, the base
+points, Unique or Common, the number in the deck) is in none of the publisher's documents. Such a value
+is shown where two card lists made by players state the same, and only there (ruled by the site's owner,
+5 Dec 2026): 195 values on 51 entries of Pearlbrook, Newleaf, Legends, Extra! Extra! and the Rugwort pack.
+
+- The lists are files of four public repositories, each read at one commit: `tadeaustria/EverdellScore`
+  (a web app that counts a score, GPL-3.0), `ymichael/everdell` (a web version of the game, MIT),
+  `Anwealso/everdell-ai` (a card list in a spreadsheet, MIT) and `philliparaujo/everdell` (a web version
+  of the game; its repository states no licence). Facts only: a colour, a number, a name the site has
+  already. No line, no name of a field and no layout of a list comes into the repository, no text of one,
+  and none of the names a list has for a card in another language. The record names each list's file
+  and commit, and quotes nothing.
+- The rule is `src/game/agreed.ts`, with no value of a card in it. A witness is what one of the four
+  lists states, for a field that list is counted for. Two lists of one author are one witness. Witnesses
+  that differ leave the value off, however many agree. A rulebook that someone typed out is no witness:
+  it is the publisher's text at second hand, and a value whose second witness it would be has one
+  source and stays off. `src/game/agreed.test.ts` holds each case.
+- `npm run players:pull -- <the comparison's file>` (`src/game/import-players.mjs`) writes
+  `data/players.json`, never by hand: the four lists, a record for each entry with the lists behind each
+  value, what stays off and why (a place, never its value), the sums, and the SHA-256 of the records.
+  The comparison is a file kept outside the repository: what each list states of each card, and what the
+  typed-out rulebook states beside them. The script works every mark out by the rule and stops where the
+  comparison's own mark is another, names each value that would be on if the typed-out rulebook counted
+  (six; a comparison that took the typed-out rulebook for a witness had 201 values), and takes a value
+  only for a field the entry names as left out (`unknown`). `--check` writes nothing and fails when the
+  record is another: `PLAYERS_COMPARISON=<the comparison's file> npm run test:data` runs it, and without
+  the file that test is skipped. After a `data:pull` that brings a value the record has, `npm run
+  test:data` fails until the record is written again.
+- One list is not counted for the cost and for Unique or Common (`notFor`): of the 48 printed cards of
+  the base game it has 14 costs and 42 of those words right. Ruled off by name (`RULED_OFF`): the points
+  of Bridge of the Sky, where two lists have 0, the number a program starts its sum with; and everything
+  of Darkdeep Prison, which stays the Construction of the publisher's list. Nothing of an entry that is
+  no critter and no construction is taken: the points of an event, of a Discovery or of a Visitor are in
+  the entry's text, which is the publisher's, or nowhere.
+- `data/cards.json` is not changed by it. The entry still names the field as left out, and the search,
+  the filters, the orders, the addresses and the pages written at build time have none of these values.
+  The band of a card keeps the colour of its kind: a band in the card's colour would be the value
+  without its mark.
+- The mark is "from players' card lists (two agree)" (`es.players.mark`; the wording is the owner's),
+  and no such value stands without it. Under an opened entry the values stand in a list of their own,
+  apart from what the documents give (`FromPlayers` in `CardFace.tsx`): the mark is its heading and a
+  link to `…/credits/#players-lists`, 44 px high under a finger. In a card of the list, which is one
+  link, the mark is an asterisk after the value, with the words for a screen reader and under the
+  pointer. A card of Legends names the card of the base game it goes with: one list has it as the card
+  it replaces, the other as the card it is free with, and the label says no more than both do.
+- The credits page has the paragraph (`Players` in `Site.tsx`, under the publisher's documents): which
+  values, the rule, the four lists by the name of their repository with the licence each states ("No
+  licence stated." for one), "No text and no code was taken from them.", and what is shown of each box,
+  in the record's numbers. Where the number of cards in the deck is shown for a box, it is shown for
+  every card of the box and the numbers add up to the count of the publisher's rulebook, which the
+  site's own record has (`data/expected-counts.json`): 20 for Pearlbrook, 59 for Newleaf, 15 for Extra!
+  Extra!. The import stops otherwise, and the page says it for those boxes alone. The paragraph is
+  drawn by the script: the copy of the credits page written at build time does not have it, as it does
+  not have the list of documents. The note on what is missing says the same in one sentence
+  (`es.missing.players`).
+- `test/players.test.mjs` holds the record to its checksum, to the rule and to the entries, what stays
+  off, the sums, the mark, and what `NOTICE`, `README.md` and this file say of the lists.
+  `e2e/players.spec.ts` holds the built page on both test screens: the values of an opened card against
+  the record, the mark as a link by keyboard and under a finger, the way to the paragraph and back, the
+  mark on a first visit by a card's plain address, the asterisk in the list, that nothing of what stays
+  off is on a card, the paragraph with the four lists, and a 320 px screen on the dark page.
+  `e2e/everdell.spec.ts` reads the colours of these parts with the site's others, in both themes.
 
 ## Three games in the kit's one list
 
@@ -393,8 +465,8 @@ page. What follows is how that works:
 - `game` is a kit filter; the kit's own chips for it, and for `with`, are hidden in `theme.css`. The
   switch shows one game at a time. The filter takes more than one value so that the list of all three
   has an address that says so (`?game=everdell,duo,emerland`). The switch, "Reset", the "works with"
-  picker, the notes and the list of the publisher's documents on the credits page are this site's own
-  (`src/game/Site.tsx`).
+  picker, the notes, and on the credits page the list of the publisher's documents and what is said of
+  the players' card lists, are this site's own (`src/game/Site.tsx`).
 - `src/game/mount.ts` puts them beside the kit's header and footer. The first card's layout effect
   places them (`ensurePlaced`, called from `CardFace.tsx`), so they are in the page when the kit puts it
   back after a reload. What still changes after that is the kit's to deal with, a late font for one: it

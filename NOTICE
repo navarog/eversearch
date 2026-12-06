@@ -25,6 +25,19 @@ of its own and not the publisher's (data/printed.json names the page and
 the day). The site shows no whole card face and no logo, and uses no file
 of the publisher's as an icon.
 
+For critters and constructions beyond the base game the site also shows
+printed values that the publisher's documents leave out (the card colour,
+the base points, the cost, Unique or Common, the number of cards in the
+deck, and for a card of Legends the card of the base game it goes with),
+where two card lists made by players state the same. The lists are files of
+four public repositories: tadeaustria/EverdellScore (GPL-3.0),
+ymichael/everdell (MIT), Anwealso/everdell-ai (MIT) and
+philliparaujo/everdell (no licence stated). These are facts taken from the
+lists: no text and no code of them is in this repository, and no line and no
+layout of their files. data/players.json has each value with the lists that
+state it, and names the file and the commit of each list that was read; the
+site's credits page names the four.
+
 The pictures in public/art/ are the art of the printed cards of Everdell's
 base game, by Andrew Bosley, and belong to Tabletop Tycoon, Inc. No licence
 was given for them and nobody was asked: these pictures are in the

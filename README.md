@@ -36,11 +36,12 @@ rules, icons and art belong to the publisher.
 - **A page per entry** with its own address, and a link to the page of the official document it comes from.
 - **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry
-  names what is missing and shows nothing in its place, and a game gets no filter that would depend on a
+  names what is missing and guesses nothing in its place, and a game gets no filter that would depend on a
   field its list does not have. For the 48 critters and constructions of the base game the frame of the
-  card shows those values, read from each card's page on the rules site Dized; the search and the
-  filters do not have them. Everdell Farshore and Everdell Silverfrost are not here: there is no official
-  card list for them.
+  card shows those values, read from each card's page on the rules site Dized. For 51 critters and
+  constructions of other boxes the site shows some of them where two card lists made by players agree,
+  each marked "from players' card lists (two agree)". The search and the filters have neither. Everdell
+  Farshore and Everdell Silverfrost are not here: there is no official card list for them.
 
 ## What it shows of the games, and what it does not
 
@@ -83,6 +84,15 @@ Counted from `data/cards.json`:
   own page on the rules site Dized (rules.dized.com), with the page and the day in `data/printed.json`. It is shown
   in the frame and nowhere else: under the frame the entry says what the lists leave out, as every
   other entry does.
+- **What two card lists made by players agree on**, for critters and constructions beyond the base
+  game: 195 values on 51 entries of Pearlbrook, Newleaf, Legends, Extra! Extra! and the Rugwort pack (the
+  card colour of 50, the base points of 49, Unique or Common for 41, the number of cards in the deck for
+  38, the cost of 7, and for 10 cards of Legends the card of the base game each goes with). The
+  publisher's documents have none of these. A value is shown only where two lists that do not copy one
+  another say the same, and never without its mark, "from players' card lists (two agree)", which under
+  an opened entry leads to the credits page: it names the four lists with their licences
+  (<https://navarog.github.io/eversearch/credits/#players-lists>). These are facts; no text and no code
+  of a list is here ("The data" below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, links to the publisher's documents, and what the site shows of the cards' art: on its
@@ -185,12 +195,31 @@ and Clarissa A. Wilson". Everdell Emerland rulebook, PDF page 12: "Design: James
 
 **What is printed on the 48 cards of the base game** and the lists leave out is in `data/printed.json`:
 one record for each card, read from the card's own page on the rules site Dized (rules.dized.com), with
-the page and the day. Dized is a site of its own and not the publisher's: these 48 records are the one
-part of the data that is not from a document of the publisher's, and they are read there on the owner's
-word (ruled by the site's owner, 5 Dec 2026). `npm run printed:pull -- <the reading's file>` writes it with its checksum, and
+the page and the day. Dized is a site of its own and not the publisher's: these 48 records are one of the
+two parts of the data that are not from a document of the publisher's, and they are read there on the
+owner's word (ruled by the site's owner, 5 Dec 2026). `npm run printed:pull -- <the reading's file>` writes it with its checksum, and
 `test/cards.test.mjs` holds it; it has no picture and no address of one. `data/cards.json` is not
 changed by it. The pictures are credited as the publisher's rulebook credits them: "Illustration: Andrew
 Bosley" (Everdell core game rulebook, PDF page 23).
+
+**What card lists made by players agree on** is in `data/players.json`, the other part of the data that
+is not from a document of the publisher's (ruled by the site's owner, 5 Dec 2026): 195 values on 51
+entries, each with the lists that state it. The lists are files of four public repositories, each read at
+one commit, which the record names: `tadeaustria/EverdellScore` (a web app that counts a score, GPL-3.0),
+`ymichael/everdell` (a web version of the game, MIT), `Anwealso/everdell-ai` (a card list in a
+spreadsheet, MIT) and `philliparaujo/everdell` (a web version of the game; its repository states no
+licence). The rule is in `src/game/agreed.ts`: a value goes on where two lists of two authors state it
+and no list states another. One list alone is not enough, and neither is one list with a rulebook that
+someone typed out beside it: the record names the six values that would need such a rulebook, the one
+value the lists differ on, and what the owner ruled off by name, each without its value. One list is not
+counted for the cost and for Unique or Common, where it has too few of the 48 printed cards of the base
+game right. Facts only: no line, no name of a field and no layout of a list is in this repository, and
+no text of one. Where the number of cards in the deck is shown for a box, the numbers add up to the
+count of the publisher's rulebook (20 for Pearlbrook, 59 for Newleaf, 15 for Extra! Extra!), which the
+site's own record has (`data/expected-counts.json`). `npm run players:pull -- <the comparison's file>`
+writes the record with its checksum from a comparison of the lists that is kept outside this repository,
+and `test/players.test.mjs` holds it. `data/cards.json` is not changed by it: an entry still names what
+the publisher's lists leave out, and the mark on the page says where such a value is from.
 
 Found a mistake in a text? Open an issue with the entry and the page of the official document. The text is
 then corrected in the data repository, against that document, and pulled in again. A way for players to send

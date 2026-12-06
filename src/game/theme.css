@@ -584,9 +584,10 @@ body[data-es-ai-said] .kit-header__name a::before {
 
 /* ------------------------------------------- which of the site's parts show */
 
-/* The parts under the header and the publisher's documents are in the page on every page. Which of them
+/* The parts under the header, the publisher's documents and the players' card lists (which have the
+   documents' class) are in the page on every page. Which of them
    shows follows what the kit has drawn: the parts under the header where it has its search box, the
-   documents where it has its credits. So a part comes and goes in the step in which the kit's page
+   documents and the lists where it has its credits. So a part comes and goes in the step in which the kit's page
    changes, and the kit notes a place, and puts the page back to it, on a page of one shape. Shown by
    the address, a part would change a moment before the kit does on Back and Forward; the place the kit
    notes would then be of a page that is already another, and the page would come back as far off as the
@@ -1164,6 +1165,23 @@ body[data-es-ai-said] .kit-header__name a::before {
   }
 }
 
+/* ------------------------------------------------- the players' card lists */
+
+/* Under the publisher's documents on the credits page, in the same column and the same type: what the
+   page says of the card lists made by players, the four lists, and what is shown of each box. */
+.es-players-lists {
+  padding-top: 8px;
+}
+
+.es-players-lists__boxes {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+}
+
+.es-players-lists__boxes li {
+  margin: 0 0 6px;
+}
+
 /* ------------------------------------------------------------------ about */
 
 .es-about {
@@ -1397,6 +1415,47 @@ body[data-es-ai-said] .kit-header__name a::before {
 .es-facts dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* The values that are from players' card lists, under an opened card: a list of their own under the
+   values of the official documents, with a line between the two. Its heading is the mark, and the mark
+   is a link: as high as a finger needs where a finger is the pointer. */
+.es-players {
+  margin: 14px 12px 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--kit-line);
+}
+
+.es-players h3 {
+  margin: 0;
+  font-family: var(--kit-font-body);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+
+.es-players h3 a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  text-decoration: underline;
+}
+
+.es-players .es-facts {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .es-players h3 a {
+    min-height: 44px;
+  }
+}
+
+/* The same mark in a card of the list, where it is an asterisk after the value (CardFace.tsx). */
+.es-marked {
+  font-weight: 700;
 }
 
 .es-traits {
