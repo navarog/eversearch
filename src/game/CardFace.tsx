@@ -7,7 +7,8 @@
  * Two kinds of entry are drawn another way (PrintedCard.tsx): the 48 critters and
  * constructions of Everdell's base game in the frame of the printed card, from
  * what is printed on each (data/printed.json), and a forest location as its
- * board. Their details stand under the card, on a sheet of their own.
+ * board, where the list has the room for one and when it is opened (place.ts).
+ * Their details stand under the card, on a sheet of their own.
  *
  * Nothing here shows a field the data does not have. A printed field that is
  * missing from the official lists is named as missing there, never guessed; what
@@ -29,6 +30,7 @@ import { cardToken } from './relations.ts';
 // something is parts.tsx: the parts for the kit's own places, which the kit puts into the page itself.
 import { ensurePlaced } from './mount.ts';
 import { ForestBoard, PrintedCard } from './PrintedCard.tsx';
+import { BOARD_KIND, tallHere } from './place.ts';
 import { printedOf, type Printed } from './printed.ts';
 
 /** The colour family of the card's band: the card colour where it is known, else the kind. */
@@ -78,7 +80,10 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
       </PrintedCard>
     );
   }
-  if (card.kind === 'forest') {
+  // A forest location is its board where the list has the room for one, and when it is opened. In a
+  // list that keeps the lower place it is words on a sheet, as the entries around it (place.ts). The
+  // kit draws a card of the list again when the list's view changes, so the answer is the list's own.
+  if (card.kind === BOARD_KIND && (variant === 'full' || tallHere())) {
     return (
       <ForestBoard card={card} variant={variant}>
         {variant === 'full' ? (

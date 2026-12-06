@@ -20,7 +20,7 @@ import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
 import { RESOURCES, SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
 import { MODEL, RULING } from '../src/game/make-drawn.mjs';
 import { DAY, SHAPES, STYLE_SHEET, entry, frameCss, isFrame } from '../src/game/make-frame.mjs';
-import { FACE_RATIO, FRAMED, SHEET_HEIGHT, framedHeight, holdsFramed, isFramed, placeHeight } from '../src/game/place.ts';
+import { BOARD_KIND, FACE_RATIO, FRAMED, SHEET_HEIGHT, framedHeight, isFramed, placeHeight, tallList } from '../src/game/place.ts';
 
 const game = await loadGame();
 const cards = loadCards();
@@ -281,7 +281,7 @@ test('a forest location is named by what it gives, and its board shows that in s
   assert.equal(mine.length, 22);
 });
 
-test('a list that can hold a framed card or a board gives every card the taller place, and no other list does', () => {
+test('a list that can hold one of the 48, and a list of forest locations alone, give every card the taller place; a box whose only such entries are a few forest locations keeps the lower one', () => {
   // The boxes and kinds of place.ts are the ones the data has: the 48 and every forest location.
   const have = {};
   for (const card of cards.filter(isFramed)) (have[card.box] ??= new Set()).add(card.kind);
@@ -289,18 +289,55 @@ test('a list that can hold a framed card or a board gives every card the taller 
   assert.equal(framed.length, 48);
   assert.equal(cards.filter((card) => card.kind === 'forest' && !isFramed(card)).length, 0);
   // Read from the address a list has: the game, the boxes and the kinds. A search and the other filters change nothing.
-  const tall = ['', '?game=everdell', '?game=everdell&box=base', '?game=everdell,duo,emerland', '?game=everdell&box=base&kind=critter', '?game=everdell&box=bellfaire', '?game=everdell&kind=forest', '?game=everdell&box=base&find=farm&trait=open&sort=name', '?find=farm'];
-  const low = ['?game=duo', '?game=emerland', '?game=everdell&box=spirecrest', '?game=everdell&box=base&kind=event', '?game=everdell&box=bellfaire&kind=critter', '?game=everdell&box=mistwood,promo', '?game=duo&find=farm'];
-  for (const query of tall) assert.equal(holdsFramed(query), true, `"${query}" can hold a framed card`);
-  for (const query of low) assert.equal(holdsFramed(query), false, `"${query}" holds no framed card`);
-  // Checked against the entries: an address is tall exactly when one of its entries is framed.
+  const tall = [
+    '',
+    '?game=everdell',
+    '?game=everdell&box=base',
+    '?game=everdell,duo,emerland',
+    '?game=everdell&box=base&kind=critter',
+    '?game=everdell&box=base,pearlbrook',
+    '?game=everdell&kind=forest',
+    '?game=everdell&box=base&kind=forest',
+    '?game=everdell&box=pearlbrook&kind=forest',
+    '?game=everdell&box=bellfaire,newleaf&kind=forest',
+    '?game=everdell&box=base&find=farm&trait=open&sort=name',
+    '?find=farm',
+  ];
+  const low = [
+    '?game=duo',
+    '?game=emerland',
+    '?game=everdell&box=spirecrest',
+    '?game=everdell&box=base&kind=event',
+    '?game=everdell&box=bellfaire&kind=critter',
+    '?game=everdell&box=mistwood,promo',
+    '?game=duo&find=farm',
+    // A box whose only tall entries would be its few forest locations, alone or with others like it.
+    '?game=everdell&box=pearlbrook',
+    '?game=everdell&box=bellfaire',
+    '?game=everdell&box=newleaf',
+    '?game=everdell&box=pearlbrook,bellfaire,newleaf,spirecrest',
+    '?game=everdell&box=pearlbrook&find=ferry',
+    // Forest locations with another kind beside them, where the list holds none of the 48.
+    '?game=everdell&box=base&kind=special-event,forest',
+    '?game=everdell&box=spirecrest&kind=forest',
+  ];
+  for (const query of tall) assert.equal(tallList(query), true, `"${query}" has the taller place`);
+  for (const query of low) assert.equal(tallList(query), false, `"${query}" keeps the lower place`);
+  // Checked against the entries: an address is tall exactly when its list holds one of the 48, or
+  // holds forest locations and names no other kind.
   const held = (query) => {
     const params = new URLSearchParams(query);
     const named = (name) => (params.get(name) ?? '').split(',').filter(Boolean);
     const [games, boxes, kinds] = [named('game'), named('box'), named('kind')];
-    return cards.some((card) => isFramed(card) && (games.length === 0 || games.includes(card.game)) && (boxes.length === 0 || boxes.includes(card.box)) && (kinds.length === 0 || kinds.includes(card.kind)));
+    const inList = cards.filter((card) => (games.length === 0 || games.includes(card.game)) && (boxes.length === 0 || boxes.includes(card.box)) && (kinds.length === 0 || kinds.includes(card.kind)));
+    return inList.some((card) => isFramed(card) && card.kind !== BOARD_KIND) || (kinds.length > 0 && kinds.every((kind) => kind === BOARD_KIND) && inList.some(isFramed));
   };
-  for (const query of [...tall, ...low]) assert.equal(holdsFramed(query), held(query), `"${query}" against the entries`);
+  for (const query of [...tall, ...low]) assert.equal(tallList(query), held(query), `"${query}" against the entries`);
+  // What the lower place saves, in entries: a box alone, with the forest locations it has. Each of
+  // them is a few boards among entries of words, and none has one of the 48.
+  const alone = Object.fromEntries(['pearlbrook', 'bellfaire', 'newleaf'].map((box) => [box, [cards.filter((card) => card.box === box).length, cards.filter((card) => card.box === box && card.kind === BOARD_KIND).length]]));
+  assert.deepEqual(alone, { pearlbrook: [46, 4], bellfaire: [29, 4], newleaf: [74, 3] });
+  assert.equal(BOARD_KIND, 'forest');
   // The taller place is the printed card's 1024 : 733 and the room for the credit; a narrow card gets a
   // little more. The lower one is the place of words on a sheet. Where no address is (here), the taller.
   assert.equal(game.grid.cardHeight, placeHeight);

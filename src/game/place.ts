@@ -3,10 +3,14 @@
  *
  * The kit gives every card of a list one height (docs/KIT.md, "choose the card height"). A card drawn in
  * the frame of the printed card, and the board of a forest location, have the printed card's proportions
- * and need more than an entry that is words on a sheet. So a list that can hold one of them gives every
- * card the taller place, and a list that cannot keeps the lower one.
+ * and need more than an entry that is words on a sheet. Two kinds of list give every card the taller
+ * place: one that can hold one of the 48 cards drawn in the frame, and one of forest locations alone.
+ * Every other list keeps the lower place. A box whose only such entries are its three or four forest
+ * locations is one of those: a place twice as high for every entry of the box would be empty under
+ * the words of all but those few, so there a forest location is words on a sheet, as the entries
+ * around it, and its board is in the opened entry and in a list of forest locations (CardFace.tsx).
  *
- * Whether a list can hold one is read from its address: the game, the boxes and the kinds it names. The
+ * Which of the two a list is, is read from its address: the game, the boxes and the kinds it names. The
  * search text, "works with" and the other filters narrow a list and leave its places as they are. The
  * kit asks for the height while it draws, when the address is the list's own; where there is no address
  * (the data tests, which try the tightest widths) the answer is the taller place.
@@ -26,16 +30,28 @@ export const FRAMED_GAME = 'everdell';
 export const isFramed = (card: { readonly game: string; readonly box?: string; readonly kind: string }): boolean =>
   card.game === FRAMED_GAME && card.box !== undefined && (FRAMED[card.box]?.includes(card.kind) ?? false);
 
-/** Whether the list of an address (its query) can hold an entry that is drawn in a frame or as a board. */
-export function holdsFramed(query: string): boolean {
+/** The kind of an entry that is drawn as a board; every other kind of `FRAMED` is a card in the printed card's frame. */
+export const BOARD_KIND = 'forest';
+
+/**
+ * Whether the list of an address (its query) gives its cards the taller place: it can hold a card in
+ * the printed card's frame, or the only kind it names is the forest locations'.
+ */
+export function tallList(query: string): boolean {
   const params = new URLSearchParams(query);
   const named = (name: string) => (params.get(name) ?? '').split(',').filter(Boolean);
   const games = named('game');
   if (games.length > 0 && !games.includes(FRAMED_GAME)) return false;
   const boxes = named('box');
   const kinds = named('kind');
-  return Object.entries(FRAMED).some(([box, framed]) => (boxes.length === 0 || boxes.includes(box)) && (kinds.length === 0 || framed.some((kind) => kinds.includes(kind))));
+  const mine = Object.entries(FRAMED).filter(([box]) => boxes.length === 0 || boxes.includes(box));
+  const cards = mine.some(([, framed]) => framed.some((kind) => kind !== BOARD_KIND && (kinds.length === 0 || kinds.includes(kind))));
+  const boardsAlone = kinds.length > 0 && kinds.every((kind) => kind === BOARD_KIND) && mine.some(([, framed]) => framed.includes(BOARD_KIND));
+  return cards || boardsAlone;
 }
+
+/** Whether the list on screen has the taller place: the list of the page's address, and where there is no address, yes. */
+export const tallHere = (): boolean => typeof location === 'undefined' || tallList(location.search);
 
 /** The place of an entry that is words on a sheet: the name on one line, the text on five. */
 export const SHEET_HEIGHT = 232;
@@ -80,6 +96,5 @@ export function framedHeight(width: number): number {
 
 /** The height of a card's place: `grid.cardHeight` of the config. */
 export function placeHeight(width: number): number {
-  const query = typeof location === 'undefined' ? null : location.search;
-  return query === null || holdsFramed(query) ? framedHeight(width) : SHEET_HEIGHT;
+  return tallHere() ? framedHeight(width) : SHEET_HEIGHT;
 }

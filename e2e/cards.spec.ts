@@ -17,6 +17,9 @@
  *   - a press on the credit under a card, which is no control, and then Tab goes on from that card: the
  *     kit's test of it finds no card whole on a phone's screen at the place it scrolls a list of printed
  *     cards to. With the art off a card has no credit, every place of it is its link, and nothing is pressed.
+ *   - a box whose only tall entries would be its few forest locations keeps the lower place, each
+ *     forest location as words on a sheet that fit it; opened, and in a list of forest locations alone,
+ *     it is a board, also when the one list turns into the other in the page.
  *   - a symbol the frame has no drawing for and the record describes in a sentence stands as a few
  *     words in its box, inside the text sheet, with the record's words for a screen reader.
  *   - a text of the list that needs more room than its sheet has is cut at a whole line, never through
@@ -36,9 +39,9 @@ import type { Page } from '@playwright/test';
 import { BANNER_EDGED } from '../src/game/frame/edge.ts';
 import { HEIGHT, U } from '../src/game/frame/geometry.ts';
 import { SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
-import { isFramed } from '../src/game/place.ts';
+import { SHEET_HEIGHT, isFramed } from '../src/game/place.ts';
 import type { SiteCard } from '../src/game/transform.ts';
-import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openGrid } from './fixtures.ts';
+import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openFilters, openGrid, walkList } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
@@ -722,6 +725,77 @@ test.describe('the cards in the printed card\'s frame', () => {
     // A stop that was on the screen needs no scrolling; one under the screen may bring the page down, never up.
     if (before.onScreen) expect(Math.abs(after.y - before.y), `px the page moved (it stood at ${before.y})`).toBeLessThanOrEqual(1);
     else expect(after.y, 'the page has not gone back up').toBeGreaterThanOrEqual(before.y);
+  });
+
+  test('a box with only a few forest locations keeps the lower place, each of them as words on a sheet that fit it; opened, and in a list of forest locations alone, a forest location is a board', async ({ page }) => {
+    // A board needs the printed card's height, and the kit gives a list one height. Pearlbrook has 4
+    // forest locations among 46 entries, Bellfaire 4 among 29, Newleaf 3 among 74: the taller place
+    // there would stand empty under the words of every other entry.
+    const place = () => page.locator('.kit-grid__item').first().evaluate((item) => item.getBoundingClientRect().height);
+    const tooTall = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>('.kit-grid__item')].flatMap((item) => {
+          const card = item.querySelector<HTMLElement>('.kit-card');
+          const extra = card ? card.scrollHeight - card.clientHeight : 0;
+          return extra > 0 ? [`${item.dataset.cardId}: ${extra} px too tall in a card ${Math.round(item.clientWidth)} px wide`] : [];
+        }),
+      );
+    const size = page.viewportSize()!;
+    const few: Record<string, number> = { pearlbrook: 4, bellfaire: 4, newleaf: 3 };
+    for (const [box, count] of Object.entries(few)) {
+      const forest = entries.filter((card) => card.game === 'everdell' && card.box === box && card.kind === 'forest');
+      expect(forest.length, `the forest locations of ${box}`).toBe(count);
+      // On this screen, and on the narrowest card (one column in a window 320 px wide).
+      for (const width of [size.width, 320]) {
+        await page.setViewportSize({ width, height: size.height });
+        await openGrid(page, `?game=everdell&box=${box}`);
+        expect(await place(), `${box} at ${width} px: the place of a card`).toBe(SHEET_HEIGHT);
+        const seen = new Map<string, { id: string; board: number; name: string | null }>();
+        const over = new Set<string>();
+        await walkList(page, async () => {
+          for (const one of await tooTall()) over.add(one);
+          const here = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.kit-grid__item')].map((item) => ({ id: item.dataset.cardId ?? '', board: item.querySelectorAll('figure.ec').length, name: item.querySelector('.kit-card__title a')?.textContent ?? null })));
+          for (const item of here) seen.set(item.id, item);
+        });
+        expect([...over], `${box} at ${width} px: cards that hold more than their place`).toEqual([]);
+        // No board and no framed card in the list, and each forest location with its name as the link.
+        expect([...seen.values()].filter((item) => item.board > 0).map((item) => item.id), `${box} at ${width} px`).toEqual([]);
+        for (const card of forest) expect(seen.get(card.id), `${box} at ${width} px: ${card.id}`).toEqual({ id: card.id, board: 0, name: card.name });
+      }
+      await page.setViewportSize(size);
+    }
+
+    // Opened from such a list, a forest location is its board.
+    const one = entries.find((card) => card.game === 'everdell' && card.box === 'pearlbrook' && card.kind === 'forest')!;
+    await page.goto(`${cardPath(one.id)}?game=everdell&box=pearlbrook`);
+    await expect(page.locator('dialog.kit-dialog figure.ec.ft .ft-board')).toHaveCount(1);
+    await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(one.name);
+    await expect(page.locator('.kit-grid figure.ec')).toHaveCount(0);
+
+    // The forest locations of the box alone: boards, in the taller place.
+    await openGrid(page, '?game=everdell&box=pearlbrook&kind=forest');
+    expect(await place(), 'forest locations alone: the place of a card').toBeGreaterThan(SHEET_HEIGHT);
+    await expect(page.locator('.kit-grid figure.ec.ft .ft-board')).toHaveCount(few.pearlbrook!);
+    expect(await tooTall()).toEqual([]);
+    // The kind taken off in the page: the same entries are in the list of the whole box, drawn again as
+    // words in the lower place. And Back: boards again.
+    await openFilters(page);
+    const chip = page.locator('#kit-filters [data-filter="kind"] [data-value="forest"]');
+    await expect(chip).toHaveCount(1);
+    await chip.click();
+    await expect(page).toHaveURL(/\?game=everdell&box=pearlbrook$/);
+    await expect.poll(place, { message: 'the whole box: the place of a card' }).toBe(SHEET_HEIGHT);
+    await expect(page.locator('.kit-grid figure.ec')).toHaveCount(0);
+    // The forest locations are the last of a list: at its end, which on a phone is far above the page's.
+    await page.evaluate(() => scrollBy(0, document.querySelector('.kit-grid')!.getBoundingClientRect().bottom - innerHeight));
+    const last = page.locator(`.kit-grid__item[data-card-id="${one.id}"]`);
+    await expect(last).toHaveCount(1);
+    await expect(last.locator('figure.ec')).toHaveCount(0);
+    await expect(last.locator('.kit-card__title a')).toHaveText(one.name);
+    await page.goBack();
+    await expect(page).toHaveURL(/\?game=everdell&box=pearlbrook&kind=forest$/);
+    await expect(page.locator('.kit-grid figure.ec.ft .ft-board')).toHaveCount(few.pearlbrook!);
+    await expect.poll(place, { message: 'forest locations alone again: the place of a card' }).toBeGreaterThan(SHEET_HEIGHT);
   });
 
   test('a symbol that the record describes in a sentence stands in the frame as a few words in a box, inside the text sheet, and a screen reader is told the record\'s words', async ({ page }) => {

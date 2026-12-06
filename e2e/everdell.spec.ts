@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
-import { SHEET_HEIGHT, holdsFramed } from '../src/game/place.ts';
+import { SHEET_HEIGHT, tallList } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
 import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, listQuery, onGround, openFilters, openGrid, openList, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
@@ -1412,7 +1412,7 @@ test.describe('the look', () => {
       // has left under the filters: there the first row shows each card's picture and its name, and
       // its text is a scroll away. Everdell has the most filters above the list and the least room.
       const tall = card.height > SHEET_HEIGHT;
-      expect(tall, `the taller place at ${query}`).toBe(holdsFramed(query));
+      expect(tall, `the taller place at ${query}`).toBe(tallList(query));
       expect(card.name, `where the name of the first card ends at ${query}`).toBeLessThanOrEqual(screen);
       // A list of words on sheets has its first row whole on the first screen.
       if (!tall) expect(card.top + card.height, `where the first card ends at ${query}`).toBeLessThanOrEqual(screen);

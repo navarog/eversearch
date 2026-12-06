@@ -271,8 +271,8 @@ export const game = defineGame({
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.
   // One height at every width: the name keeps to one line and the text to five (theme.css), so a narrow card needs no more.
-  // A list that can hold a card in the printed card's frame, or a forest board, gives every card the
-  // taller place those need; every other list keeps the lower one (place.ts).
+  // A list that can hold a card in the printed card's frame, and a list of forest locations alone,
+  // give every card the taller place those need; every other list keeps the lower one (place.ts).
   grid: { minCardWidth: 264, cardHeight: placeHeight },
   texts: {
     en: {

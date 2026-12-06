@@ -30,8 +30,9 @@ rules, icons and art belong to the publisher.
 - **The base game's cards as they are printed.** The 48 critters and constructions of Everdell's base game
   stand in the frame of the printed card, in the list and opened: the name on its band, the cost, the
   points, the colour and the symbol of the card type, the text, the pairing, and the card's own picture.
-  A forest location is a board on its post, named by what it gives. Every other entry is words on a
-  sheet.
+  A forest location is a board on its post, named by what it gives: opened, in a list of forest
+  locations and in a list with the base game's cards. Every other entry is words on a sheet, and so is
+  a forest location in the list of a box that has only a few of them (Pearlbrook, Bellfaire, Newleaf).
 - **A page per entry** with its own address, and a link to the page of the official document it comes from.
 - **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry

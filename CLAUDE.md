@@ -551,8 +551,9 @@ page. What follows is how that works:
 ## The cards in the printed card's frame
 
 The 48 critters and constructions of Everdell's base game are drawn in the frame of the printed card,
-in the list and opened, and every forest location (22 entries, in four boxes) as a board on its post.
-Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
+in the list and opened, and a forest location (22 entries, in four boxes) as a board on its post:
+opened, and in a list that has the room for one. Every other entry is words on a sheet
+(`CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
 
 - The frame is a style sheet, `src/game/frame.css`, which `npm run frame:make`
   (`src/game/make-frame.mjs`) writes from numbers: the places of the parts as shares of the card's
@@ -583,11 +584,17 @@ Every other entry is words on a sheet (`CardFace.tsx` chooses; `place.ts` has th
   "Original card" to the card's page (`rel="noreferrer"`), and under it a sheet (`.es-sheet`) with
   what the entry has on every other card: its own text from the publisher's list, the links, the
   note, what is missing, the source.
-- The kit gives every card of a list one height. A list that can hold a framed card or a board has
-  the printed card's (1024 of 733, a little more on a card narrower than 300 px, and the room for the
-  credit under it); a list that cannot keeps 232 px. `placeHeight` (`place.ts`) reads which from the
-  list's address (the game, the boxes, the kinds) when the kit asks for the height. So in a list of
-  Everdell with every box, an entry of words stands in a place as high as a printed card. A wider card
+- The kit gives every card of a list one height. Two kinds of list have the printed card's (1024 of
+  733, a little more on a card narrower than 300 px, and the room for the credit under it): a list
+  that can hold one of the 48, and a list of forest locations alone (the only kind its address
+  names). Every other list keeps 232 px. `placeHeight` (`place.ts`) reads which from the list's
+  address (the game, the boxes, the kinds) when the kit asks for the height. A box whose only such
+  entries are its few forest locations keeps the low place (Pearlbrook has 4 among 46 entries,
+  Bellfaire 4 among 29, Newleaf 3 among 74): there a forest location is words on a sheet, as the
+  entries around it, and its board is in the opened entry. `CardFace.tsx` asks the same rule
+  (`tallHere`), so a board is never drawn into a low place. In a list of Everdell with every box,
+  which holds the 48, an entry of words stands in a place as high as a printed card: 449 px against
+  232 px on a wide screen and 546 px on a phone, for 451 entries. A wider card
   is never lower: the kit's test of the height walks the whole list once for every width from which a
   card would get less, and on the phone of the tests one such walk more does not fit the test's time.
 - In the list a text that needs more room than its sheet has is cut at a whole line with an ellipsis
