@@ -442,6 +442,10 @@ const ON_GITHUB = {
   'react/react': 'React, in the credits: the repository its package names (the older address, facebook/react, leads there)',
   'googlefonts/atkinson-hyperlegible-next': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
   'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
+  'tadeaustria/everdellscore': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'ymichael/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'anwealso/everdell-ai': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'philliparaujo/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
 };
 /** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
 const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data'];

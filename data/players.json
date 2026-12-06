@@ -1,0 +1,1784 @@
+{
+  "note": "Printed values of critters and constructions that the publisher's documents leave out, as card lists made by players state them. Written by src/game/import-players.mjs; do not edit. A value is here only where two of the lists under \"lists\" state it, of two authors, and none of them states another (src/game/agreed.ts; ruled by the site's owner, 5 Dec 2026): \"is\" is the value, \"lists\" the repositories of the lists that state it. \"unique\" is Unique (true) or Common (false); \"cost\" names each resource with its number, and is empty for a card that costs nothing; \"base\" is the id of the card of the base game that a card of Legends goes with. A list is a file of a public repository, read at the commit named, on the day \"read\"; \"licence\" is the licence its repository states, null where it states none; \"notFor\" names what a list is not counted for, with how many of the printed cards of the base game it has right. These are facts: no line, no field name and no layout of a list is in this file, and no text of one. \"off\" names what stays off and why, without its value. \"written\" is the SHA-256 of \"cards\" as written (JSON.stringify): a test computes it again.",
+  "comparison": "302b5da2955eaf9bbf65436ed4ca825821bfc193a45655529a489b3670fabf53",
+  "read": "2026-12-05",
+  "lists": [
+    {
+      "repository": "tadeaustria/EverdellScore",
+      "by": "tadeaustria",
+      "what": "score",
+      "licence": "GPL-3.0",
+      "address": "https://github.com/tadeaustria/EverdellScore",
+      "file": "src/deck.js",
+      "commit": "368fd93f6a762af28b31691f5a6ae9f562de8174"
+    },
+    {
+      "repository": "ymichael/everdell",
+      "by": "ymichael",
+      "what": "play",
+      "licence": "MIT",
+      "address": "https://github.com/ymichael/everdell",
+      "file": "src/model/card.ts",
+      "commit": "af9bd38e2002b2bb63e697efe5f0a45b280fe57a"
+    },
+    {
+      "repository": "Anwealso/everdell-ai",
+      "by": "Anwealso",
+      "what": "sheet",
+      "licence": "MIT",
+      "address": "https://github.com/Anwealso/everdell-ai",
+      "file": "docs/everdell-cardlist.xlsx",
+      "commit": "6c68f1438c7d974b83284f73ac4b348b2424b3a6"
+    },
+    {
+      "repository": "philliparaujo/everdell",
+      "by": "philliparaujo",
+      "what": "play",
+      "licence": null,
+      "address": "https://github.com/philliparaujo/everdell",
+      "file": "src/assets/data/cards.ts",
+      "commit": "8c08a1a72c42bddbdf992696aa259aa8f61c4368",
+      "notFor": {
+        "cost": {
+          "right": 14,
+          "of": 48
+        },
+        "unique": {
+          "right": 42,
+          "of": 48
+        }
+      }
+    }
+  ],
+  "sums": {
+    "cards": 51,
+    "values": 195,
+    "byField": {
+      "colour": 50,
+      "cost": 7,
+      "points": 49,
+      "unique": 41,
+      "copies": 38,
+      "base": 10
+    },
+    "inTheFirstComparison": 201
+  },
+  "boxes": [
+    {
+      "box": "pearlbrook",
+      "entries": 8,
+      "cards": 8,
+      "values": {
+        "colour": 8,
+        "cost": 7,
+        "points": 8,
+        "unique": 8,
+        "copies": 8
+      },
+      "copies": {
+        "sum": 20,
+        "counted": "Pearlbrook rulebook, contents, p. 3: 20 Critter & Construction cards",
+        "record": "Pearlbrook rulebook index p. 8; contents p. 3: 20 Critter & Construction cards"
+      }
+    },
+    {
+      "box": "newleaf",
+      "entries": 24,
+      "cards": 24,
+      "values": {
+        "colour": 24,
+        "points": 24,
+        "unique": 24,
+        "copies": 24
+      },
+      "copies": {
+        "sum": 59,
+        "counted": "Newleaf rulebook, contents, p. 3: 59 cards",
+        "record": "Newleaf rulebook index pp. 12-15 (12 critters, 12 constructions); contents p. 3: 59 cards"
+      }
+    },
+    {
+      "box": "legends",
+      "entries": 20,
+      "cards": 10,
+      "values": {
+        "colour": 10,
+        "base": 10,
+        "points": 9
+      }
+    },
+    {
+      "box": "extra-extra",
+      "entries": 6,
+      "cards": 6,
+      "values": {
+        "colour": 6,
+        "points": 5,
+        "unique": 6,
+        "copies": 6
+      },
+      "copies": {
+        "sum": 15,
+        "counted": "The Gilded Book, p. 5: 15 Extra! Extra! cards",
+        "record": "The Archive's own count; Gilded Book p. 5: 15 Extra! Extra! cards (copies per card not given)"
+      }
+    },
+    {
+      "box": "rugwort",
+      "entries": 3,
+      "cards": 3,
+      "values": {
+        "points": 3,
+        "unique": 3,
+        "colour": 2
+      }
+    }
+  ],
+  "off": [
+    {
+      "why": "one list alone states it",
+      "values": 134
+    },
+    {
+      "why": "its second witness would be a rulebook that someone typed out, which is no witness",
+      "values": 6,
+      "which": [
+        {
+          "id": "newleaf:ever-wall",
+          "field": "pairing"
+        },
+        {
+          "id": "newleaf:inventor",
+          "field": "pairing"
+        },
+        {
+          "id": "legends:everflame-tomb",
+          "field": "pairing"
+        },
+        {
+          "id": "legends:jor-goldwing",
+          "field": "pairing"
+        },
+        {
+          "id": "promo:kindergarten",
+          "field": "copies"
+        },
+        {
+          "id": "promo:kids",
+          "field": "copies"
+        }
+      ]
+    },
+    {
+      "why": "the lists differ",
+      "values": 1,
+      "which": [
+        {
+          "id": "rugwort:rugwort-the-robber",
+          "field": "colour"
+        }
+      ]
+    },
+    {
+      "why": "ruled off by the site's owner",
+      "values": 1,
+      "which": [
+        {
+          "id": "legends:bridge-of-the-sky",
+          "field": "points",
+          "because": "two lists have 0, the number a program starts its sum with: the card is worth what the Construction placed on it is worth"
+        },
+        {
+          "id": "legends:darkdeep-prison",
+          "because": "the one list that has the card calls it a Critter; it is a Construction in the publisher's list, and nothing of that list's entry is taken"
+        }
+      ]
+    }
+  ],
+  "written": "78a660141664f60150e8056e7c986ac9e6836347726249a8d3873038c9a654c0",
+  "cards": [
+    {
+      "id": "legends:amilla-glistendew",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 5,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:queen",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:baker",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:chipsmith",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:cirrus-windfall",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:postal-pigeon",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:conductor",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:diplomat",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:ferry-ferret",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "berry": 3
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "legends:foresight",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:historian",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:fynn-nobletail",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 5,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:king",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:gardener",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:inventor",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:juggler",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:lamplighter",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:magician",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:mayor",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:messenger",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "berry": 2
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:miller",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:photographer",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:pirate",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "berry": 3
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "legends:poe",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:teacher",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:poet",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "rugwort:rugwort-the-robber",
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "rugwort:rugwort-the-rowdy",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "rugwort:rugwort-the-ruler",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:scurrble-champion",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:shipwright",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "berry": 4
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:town-crier",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:air-balloon",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:bank",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:bridge",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "twig": 2,
+          "pebble": 1
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "legends:bridge-of-the-sky",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:crane",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:carnival",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:city-hall",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:ever-wall",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 6,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:ferry",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "twig": 2,
+          "resin": 2
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:freight-car",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:gazette",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:greenhouse",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:harbor",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "cost": {
+        "is": {
+          "twig": 3,
+          "resin": 1,
+          "pebble": 1
+        },
+        "lists": [
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "points": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:hotel",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:library",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:locomotive",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:main-road",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:mcgregors-market",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:farm",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:museum",
+      "colour": {
+        "is": "blue",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": true,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:oleanders-opera-house",
+      "colour": {
+        "is": "purple",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:theater",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "pearlbrook:pirate-ship",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 0,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell",
+          "Anwealso/everdell-ai"
+        ]
+      }
+    },
+    {
+      "id": "extra-extra:scurrble-stadium",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:silver-scale-spring",
+      "colour": {
+        "is": "tan",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 2,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:ruins",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    },
+    {
+      "id": "newleaf:tea-house",
+      "colour": {
+        "is": "green",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "points": {
+        "is": 1,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "unique": {
+        "is": false,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      },
+      "copies": {
+        "is": 3,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "ymichael/everdell"
+        ]
+      }
+    },
+    {
+      "id": "legends:the-green-acorn",
+      "colour": {
+        "is": "red",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      },
+      "points": {
+        "is": 4,
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "Anwealso/everdell-ai",
+          "philliparaujo/everdell"
+        ]
+      },
+      "base": {
+        "is": "base:inn",
+        "lists": [
+          "tadeaustria/EverdellScore",
+          "philliparaujo/everdell"
+        ]
+      }
+    }
+  ]
+}
