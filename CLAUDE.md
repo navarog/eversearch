@@ -971,4 +971,68 @@ the light page's colours and no trees ("What may be shown" above).
 
 ## A second language
 
-See README.md. The texts would have to come from the publisher's own translated material.
+The site is in one language, and `README.md` ("A second language") says what a change that adds one
+has to bring, what then appears, what is kept in the browser and how a correction is suggested. Keep
+it true. The texts would have to come from the publisher's own translated material: whether a text
+from anywhere else is shown under the note is the owner's to decide, and nobody decides it in the
+owner's place.
+
+- With one language in the list nothing of this is on a page: no choice of languages, no line of a
+  first visit, no mark under a card, nothing kept or read for a language, and no other language by an
+  address, by what a browser kept or by what a browser asks for. `test/languages.test.mjs` holds the
+  list, the table, the settings and the card texts to English, and that no file the site is built from
+  names a made-up language; `e2e/second-language.spec.ts` holds the built site in a browser, and reads
+  `dist/`. The kit builds a site in one language without the note, the line and their rules
+  (`docs/KIT.md`), so naming the note in `parts.tsx` costs such a site nothing.
+- What a second language brings is the kit's: `note: TextsNote` in `src/game/parts.tsx`, and in
+  `config.ts` `note` (the word `printed` for the printed edition, and this repository for
+  corrections), `marks` (the two icons) and `languageSettings` (English as Britain writes its days).
+  The form a correction opens is the site's own file, `.github/ISSUE_TEMPLATE/translation.yml`. The
+  kit's button names four of its fields by their `id` (`language`, `card`, `field`, `current`), and
+  `test/languages.test.mjs` holds the file to the address the kit builds: a field renamed in the form
+  would be left empty without a word from anyone. The form has no label and no assignee: the
+  repository may have neither.
+- The site's own parts beside the kit's page are not in the kit's tree, where a part is handed its
+  texts. `src/game/speak.ts` gives them a translator for each language, made as the kit makes its
+  own, and tells them when the language changes: it watches `<html lang>`, which the kit sets before
+  its first draw and with every pick. A site in one language watches nothing. The names of the cards
+  in a language come from its file of card texts, by the kit's own loader. In `Site.tsx` a part takes
+  its words from `useWords()`; in the kit's tree (`CardFace.tsx`, `PrintedCard.tsx`, `parts.tsx`)
+  from `useKit()`.
+- So no word, no number and no day is typed into a part, and `test/languages.test.mjs` reads the
+  four files for it. A list is joined by a text (`es.list`, `es.list.names`, `es.list.dot`), a label
+  ends as `es.labelled` says, two sentences stand `es.gap` apart. A sentence with a number is said
+  with `say` (in `Site.tsx`) or `written` and `byCount` of `speak.ts`, which write the number as the
+  language does; a day with `t.date` (`fetched.ts`). A value printed on a card is the card's and
+  keeps its digits. The same test lists every place of `src/game/` that names a language's tag or
+  asks the browser for a language's rules, each with why it may: the import sorts the record's links
+  by their English names, once, for every visitor; "works with" sorts its cards by their names in
+  the language shown.
+- A value of the record is written in English whatever the page is in: the title of a document, an
+  address, a checksum, the name of a repository. On a page in another language it says so, in an
+  element of its own by `lang` and `dir` (`ofRecord`), inside a sentence by the two signs that set it
+  apart (`apart`). A text of a card that the site draws in an element of its own (the foil text, the
+  note, a cost, the heading of the publisher's list, the other names) says what it is through the
+  kit's `useCardText` (`Said` in `CardFace.tsx`), as the kit's parts do for the name and the text: the
+  note's tint and its button for the first language's text go by that. In the first language each of
+  these adds nothing to the page.
+- A link of the site's own carries the language where the address carries it (`inLanguage` in
+  `Site.tsx`, `listOf` in `CardFace.tsx`): the kit names the language in an address only where the
+  address would be read as another without it.
+- The style sheet names no left and no right for what stands in the header's row and above the list:
+  the round button, the room the choice of theme leaves for it and the games are placed by the
+  start and the end of the line (`inset-inline`, `margin-inline`). With a choice of languages in the
+  row the games stand at the beginning of their room (`.es-switch[data-languages]`); the room is
+  that of three names about as long as the English ones.
+- The site in more than one language is tried in a copy: `npm run test:languages`
+  (`test/languages-copy.mjs`). The script writes two made-up languages into a copy of the repository
+  (`qaa`, every word longer, which a visit begins in; `qab`, in Arabic letters from right to left,
+  which is offered), card texts from three made-up sources for two entries in three, and a made-up
+  count address; it builds the copy and runs `e2e/languages.spec.ts`, `e2e/count.spec.ts` and
+  `e2e/second-language.spec.ts` there, and fails on a test that is skipped though the copy has what
+  it needs (`MAY_SKIP` lists the others with why). The script changes `config.ts` and `data.ts` by
+  the lines it names: a line written another way stops it, and `test/languages.test.mjs` holds the
+  two it can. No real language's words go into it, and no file of `src/`, `data/` or `public/` reads
+  it. The workflow does not run it: a job that builds a second site is the owner's to add. Run it
+  after a change to the site's own parts, to what stands in the header's row or to a text, and
+  `-- --keep` leaves the copy to look at.
