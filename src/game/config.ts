@@ -221,6 +221,12 @@ export const game = defineGame({
   // The marks of the two controls a second language brings: the globe on the choice of languages in the
   // header, the i of the note under a card. A site in one language draws neither control.
   marks: { language: 'globe', note: 'info' },
+  // The note under a card whose texts are not all the printed edition's (the kit's part, named in
+  // parts.tsx; docs/KIT.md, "say which of a card's texts are not the printed edition's"). `printed` is
+  // the word a file of card texts has for a text of the printed edition ("$from"). A better wording is
+  // suggested as an issue of the site's repository, through its form
+  // (.github/ISSUE_TEMPLATE/translation.yml): the page builds the address at the press and sends nothing.
+  note: { printed: ['printed'], corrections: { repository: 'navarog/eversearch' } },
   fields,
   filters: [
     // The switch shows one game at a time. The filter takes more than one so that the list of all three
@@ -358,6 +364,17 @@ export const game = defineGame({
       'field.doc': 'Source',
       'field.page': 'PDF page',
       'field.promo': 'Promo card',
+      // The texts of an entry by their labels: the note under a card in another language names each text
+      // that is not the printed edition's by its label, and a correction is filed under it.
+      'field.name': 'Name',
+      'field.text': 'Card text',
+      'field.foil': 'Foil',
+      'field.note': 'Note on every card of this kind',
+      'field.aka': 'Other names',
+      'field.group': 'Heading',
+      'field.origin': 'Given out with',
+      'field.cost': 'Cost',
+      'field.pair': 'Pairing',
 
       'value.game.everdell': 'Everdell',
       'value.game.duo': 'Everdell Duo',
