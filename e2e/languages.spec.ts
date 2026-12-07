@@ -1019,7 +1019,7 @@ test.describe("a site in more than one language that takes the kit's note", () =
       // The correction of the last row, by the keyboard: the form opens in a new tab.
       await page.keyboard.press('Enter');
       expect((await opened()).length).toBe(1);
-      expect(new URL((await opened())[0]![0]!).searchParams.get('field')).toBe(named.at(-1)!.field);
+      expect(new URL((await opened())[0]![0]!).searchParams.get('field'), 'the form is told the text by its label in the first language').toBe(textIn(first, `field.${named.at(-1)!.field}`));
       await expect(panelOf(page), 'the note stays open').toBeVisible();
     }
     await page.keyboard.press('Tab');
@@ -1047,11 +1047,23 @@ test.describe("a site in more than one language that takes the kit's note", () =
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await expect(panelOf(page)).toBeVisible();
     await expect(markOf(page)).toHaveAttribute('aria-expanded', 'true');
-    // From the mark onto the panel: it stays.
-    const panel = (await panelOf(page).boundingBox())!;
-    await page.mouse.move(panel.x + panel.width / 2, panel.y + panel.height / 2, { steps: 4 });
-    await page.waitForTimeout(400);
-    await expect(panelOf(page), 'the note stays while the mouse is on its panel').toBeVisible();
+    // From the mark onto the panel: it stays. (A panel that stands in the page may reach under the foot of
+    // the card's details, and a mouse over the mark has scrolled nothing: the mouse goes to the highest
+    // point of the panel's middle line that a mouse meets, and where it meets none, the step is left out.)
+    const onPanel = await panelOf(page).evaluate((panel) => {
+      const box = panel.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      for (let y = box.top + 2; y < box.bottom; y += 4) {
+        const met = document.elementFromPoint(x, y);
+        if (met && panel.contains(met)) return { x, y: Math.min(y + 8, box.top + box.height / 2) };
+      }
+      return null;
+    });
+    if (onPanel) {
+      await page.mouse.move(onPanel.x, onPanel.y, { steps: 4 });
+      await page.waitForTimeout(400);
+      await expect(panelOf(page), 'the note stays while the mouse is on its panel').toBeVisible();
+    }
     const bar = (await dialogOf(page).locator('.kit-dialog__position').boundingBox())!;
     await page.mouse.move(bar.x + bar.width / 2, bar.y + bar.height / 2);
     await expect(panelOf(page)).toBeHidden();
@@ -1101,11 +1113,13 @@ test.describe("a site in more than one language that takes the kit's note", () =
     await expect(panelOf(page)).toBeVisible();
   });
 
-  test('where the window has no room under the mark the open note stands in the page and the card\'s details scroll to it; where it has, it lies over what stands under the card and nothing moves', async ({ page }) => {
+  test('where the window has no room under the mark the open note stands in the page, the card\'s details keep their top edge and scroll to it for a press, not for a mouse that passes over; where it has, it lies over what stands under the card and nothing moves', async ({ page }) => {
     const { code, id } = noted!;
     const own = page.viewportSize()!;
-    // A window so low that nothing fits under the mark, then one with all the room there is.
-    for (const [height, how] of [[360, 'in'], [2400, 'over']] as const) {
+    // A window so low that nothing fits under the mark, the test's own (where the card's details may
+    // stand in the window's middle with no room under the mark, and would grow to both sides), then
+    // one with all the room there is.
+    for (const [height, how] of [[360, 'in'], [own.height, undefined], [2400, 'over']] as const) {
       await page.setViewportSize({ width: own.width, height });
       await openCardIn(page, code, id);
       await markOf(page).scrollIntoViewIfNeeded();
@@ -1113,21 +1127,35 @@ test.describe("a site in more than one language that takes the kit's note", () =
       const place = () =>
         dialogOf(page).evaluate((dialog) => {
           const box = dialog.getBoundingClientRect();
-          return { card: Math.round(dialog.querySelector('.kit-card')!.getBoundingClientRect().top - box.top + dialog.scrollTop), details: [Math.round(box.top), Math.round(box.height), dialog.scrollTop] };
+          return { card: Math.round(dialog.querySelector('.kit-card')!.getBoundingClientRect().top - box.top + dialog.scrollTop), top: Math.round(box.top), height: Math.round(box.height), scrolled: dialog.scrollTop };
         });
       const before = await place();
+      // A mouse that only passes over the mark opens the note and moves nothing above the panel, where
+      // the panel stands in the page too: the mark stays under the mouse, the card's details keep their
+      // top edge and are not scrolled. The press that follows is what the details scroll for.
+      const mark = (await markOf(page).boundingBox())!;
+      await page.mouse.move(mark.x + mark.width / 2, mark.y + mark.height / 2);
+      await expect(noteOf(page), `${height} px high, under a mouse`).toHaveAttribute('data-note', how ?? /^(in|over)$/);
+      const under = await place();
+      expect({ top: under.top, scrolled: under.scrolled, mark: await markOf(page).boundingBox() }, `${height} px high: a mouse over the mark moves nothing above the panel`).toEqual({ top: before.top, scrolled: before.scrolled, mark });
+      expect(under.top + under.height, `${height} px high: the card's details end inside the window`).toBeLessThanOrEqual(height);
       await markOf(page).click();
-      await expect(noteOf(page), `${height} px high`).toHaveAttribute('data-note', how);
+      await expect(noteOf(page), `${height} px high`).toHaveAttribute('data-note', how ?? /^(in|over)$/);
       await expect(panelOf(page)).toBeVisible();
       const lies = await panelLies(page);
       expect({ over: lies.over, outside: lies.outside }, `${height} px high`).toEqual({ over: [], outside: 0 });
       // In the page the card is where it was in what scrolls. Over the page nothing has moved at all.
       const open = await place();
       expect(open.card, `${height} px high: the card's place in its details`).toBe(before.card);
-      if (how === 'over') expect(open.details, `${height} px high: the card's details in the window`).toEqual(before.details);
+      if ((await noteOf(page).getAttribute('data-note')) === 'over') expect(open, `${height} px high: the card's details in the window`).toEqual(before);
+      else expect(open.top, `${height} px high: the top edge of the card's details`).toBe(before.top);
+      // Closed again, the card's details stand where they stood.
       await page.keyboard.press('Escape');
       await expect(panelOf(page)).toBeHidden();
       await expect(dialogOf(page)).toBeVisible();
+      await page.mouse.move(1, 1);
+      const closed = await place();
+      expect({ top: closed.top, height: closed.height }, `${height} px high: the card's details with the note closed again`).toEqual({ top: before.top, height: before.height });
     }
   });
 

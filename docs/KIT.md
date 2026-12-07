@@ -504,9 +504,12 @@ site's own sentence for it. `test:data` asks a site that names `note` for both k
   mark; so do a press anywhere else, the focus leaving, and the mark again. The mark is described by the
   panel's words, so a screen reader reads them with it.
 - **Where the panel stands.** Over what stands under the card where the window has the room below the
-  mark: nothing moves. Where it has not, in the page under the mark: the card's details grow by it and
-  scroll to it. It never lies over a text of the card. The note says which on its root
-  (`data-note="closed"`, `"over"` or `"in"`).
+  mark: nothing moves. Where it has not, in the page under the mark: the card's details keep their top
+  edge and grow downwards by it (`data-note-held` on the dialog, while the panel stands in it), as far
+  as the window's foot, and scroll to it for a press on the mark and for the keyboard. A mouse that
+  only passes over the mark scrolls nothing, and nothing above the panel moves: the mark stays under
+  it. It never lies over a text of the card. The note says which on its root (`data-note="closed"`,
+  `"over"` or `"in"`).
 - **A correction is a button, never a link.** Its press puts the address of a new issue of the site's
   repository together and opens it in a new tab (`noopener`):
   `https://github.com/<owner>/<repository>/issues/new?template=translation.yml&title=…&language=…&card=…&field=…&current=…`.

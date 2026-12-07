@@ -12,7 +12,10 @@
  * The panel is always in the page and only hidden, so the button is described by it. It opens under
  * a mouse (and stays a moment after the mouse has left), on focus from the keyboard, and is pinned
  * by a click or a tap. Esc closes it and not the card, with the focus kept on the button; so do a
- * press anywhere else, the focus leaving, and the button again.
+ * press anywhere else, the focus leaving, and the button again. A mouse that only passes over the
+ * mark moves nothing that stands above the panel, so the mark stays under it: where the panel stands
+ * in the page, the card's details keep their top edge and grow downwards, and they scroll to a panel
+ * that reaches under the window's foot for a press and for the keyboard, never for the mouse alone.
  *
  * A correction is a button, never a link: its press puts the address of a new issue together and
  * opens it in a new tab. No element of the page holds that address, and the page itself sends
@@ -48,7 +51,11 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
   const quiet = useRef(false);
   // A press that began outside the note and is not let go yet.
   const elsewhere = useRef(false);
+  // Whether the card's details go to a panel that stands in the page: for a press and for the keyboard.
+  const bring = useRef(false);
   const linger = useRef<number | undefined>(undefined);
+  // The card's details while they are held by their top edge (`hold`).
+  const held = useRef<HTMLElement | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -78,19 +85,43 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
    * under the mark: the card's details grow by it and scroll to it.
    */
   const placed = (): 'over' | 'in' => (place() >= 0 ? 'over' : 'in');
-  const show = (on: boolean) => {
+  /**
+   * The card's details keep their top edge while the panel stands in them, and grow downwards as far
+   * as the window's foot (styles/many.css). Details that stand in the window's middle would move up
+   * by half the panel otherwise, and the mark would leave the mouse that opened the note.
+   */
+  const hold = (on: boolean) => {
+    const details = on ? root.current?.closest('dialog') : held.current;
+    if (!details) return;
+    details.removeAttribute('data-note-held');
+    details.style.removeProperty('--kit-note-held');
+    held.current = null;
+    if (!on) return;
+    details.style.setProperty('--kit-note-held', `${Math.max(0, details.getBoundingClientRect().top)}px`);
+    details.setAttribute('data-note-held', '');
+    held.current = details;
+  };
+  const show = (on: boolean, asked = false) => {
     window.clearTimeout(linger.current);
     if (!on) {
       pinned.current = false;
       setOpen(null);
-    } else if (root.current?.dataset.note === 'closed') setOpen(placed());
+    } else if (root.current?.dataset.note === 'closed') {
+      bring.current = asked;
+      const where = placed();
+      if (where === 'in') hold(true);
+      setOpen(where);
+    } else if (asked && root.current?.dataset.note === 'in') {
+      // Open under the mouse already, and now asked for.
+      panel.current?.scrollIntoView({ block: 'nearest' });
+    }
   };
 
   // What the card's details hand over is new with every draw, and so is what is made of it here:
   // the effects below read the latest, and run when the panel opens or closes.
-  const latest = useRef({ mark, marked, fields, place });
+  const latest = useRef({ mark, marked, fields, place, hold });
   useEffect(() => {
-    latest.current = { mark, marked, fields, place };
+    latest.current = { mark, marked, fields, place, hold };
   });
 
   // The texts the panel names are tinted while it is open.
@@ -102,8 +133,11 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
   }, [isOpen]);
 
   useLayoutEffect(() => {
-    if (open === 'in') panel.current?.scrollIntoView({ block: 'nearest' });
+    if (open !== 'in') latest.current.hold(false);
+    else if (bring.current) panel.current?.scrollIntoView({ block: 'nearest' });
   }, [open]);
+  // The card's details are let go with the note, too: on the way to the next card.
+  useLayoutEffect(() => () => latest.current.hold(false), []);
 
   useEffect(() => {
     if (!open) return;
@@ -128,18 +162,23 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
     const follow = () => {
       if (open === 'over') latest.current.place();
     };
+    // In the page the card's details are held where another window has them.
+    const again = () => {
+      follow();
+      if (open === 'in') latest.current.hold(true);
+    };
     document.addEventListener('pointerdown', pressed, true);
     document.addEventListener('pointerup', letGo, true);
     document.addEventListener('pointercancel', given, true);
     document.addEventListener('scroll', follow, true);
-    window.addEventListener('resize', follow);
+    window.addEventListener('resize', again);
     return () => {
       document.removeEventListener('pointerdown', pressed, true);
       document.removeEventListener('pointerup', letGo, true);
       document.removeEventListener('pointercancel', given, true);
       document.removeEventListener('scroll', follow, true);
       elsewhere.current = false;
-      window.removeEventListener('resize', follow);
+      window.removeEventListener('resize', again);
     };
   }, [open]);
   useEffect(() => () => window.clearTimeout(linger.current), []);
@@ -194,11 +233,11 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
         aria-controls={id}
         aria-describedby={id}
         onFocus={(event) => {
-          if (!quiet.current && event.currentTarget.matches(':focus-visible')) show(true);
+          if (!quiet.current && event.currentTarget.matches(':focus-visible')) show(true, true);
         }}
         onClick={() => {
           const pin = !pinned.current;
-          show(pin);
+          show(pin, true);
           pinned.current = pin;
         }}
       >

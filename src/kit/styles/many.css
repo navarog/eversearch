@@ -97,6 +97,14 @@
     margin-block-start: 12px;
   }
 
+  /* While it does, the card's details keep their top edge (the script says where it is) and grow
+     downwards, as far as the window's foot: details in the window's middle would move up by half the
+     panel, and the mark with them, away from the mouse over it. */
+  .kit-dialog[data-note-held] {
+    margin-block-start: var(--kit-note-held);
+    max-height: calc(100dvh - 8px - var(--kit-note-held));
+  }
+
   .kit-note__panel p {
     margin: 0 0 6px;
   }
