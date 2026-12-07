@@ -775,9 +775,9 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
  * that is not named is reckoned at the pace of the whole list. e2e/players.spec.ts was timed the same
  * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
- * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.5
+ * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.1
  * seconds a test on the wide screen, where the tests it skips in a site in one language are counted
- * as tests.
+ * as tests (three of its twelve run there; with a second language the others run, and it is timed anew).
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,
@@ -786,7 +786,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
   'players.spec.ts': 1.1,
-  'second-language.spec.ts': 1,
+  'second-language.spec.ts': 0.7,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
 };
