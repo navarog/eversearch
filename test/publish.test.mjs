@@ -3,11 +3,12 @@
 // links a repository that is not there or names a folder of somebody's machine, the record of the
 // publisher's documents, and that the README says how the site is taken down.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
@@ -307,6 +308,9 @@ test('no browser that the site\'s own tests start asks another host for anything
 
 // ----------------------------------------------------------------- publishing
 
+/** The site's workflow: its own file, which `npm run kit:update` leaves alone. */
+const WORKFLOW = '.github/workflows/site.yml';
+
 /**
  * Whether a push to `main` publishes the site. It does. This is the one word to change here, together with
  * `deploy.onPush` in src/game/config.ts, on the day the site has to stay down while its repository is
@@ -343,73 +347,496 @@ test('the site is published from main: on a push to it or a run by hand there, a
   // The workflow is the site's own file. It may publish on the script's word alone: the step that hands
   // the site over and the job that puts it out both wait for it. The kit's test/workflow.test.mjs holds
   // that for every workflow of the repository; this one holds the shape of the site's: what starts a
-  // run, the two jobs, the tests before the upload, and who may write to Pages.
-  const workflow = read('.github/workflows/site.yml');
+  // run, its three kinds of job, the checks before the build is handed on, and who may write to Pages.
+  // The test after this one holds the jobs of the browser tests and what the last job waits for.
+  const workflow = read(WORKFLOW);
   assert.match(workflow, /\non:\n {2}push:\n {4}branches:\n {6}- "\*\*"\n {2}pull_request:\n {2}workflow_dispatch:\n/, 'every push and every pull request is built and tested');
   assert.match(workflow, /\n {6}- name: [^\n]+\n {8}id: publish\n {8}run: node scripts\/publish\.mjs\n/, 'a step asks scripts/publish.mjs');
   assert.match(workflow, /\n {4}outputs:\n {6}publish: \$\{\{ steps\.publish\.outputs\.publish \}\}\n/, 'the build job hands the answer on');
   const uses = [...workflow.matchAll(/\n( +)(?:- )?uses: actions\/(upload-pages-artifact|deploy-pages)@/g)].map((match) => match[2]);
   assert.deepEqual(uses, ['upload-pages-artifact', 'deploy-pages'], 'one step hands the site over, one puts it out');
   assert.match(workflow, /\n {6}- name: Upload the site\n {8}if: steps\.publish\.outputs\.publish == 'true'\n {8}uses: actions\/upload-pages-artifact@/, 'the site is handed over only on a yes');
-  assert.match(workflow, /\n {2}deploy:\n {4}if: needs\.build\.outputs\.publish == 'true'\n {4}needs: build\n/, 'the job that puts the site out runs only on a yes');
+  assert.match(workflow, /\n {2}deploy:\n {4}if: needs\.build\.outputs\.publish == 'true'\n {4}needs: \[build, browser-tests\]\n/, 'the job that puts the site out runs only on a yes');
   const jobs = workflow.slice(workflow.indexOf('\njobs:\n')).split('\n').filter((line) => /^ {2}\S+:$/.test(line)).map((line) => line.trim());
-  assert.deepEqual(jobs, ['build:', 'deploy:'], 'two jobs: one builds and tests, one publishes');
-  // The tests come before the site is handed over: a run that fails one publishes nothing.
-  const order = ['Lint', 'Data tests', 'Unit tests', 'Build', 'Browser tests', 'Upload the site'].map((name) => workflow.indexOf(`\n      - name: ${name}`));
-  assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), 'lint, the tests and the build, then the upload');
+  assert.deepEqual(jobs, ['build:', 'browser-tests:', 'deploy:'], 'three kinds of job: one checks and builds, one runs the browser tests in parts, one publishes');
+  // The checks come before the build, and the build before it is handed to anyone: a run that fails a
+  // check hands nothing on, runs no browser test and publishes nothing.
+  const build = workflow.slice(workflow.indexOf('\n  build:\n'), workflow.indexOf('\n  browser-tests:\n'));
+  const order = ['Lint', 'Data tests', 'Unit tests', 'Build', 'Take the checksum of the build', 'Hand the build to the browser tests', 'Upload the site'].map((name) => build.indexOf(`\n      - name: ${name}`));
+  assert.ok(order.every((at, index) => at > 0 && (index === 0 || at > order[index - 1])), 'lint, the tests and the build, then the build handed on and uploaded');
   // Only the job that publishes may write to Pages.
   assert.match(workflow, /\npermissions:\n {2}contents: read\n/);
   assert.equal(count(workflow, 'pages: write'), 1);
 });
 
+// ------------------------------------------------- the jobs of the browser tests
+
+/**
+ * The jobs of the workflow, read as text: no YAML reader comes with the site. The file keeps to two
+ * spaces a level (a job's name at two, its keys at four, the dash of a step at six, a step's keys at
+ * eight, what stands under one of them at ten), and a comment has a line to itself.
+ */
+function jobsOf(workflow) {
+  const said = workflow.split('\n').filter((line) => !/^\s*#/.test(line));
+  const jobs = [];
+  for (const line of said.slice(said.indexOf('jobs:') + 1)) {
+    const name = /^ {2}([\w-]+):$/.exec(line)?.[1];
+    if (name) jobs.push({ name, lines: [] });
+    else jobs.at(-1)?.lines.push(line);
+  }
+  return jobs.map(({ name, lines }) => {
+    const text = lines.join('\n');
+    const own = (key) => new RegExp(`^ {4}${key}: (.+)$`, 'm').exec(text)?.[1];
+    const steps = `\n${text}`.split('\n      - ').slice(1).map((step) => {
+      const key = (word) => new RegExp(`^(?: {8})?${word}: (.+)$`, 'm').exec(step)?.[1];
+      // What stands under a key of the step: the inputs of `with`, the variables of `env`, the lines of `run: |`.
+      const under = (word) => {
+        const below = step.split('\n');
+        const at = below.findIndex((line) => new RegExp(`^(?: {8})?${word}:`).test(line));
+        const end = below.findIndex((line, index) => index > at && line.trim() !== '' && !/^ {10}/.test(line));
+        return at < 0 ? [] : below.slice(at + 1, end < 0 ? below.length : end).map((line) => line.slice(10));
+      };
+      const value = (word, input) => new RegExp(`^${input}: (.+)$`, 'm').exec(under(word).join('\n'))?.[1];
+      return {
+        name: key('name'),
+        id: key('id'),
+        if: key('if'),
+        uses: key('uses') ?? '',
+        limit: Number(key('timeout-minutes') ?? NaN),
+        // What the step runs: the command on the line of `run`, or the lines under `run: |`.
+        run: key('run') === '|' ? under('run').join('\n') : (key('run') ?? ''),
+        with: (input) => value('with', input),
+        env: (variable) => value('env', variable),
+      };
+    });
+    // The keys of the matrix, each with its list as it is written on the key's line: a key whose value
+    // stands on the lines under it (`include`, `exclude`) is a key all the same, with no list here.
+    const matrix = Object.fromEntries((/\n {6}matrix:\n((?: {8}.+\n)+)/.exec(`${text}\n`)?.[1] ?? '').split('\n').flatMap((line) => {
+      const found = /^ {8}([\w-]+):(?: (.+))?$/.exec(line);
+      return found ? [[found[1], found[2] ?? '']] : [];
+    }));
+    const needs = (own('needs') ?? '').replace(/^\[|\]$/g, '').split(',').map((job) => job.trim()).filter(Boolean);
+    return { name, text, own, steps, matrix, needs, limit: Number(own('timeout-minutes') ?? NaN) };
+  });
+}
+
+/** How a job of the browser tests runs its part: the number after the slash is GitHub's count of the jobs of the matrix. */
+const ITS_PART = 'npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}';
+/** A step that runs browser tests, by the script or by Playwright's own command; one that builds the site. */
+const RUNS_BROWSER_TESTS = /\btest:e2e\b|\bplaywright\s+test\b/;
+const BUILDS = /\bnpm run build\b|\bvite build\b|\bbuild-pages\b/;
+/** The functions that let a job run after one it needs has failed, or keep it from running after all have passed. */
+const STATUS_FUNCTION = /\b(always|cancelled|failure|success)\s*\(/;
+/** The folder of the build, as a step names it: `dist`, or `./dist`. */
+const isBuildFolder = (folder) => folder === 'dist' || folder === './dist';
+/** The one line that makes a checksum of a whole build, the same in the job that builds and in every job that tests. */
+const CHECKSUM_OF = /^sum="\$\((find dist -type f -print0 \| LC_ALL=C sort -z \| xargs -0 sha256sum \| sha256sum \| cut -d ' ' -f 1)\)"$/m;
+
+/**
+ * What is wrong with the workflow as far as the jobs of the browser tests go; nothing when they are the
+ * whole list, on the files that are published, and the site waits for every one of them. A number that
+ * does not agree fails quietly on GitHub: with a part that no job runs, tests are never run and every
+ * job is green.
+ */
+function partsProblems(workflow) {
+  const jobs = jobsOf(workflow);
+  const found = [];
+  const named = (list) => list.map((job) => `"${job.name}"`).join(' and ') || 'none';
+  const testing = jobs.filter((job) => job.steps.some((step) => RUNS_BROWSER_TESTS.test(step.run)));
+  if (testing.length !== 1) return [`one job of the workflow runs the browser tests, and here it is ${named(testing)}`];
+  const [tests] = testing;
+
+  // Its command, once, and nothing that lets it pass without running or after failing.
+  const running = tests.steps.filter((step) => RUNS_BROWSER_TESTS.test(step.run));
+  if (running.length !== 1 || running[0].run !== ITS_PART) found.push(`"${tests.name}" runs the browser tests in one step, as "${ITS_PART}"`);
+  if (running.some((step) => step.if !== undefined) || tests.own('if') !== undefined) found.push(`"${tests.name}" and its step of the browser tests have no "if": a job that leaves its tests out is green and has run nothing`);
+  if (/^ *(?:- )?continue-on-error:/m.test(jobs.map((job) => job.text).join('\n'))) found.push('no job and no step has "continue-on-error": a failed test would count as passed, and the site would go out');
+
+  // Its parts: 1, 2, 3 and so on, and nothing else in the matrix.
+  const shards = (tests.matrix.shard ?? '').replace(/^\[|\]$/g, '').split(',').map((shard) => shard.trim()).filter(Boolean);
+  if (Object.keys(tests.matrix).join() !== 'shard') found.push(`the matrix of "${tests.name}" has the key "shard" and no other: GitHub counts a job for every pairing of its values, and the command divides the list by that count`);
+  else if (shards.length < 2 || shards.some((shard, index) => shard !== String(index + 1))) found.push(`the shards of "${tests.name}" are 1, 2, 3 and so on with none left out, and here they are [${shards.join(', ')}]`);
+  if (!/^ {6}fail-fast: false$/m.test(tests.text)) found.push(`"${tests.name}" has "fail-fast: false": without it the first part that fails cancels the others, and the run names only its failing tests`);
+
+  // The build: made once, its checksum taken, handed on and uploaded for Pages from one folder, with no
+  // step between them that could change it.
+  const building = jobs.filter((job) => job.steps.some((step) => BUILDS.test(step.run)));
+  if (building.length !== 1 || building[0] === tests) {
+    found.push(`one job builds the site and it is not "${tests.name}", which tests that build and makes none of its own; here it is ${named(building)}`);
+  } else {
+    const [build] = building;
+    const rest = build.steps.slice(build.steps.findLastIndex((step) => BUILDS.test(step.run)) + 1);
+    const [sum, handed, pages] = rest;
+    const output = Object.fromEntries([...build.text.matchAll(/^ {6}([\w-]+): \$\{\{ steps\.([\w-]+)\.outputs\.sha256 \}\}$/gm)].map((line) => [line[2], line[1]]))[sum?.id];
+    if (
+      rest.length !== 3 || !CHECKSUM_OF.test(sum.run) || !sum.run.includes('echo "sha256=$sum" >> "$GITHUB_OUTPUT"') || sum.if !== undefined || output === undefined ||
+      !handed.uses.startsWith('actions/upload-artifact@') || handed.if !== undefined || !isBuildFolder(handed.with('path')) ||
+      !pages.uses.startsWith('actions/upload-pages-artifact@') || !isBuildFolder(pages.with('path'))
+    ) {
+      found.push(`after its build, "${build.name}" takes the checksum of dist and hands it on as an output, hands dist to the browser tests and uploads dist for Pages, in three steps and no other: a step among them could change the folder between its checksum and an upload`);
+    } else {
+      if (!tests.needs.includes(build.name)) found.push(`"${tests.name}" needs "${build.name}", whose build it tests`);
+      const fetch = tests.steps.findIndex((step) => step.uses.startsWith('actions/download-artifact@'));
+      const [fetched, compared, run] = fetch < 0 ? [] : tests.steps.slice(fetch);
+      if (fetched?.with('name') !== handed.with('name') || !isBuildFolder(fetched?.with('path'))) {
+        found.push(`"${tests.name}" fetches the artifact "${handed.with('name')}" into dist, the folder the tests serve`);
+      } else if (
+        !CHECKSUM_OF.test(compared?.run ?? '') || compared.if !== undefined ||
+        compared.env('BUILT') !== `\${{ needs.${build.name}.outputs.${output} }}` ||
+        !/^if \[ -z "\$BUILT" \] \|\| \[ "\$sum" != "\$BUILT" \]; then\n(?: {2}.+\n)* {2}exit 1\nfi$/m.test(compared.run)
+      ) {
+        found.push(`right after it has fetched the build, "${tests.name}" takes its checksum by the command of "${build.name}" and stops when it is not that job's (BUILT: \${{ needs.${build.name}.outputs.${output} }})`);
+      } else if (run !== running[0]) {
+        found.push(`"${tests.name}" runs the browser tests right after it has compared the checksums: a step between them could change the files that were compared`);
+      }
+    }
+  }
+
+  // The site goes out after every other job, and only when each has passed.
+  const deploys = jobs.filter((job) => job.steps.some((step) => step.uses.startsWith('actions/deploy-pages@')));
+  if (deploys.length !== 1) found.push(`one job puts the site out with actions/deploy-pages, and here it is ${named(deploys)}`);
+  for (const deploy of deploys) {
+    for (const other of jobs) if (other !== deploy && !deploy.needs.includes(other.name)) found.push(`"${deploy.name}" needs "${other.name}": the site goes out after every other job of the run has passed`);
+    const condition = deploy.own('if') ?? '';
+    if (STATUS_FUNCTION.test(deploy.text) || /^[>|]/.test(condition)) found.push(`the "if" of "${deploy.name}" is one line and names no status function (always, cancelled, failure, success): with one, GitHub runs the job after a job it needs has failed`);
+  }
+  return found;
+}
+
+test('the browser tests run in jobs side by side, on the build that is published, and the site waits for every one', () => {
+  // GitHub ends a job of the browser tests at its limit and a pull request waits for the slowest job, so
+  // the tests run as parts of one list, each part in a job of its own: `--shard=<its number>/<the number
+  // of jobs>`. What makes those jobs the whole test of what is published:
+  // - one job runs the browser tests, as that command, for the shards 1, 2, 3 and so on;
+  // - the site is built once. The job that builds takes a checksum of the build and hands the folder on;
+  //   every job of the tests fetches it, stops when its checksum is another, and builds nothing itself.
+  //   The folder that is handed on is the one that is uploaded for Pages, by the next step;
+  // - the job that puts the site out needs every other job, and its `if` names no status function.
+  //   The rest is GitHub's rule, which nothing here holds and no run was made to fail to see: a job
+  //   whose `if` names none is skipped when a job it needs has failed, been cancelled or been
+  //   skipped, and a job with a matrix has passed when every job of the matrix has. The first run on
+  //   main with a red part shows it: "deploy" is skipped there.
+  // This reads the letters of the workflow; a run on GitHub is what shows the jobs.
+  const workflow = read(WORKFLOW);
+  assert.deepEqual(partsProblems(workflow), []);
+
+  // The rule fails for what it is there for. Each change is made to the workflow as it is.
+  const changed = (from, to) => {
+    const text = workflow.replace(from, to);
+    assert.notEqual(text, workflow, `nothing to change: ${from}`);
+    return partsProblems(text);
+  };
+  const one = (from, to, problem) => {
+    const found = changed(from, to);
+    assert.equal(found.length, 1, `${from} to ${to}:\n${found.join('\n')}`);
+    assert.match(found[0], problem);
+  };
+  const step = (name) => new RegExp(`\\n {6}- name: ${name}\\n(?: {8,}.*\\n)+`).exec(workflow)?.[0] ?? assert.fail(`the step "${name}"`);
+  const shards = jobsOf(workflow).find((job) => job.name === 'browser-tests').matrix.shard.replace(/^\[|\]$/g, '').split(', ');
+  const list = (numbers) => [/^( {8}shard: )\[.*\]$/m, `$1[${numbers.join(', ')}]`];
+
+  // A number left out (on GitHub the last job then asks for a part past the count, and fails), the first
+  // number left out, a number twice in the place of another (the quiet one: a part in no job, every job
+  // green), one job for everything, a number past the end.
+  one(...list(shards.filter((_, index) => index !== 1)), /with none left out/);
+  one(...list(shards.slice(1)), /with none left out/);
+  one(...list([...shards.slice(0, -1), shards.length - 1]), /with none left out/);
+  one(...list([1]), /with none left out/);
+  one(...list([...shards, shards.length + 2]), /with none left out/);
+  // One shard more or fewer is a whole list again: the command divides by GitHub's count of the jobs.
+  assert.deepEqual(changed(...list([...shards, shards.length + 1])), []);
+  assert.deepEqual(changed(...list(shards.slice(0, -1))), []);
+  // A second key multiplies the jobs, and with them the number the command divides by. So does a job
+  // added or taken away under "include" or "exclude", whose values stand on the lines under the key.
+  one(/^( {8})(shard: \[.*\])$/m, '$1$2\n$1browser: [chromium, firefox]', /and no other/);
+  one(/^( {8})(shard: \[.*\])$/m, `$1$2\n$1include:\n$1  - shard: ${shards.length + 1}`, /and no other/);
+  one(/^( {8})(shard: \[.*\])$/m, '$1$2\n$1exclude:\n$1  - shard: 2', /and no other/);
+  // The number written out, no part at all, Playwright's own command, a command that cannot fail.
+  one('/${{ strategy.job-total }}', `/${shards.length}`, /in one step, as/);
+  one(' -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}', '', /in one step, as/);
+  one(ITS_PART, `${ITS_PART} || true`, /in one step, as/);
+  // The whole list in the job that builds as well; the tests in no job.
+  one(/\n( {6})(- name: Take the checksum of the build\n)/, '\n$1- name: Browser tests\n$1  run: npm run test:e2e\n\n$1$2', /here it is "build" and "browser-tests"/);
+  one(step('Browser tests against the production build'), '\n', /here it is none/);
+  // Tests that are left out, and a failure that counts as passed.
+  one(/^( {6}- name: Browser tests against the production build\n)/m, "$1        if: matrix.shard != 2\n", /have no "if"/);
+  one(/^( {2}browser-tests:\n)/m, "$1    if: github.event_name != 'pull_request'\n", /have no "if"/);
+  one(/^( {2}browser-tests:\n)/m, '$1    continue-on-error: true\n', /has "continue-on-error"/);
+  one(/^( {6}- name: Browser tests against the production build\n)/m, '$1        continue-on-error: true\n', /has "continue-on-error"/);
+  one(/^( {6}fail-fast: )false$/m, '$1true', /fail-fast: false/);
+  one(/^ {6}fail-fast: false\n/m, '', /fail-fast: false/);
+
+  // The build: another one in the job of the tests; a step that changes it after its checksum; another
+  // folder for Pages than the one handed on; a build that is handed on only sometimes.
+  one(/\n( {6})(- name: Fetch the build\n)/, '\n$1- name: Build\n$1  run: npm run build\n\n$1$2', /here it is "build" and "browser-tests"/);
+  one(/\n( {6})(- name: Hand the build to the browser tests\n)/, '\n$1- name: Tidy\n$1  run: rm -r dist/art\n\n$1$2', /in three steps and no other/);
+  one(/\n( {6})(- name: Upload the site\n)/, '\n$1- name: Tidy\n$1  run: rm -r dist/art\n\n$1$2', /in three steps and no other/);
+  one(/( {6}- name: Upload the site\n(?: {8}.+\n)+? {10}path: )\.\/dist\n/, '$1./public\n', /in three steps and no other/);
+  one(/( {6}- name: Hand the build to the browser tests\n(?: {8}.+\n)+? {10}path: )dist\n/, '$1dist/app\n', /in three steps and no other/);
+  one(/( {6}- name: Hand the build to the browser tests\n)/, "$1        if: github.event_name == 'pull_request'\n", /in three steps and no other/);
+  one(step('Take the checksum of the build'), '\n', /in three steps and no other/);
+  one(/^ {6}files: \$\{\{ steps\.files\.outputs\.sha256 \}\}\n/m, '', /in three steps and no other/);
+  // The tests: not after the build, on files from somewhere else, on files nobody compared.
+  one(/^( {2}browser-tests:\n) {4}needs: build\n/m, '$1', /needs "build", whose build it tests/);
+  one(/( {6}- name: Fetch the build\n(?: {8}.+\n)+? {10}name: )site\n/, '$1pages\n', /fetches the artifact "site" into dist/);
+  one(/( {6}- name: Fetch the build\n(?: {8}.+\n)+? {10}path: )dist\n/, '$1site\n', /fetches the artifact "site" into dist/);
+  one(step('Fetch the build'), '\n', /fetches the artifact "site" into dist/);
+  one(step('Compare the fetched files with the build'), '\n', /takes its checksum by the command of "build"/);
+  one(/^( {10}BUILT: )\$\{\{ needs\.build\.outputs\.files \}\}$/m, '$1${{ needs.build.outputs.publish }}', /takes its checksum by the command of "build"/);
+  one(/^( {10}sum="\$\(find dist -type f)( -print0 .*\n {10}echo "Fetched:)/m, '$1 -name "*.html"$2', /takes its checksum by the command of "build"/);
+  one(/^( {10}if \[ -z "\$BUILT" \] \|\| \[ "\$sum" != "\$BUILT" \]; then\n(?: {12}.+\n)*?) {12}exit 1\n/m, '$1', /stops when it is not that job's/);
+  one(/\n( {6})(- name: Browser tests against the production build\n)/, '\n$1- name: Tidy\n$1  run: rm -r dist/art\n\n$1$2', /right after it has compared the checksums/);
+
+  // The site: out before the tests, or after a failed one.
+  one('needs: [build, browser-tests]', 'needs: [build]', /"deploy" needs "browser-tests"/);
+  one('needs: [build, browser-tests]', 'needs: build', /"deploy" needs "browser-tests"/);
+  const condition = /^( {2}deploy:\n {4}if: )(.*)$/m;
+  one(condition, '$1always() && $2', /names no status function/);
+  one(condition, '$1!cancelled() && $2', /names no status function/);
+  one(condition, "$1${{ !failure() && needs.build.outputs.publish == 'true' }}", /names no status function/);
+  one(condition, '$1>-\n      $2', /is one line/);
+  // A job beside them, as a later change may add one: the site waits for it as well.
+  one(/\n( {2}# Without a status function)/, '\n  more-checks:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - name: Check\n        run: npm run lint\n\n$1', /"deploy" needs "more-checks"/);
+
+  // On a person's machine nothing is cut: the script is Playwright's command for the whole list, `npm
+  // test` ends with it, and a part is an argument that the workflow alone gives.
+  const { scripts } = readJson('package.json');
+  assert.equal(scripts['test:e2e'], 'playwright test', 'the script of the browser tests runs the whole list');
+  assert.match(scripts.test, /&& npm run build && npm run test:e2e$/, '"npm test" builds and then runs the whole list');
+  assert.doesNotMatch(read('playwright.config.ts'), /\bshard\b/, 'the configuration names no part: a part is the argument of a job');
+
+  // What the two documents say of the jobs is what the workflow has. The build that is handed on is a
+  // file of its run for a day, with the cards' art in it while the art is shown: README.md says so
+  // where it lists what stays after the art is switched off.
+  const handed = jobsOf(workflow).find((job) => job.name === 'build').steps.find((other) => other.uses.startsWith('actions/upload-artifact@'));
+  assert.deepEqual([handed.with('name'), handed.with('retention-days')], ['site', '1'], 'the build is handed on as "site" and kept one day: README.md, "How to take the cards\' art off", says both');
+  const readme = read('README.md').replace(/\s+/g, ' ');
+  for (const sentence of [
+    'then the browser tests against the build in several jobs side by side, each with a part of the list',
+    'each fetches the one build, compares a checksum of what it fetched with the build\'s, and tests those files, which are the files that are published',
+    'Each run hands its build to the jobs of the browser tests as a file of that run (`site`), and the workflow has GitHub keep that file one day (`retention-days: 1`)',
+  ]) {
+    assert.ok(readme.includes(sentence), `README.md: ${sentence}`);
+  }
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  for (const sentence of [
+    `(\`${ITS_PART.replace('${{ matrix.shard }}', '<its number>').replace('${{ strategy.job-total }}', '<the number of jobs>')}\`)`,
+    'the whole list first and by itself, into a folder of the run\'s own that starts empty, as a runner of GitHub does',
+    'What would be quiet is a number written twice in the place of another, or the count written out beside a shorter list',
+    'A number left out is loud: the last job asks for a part past the count, and Playwright ends it with an error',
+    'A job of the browser tests builds nothing: it fetches that file, stops when its checksum is not the build\'s, and tests it',
+    '`deploy` needs all the others, and its `if` names no status function',
+    'every test at the pace of its file (`SLOWEST_SECONDS_A_TEST_OF`: timed on a desktop, and made slower by as much as the slowest run measured on GitHub\'s runner was slower than that desktop; no file was timed on the runner)',
+  ]) {
+    assert.ok(notes.includes(sentence), `CLAUDE.md, "Publishing": ${sentence}`);
+  }
+});
+
+/** The listings that were asked for, by their shard (the whole list: `undefined`), and when each was started and ended. */
+const listings = new Map();
+const listedAt = new Map();
+
+/**
+ * A folder of this run's own for what Playwright compiles while it lists the tests: empty when the first
+ * listing starts, removed when the tests of this file are through.
+ *
+ * Playwright lists a test at the place its source map gives, and keeps the compiled specs with their maps
+ * in one folder of the machine. A listing that compiles a spec first removes every file that folder has
+ * for the spec, those another listing has just written among them (`clearOldCacheEntries` in
+ * node_modules/playwright/lib/common/index.js); the listing whose map is gone then names each test of the
+ * spec at a line of the compiled code, and the same test stands at two places in two lists. A machine
+ * that has run the browser tests has the folder filled and compiles nothing; a runner of GitHub starts
+ * with none, and so does every spec that was just edited. So every run starts here as a runner does,
+ * with nothing compiled, and the listings keep to one rule (`listedParts`): the whole list first and by
+ * itself, which compiles, and the parts after it, which read. `PWTEST_CACHE_DIR` is the name Playwright
+ * reads for the folder, in the file named above; the test of the parts fails when it is not used.
+ */
+let compiled;
+function compiledFolder() {
+  compiled ??= mkdtempSync(path.join(os.tmpdir(), 'eversearch-lists-'));
+  return compiled;
+}
+// Removed once every listing has ended, also after a test has failed on the first of them: a listing
+// that is still running would write the folder anew, and it would stay on the machine.
+after(async () => {
+  await Promise.allSettled(listings.values());
+  if (compiled) rmSync(compiled, { recursive: true, force: true });
+});
+
+/** The browser tests as Playwright lists them, whole or for one shard: a line for each, with its project, its file and its title. */
+function listOf(shard) {
+  if (!listings.has(shard)) {
+    // No browser and no server starts for a list; "--reporter=list" keeps the answer the same on GitHub's
+    // runner, where the configuration names a second reporter.
+    const asked = ['node_modules/@playwright/test/cli.js', 'test', '--list', '--reporter=list', ...(shard === undefined ? [] : [`--shard=${shard}`])];
+    const env = { ...process.env, PWTEST_CACHE_DIR: compiledFolder() };
+    listings.set(shard, new Promise((resolve, reject) => {
+      const started = performance.now();
+      execFile(process.execPath, asked, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env }, (error, stdout) => {
+        listedAt.set(shard, { started, ended: performance.now() });
+        if (error) return reject(error);
+        const tests = stdout.split('\n').filter((line) => /^ {2}\[[\w-]+\] › /.test(line)).map((line) => line.trim());
+        const total = Number(/^Total: (\d+) tests? in \d+ files?$/m.exec(stdout)?.[1] ?? NaN);
+        if (!(total > 0) || tests.length !== total) return reject(new Error(`the browser tests${shard === undefined ? '' : ` of the shard ${shard}`} are not counted: ${tests.length} lines, and "${stdout.trim().split('\n').at(-1)}"`));
+        resolve(tests);
+      });
+    }));
+  }
+  return listings.get(shard);
+}
+
+/**
+ * The list of every shard the workflow has, in the order of the shards. The whole list is listed before
+ * any of them is started: it compiles the specs, alone, and the parts find them compiled.
+ */
+async function listedParts(workflow) {
+  const cut = jobsOf(workflow).find((job) => job.matrix.shard !== undefined);
+  assert.ok(cut, 'a job of the workflow has a matrix of shards');
+  const shards = cut.matrix.shard.replace(/^\[|\]$/g, '').split(',').map((shard) => shard.trim());
+  await listOf();
+  return Promise.all(shards.map((shard) => listOf(`${shard}/${shards.length}`)));
+}
+
+/** The listings that were started before the whole list had ended: each of them may have compiled a spec beside it. */
+function startedTooSoon(times) {
+  const whole = times.get(undefined);
+  return [...times].filter(([shard, { started }]) => shard !== undefined && !(whole && started >= whole.ended)).map(([shard]) => shard);
+}
+
+/** What is wrong with the parts of a list: a test in no part, a test in two, a test that is not of the list, a part without a test. */
+function listProblems(whole, parts) {
+  const found = [];
+  const where = new Map();
+  parts.forEach((part, index) => {
+    if (part.length === 0) found.push(`part ${index + 1} of ${parts.length} has no test`);
+    for (const line of part) where.set(line, [...(where.get(line) ?? []), index + 1]);
+  });
+  const all = new Set(whole);
+  if (all.size !== whole.length) found.push('the list names a test twice: a line does not tell two tests apart');
+  for (const line of whole) if (!where.has(line)) found.push(`in no part: ${line}`);
+  for (const [line, at] of where) {
+    if (at.length > 1) found.push(`in the parts ${at.join(' and ')}: ${line}`);
+    if (!all.has(line)) found.push(`in part ${at[0]} and not in the list: ${line}`);
+  }
+  return found;
+}
+
+test('every browser test is in exactly one job: the parts that Playwright cuts are the whole list, and no test is in two', async () => {
+  // Each job of the browser tests asks Playwright for one part of the list, by a number. Here Playwright
+  // lists each part as the job of that number asks for it, and the whole list: every test of the list
+  // is in one part and in no second one. Listing starts no browser.
+  const workflow = read(WORKFLOW);
+  const whole = await listOf();
+  const parts = await listedParts(workflow);
+  // The lists are compared line by line, a test's place among the rest of the line. They are the same
+  // lists on every machine only while one listing at a time compiles (`compiledFolder`): so the whole
+  // list was through before a part was started, and what it compiled is in the folder of this run.
+  assert.deepEqual(startedTooSoon(listedAt), [], 'a part was listed while the whole list was still being listed: on a machine that has nothing compiled, the two remove each other\'s files and a test is listed at two places');
+  assert.ok(readdirSync(compiledFolder()).length > 0, 'Playwright compiled nothing into the folder this run gave it (PWTEST_CACHE_DIR): the listings then share the machine\'s folder, which is filled here and empty on a runner');
+  const problems = listProblems(whole, parts);
+  assert.deepEqual(problems.slice(0, 10), [], `${problems.length} tests are not in exactly one job of the browser tests`);
+  assert.equal(parts.reduce((sum, part) => sum + part.length, 0), whole.length);
+
+  // The rule fails for a part that no job runs, a part that two run, and a part of another list.
+  assert.equal(listProblems(whole, parts.slice(1)).length, parts[0].length);
+  assert.match(listProblems(whole, parts.slice(1))[0], /^in no part: /);
+  const twice = listProblems(whole, [...parts, parts[0]]);
+  assert.equal(twice.length, parts[0].length);
+  assert.match(twice[0], new RegExp(`^in the parts 1 and ${parts.length + 1}: `));
+  assert.deepEqual(listProblems(whole, [...parts.slice(0, -1), [...parts.at(-1), '[desktop] › other.spec.ts:1:1 › a test of another list']]), [`in part ${parts.length} and not in the list: [desktop] › other.spec.ts:1:1 › a test of another list`]);
+  assert.deepEqual(listProblems(whole, [...parts, []]), [`part ${parts.length + 1} of ${parts.length + 1} has no test`]);
+  // And for a part that was started beside the whole list, or with no whole list before it.
+  const ended = listedAt.get(undefined).ended;
+  assert.deepEqual(startedTooSoon(new Map([[undefined, { started: 0, ended }], ['1/2', { started: ended - 1, ended: ended + 1 }], ['2/2', { started: ended, ended: ended + 1 }]])), ['1/2']);
+  assert.deepEqual(startedTooSoon(new Map([['1/2', { started: 0, ended: 1 }]])), ['1/2']);
+
+  // Which fault of the shards is quiet and which is loud, as CLAUDE.md tells them apart. With a number
+  // left out, GitHub counts a job fewer and the last job asks for a part past that count: Playwright
+  // ends it with an error, and the run fails. (A number written twice is the quiet one: every job is
+  // green and a part is in none. The rule on the shards above is for that.)
+  await assert.rejects(listOf(`${parts.length + 1}/${parts.length}`), /shard total/, 'Playwright lists a part past the number of parts: a number left out of the shards would then be a part that no job runs, in a run that is green');
+});
+
 /**
  * The seconds that GitHub's runner took for one browser test in the slowest run measured, two browsers
- * side by side: on 6 Dec 2026 a run was at test 517 after 15 minutes (900 / 517 = 1.74). Two other runs of
- * that day took 1.1 and 1.6 seconds a test. A run that is slower than this is the reason to change the
- * number, and the limit with it.
+ * side by side, the whole list in one job: on 6 Dec 2026 a run was at test 517 after 15 minutes
+ * (900 / 517 = 1.74). Two other runs of that day took 1.1 and 1.6 seconds a test. A run that is slower
+ * than this is the reason to change the number, the paces below and the limit with them.
  */
 const SLOWEST_SECONDS_A_TEST = 1.75;
 
-test('the browser tests have time: twice what the slowest run measured would take for the tests there are', () => {
+/**
+ * The same pace for one test of each spec file: a part of the list is not the list, and the tests are
+ * far from alike. Timed on 6 Dec 2026 with two browsers side by side on four processors, each test by
+ * its own time (the list reporter and the JSON reporter give it), a test of e2e/theme.spec.ts took 15.5
+ * seconds on the wide screen and one of e2e/site.spec.ts 0.9. Each number here is the file's seconds a
+ * test on the slower of its two screens, halved for the two browsers, times 1.24: the tests that
+ * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
+ * that is not named is reckoned at the pace of the whole list.
+ */
+const SLOWEST_SECONDS_A_TEST_OF = {
+  'cards.spec.ts': 9,
+  'count.spec.ts': 0.6,
+  'everdell.spec.ts': 1.4,
+  'first-visit.spec.ts': 1.2,
+  'kind-order.spec.ts': 1.7,
+  'site.spec.ts': 0.6,
+  'theme.spec.ts': 9.6,
+};
+
+/** The minutes a part of the list takes at the slowest pace measured: every test at the pace of its file. */
+function slowestMinutes(part) {
+  const seconds = part.reduce((sum, line) => {
+    const file = / › ([\w.-]+\.spec\.ts):\d+:\d+ › /.exec(line)?.[1];
+    assert.ok(file, `a line of the list names no spec file: ${line}`);
+    return sum + (SLOWEST_SECONDS_A_TEST_OF[file] ?? SLOWEST_SECONDS_A_TEST);
+  }, 0);
+  return seconds / 60;
+}
+
+test('every job has time: its part of the browser tests twice over at the slowest pace measured, and more than its steps together', async () => {
   // GitHub ends a step at its limit, whatever the tests in it say. A run in which no test fails is then a
   // failed check: a pull request that cannot be merged, and on main a run that publishes nothing. So the
-  // limit goes by the number of tests, and this test fails well before a run meets it: as soon as a runner
-  // as slow as the slowest measured would fill more than half of it.
-  const workflow = read('.github/workflows/site.yml');
-  const build = workflow.slice(workflow.indexOf('\n  build:\n'), workflow.indexOf('\n  deploy:\n'));
-  const limitOf = (lines, indent) => Number(new RegExp(`^ {${indent}}timeout-minutes: (\\d+)$`, 'm').exec(lines)?.[1] ?? NaN);
-  const steps = build.split('\n      - ').slice(1).map((step) => ({ name: /^name: (.+)$/m.exec(step)?.[1], limit: limitOf(step, 8), run: /^ {8}run: (.+)$/m.exec(step)?.[1] }));
-  const browserTests = steps.filter((step) => step.run === 'npm run test:e2e');
-  assert.deepEqual(browserTests.map((step) => step.name), ['Browser tests against the production build'], 'one step runs the browser tests');
-  const limit = browserTests[0].limit;
+  // limit of a job of the browser tests goes by the tests of its part, and this test fails well before
+  // a run meets it: as soon as a runner as slow as the slowest measured would fill more than half of it.
+  const workflow = read(WORKFLOW);
+  const jobs = jobsOf(workflow);
+  const tests = jobs.find((job) => job.steps.some((step) => step.run === ITS_PART));
+  assert.ok(tests, 'the job of the browser tests');
+  const limit = tests.steps.find((step) => step.run === ITS_PART).limit;
   assert.ok(limit > 0, 'the step of the browser tests has timeout-minutes');
 
-  // Playwright lists the tests without starting a browser or a server; "--reporter=list" keeps the
-  // answer the same on GitHub's runner, where the configuration names a second reporter.
-  const listed = execFileSync(process.execPath, ['node_modules/@playwright/test/cli.js', 'test', '--list', '--reporter=list'], { cwd: root, encoding: 'utf8' });
-  const tests = Number(/^Total: (\d+) tests? in \d+ files?$/m.exec(listed)?.[1] ?? NaN);
-  assert.ok(tests > 0, `the browser tests are counted: "${listed.trim().split('\n').at(-1)}"`);
-  const slowest = (tests * SLOWEST_SECONDS_A_TEST) / 60;
+  // Playwright lists the tests of each part without starting a browser or a server.
+  const parts = await listedParts(workflow);
+  const minutes = parts.map(slowestMinutes);
+  const slowest = Math.max(...minutes);
+  const at = minutes.indexOf(slowest) + 1;
   assert.ok(
     limit >= 2 * slowest,
-    `${tests} browser tests take ${Math.ceil(slowest)} minutes at ${SLOWEST_SECONDS_A_TEST} s a test, and their step has ${limit}: ` +
-      `give it ${Math.ceil(2 * slowest)} or more (.github/workflows/site.yml, with the numbers in the comment above the jobs), or split the tests over several jobs`,
+    `part ${at} of ${parts.length} of the browser tests (${parts[at - 1].length} tests) takes ${slowest.toFixed(1)} minutes at the slowest pace measured, and its step has ${limit}: ` +
+      `add a number to the shards of the matrix, or give the step ${Math.ceil(2 * slowest)} minutes or more and the job with it (${WORKFLOW}, with the numbers in the comment above the jobs)`,
   );
+  // The paces are of spec files that are there: a file that was renamed would be reckoned at the pace
+  // of the whole list, and a pace would stand here for nothing.
+  for (const file of Object.keys(SLOWEST_SECONDS_A_TEST_OF)) assert.ok(existsSync(path.join(root, 'e2e', file)), `SLOWEST_SECONDS_A_TEST_OF names e2e/${file}, which is not there`);
 
-  // The job's limit is above its steps' limits together: no step that is inside its own limit is ended
-  // by the job's. What is left over is for the steps that have none, which take under a minute together.
-  const job = limitOf(build, 4);
-  const together = steps.reduce((sum, step) => sum + (step.limit || 0), 0);
-  assert.ok(job > together, `the job "build" has ${job} minutes and its steps' limits are ${together} together`);
+  // Every job has a limit, above its steps' limits together: no step that is inside its own limit is
+  // ended by the job's. What is left over is for the steps that have none.
+  const said = [];
+  for (const job of jobs) {
+    assert.ok(job.limit > 0, `the job "${job.name}" has timeout-minutes`);
+    const limits = job.steps.map((step) => step.limit).filter(Boolean).sort((a, b) => b - a);
+    const together = limits.reduce((sum, one) => sum + one, 0);
+    assert.ok(job.limit > together, `the job "${job.name}" has ${job.limit} minutes and its steps' limits are ${together} together`);
+    if (limits.length > 0) said.push(`"${job.name}" ${limits.length > 1 ? `${limits.slice(0, -1).join(', ')} and ${limits.at(-1)}` : limits[0]}`);
+  }
 
   // The comment above the jobs gives the reasons with the numbers: a limit that is changed and not the
   // comment would leave reasons for limits that the file does not have.
-  const comment = workflow.slice(workflow.indexOf('\n# Every job has a time limit'), workflow.indexOf('\njobs:\n')).replace(/\n# /g, ' ');
-  const enoughFor = Math.floor((limit * 60) / (2 * SLOWEST_SECONDS_A_TEST));
-  assert.ok(comment.includes(`${limit} minutes are that for ${enoughFor} tests`), `the comment says how many tests ${limit} minutes are enough for: ${enoughFor}`);
-  const limits = steps.map((step) => step.limit).filter(Boolean).sort((a, b) => b - a);
-  const said = `${limits.slice(0, -1).join(', ')} and ${limits.at(-1)}`;
-  assert.ok(comment.includes(`its steps' limits together (${said})`), `the comment names the limits of the job's steps: ${said}`);
+  const comment = workflow.slice(workflow.indexOf('\n# Every job has a time limit'), workflow.indexOf('\njobs:\n')).replace(/\n#(?: |$)/gm, ' ').replace(/\s+/g, ' ');
+  assert.ok(comment.includes(`more than its steps' limits together (${said.join(', ')})`), `the comment names the limits of the steps of each job: ${said.join(', ')}`);
+  assert.ok(comment.includes(`The step of the tests has ${limit} minutes in each job`), `the comment says how long a part may take: ${limit} minutes`);
+  assert.ok(comment.includes(`the list is cut into ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][parts.length] ?? parts.length} parts`), `the comment says how many parts the list is cut into: ${parts.length}`);
 });
 
 test('the addresses of the site are the ones it is published at', () => {

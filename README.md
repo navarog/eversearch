@@ -359,8 +359,10 @@ preview by `drawn:make`. The fonts came from their npm packages, which their ent
 
 The site is published to GitHub Pages by `.github/workflows/site.yml`, from the branch `main`:
 
-- Every push to a branch and every pull request is built and tested: lint, the data tests, the unit tests,
-  the build, the browser tests against the build.
+- Every push to a branch and every pull request is built and tested: lint, the data tests, the unit tests
+  and the build in one job, then the browser tests against the build in several jobs side by side, each
+  with a part of the list. Those jobs build nothing: each fetches the one build, compares a checksum of
+  what it fetched with the build's, and tests those files, which are the files that are published.
 - A push to `main` is then published, and so is a run of the workflow started by hand on `main` (Actions,
   the workflow, "Run workflow"). Nothing else is: the workflow asks `node scripts/publish.mjs`, which reads
   `deploy: { branch: 'main', onPush: true }` in `src/game/config.ts`. A run that fails a test publishes
@@ -458,6 +460,10 @@ What the commit does not gain:
   repository to whoever has its address, also once the file is gone from `main`. Only step 3 of "How to
   take this site down" ends that (the repository private, or deleted); rewriting the history would too,
   and was not tried.
+- **A build of the last day stays a file of its run.** Each run hands its build to the jobs of the
+  browser tests as a file of that run (`site`), and the workflow has GitHub keep that file one day
+  (`retention-days: 1`). A build from before the switch has the art in it for that long. Who can fetch
+  such a file from a run's page was not checked.
 - **How long GitHub Pages goes on answering for a file after the new build is out** was not checked.
 - **A visitor's browser keeps what it saved.** The site saves a picture for use without a network when
   it is first shown. A browser that comes back with a network takes the new build, which removes those
