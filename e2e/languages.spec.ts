@@ -1051,11 +1051,11 @@ test.describe("a site in more than one language that takes the kit's note", () =
     // the card's details, and a mouse over the mark has scrolled nothing: the mouse goes to the highest
     // point of the panel's middle line that a mouse meets, and where it meets none, the step is left out.)
     const onPanel = await panelOf(page).evaluate((panel) => {
-      const box = panel.getBoundingClientRect();
-      const x = box.left + box.width / 2;
-      for (let y = box.top + 2; y < box.bottom; y += 4) {
+      const lies = panel.getBoundingClientRect();
+      const x = lies.left + lies.width / 2;
+      for (let y = lies.top + 2; y < lies.bottom; y += 4) {
         const met = document.elementFromPoint(x, y);
-        if (met && panel.contains(met)) return { x, y: Math.min(y + 8, box.top + box.height / 2) };
+        if (met && panel.contains(met)) return { x, y: Math.min(y + 8, lies.top + lies.height / 2) };
       }
       return null;
     });

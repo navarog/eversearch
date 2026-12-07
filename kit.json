@@ -6,7 +6,7 @@
     "docs/KIT.md": "af27810acfb642eeca18493002d2dccfb9add6bfdbc12c817db56f241222fa48",
     "e2e/count.spec.ts": "2e63c230c45322fb2c0f649d22d34bf5b554141851b0cd93bec4893fb7a80c12",
     "e2e/fixtures.ts": "e72257551afc48c6ec361aae7e69024f4c61f6cb1b42dca2aaf05613729f4193",
-    "e2e/languages.spec.ts": "537e8946d6bee9969095c9bc03ce4ec1a622c8a373c942bbc9cea8c404f25b79",
+    "e2e/languages.spec.ts": "0c45a14e4572c0cdb5d1c4bd6d8d930b4fe1565f4a886099b9cb36f0ea2c05f5",
     "e2e/site.spec.ts": "851b2fbf4ca18a7b8cf833b96ec45d546aef149726ede6779c7d99de611cbaad",
     "index.html": "d67f65061adc81bba18a3f25c3bf1e01ccbb63fb14431d4915fc03f9835c83a8",
     "playwright.config.ts": "033c7407f678158892d18e008aba70d50dd4691e7d09c390045f52834f65b093",
