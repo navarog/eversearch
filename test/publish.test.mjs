@@ -5,9 +5,10 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { after, test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
@@ -408,10 +409,11 @@ function jobsOf(workflow) {
         env: (variable) => value('env', variable),
       };
     });
-    // The keys of the matrix, each with its list as it is written.
+    // The keys of the matrix, each with its list as it is written on the key's line: a key whose value
+    // stands on the lines under it (`include`, `exclude`) is a key all the same, with no list here.
     const matrix = Object.fromEntries((/\n {6}matrix:\n((?: {8}.+\n)+)/.exec(`${text}\n`)?.[1] ?? '').split('\n').flatMap((line) => {
-      const found = /^ {8}([\w-]+): (.+)$/.exec(line);
-      return found ? [[found[1], found[2]]] : [];
+      const found = /^ {8}([\w-]+):(?: (.+))?$/.exec(line);
+      return found ? [[found[1], found[2] ?? '']] : [];
     }));
     const needs = (own('needs') ?? '').replace(/^\[|\]$/g, '').split(',').map((job) => job.trim()).filter(Boolean);
     return { name, text, own, steps, matrix, needs, limit: Number(own('timeout-minutes') ?? NaN) };
@@ -463,11 +465,11 @@ function partsProblems(workflow) {
     found.push(`one job builds the site and it is not "${tests.name}", which tests that build and makes none of its own; here it is ${named(building)}`);
   } else {
     const [build] = building;
-    const after = build.steps.slice(build.steps.findLastIndex((step) => BUILDS.test(step.run)) + 1);
-    const [sum, handed, pages] = after;
+    const rest = build.steps.slice(build.steps.findLastIndex((step) => BUILDS.test(step.run)) + 1);
+    const [sum, handed, pages] = rest;
     const output = Object.fromEntries([...build.text.matchAll(/^ {6}([\w-]+): \$\{\{ steps\.([\w-]+)\.outputs\.sha256 \}\}$/gm)].map((line) => [line[2], line[1]]))[sum?.id];
     if (
-      after.length !== 3 || !CHECKSUM_OF.test(sum.run) || !sum.run.includes('echo "sha256=$sum" >> "$GITHUB_OUTPUT"') || sum.if !== undefined || output === undefined ||
+      rest.length !== 3 || !CHECKSUM_OF.test(sum.run) || !sum.run.includes('echo "sha256=$sum" >> "$GITHUB_OUTPUT"') || sum.if !== undefined || output === undefined ||
       !handed.uses.startsWith('actions/upload-artifact@') || handed.if !== undefined || !isBuildFolder(handed.with('path')) ||
       !pages.uses.startsWith('actions/upload-pages-artifact@') || !isBuildFolder(pages.with('path'))
     ) {
@@ -510,9 +512,10 @@ test('the browser tests run in jobs side by side, on the build that is published
   //   every job of the tests fetches it, stops when its checksum is another, and builds nothing itself.
   //   The folder that is handed on is the one that is uploaded for Pages, by the next step;
   // - the job that puts the site out needs every other job, and its `if` names no status function.
-  //   From GitHub's documentation, not tried here: a job whose `if` names none is skipped when a job
-  //   it needs has failed, been cancelled or been skipped, and a job with a matrix has passed when
-  //   every job of the matrix has.
+  //   The rest is GitHub's rule, which nothing here holds and no run was made to fail to see: a job
+  //   whose `if` names none is skipped when a job it needs has failed, been cancelled or been
+  //   skipped, and a job with a matrix has passed when every job of the matrix has. The first run on
+  //   main with a red part shows it: "deploy" is skipped there.
   // This reads the letters of the workflow; a run on GitHub is what shows the jobs.
   const workflow = read(WORKFLOW);
   assert.deepEqual(partsProblems(workflow), []);
@@ -532,7 +535,9 @@ test('the browser tests run in jobs side by side, on the build that is published
   const shards = jobsOf(workflow).find((job) => job.name === 'browser-tests').matrix.shard.replace(/^\[|\]$/g, '').split(', ');
   const list = (numbers) => [/^( {8}shard: )\[.*\]$/m, `$1[${numbers.join(', ')}]`];
 
-  // A part that no job runs, a part that two jobs run, one job for everything, a number past the end.
+  // A number left out (on GitHub the last job then asks for a part past the count, and fails), the first
+  // number left out, a number twice in the place of another (the quiet one: a part in no job, every job
+  // green), one job for everything, a number past the end.
   one(...list(shards.filter((_, index) => index !== 1)), /with none left out/);
   one(...list(shards.slice(1)), /with none left out/);
   one(...list([...shards.slice(0, -1), shards.length - 1]), /with none left out/);
@@ -541,8 +546,11 @@ test('the browser tests run in jobs side by side, on the build that is published
   // One shard more or fewer is a whole list again: the command divides by GitHub's count of the jobs.
   assert.deepEqual(changed(...list([...shards, shards.length + 1])), []);
   assert.deepEqual(changed(...list(shards.slice(0, -1))), []);
-  // A second key multiplies the jobs, and with them the number the command divides by.
+  // A second key multiplies the jobs, and with them the number the command divides by. So does a job
+  // added or taken away under "include" or "exclude", whose values stand on the lines under the key.
   one(/^( {8})(shard: \[.*\])$/m, '$1$2\n$1browser: [chromium, firefox]', /and no other/);
+  one(/^( {8})(shard: \[.*\])$/m, `$1$2\n$1include:\n$1  - shard: ${shards.length + 1}`, /and no other/);
+  one(/^( {8})(shard: \[.*\])$/m, '$1$2\n$1exclude:\n$1  - shard: 2', /and no other/);
   // The number written out, no part at all, Playwright's own command, a command that cannot fail.
   one('/${{ strategy.job-total }}', `/${shards.length}`, /in one step, as/);
   one(' -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}', '', /in one step, as/);
@@ -613,23 +621,53 @@ test('the browser tests run in jobs side by side, on the build that is published
   const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
   for (const sentence of [
     `(\`${ITS_PART.replace('${{ matrix.shard }}', '<its number>').replace('${{ strategy.job-total }}', '<the number of jobs>')}\`)`,
+    'the whole list first and by itself, into a folder of the run\'s own that starts empty, as a runner of GitHub does',
+    'What would be quiet is a number written twice in the place of another, or the count written out beside a shorter list',
+    'A number left out is loud: the last job asks for a part past the count, and Playwright ends it with an error',
     'A job of the browser tests builds nothing: it fetches that file, stops when its checksum is not the build\'s, and tests it',
     '`deploy` needs all the others, and its `if` names no status function',
-    'every test at the pace of its file in the slowest run measured on GitHub\'s runner (`SLOWEST_SECONDS_A_TEST_OF`)',
+    'every test at the pace of its file (`SLOWEST_SECONDS_A_TEST_OF`: timed on a desktop, and made slower by as much as the slowest run measured on GitHub\'s runner was slower than that desktop; no file was timed on the runner)',
   ]) {
     assert.ok(notes.includes(sentence), `CLAUDE.md, "Publishing": ${sentence}`);
   }
 });
 
+/**
+ * A folder of this run's own for what Playwright compiles while it lists the tests: empty when the first
+ * listing starts, removed when the tests of this file are through.
+ *
+ * Playwright lists a test at the place its source map gives, and keeps the compiled specs with their maps
+ * in one folder of the machine. A listing that compiles a spec first removes every file that folder has
+ * for the spec, those another listing has just written among them (`clearOldCacheEntries` in
+ * node_modules/playwright/lib/common/index.js); the listing whose map is gone then names each test of the
+ * spec at a line of the compiled code, and the same test stands at two places in two lists. A machine
+ * that has run the browser tests has the folder filled and compiles nothing; a runner of GitHub starts
+ * with none, and so does every spec that was just edited. So every run starts here as a runner does,
+ * with nothing compiled, and the listings keep to one rule (`listedParts`): the whole list first and by
+ * itself, which compiles, and the parts after it, which read. `PWTEST_CACHE_DIR` is the name Playwright
+ * reads for the folder, in the file named above; the test of the parts fails when it is not used.
+ */
+let compiled;
+function compiledFolder() {
+  compiled ??= mkdtempSync(path.join(os.tmpdir(), 'eversearch-lists-'));
+  return compiled;
+}
+after(() => compiled && rmSync(compiled, { recursive: true, force: true }));
+
 /** The browser tests as Playwright lists them, whole or for one shard: a line for each, with its project, its file and its title. */
 const listings = new Map();
+/** When each listing was started and when it ended, by its shard (the whole list: `undefined`). */
+const listedAt = new Map();
 function listOf(shard) {
   if (!listings.has(shard)) {
     // No browser and no server starts for a list; "--reporter=list" keeps the answer the same on GitHub's
     // runner, where the configuration names a second reporter.
     const asked = ['node_modules/@playwright/test/cli.js', 'test', '--list', '--reporter=list', ...(shard === undefined ? [] : [`--shard=${shard}`])];
+    const env = { ...process.env, PWTEST_CACHE_DIR: compiledFolder() };
     listings.set(shard, new Promise((resolve, reject) => {
-      execFile(process.execPath, asked, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }, (error, stdout) => {
+      const started = performance.now();
+      execFile(process.execPath, asked, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, env }, (error, stdout) => {
+        listedAt.set(shard, { started, ended: performance.now() });
         if (error) return reject(error);
         const tests = stdout.split('\n').filter((line) => /^ {2}\[[\w-]+\] › /.test(line)).map((line) => line.trim());
         const total = Number(/^Total: (\d+) tests? in \d+ files?$/m.exec(stdout)?.[1] ?? NaN);
@@ -641,12 +679,22 @@ function listOf(shard) {
   return listings.get(shard);
 }
 
-/** The list of every shard the workflow has, in the order of the shards. */
-function listedParts(workflow) {
+/**
+ * The list of every shard the workflow has, in the order of the shards. The whole list is listed before
+ * any of them is started: it compiles the specs, alone, and the parts find them compiled.
+ */
+async function listedParts(workflow) {
   const cut = jobsOf(workflow).find((job) => job.matrix.shard !== undefined);
   assert.ok(cut, 'a job of the workflow has a matrix of shards');
   const shards = cut.matrix.shard.replace(/^\[|\]$/g, '').split(',').map((shard) => shard.trim());
+  await listOf();
   return Promise.all(shards.map((shard) => listOf(`${shard}/${shards.length}`)));
+}
+
+/** The listings that were started before the whole list had ended: each of them may have compiled a spec beside it. */
+function startedTooSoon(times) {
+  const whole = times.get(undefined);
+  return [...times].filter(([shard, { started }]) => shard !== undefined && !(whole && started >= whole.ended)).map(([shard]) => shard);
 }
 
 /** What is wrong with the parts of a list: a test in no part, a test in two, a test that is not of the list, a part without a test. */
@@ -672,7 +720,13 @@ test('every browser test is in exactly one job: the parts that Playwright cuts a
   // lists each part as the job of that number asks for it, and the whole list: every test of the list
   // is in one part and in no second one. Listing starts no browser.
   const workflow = read(WORKFLOW);
-  const [whole, parts] = await Promise.all([listOf(), listedParts(workflow)]);
+  const whole = await listOf();
+  const parts = await listedParts(workflow);
+  // The lists are compared line by line, a test's place among the rest of the line. They are the same
+  // lists on every machine only while one listing at a time compiles (`compiledFolder`): so the whole
+  // list was through before a part was started, and what it compiled is in the folder of this run.
+  assert.deepEqual(startedTooSoon(listedAt), [], 'a part was listed while the whole list was still being listed: on a machine that has nothing compiled, the two remove each other\'s files and a test is listed at two places');
+  assert.ok(readdirSync(compiledFolder()).length > 0, 'Playwright compiled nothing into the folder this run gave it (PWTEST_CACHE_DIR): the listings then share the machine\'s folder, which is filled here and empty on a runner');
   const problems = listProblems(whole, parts);
   assert.deepEqual(problems.slice(0, 10), [], `${problems.length} tests are not in exactly one job of the browser tests`);
   assert.equal(parts.reduce((sum, part) => sum + part.length, 0), whole.length);
@@ -685,6 +739,16 @@ test('every browser test is in exactly one job: the parts that Playwright cuts a
   assert.match(twice[0], new RegExp(`^in the parts 1 and ${parts.length + 1}: `));
   assert.deepEqual(listProblems(whole, [...parts.slice(0, -1), [...parts.at(-1), '[desktop] › other.spec.ts:1:1 › a test of another list']]), [`in part ${parts.length} and not in the list: [desktop] › other.spec.ts:1:1 › a test of another list`]);
   assert.deepEqual(listProblems(whole, [...parts, []]), [`part ${parts.length + 1} of ${parts.length + 1} has no test`]);
+  // And for a part that was started beside the whole list, or with no whole list before it.
+  const ended = listedAt.get(undefined).ended;
+  assert.deepEqual(startedTooSoon(new Map([[undefined, { started: 0, ended }], ['1/2', { started: ended - 1, ended: ended + 1 }], ['2/2', { started: ended, ended: ended + 1 }]])), ['1/2']);
+  assert.deepEqual(startedTooSoon(new Map([['1/2', { started: 0, ended: 1 }]])), ['1/2']);
+
+  // Which fault of the shards is quiet and which is loud, as CLAUDE.md tells them apart. With a number
+  // left out, GitHub counts a job fewer and the last job asks for a part past that count: Playwright
+  // ends it with an error, and the run fails. (A number written twice is the quiet one: every job is
+  // green and a part is in none. The rule on the shards above is for that.)
+  await assert.rejects(listOf(`${parts.length + 1}/${parts.length}`), /shard total/, 'Playwright lists a part past the number of parts: a number left out of the shards would then be a part that no job runs, in a run that is green');
 });
 
 /**

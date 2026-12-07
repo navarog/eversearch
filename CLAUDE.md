@@ -719,25 +719,34 @@ the light page's colours and no trees ("What may be shown" above).
   a person's machine nothing is cut: `npm test` and `npm run test:e2e` run the whole list. What makes
   those jobs the whole test of what is published, each held by `test/publish.test.mjs` with the
   faults it fails on:
-  - Every test is in exactly one job. The test has Playwright list each part and the whole list (no
-    browser starts for that). The shards are 1, 2, 3 and so on, and the number of parts is GitHub's
-    count of the jobs: a number left out would be a part that no job runs, in a run that is green.
+  - Every test is in exactly one job. The test has Playwright list the whole list and each part (no
+    browser starts for that): the whole list first and by itself, into a folder of the run's own
+    that starts empty, as a runner of GitHub does. Listings that compile the same specs at one time
+    remove each other's files, and a test is then listed at a line that is not its own; a machine
+    that has run the browser tests has them compiled and never shows it. The shards are 1, 2, 3 and
+    so on, and the number of parts is GitHub's count of the jobs. What would be quiet is a number
+    written twice in the place of another, or the count written out beside a shorter list: a part
+    that no job runs, in a run that is green. A number left out is loud: the last job asks for a
+    part past the count, and Playwright ends it with an error.
   - One build. `build` takes a checksum of `dist/` and hands the folder on as a file of the run; its
     next step uploads the same folder for Pages. A job of the browser tests builds nothing: it
     fetches that file, stops when its checksum is not the build's, and tests it. So the files the
     tests ran against are the files that are published. The file is kept one day (`README.md`, "How
     to take the cards' art off", says what that means for a build with the art in it).
   - The site waits for every job. `deploy` needs all the others, and its `if` names no status
-    function: by GitHub's rule for a job that needs others, it is then skipped when one of them has
-    not passed. No job and no step has `continue-on-error`. A test cannot run GitHub: the test reads
-    the letters of the workflow, and a run on GitHub shows the jobs.
+    function: GitHub then skips it when one of them has not passed. That rule is GitHub's; nothing
+    here holds it, and no run was made to fail to see it: the first run on `main` with a red part
+    shows `deploy` skipped. No job and no step has `continue-on-error`. A test cannot run GitHub: the
+    test reads the letters of the workflow, and a run on GitHub shows the jobs.
   - Time. GitHub ends a job at its limit, whatever the tests say: a run in which no test fails is
     then a failed check, and on `main` a run that publishes nothing. Playwright cuts the list by the
     number of tests, and their time is uneven (`e2e/theme.spec.ts` and `e2e/cards.spec.ts` take more
     than half of it), so the part with the wide screen's theme tests is the slowest however many
     parts there are. The test reckons each part from the tests in it, every test at the pace of its
-    file in the slowest run measured on GitHub's runner (`SLOWEST_SECONDS_A_TEST_OF`), and fails when
-    a part would fill more than half of its step's limit, which is well before a run meets the limit.
+    file (`SLOWEST_SECONDS_A_TEST_OF`: timed on a desktop, and made slower by as much as the slowest
+    run measured on GitHub's runner was slower than that desktop; no file was timed on the runner),
+    and fails when a part would fill more than half of its step's limit, which is well before a run
+    meets the limit.
     Whoever adds browser tests and sees it fail adds a number to the shards (the comment above the
     jobs says what a part more gains), or gives the step more minutes and the job with it (its limit
     stays above its steps' limits together). A new spec file gets its pace in that table.
