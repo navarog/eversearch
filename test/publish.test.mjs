@@ -772,7 +772,9 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * seconds on the wide screen and one of e2e/site.spec.ts 0.9. Each number here is the file's seconds a
  * test on the slower of its two screens, halved for the two browsers, times 1.24: the tests that
  * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
- * that is not named is reckoned at the pace of the whole list.
+ * that is not named is reckoned at the pace of the whole list. e2e/players.spec.ts was timed the same
+ * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
+ * test on the phone.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,
@@ -780,6 +782,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'everdell.spec.ts': 1.4,
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
+  'players.spec.ts': 1.1,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
 };
