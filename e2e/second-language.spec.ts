@@ -38,8 +38,12 @@ function textIn(code: string, key: string): string {
 const fill = (words: string, values: Readonly<Record<string, string>>) => words.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole);
 /** A number and a day as the page's own browser writes them by a language's tag: what the site's parts are held to. */
 const numberIn = (page: Page, code: string, value: number) => page.evaluate(([tag, n]) => new Intl.NumberFormat(tag).format(n as number), [languageLocale(game, code), value] as const);
+/**
+ * A day of the record. A language writes it by its tag, but for English, where the site writes the
+ * day first ("3 December 2026"), the form that `src/game/fetched.ts` names for it.
+ */
 const dayIn = (page: Page, code: string, day: string) =>
-  page.evaluate(([tag, value]) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value)), [languageLocale(game, code), day] as const);
+  page.evaluate(([tag, value]) => new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(value)), [code === 'en' ? 'en-GB' : languageLocale(game, code), day] as const);
 /**
  * What each element says, without the parts of it that say they are in the first language: a value of
  * the record or a text of a card in an element of its own (`lang`), and a value of the record inside a
