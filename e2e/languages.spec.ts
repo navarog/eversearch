@@ -405,8 +405,11 @@ test.describe('a site in more than one language', () => {
 
     // The language is the page's, not an entry's: picked anew on a later entry, it is the language of
     // every entry Back and Forward lead to.
+    // (The filter is the one the config names for the tests: a site may hide a filter of the panel and
+    // draw its control itself, and the first chip of the panel is then one that nobody can press.)
     await openFilters(page);
-    const chip = page.locator('#kit-filters .kit-chip:not([disabled])').first();
+    const chip = page.locator(`[data-filter="${game.e2e.filter.id}"] [data-value="${game.e2e.filter.value}"]`);
+    await expect(chip).toHaveCount(1);
     await chip.click();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
     const filtered = await address(page);
