@@ -270,7 +270,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -772,7 +772,9 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * seconds on the wide screen and one of e2e/site.spec.ts 0.9. Each number here is the file's seconds a
  * test on the slower of its two screens, halved for the two browsers, times 1.24: the tests that
  * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
- * that is not named is reckoned at the pace of the whole list.
+ * that is not named is reckoned at the pace of the whole list. e2e/players.spec.ts was timed the same
+ * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
+ * test on the phone.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,
@@ -780,6 +782,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'everdell.spec.ts': 1.4,
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
+  'players.spec.ts': 1.1,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
 };
@@ -869,6 +872,10 @@ const ON_GITHUB = {
   'react/react': 'React, in the credits: the repository its package names (the older address, facebook/react, leads there)',
   'googlefonts/atkinson-hyperlegible-next': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
   'undercasetype/fraunces': 'the font, in its licence text and the credits: the repository answered at this address, public, on 4 December 2026',
+  'tadeaustria/everdellscore': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'ymichael/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'anwealso/everdell-ai': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'philliparaujo/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
 };
 /** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
 const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data'];

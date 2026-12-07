@@ -188,11 +188,12 @@ test('the rules site is named as it names itself, Dized, and no file calls it th
   // in the note on what is missing.
   for (const key of ['frame.read', 'frame.original.where', 'es.missing.frame']) assert.match(game.texts.en[key], /\bthe rules site Dized\b/, `${key} names the rules site`);
   // Whoever copies the repository, and whoever works on it next, reads whose site it is and on whose
-  // word it was read: the rule for game data names the one exception.
+  // word it was read: the rule for game data names it as an exception, the first of two (the other is
+  // what card lists made by players agree on: test/players.test.mjs).
   const plain = (file) => text(file).replace(/\s+/g, ' ');
   assert.match(plain('NOTICE'), /the rules site Dized \(rules\.dized\.com\), which is a site of its own and not the publisher's \(data\/printed\.json names the page and the day\)/);
-  assert.match(plain('README.md'), /the rules site Dized \(rules\.dized\.com\), with the page and the day\. Dized is a site of its own and not the publisher's: these 48 records are the one part of the data that is not from a document of the publisher's, and they are read there on the owner's word \(ruled by the site's owner, 5 Dec 2026\)\./);
-  assert.match(plain('CLAUDE.md'), /Game data comes from the publisher's own material only, with one exception on the owner's word \(ruled by the site's owner, 5 Dec 2026\): what is printed on the 48 base cards and the publisher's lists leave out is read from each card's page on the rules site Dized \(`rules\.dized\.com`\)\. Dized is a site of its own, not the publisher's/);
+  assert.match(plain('README.md'), /the rules site Dized \(rules\.dized\.com\), with the page and the day\. Dized is a site of its own and not the publisher's: these 48 records are one of the two parts of the data that are not from a document of the publisher's, and they are read there on the owner's word \(ruled by the site's owner, 5 Dec 2026\)\./);
+  assert.match(plain('CLAUDE.md'), /Game data comes from the publisher's own material only, with two exceptions on the owner's word \(ruled by the site's owner, 5 Dec 2026\)\. The first: what is printed on the 48 base cards and the publisher's lists leave out is read from each card's page on the rules site Dized \(`rules\.dized\.com`\)\. Dized is a site of its own, not the publisher's/);
 });
 
 test('a printed text is taken apart whole: the small line, the signs above it, and every symbol as a drawing or as the words listed here', () => {

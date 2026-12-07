@@ -13,6 +13,10 @@
  * Nothing here shows a field the data does not have. A printed field that is
  * missing from the official lists is named as missing there, never guessed; what
  * the frame shows of it is read off the printed card, and the details say so.
+ * Beyond the base game such a value is shown where two card lists made by
+ * players agree on it (data/players.json), and never without its mark: the
+ * words "from players' card lists (two agree)", which under an opened card are
+ * the link to what the credits page says of those lists.
  */
 import { useLayoutEffect, type ReactNode } from 'react';
 import type { CardFaceProps } from '../kit/app/context.tsx';
@@ -31,7 +35,9 @@ import { cardToken } from './relations.ts';
 import { ensurePlaced } from './mount.ts';
 import { ForestBoard, PrintedCard } from './PrintedCard.tsx';
 import { BOARD_KIND, tallHere } from './place.ts';
-import { printedOf, type Printed } from './printed.ts';
+import { PLAYERS_FIELDS, playersOf, type PlayersValues } from './players.ts';
+import { RESOURCES, printedOf, type Printed } from './printed.ts';
+import { toPlayersLists } from './Site.tsx';
 
 /** The colour family of the card's band: the card colour where it is known, else the kind. */
 function toneOf(card: Card): string {
@@ -53,6 +59,22 @@ function Points({ card, label }: { card: Card; label: string }) {
     <span className="kit-card__stat" role="group" aria-label={`${label}: ${both ? `${card.points}, ${card.pointsUp}` : card.points}`}>
       <span aria-hidden="true">{both ? `${card.points} · ${card.pointsUp}` : card.points}</span>
       <Icon token="point" />
+    </span>
+  );
+}
+
+/**
+ * The mark of a value in a card of the list: an asterisk for the eye, the mark's words for a screen
+ * reader. The link that opens the card lies over the whole of it, so the asterisk can lead nowhere and
+ * nothing is shown at it under a pointer: a press there opens the card. What it stands for is said
+ * where it can be read: in the line under the list (parts.tsx), and under the opened card, whose
+ * heading is the asterisk with the mark's words (`FromPlayers`).
+ */
+function Marked({ words }: { words: string }) {
+  return (
+    <span className="es-marked" data-players-mark>
+      <span aria-hidden="true">*</span>
+      <span className="kit-visually-hidden">, {words}</span>
     </span>
   );
 }
@@ -95,6 +117,8 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
     );
   }
 
+  // What two card lists made by players agree on, for an entry beyond the base game (players.ts).
+  const players = playersOf(card.id);
   if (variant === 'grid') {
     const linked = card.with?.length ?? 0;
     return (
@@ -115,8 +139,24 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
               {t(`value.colour.${colour}`)}
             </span>
           ) : null}
+          {players?.colour ? (
+            <span className="es-colour">
+              <Swatch colour={players.colour.is} />
+              {t(`value.colour.${players.colour.is}`)}
+              <Marked words={t('es.players.mark')} />
+            </span>
+          ) : null}
           {linked > 0 ? <span className="es-linked">{t.plural('card.linked', linked)}</span> : null}
           <Points card={card} label={t('card.points')} />
+          {players?.points ? (
+            <span className="kit-card__stat" role="group" aria-label={`${t('card.points')}: ${players.points.is}, ${t('es.players.mark')}`}>
+              <span aria-hidden="true">{players.points.is}</span>
+              <span className="es-marked" data-players-mark aria-hidden="true">
+                *
+              </span>
+              <Icon token="point" />
+            </span>
+          ) : null}
         </CardFoot>
       </CardFrame>
     );
@@ -162,6 +202,7 @@ function Details({ card, text, printed }: { card: Card; text?: string; printed?:
           <CardTraits traits={card.traits.map((trait) => t(`value.traits.${trait}`))} label={t('field.traits')} />
         </div>
       ) : null}
+      <FromPlayers card={card} />
       <Links card={card} />
       {card.note ? (
         <p className="es-note">
@@ -226,6 +267,60 @@ function Facts({ card }: { card: Card }) {
       ))}
     </dl>
   );
+}
+
+/**
+ * The printed values of an entry that are from card lists made by players, under what the official
+ * documents give of it and apart from that: a list of its own under the mark, which is its heading and the
+ * link to what the credits page says of the lists. The asterisk before the words is the one a card of the
+ * list has after such a value; a screen reader is told the words alone. Each value is one that two lists
+ * agree on and the entry names as left out by the official lists (data/players.json).
+ */
+function FromPlayers({ card }: { card: Card }) {
+  const { t, cards } = useKit();
+  const values = playersOf(card.id);
+  if (!values) return null;
+  const title = `es-players-${cardToken(card.id)}`;
+  return (
+    <section className="es-players" aria-labelledby={title} data-players>
+      <h3 id={title}>
+        <a {...toPlayersLists()} data-players-link>
+          <span>
+            <span aria-hidden="true">* </span>
+            {t('es.players.mark')}
+          </span>
+        </a>
+      </h3>
+      <dl className="es-facts">
+        {PLAYERS_FIELDS.filter((field) => values[field] !== undefined).map((field) => (
+          <div key={field} data-players-value={field}>
+            <dt>{t(`card.players.${field}`)}</dt>
+            <dd>{playersValue(field, values, t, cards)}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
+/** One of those values as the page says it: a colour with its mark, a number, a cost in words, a card by its name. */
+function playersValue(field: (typeof PLAYERS_FIELDS)[number], values: PlayersValues, t: T, cards: readonly { readonly id: string; readonly name: string }[]): ReactNode {
+  if (field === 'colour') {
+    return (
+      <span className="es-colour">
+        <Swatch colour={values.colour!.is} />
+        {t(`value.colour.${values.colour!.is}`)}
+      </span>
+    );
+  }
+  if (field === 'cost') {
+    const cost = values.cost!.is;
+    const parts = RESOURCES.filter((resource) => (cost[resource] ?? 0) > 0).map((resource) => t.plural(`frame.${resource}`, cost[resource]!));
+    return parts.length > 0 ? parts.join(', ') : t('frame.cost.nothing');
+  }
+  if (field === 'unique') return t(values.unique!.is ? 'card.players.unique.yes' : 'card.players.unique.no');
+  if (field === 'base') return cards.find((other) => other.id === values.base!.is)?.name ?? null;
+  return String(values[field]!.is);
 }
 
 /** A link that stays in the app on a plain click, and is a real address for everything else. */

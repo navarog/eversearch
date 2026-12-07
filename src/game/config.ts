@@ -299,7 +299,7 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum. After them stand the card lists made by players that some printed values of cards beyond the base game are from.',
       // The cards' own art on the credits page: the heading and the sentence are the site's (the kit has
       // no words for a picture shown with neither a licence nor a permission). They say what is the case.
       'credits.ground.title': 'The cards\' own art: shown without a licence',
@@ -459,6 +459,17 @@ export const game = defineGame({
       'card.source.page': '{title}, PDF page {page}',
       'card.linked.one': 'works with {count}',
       'card.linked.other': 'works with {count}',
+      // The values of a card that are from players' card lists, under their mark in an opened card.
+      'card.players.colour': 'Card colour',
+      'card.players.points': 'Base points',
+      'card.players.cost': 'Cost',
+      'card.players.unique': 'Unique or Common',
+      'card.players.unique.yes': 'Unique',
+      'card.players.unique.no': 'Common',
+      'card.players.copies': 'Cards in the deck',
+      // Of a card of Legends: one list names the card of the base game as the one it replaces, the other as
+      // the one it is free with. The label says what both say.
+      'card.players.base': 'Goes with the card of the base game',
 
       // ---- a card in the printed card's frame, and a forest board (src/game/PrintedCard.tsx)
       'frame.cost': 'Cost: {cost}',
@@ -521,7 +532,7 @@ export const game = defineGame({
       'es.with.clear': 'Show everything again',
       'es.missing.summary': 'What is missing here, and why',
       'es.missing.everdell':
-        'The publisher\'s card reference, The Everdell Archive, gives every card\'s name, box and rules text. It says it leaves out "basic information printed on the cards such as building cost or basic end game point value". So for the {city} critters and constructions of Everdell this site has no card colour and no Unique or Common, no cost for {cost} of them, no base points for {points}, no pairing for {pairing}, and no number of cards in the deck for {copies}. The number that the other {counted} have is not printed in the Archive. For the Farm it is from the Mistwood rulebook, which names "the 8 original Farm cards" (PDF page 4). For the rest it is one of each, because a rulebook counts as many cards as the Archive has entries: of Corrin Evertail the Mistwood rulebook (PDF page 4), of Legends and More Legends, Rugwort and Through Every Season the list of contents in The Gilded Book (PDF page 5). The {text} Nightweave activity cards are pictured in the Archive without their text.',
+        'The publisher\'s card reference, The Everdell Archive, gives every card\'s name, box and rules text. It says it leaves out "basic information printed on the cards such as building cost or basic end game point value". So for the {city} critters and constructions of Everdell the publisher\'s documents give this site no card colour and no Unique or Common, no cost for {cost} of them, no base points for {points}, no pairing for {pairing}, and no number of cards in the deck for {copies}. The number that the other {counted} have is not printed in the Archive. For the Farm it is from the Mistwood rulebook, which names "the 8 original Farm cards" (PDF page 4). For the rest it is one of each, because a rulebook counts as many cards as the Archive has entries: of Corrin Evertail the Mistwood rulebook (PDF page 4), of Legends and More Legends, Rugwort and Through Every Season the list of contents in The Gilded Book (PDF page 5). The {text} Nightweave activity cards are pictured in the Archive without their text.',
       'es.missing.duo':
         'The Everdell Duo card index gives the name, critter or construction, and rules text of all {city} cards. Card colour, cost, base points, Unique or Common and pairing are printed on the cards only, so they are not here. The number of cards in the deck is not in the index: the Everdell Duo rulebook lists {cards} critter and construction cards (PDF page 2) and the index has {city} entries, so there is one of each.',
       'es.missing.emerland':
@@ -543,6 +554,32 @@ export const game = defineGame({
       'es.documents.bytes': '{bytes} bytes',
       'es.documents.sha256': 'SHA-256',
       'es.documents.webpage': 'A web page: the checksum is of the page as it was saved that day, and a later download is not the same bytes.',
+      // ---- the values from card lists made by players (src/game/CardFace.tsx, and Site.tsx on the credits page)
+      // The mark of such a value, in the owner's words (ruled by the site's owner, 5 Dec 2026).
+      'es.players.mark': 'from players\' card lists (two agree)',
+      'es.players.title': 'Values from players\' card lists',
+      'es.players.about':
+        'Some values that are printed on a card are not in the publisher\'s documents this site is made from: the card colour, the base points, the cost, Unique or Common, the number of cards in the deck, and for a card of Legends the card of the base game it goes with. For cards of boxes beyond the base game ({boxes}) the site shows such a value from card lists made by players. These are facts taken from the lists, and a value is shown only where two lists that do not copy one another say the same. It is marked “{mark}”: under an opened card in those words, in a list of cards with an asterisk (*). The lists:',
+      // A box of which the lists agree on a part of the cards alone, in a row of boxes and in its own line.
+      'es.players.box.part': '{cards} of the {entries} cards of {box}',
+      'es.players.box.of': '{cards} of its {entries} cards',
+      'es.players.what.score': 'A web app that counts the score of a game, by {by}.',
+      'es.players.what.play': 'A web version of the game to play, by {by}.',
+      'es.players.what.sheet': 'A card list in a spreadsheet, by {by}.',
+      'es.players.licence': 'Licence: {licence}.',
+      'es.players.licence.none': 'No licence stated.',
+      'es.players.notFor': 'Not counted for: {fields}.',
+      'es.players.taken': 'No text and no code was taken from them.',
+      'es.players.shown': 'What is shown, by box:',
+      'es.players.count': '{field} for {count}',
+      'es.players.field.colour': 'card colour',
+      'es.players.field.points': 'base points',
+      'es.players.field.cost': 'cost',
+      'es.players.field.unique': 'Unique or Common',
+      'es.players.field.copies': 'cards in the deck',
+      'es.players.field.base': 'the card of the base game it goes with',
+      'es.players.adds':
+        'The numbers of cards in the deck add up to {sum}, as many cards as the publisher\'s rulebook counts for the box ({counted}).',
       'es.info.title': 'About the pictures',
       'es.info.sentence': AI_MADE,
       // Under it while a card's own art is shown: what the pictures on the cards are.
@@ -558,6 +595,8 @@ export const game = defineGame({
         'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the rules site Dized; it is not in the search or the filters.',
       'es.missing.art':
         'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says in what ways; which of them it is for each card is written down in the site\'s repository, in data/art.json.',
+      'es.missing.players':
+        'For {cards} critters and constructions of other boxes the site shows some of these values all the same, from card lists made by players: only where two lists that do not copy one another say the same, and marked “{mark}”, in a list with an asterisk (*). They are not in the search or the filters; the credits page names the lists and the boxes.',
       'es.missing.symbols':
         'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 
