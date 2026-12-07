@@ -88,17 +88,17 @@
           "text": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim] [globe] [info]"
           },
           "foil": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim] [globe] [info]"
           },
           "note": {
             "type": "string",
             "minLength": 1,
-            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim]"
+            "description": "May use the icons [twig] [resin] [pebble] [berry] [card] [point] [open] [4p] [nightweave] [any] [worker] [symbol-tan] [symbol-green] [symbol-red] [symbol-blue] [symbol-purple] [open-board] [open-rim] [globe] [info]"
           },
           "points": {
             "type": "number",

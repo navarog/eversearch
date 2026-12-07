@@ -438,6 +438,28 @@
       "credit": "AI-made for this site: drawn as code by an AI model after the look of the game's own symbol, which is the publisher's design. No file of the game is in it."
     },
     {
+      "file": "public/icons/globe.svg",
+      "kind": "icon",
+      "title": "Mark of the choice of languages",
+      "author": "Lorc",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/lorc/world.svg",
+      "original": "data/icons/game-icons/lorc/world.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"World\" made by Lorc, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this repository; the shape is unchanged."
+    },
+    {
+      "file": "public/icons/info.svg",
+      "kind": "icon",
+      "title": "Mark of the note on a card's texts",
+      "author": "Delapouite",
+      "source": "https://raw.githubusercontent.com/game-icons/icons/master/delapouite/info.svg",
+      "original": "data/icons/game-icons/delapouite/info.svg",
+      "licence": "CC-BY-3.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "credit": "Icon \"Info\" made by Delapouite, available on https://game-icons.net, CC BY 3.0. Recoloured by a script of this repository; the shape is unchanged."
+    },
+    {
       "file": "public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2",
       "kind": "font",
       "title": "Atkinson Hyperlegible Next (Latin)",

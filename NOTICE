@@ -73,6 +73,20 @@ and data/sources.json names each of them as made by a model. They are shown
 on the ruling of the site's owner (docs/rulings/2026-12-04-pictures.md) and
 are not offered for reuse: the MIT License does not cover them.
 
+Two files of that folder are no drawing of this site and no model's work:
+globe.svg and info.svg, the marks of the choice of languages and of the note
+on a card's texts, are icons of the game-icons.net set
+(https://game-icons.net): "World" by Lorc and "Info" by Delapouite, under
+the Creative Commons Attribution 3.0 licence (CC BY 3.0,
+https://creativecommons.org/licenses/by/3.0/). The files as they were
+fetched are in data/icons/game-icons/, unchanged, with the set's own licence
+file; data/icons/fetched.tsv has the line of each fetch. Each was recoloured
+by src/game/make-signs.mjs, which takes away the set's black square and
+gives the shape one colour: the shape is unchanged. data/sources.json names
+the artist, the address and the licence of each, and so does the site's
+credits page. They stay under their own licence: the MIT License of this
+repository does not cover them.
+
 The site shows pictures that an AI model made for it (Claude Fable 5.2, as
 the history of this repository names it): the trees behind the top of the
 page and the sprig beside the name, each for the light and for

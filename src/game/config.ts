@@ -218,6 +218,9 @@ export const game = defineGame({
     preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
   },
   languages: ['en'],
+  // The marks of the two controls a second language brings: the globe on the choice of languages in the
+  // header, the i of the note under a card. A site in one language draws neither control.
+  marks: { language: 'globe', note: 'info' },
   fields,
   filters: [
     // The switch shows one game at a time. The filter takes more than one so that the list of all three
@@ -242,10 +245,10 @@ export const game = defineGame({
     { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
     { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
   ],
-  // The signs: every file of public/icons/. Each is a drawing that an AI model wrote as code, all but
-  // the Nightweave after the look of the game's own symbol, which is the publisher's design;
-  // `npm run icons:make` writes the files (src/game/make-signs.mjs has the list, and a test holds the
-  // two lists together).
+  // The icons: every file of public/icons/. The signs are drawings that an AI model wrote as code, all
+  // but the Nightweave after the look of the game's own symbol, which is the publisher's design; the two
+  // marks at the end are icons that people made, taken from an open set. `npm run icons:make` writes the
+  // files (src/game/make-signs.mjs has the lists, and a test holds them together).
   icons: {
     // the symbols that stand in a text as a token, and the coin beside a card's points
     twig: { alt: 'twig' },
@@ -267,6 +270,10 @@ export const game = defineGame({
     'symbol-purple': { alt: 'Prosperity' },
     'open-board': { alt: 'sign OPEN' },
     'open-rim': { alt: 'rim of the sign OPEN' },
+    // the marks of two controls of a site in more than one language (`marks` above): two icons of the
+    // game-icons.net set, each by its artist, drawn in the colour of the words around them
+    globe: { alt: 'language', ink: true },
+    info: { alt: 'note', ink: true },
   },
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.

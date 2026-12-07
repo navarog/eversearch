@@ -876,6 +876,7 @@ const ON_GITHUB = {
   'ymichael/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
   'anwealso/everdell-ai': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
   'philliparaujo/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'game-icons/icons': 'the set of the two marks, in their record and the credits: its files were fetched from this address without a login on 4 December 2026 (data/icons/fetched.tsv has the line of each fetch)',
 };
 /** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
 const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data'];
@@ -1189,21 +1190,35 @@ test('the README says how the site is taken down, the pages first', () => {
 test('NOTICE names whose work is in the repository, as the credits page does', () => {
   // The credits page is written from data/sources.json, and the kit's tests hold that list to the files in
   // public/. NOTICE is written by hand: it names every author of the list, the folder of the symbols
-  // with what they are and the scripts that write them, and the licences.
+  // with what they are and the scripts that write them, the two marks of that folder that are icons of
+  // an open set, and the licences.
   const notice = read('NOTICE').replace(/\s+/g, ' ');
+  const marks = [];
   for (const asset of sources) {
     assert.ok(notice.includes(asset.author), `NOTICE does not name ${asset.author} (${asset.file ?? asset.title})`);
     if (asset.kind === 'icon') {
-      // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
-      // both of its folder, and that no file of the publisher's is in one.
-      assert.ok(asset.madeByModel?.code === true && asset.licence === undefined, `${asset.file}: a symbol that is no drawing written by a model`);
       assert.ok(notice.includes(`${asset.file.split('/').slice(0, 2).join('/')}/`), `NOTICE does not name the folder of ${asset.file}`);
+      if (asset.madeByModel === undefined) {
+        // A mark is someone's icon under an open licence, as it was fetched: NOTICE names the file, its
+        // artist, the set, the licence and where the fetched file is, and calls it no model's.
+        marks.push(asset.file.split('/').at(-1));
+        assert.deepEqual({ licence: asset.licence, permission: asset.permission, ground: asset.ground }, { licence: 'CC-BY-3.0', permission: undefined, ground: undefined }, asset.file);
+        assert.ok(asset.original.startsWith('data/icons/game-icons/') && existsSync(path.join(root, asset.original)), `${asset.file}: the file as it was fetched`);
+        assert.match(notice, new RegExp(`${marks.at(-1).replace('.', '\\.')}\\b[^:]*\\bicons of the game-icons\\.net set \\(https://game-icons\\.net\\): [^.]*\\bby ${asset.author}\\b`), `NOTICE: ${asset.file} with its artist and its set`);
+      } else {
+        // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
+        // both of its folder, and that no file of the publisher's is in one.
+        assert.ok(asset.madeByModel.code === true && asset.licence === undefined, `${asset.file}: a symbol that is neither a drawing written by a model nor an icon of the open set`);
+      }
     }
   }
+  assert.deepEqual(marks, ['globe.svg', 'info.svg'], 'the icons that are no model\'s');
+  assert.match(notice, /Two files of that folder are no drawing of this site and no model's work: globe\.svg and info\.svg/);
+  for (const words of ['data/icons/game-icons/', 'data/icons/fetched.tsv', 'https://creativecommons.org/licenses/by/3.0/', 'the shape is unchanged', 'They stay under their own licence']) assert.ok(notice.includes(words), `NOTICE, of the two marks: "${words}"`);
   assert.match(notice, /The symbols of the site \(public\/icons\/[^)]*\) are drawings that an AI model wrote as code \([^)]+\), after the look of the games' own symbols, which are the publisher's design/);
   assert.match(notice, /No pixel and no path of a publisher's file is in them, and nothing was traced\./);
   for (const script of ['src/game/signs.mjs', 'src/game/make-signs.mjs']) assert.ok(notice.includes(script) && existsSync(path.join(root, script)), `NOTICE and ${script}`);
-  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
+  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License', 'CC-BY-3.0': 'Creative Commons Attribution 3.0 licence (CC BY 3.0' };
   for (const licence of new Set(sources.flatMap((asset) => (asset.licence === undefined ? [] : [asset.licence])))) {
     assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
   }

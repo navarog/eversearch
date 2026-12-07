@@ -232,9 +232,10 @@ in what is printed on their own cards is planned and not built.
 The site shows three kinds of picture, each on a record and each told to the visitor: the cards' own art;
 drawings that an AI model wrote as code after the look of the game's own (the frame of a card and the
 symbols); and what is AI-made for this site and follows nothing of the game (the background and the
-ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. The
-site has no other picture: the three games, the note on what is missing and a search that finds nothing
-are words.
+ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. Two
+icons of an open set are in the repository beside them, as the marks of a second language (the last
+point below). The site has no other picture: the three games, the note on what is missing and a search
+that finds nothing are words.
 
 - **The cards' own art** (`public/art/`). For each of the 48 critters and constructions of Everdell's
   base game: the picture of its printed card, by Andrew Bosley, which belongs to Tabletop Tycoon, Inc.
@@ -273,6 +274,12 @@ are words.
 - **The link-preview picture** (`public/preview.jpg`, 1200 by 630) is set from them: the trees of the
   light page, the sprig and the site's name, with the sentence about what a model made under them. A link
   preview is shown where no page of the site is, so the sentence stands in the picture.
+- **The two marks of a second language** (`public/icons/globe.svg` and `public/icons/info.svg`) are no
+  drawing of this site and no model's work. They are icons of the game-icons.net set, under the Creative
+  Commons Attribution 3.0 licence: "World" by Lorc, for the choice of languages in the header, and "Info"
+  by Delapouite, for the note under a card whose texts are not all the printed edition's ("A second
+  language" below). The site is in one language, so no page draws either; the credits page lists both
+  under "Under an open licence", each with its author, and the build ships the two files.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
 that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The colour
@@ -366,15 +373,21 @@ are a drawing taken apart or given a colour: the symbol of a card type in white,
 card's style sheet draws, and the sign OPEN as two layers, its board and its rim. Every file of the
 folder is an icon of the config (`icons` in `src/game/config.ts`), which is what the kit asks of that
 folder, and `test/pictures.test.mjs` holds the folder, the config and the entries to the script: a shape
-touched by hand fails there. A symbol is shown as its file has it, on a card, which is a light sheet on
+touched by hand fails there. The same script writes the two marks of a second language, which are not
+drawn here: each is the file of the game-icons.net set as it was fetched (`data/icons/game-icons/`, with
+the set's licence file; `data/icons/fetched.tsv` has the line of each fetch), with its shape unchanged
+and its colour set to one grey that is told from the sheet of the credits page, light and dark. On a
+page a mark is drawn in the colour of the words around it (`ink` in the config). The script stops for a
+mark whose fetched file is missing, has no line of its fetch or is not the bytes of that line. A symbol is shown as its file has it, on a card, which is a light sheet on
 both pages, and on the credits page, light or dark; no style rule gives it another colour. When they were
 drawn, the symbols were measured from their pixels at 16, 24 and 48 px on the grounds of this site (a
 card, a panel and the page, light and dark): how many pixels of a symbol, and how much of its edge, stand
 out 3:1 from the ground. No test of the repository holds that: a changed drawing is measured again by
 whoever changes it.
 
-**Where the files come from.** The files of `public/art/` are the one kind of picture that was taken
-from somewhere: the picture of each card as the card's page on the rules site Dized showed it. A
+**Where the files come from.** Two kinds of picture were taken from somewhere: the two marks of a second
+language, from the repository of the game-icons.net set (above), and the files of `public/art/`: the
+picture of each card as the card's page on the rules site Dized showed it. A
 tool that is not in this repository cut, extended and resampled them, from records that are not public,
 and wrote `data/art.json`: for each card what was done to its picture, and its files with their size
 and SHA-256. `npm run art:make` (`src/game/make-art.mjs`) reads no picture; it holds every file to that
@@ -595,7 +608,8 @@ Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). E
 the site is listed with its author and source in `data/sources.json` and on the site's credits page: with
 its licence or, for the cards' pictures, with the plain statement that no licence was given. The pictures
 in `public/art/` are the publisher's art and are in this repository without a licence: nobody may take
-them from here as free to use. The fonts are under the SIL Open Font License. The symbols, the frame of a
-card, the background, the ornaments and the link-preview picture were made by an AI model for this site
-and are shown on its owner's ruling: they are not offered for reuse, and the MIT licence does not cover
-them.
+them from here as free to use. The fonts are under the SIL Open Font License. The two marks of a second
+language are icons of the game-icons.net set under the Creative Commons Attribution 3.0 licence, by Lorc
+and by Delapouite, and stay under it. The symbols, the frame of a card, the background, the ornaments
+and the link-preview picture were made by an AI model for this site and are shown on its owner's
+ruling: they are not offered for reuse, and the MIT licence does not cover them.

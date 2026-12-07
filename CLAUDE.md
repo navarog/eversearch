@@ -213,10 +213,21 @@ down").
   that a style sheet draws, and `open-board` and `open-rim`, the sign OPEN in two layers). A sign is a
   drawing of several colours with an outline of its own, one file for a light ground and for a dark
   one, and it is shown as the file has it: `theme.css` gives it no other colour, and the same test
-  fails for a rule that does. The signs were measured from their pixels at 16, 24 and 48 px on the
-  site's grounds when they were drawn (how many pixels of each, and how much of its edge, stand out
-  3:1); no test of the repository holds that, so a changed drawing is measured again by whoever changes
-  it. A new sign is a drawing in `signs.mjs`, with its name in that script and in the config.
+  fails for a rule that does. Two more files of the folder are no drawing and no model's work: the
+  marks of a second language (`MARKS` in `make-signs.mjs`: `globe` for the choice of languages, `info`
+  for the note under a card), icons of the game-icons.net set by Lorc and by Delapouite, CC BY 3.0. The
+  files as they were fetched are in `data/icons/game-icons/` with the set's licence file, and
+  `data/icons/fetched.tsv` has the line of each fetch. `icons:make` writes each mark from its fetched
+  file, the shape as it is and the colour set to one grey, with its entry (the artist, the address it
+  was fetched from, the licence, what was changed), and stops for a file that is missing, has no line
+  of its fetch or is not the bytes of that line. On a page a mark has the colour of the words around it
+  (`ink` in the config). Another mark is another file of that set, or of a set as open, fetched and
+  logged the same way: never a drawing of this site's, by hand or by a model. `test/pictures.test.mjs`
+  holds the two to their fetched files, their entries, their credit on the credits page and `NOTICE`.
+  The signs were measured from their pixels at 16, 24 and 48 px on the site's grounds when they were
+  drawn (how many pixels of each, and how much of its edge, stand out 3:1); no test of the repository
+  holds that, so a changed drawing is measured again by whoever changes it. A new sign is a drawing in
+  `signs.mjs`, with its name in that script and in the config.
 - A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
   filter). The six colours stand out 3:1 or more from a card and from a chip in both themes, held by the
   same test (the bands of the cards have darker colours of their own, under white text); on a chip that
@@ -277,11 +288,12 @@ down").
   whole, by up to 16 of 255. The test of the rim hides the rim's drawing, so it has the card
   painted anew before each picture. A limit there is coarse, and a place that
   fails is pictured again before it counts.
-- Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
-  note on what is missing and a search that finds nothing are words. Only a critter or a construction
-  of Everdell's base game has a `picture`; `test/everdell.test.mjs` fails for another, and for a folder
-  of `public/` that is none of the four the site has, and `e2e/everdell.spec.ts` when a page asks for a
-  picture that is neither a symbol, a drawing nor the art of a framed card.
+- Beside the cards' art, the symbols, the two marks of a second language and the drawings, the site has
+  no picture: the three games, the note on what is missing and a search that finds nothing are words.
+  Only a critter or a construction of Everdell's base game has a `picture`; `test/everdell.test.mjs`
+  fails for another, and for a folder of `public/` that is none of the four the site has, and
+  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol, a drawing nor the art
+  of a framed card.
 
 ## The data: never by hand
 
