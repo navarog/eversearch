@@ -632,6 +632,10 @@ test('the browser tests run in jobs side by side, on the build that is published
   }
 });
 
+/** The listings that were asked for, by their shard (the whole list: `undefined`), and when each was started and ended. */
+const listings = new Map();
+const listedAt = new Map();
+
 /**
  * A folder of this run's own for what Playwright compiles while it lists the tests: empty when the first
  * listing starts, removed when the tests of this file are through.
@@ -652,12 +656,14 @@ function compiledFolder() {
   compiled ??= mkdtempSync(path.join(os.tmpdir(), 'eversearch-lists-'));
   return compiled;
 }
-after(() => compiled && rmSync(compiled, { recursive: true, force: true }));
+// Removed once every listing has ended, also after a test has failed on the first of them: a listing
+// that is still running would write the folder anew, and it would stay on the machine.
+after(async () => {
+  await Promise.allSettled(listings.values());
+  if (compiled) rmSync(compiled, { recursive: true, force: true });
+});
 
 /** The browser tests as Playwright lists them, whole or for one shard: a line for each, with its project, its file and its title. */
-const listings = new Map();
-/** When each listing was started and when it ended, by its shard (the whole list: `undefined`). */
-const listedAt = new Map();
 function listOf(shard) {
   if (!listings.has(shard)) {
     // No browser and no server starts for a list; "--reporter=list" keeps the answer the same on GitHub's
