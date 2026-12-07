@@ -6,6 +6,7 @@ import { Empty, Footer, Header, NotFound, ResultsBar, SearchBar } from '../ui/Ch
 import { ConsentDialog, ConsentQuestion } from '../ui/Consent.tsx';
 import { Credits } from '../ui/Credits.tsx';
 import { Filters, WIDE } from '../ui/Filters.tsx';
+import { FirstVisit } from '../ui/FirstVisit.tsx';
 import { Grid } from '../ui/Grid.tsx';
 import { Part } from '../ui/Parts.tsx';
 import { Sections } from '../ui/Sections.tsx';
@@ -142,6 +143,7 @@ export function App() {
           onToggleFilters={() => setFiltersOpen((open) => !open)}
         />
       ) : null}
+      {KIT_MANY ? <FirstVisit /> : null}
       <main className="kit-main">
         {route.name === 'credits' ? <Credits /> : null}
         {route.name === 'notFound' ? <NotFound card={false} /> : null}

@@ -6,6 +6,7 @@
 import { RESERVED_PARAMS, SEARCH_TERM_PARAMS, gridCardHeight, isIconFile, type AnyCard, type AnyGame, type FieldDef } from './define.ts';
 import { FROM_KEY } from './i18n.ts';
 import { LANGUAGE_CODE } from './language.ts';
+import { FORM_DEFAULT, FORM_FILE, REPOSITORY } from './note.ts';
 import { count as countTexts } from '../i18n/count.ts';
 import { en } from '../i18n/en.ts';
 import { cardSlugs } from './slugs.ts';
@@ -154,11 +155,37 @@ export function checkGame(game: AnyGame): string[] {
   }
   if (game.marks !== undefined) {
     const marks: unknown = game.marks;
-    if (typeof marks !== 'object' || marks === null || Array.isArray(marks)) problems.push(`marks is ${describe(marks)}: { language: '<icon token>' }`);
+    if (typeof marks !== 'object' || marks === null || Array.isArray(marks)) problems.push(`marks is ${describe(marks)}: { language: '<icon token>', note: '<icon token>' }`);
     else {
       for (const [place, token] of Object.entries(marks as Record<string, unknown>)) {
-        if (place !== 'language') problems.push(`marks: "${place}" is no place for a mark (there is: language)`);
+        if (place !== 'language' && place !== 'note') problems.push(`marks: "${place}" is no place for a mark (there are: language, note)`);
         else if (typeof token !== 'string' || !game.icons[token]) problems.push(`marks.${place}: ${describe(token)} is no icon of this game: name a token of "icons"`);
+      }
+    }
+  }
+  if (game.note !== undefined) {
+    const note: unknown = game.note;
+    if (typeof note !== 'object' || note === null || Array.isArray(note)) {
+      problems.push(`note is ${describe(note)}: { printed: ['<word>'], corrections: { repository: '<owner>/<name>' } }, or leave it out`);
+    } else {
+      const { printed, corrections, ...more } = note as Record<string, unknown>;
+      for (const name of Object.keys(more)) problems.push(`note: "${name}" is no setting of the note (there are: printed, corrections)`);
+      if (printed !== undefined && (!Array.isArray(printed) || printed.some((word) => typeof word !== 'string' || word.trim() === ''))) {
+        problems.push(`note.printed is ${describe(printed)}: the words of the language files ("${FROM_KEY}") that mean the printed edition, such as ['printed'], or leave it out`);
+      }
+      if (corrections !== undefined) {
+        if (typeof corrections !== 'object' || corrections === null || Array.isArray(corrections)) {
+          problems.push(`note.corrections is ${describe(corrections)}: { repository: '<owner>/<name>' }, or leave it out (the note then has no button for a correction)`);
+        } else {
+          const { repository, template, ...others } = corrections as Record<string, unknown>;
+          for (const name of Object.keys(others)) problems.push(`note.corrections: "${name}" is no setting of it (there are: repository, template)`);
+          if (typeof repository !== 'string' || !REPOSITORY.test(repository)) {
+            problems.push(`note.corrections.repository is ${describe(repository)}: the site's repository on GitHub as "<owner>/<name>", with nothing before or after it`);
+          }
+          if (template !== undefined && (typeof template !== 'string' || !FORM_FILE.test(template))) {
+            problems.push(`note.corrections.template is ${describe(template)}: the file of the issue form in .github/ISSUE_TEMPLATE/, such as "${FORM_DEFAULT}", or leave it out`);
+          }
+        }
       }
     }
   }
@@ -500,6 +527,8 @@ export function checkTranslations(game: AnyGame, cards: readonly { id: string }[
   }
   const problems: string[] = [];
   const ids = new Set(cards.map((card) => card.id));
+  // The words the file says its texts are from, with how many texts each is said of.
+  const words = new Map<string, number>();
   for (const [id, own] of Object.entries(translations as Record<string, unknown>)) {
     if (!ids.has(id)) {
       problems.push(`translation for unknown card "${id}"`);
@@ -519,12 +548,36 @@ export function checkTranslations(game: AnyGame, cards: readonly { id: string }[
         for (const [field, from] of Object.entries(value as Record<string, unknown>)) {
           if (field === FROM_KEY || !(field in (own as Record<string, unknown>))) problems.push(`translation of "${id}": "${FROM_KEY}" speaks of "${field}", which this entry does not translate`);
           if (typeof from !== 'string' || from.trim() === '') problems.push(`translation of "${id}": "${FROM_KEY}.${field}" is ${describe(from)}: a word of the site's own for where the text is from`);
+          else words.set(from, (words.get(from) ?? 0) + 1);
         }
         continue;
       }
       const def = game.fields[key];
       if (!def || def.kind !== 'text') problems.push(`translation of "${id}": "${key}" is not a text field`);
       else for (const problem of checkValue(key, def, value, game)) problems.push(`translation of "${id}": ${problem}`);
+    }
+  }
+  // A site that takes the kit's note (it says so by `note` in the config) words each of its sources:
+  // a row of the note says what its text is from, and the kit has no word for a source of the site's.
+  // And it names each field the note may speak of: a row begins with the field's label.
+  if (game.note !== undefined && problems.length === 0) {
+    const printed: readonly unknown[] = Array.isArray(game.note.printed) ? game.note.printed : [];
+    const table = game.texts[game.languages[0]] ?? {};
+    for (const [word, texts] of words) {
+      if (printed.includes(word)) continue;
+      if (!table[`note.from.${word}`]) {
+        problems.push(
+          `"${FROM_KEY}" says "${word}" of ${texts} ${texts === 1 ? 'text' : 'texts'}, and the note has no words for it: add "note.from.${word}" to texts.${game.languages[0]} (what the note says such a text is), or name the word in note.printed`,
+        );
+      }
+    }
+    const named = new Set<string>();
+    for (const own of Object.values(translations as Record<string, Record<string, unknown>>)) {
+      const from = (own[FROM_KEY] ?? {}) as Record<string, unknown>;
+      for (const field of Object.keys(own)) if (field !== FROM_KEY && !printed.includes(from[field])) named.add(field);
+    }
+    for (const field of named) {
+      if (!table[`field.${field}`]) problems.push(`the note names the text "${field}", and it has no label: add "field.${field}" to texts.${game.languages[0]}`);
     }
   }
   return problems;
@@ -535,8 +588,8 @@ export function checkTranslations(game: AnyGame, cards: readonly { id: string }[
  * one: it is a query that turns filters on and nothing else, is written as the site writes it, and
  * shows every card. The tests open it in place of the plain address, read the number on the "Filters"
  * button with its filters in it, and turn `e2e.filter` on and off beside them. Not for a game with
- * sections (each section has its own address already) or with more than one language (the tests of
- * the languages are about plain addresses). Nothing to check for a game that names no address.
+ * sections (each section has its own address already). Nothing to check for a game that names no
+ * address.
  */
 export function checkWhole(game: AnyGame, cards: readonly AnyCard[]): string[] {
   const whole: unknown = game.e2e.whole;
@@ -546,7 +599,6 @@ export function checkWhole(game: AnyGame, cards: readonly AnyCard[]): string[] {
   }
   const problems: string[] = [];
   if (game.sections) problems.push('e2e.whole is not for a game with sections: the tests open the first section, and every section has an address of its own');
-  if (game.languages.length > 1) problems.push('e2e.whole is not for a game in more than one language: the tests of the languages are about the plain address');
   const names = [...new URLSearchParams(whole).keys()];
   for (const name of new Set(names)) {
     if (!game.filters.some((filter) => filter.id === name)) problems.push(`e2e.whole: "${name}" is no filter of the game: the address turns filters on and nothing else (no search, no sort order, no language)`);

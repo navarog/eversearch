@@ -189,7 +189,8 @@ test('the inherited browser tests open the list through the door a site may set 
   // list, and the tests work on that one: `openList` and `listQuery` of the fixtures. A test that
   // opened the plain address itself would run on another list there, and pass or fail by what that
   // list happens to hold. The tests of sections are about the plain address: a game with sections
-  // names no such address.
+  // names no such address. The tests of a site in more than one language open the list the same way:
+  // such a site may name the address too.
   const lines = readFileSync(path.join(root, 'e2e/site.spec.ts'), 'utf8').split('\n');
   const from = lines.findIndex((line) => line.startsWith("test.describe('sections'"));
   const to = lines.findIndex((line, at) => at > from && line.startsWith('test.describe('));
@@ -198,8 +199,14 @@ test('the inherited browser tests open the list through the door a site may set 
   // written straight after it. An address put together in a variable first is not seen: this catches a slip.
   const plain = /\bopenGrid\(|\.goto\(\s*basePath\s*[),]|\.goto\(\s*basePath\s*\+\s*['"`]\?|\.goto\(\s*`\$\{basePath\}(\?|`)/;
   const direct = lines.flatMap((line, at) => ((at < from || at >= to) && plain.test(line) ? [`e2e/site.spec.ts:${at + 1}: ${line.trim()}`] : []));
+  const spoken = readFileSync(path.join(root, 'e2e/languages.spec.ts'), 'utf8').split('\n');
+  direct.push(...spoken.flatMap((line, at) => (plain.test(line) ? [`e2e/languages.spec.ts:${at + 1}: ${line.trim()}`] : [])));
   assert.deepEqual(direct, [], 'the plain address opened by a test: open the list with openList(page), or with listQuery() in the address');
   assert.ok(lines.filter((line) => line.includes('await openList(page')).length > 20, 'the tests that open the list are found');
+  assert.ok(spoken.filter((line) => line.includes('await openList(page')).length > 10, 'the tests of the languages that open the list are found');
+  // The control: each form is caught.
+  for (const line of ['await openGrid(page);', 'await page.goto(basePath);', "await sent.goto(basePath + '?find=x');", 'await page.goto(`${basePath}?lang=${other}`);']) assert.match(line, plain);
+  for (const line of ['await page.goto(basePath + listQuery());', 'await page.goto(`${basePath}credits/?lang=${other}`);', 'await openList(page);']) assert.doesNotMatch(line, plain);
 });
 
 test("a site's package.json and its links to the kit", () => {

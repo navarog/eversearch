@@ -33,6 +33,7 @@ import {
   basePath,
   cardById,
   cardPath,
+  cardTranslations,
   countAt,
   cutOff,
   expect,
@@ -458,6 +459,75 @@ if (VISITS !== '') {
         expect(watch.counted.map((request) => request.url)).toEqual(load().map(sentAs));
         for (const request of watch.counted) expect([request.body, request.headers.referer, request.headers.cookie]).toEqual([null, undefined, undefined]);
       });
+    });
+
+    test('the count learns nothing of the language: not the one a visit begins in or is offered, not a press on the line of a first visit, not the note under a card, the text of the first language or a correction', async ({ page, watch }) => {
+      test.skip(game.languages.length < 2, 'the game has one language');
+      const others = game.languages.slice(1);
+      // A browser that asks for another language of the site: one the site begins a visit in, where it has one.
+      const other = others.find((code) => game.languageSettings?.[code]?.fromBrowser === true) ?? others[0]!;
+      await page.addInitScript((asked) => {
+        Object.defineProperty(Navigator.prototype, 'languages', { get: () => asked });
+        // A correction opens a new tab: its address is kept here, in place of the tab.
+        (window as unknown as { kitOpened: string[] }).kitOpened = [];
+        window.open = (address?: string | URL) => {
+          (window as unknown as { kitOpened: string[] }).kitOpened.push(String(address));
+          return null;
+        };
+      }, [other]);
+      await open(page);
+      await expectCounted(page, watch, load());
+      // The line of the first visit is there, and each of its buttons is pressed in a visit of its own.
+      const line = page.locator('[data-first-visit]');
+      await expect(line).toHaveCount(1);
+      const buttons = await line.locator('button').count();
+      const expected = [...load()];
+      for (let at = 0; at < buttons; at++) {
+        if (at > 0) {
+          // A new visit: what the browser kept is put away, and the page load is counted as every page load is.
+          await page.evaluate(() => localStorage.clear());
+          await open(page);
+          expected.push(...load());
+          await expect(line).toHaveCount(1);
+        }
+        await line.locator('button').nth(at).click();
+        await expect(line).toHaveCount(0);
+      }
+      // The note under a card whose texts are not all the printed edition's, where the site takes the kit's:
+      // opened, the first language's text shown, and a correction pressed.
+      const printed: readonly string[] = game.note?.printed ?? [];
+      const noted = others
+        .flatMap((code) => Object.entries(cardTranslations(code) as unknown as Readonly<Record<string, Readonly<Record<string, unknown>>>>).map(([id, own]) => ({ code, id, own })))
+        .find(({ own }) => Object.keys(own).some((field) => field !== '$from' && !printed.includes(((own.$from ?? {}) as Readonly<Record<string, string>>)[field] ?? '')));
+      if (game.note !== undefined && noted) {
+        await page.goto(`${LIVE}${cardPath(noted.id)}?lang=${noted.code}`);
+        await expect(page.locator(`.kit-page[data-card-texts="${noted.code}"]`)).toHaveCount(1);
+        expected.push(...load('card'));
+        const note = page.locator('dialog.kit-dialog [data-note]');
+        await expect(note).toHaveCount(1);
+        await note.locator('.kit-note__button').click();
+        await expect(note.locator('.kit-note__panel')).toBeVisible();
+        const toggle = note.locator('[data-note-original]');
+        await toggle.click();
+        await expect(toggle).toHaveAttribute('data-note-original', 'shown');
+        if (game.note.corrections) {
+          await note.locator('[data-note-correct]').first().click();
+          // The control: the press did put an address together, with the language and the text in it.
+          const opened = await page.evaluate(() => (window as unknown as { kitOpened: string[] }).kitOpened);
+          expect(opened.length).toBe(1);
+          expect(new URL(opened[0]!).searchParams.get('language')).toBe(noted.code);
+        }
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('dialog.kit-dialog')).toHaveCount(0);
+      }
+      // The counter has what the page loads sent, letter for letter, and no more: no field for a language, no text of a card.
+      await expectCounted(page, watch, expected);
+      expect(watch.counted.map((request) => request.url)).toEqual(expected.map(sentAs));
+      for (const request of watch.counted) {
+        expect([request.body, request.headers.referer, request.headers.cookie]).toEqual([null, undefined, undefined]);
+        expect(wholeOf(request)).not.toMatch(/lang=|issues|translation/);
+      }
     });
 
     const fails: [how: 'refused' | 429 | 500 | 'hanging', errors: number][] = [

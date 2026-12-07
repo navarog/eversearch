@@ -1495,6 +1495,47 @@ test('an address is read in the language it names, with a search text and no lan
   assert.equal(unknown.url(), '/fixture/?lang=xx&kind=toy', 'and the address is left as it came');
 });
 
+test('the store says whether the visitor has picked a language: kept from an earlier visit, picked in this page load, or carried by the address', () => {
+  // A first visit: nothing picked, whatever the browser asks for and whatever the address names.
+  for (const [url, asks] of [['/fixture/', ['qaa']], ['/fixture/', ['qab', 'en']], ['/fixture/', ['en']], ['/fixture/?lang=qab', ['qaa']], ['/fixture/?find=drum', ['qaa']]] as const) {
+    assert.equal(createStore(spokenGame, visit(url, asks).win).languageChosen(), false, `${url} ${asks.join()}`);
+  }
+  // A pick that was kept is one on every address: the list, a link in another language, a link with a search text.
+  for (const url of ['/fixture/', '/fixture/?lang=qab', '/fixture/?find=drum']) {
+    assert.equal(createStore(spokenGame, visit(url, ['qaa'], new Map([[LANGUAGE_KEY, 'qab']])).win).languageChosen(), true, url);
+  }
+  // The first language is a pick like any other.
+  assert.equal(createStore(spokenGame, visit('/fixture/', ['qaa'], new Map([[LANGUAGE_KEY, 'en']])).win).languageChosen(), true);
+  // Picked in this page load: the language the visit began in ("Keep"), the first, or another.
+  for (const pick of ['qaa', 'en', 'qab']) {
+    const store = createStore(spokenGame, visit('/fixture/', ['qaa']).win);
+    const told: boolean[] = [];
+    store.subscribe(() => told.push(store.languageChosen()));
+    store.setLanguage(pick);
+    assert.equal(store.languageChosen(), true, pick);
+    assert.deepEqual(told, [true], 'and whoever listens is told');
+  }
+  // While the question about Google Analytics stands nothing is kept: a pick is one for this page load,
+  const asking = visit('/fixture/', ['qab', 'en']);
+  const unanswered = createStore(spokenCounting, asking.win);
+  assert.equal(unanswered.languageChosen(), false);
+  unanswered.setLanguage('qab');
+  assert.equal(unanswered.languageChosen(), true);
+  assert.equal(asking.win.localStorage.getItem(LANGUAGE_KEY), null);
+  assert.equal(asking.url(), '/fixture/?lang=qab');
+  // and after a reload where the address carries it. The first language is carried by no address: its pick is asked again.
+  assert.equal(createStore(spokenCounting, fakeWindow('/fixture/?lang=qab', { entries: [{ url: '/fixture/?lang=qab', state: { kitPicked: 'qab' } }], at: 0, storage: new Map(), local: new Map(), asks: ['qab', 'en'] }).win).languageChosen(), true);
+  assert.equal(createStore(spokenCounting, visit('/fixture/', ['qab', 'en']).win).languageChosen(), false);
+  // A pick kept before the question was asked again is read once the question is answered.
+  const again = visit('/fixture/', ['qab', 'en'], new Map([[LANGUAGE_KEY, 'qaa']]));
+  const waiting = createStore(spokenCounting, again.win);
+  assert.equal(waiting.languageChosen(), false);
+  again.win.localStorage.setItem('kit:/fixture/:consent', 'denied');
+  waiting.answered();
+  assert.equal(waiting.languageChosen(), true);
+  assert.equal(waiting.language(), 'qaa');
+});
+
 test('a game in one language reads no language, writes none, and leaves an address that names one alone', () => {
   const fake = visit('/fixture/?lang=en&kind=toy', ['qaa']);
   const store = createStore(fixtureGame, fake.win);

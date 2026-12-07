@@ -35,7 +35,8 @@ src/kit/        the kit: shared code. NEVER edit it in a site (rule 2).
   core/         pure logic, no React, runs in Node as it is: fields, search, filters, URL, checks, pages
   app/          the app: store (address ↔ state), theme, consent, the shell
   ui/           components: grid, filters, card parts, dialog, credits, footer
-  i18n/en.ts    every text the kit shows, in English (count.ts: what a site with a count address says of it)
+  i18n/en.ts    every text the kit shows, in English (count.ts: what a site with a count address says of it;
+                note.ts and visit.ts: the note under a card and the line of a first visit, in a site in more than one language)
   styles/kit.css
 src/game/       THE GAME: the only source folder a site edits
   config.ts     site names, base path, fields, filters, sorts, sections, icons, texts, test fixtures
@@ -363,6 +364,24 @@ languageSettings: {
 `fromBrowser` is for a language whose texts someone who reads it stands behind (a printed edition, a
 reader): a page that turns into a language by itself should be right in it.
 
+**What a first visit says.** Where the browser asks for another language of the site than its first, and
+the visitor has picked none yet, the page says so in one line under the search box:
+
+- a visit the site began in that language by itself (`fromBrowser`) is in it, and the line says "Shown in
+  <language>, the language of your browser." in that language, with two buttons: the first language by its
+  own name, and "Keep <language>";
+- for any other language of the site the page stays in the first language, and the line offers the
+  language: "This site is also in <language>.", with one button that has the language's own name. The
+  sentence is in the language it offers where the site has worded `visit.offer` in that language's table,
+  and in the first language otherwise; it says which by its `lang`.
+
+A press on a button is a pick like one made in the choice of languages: it is kept in the browser, or
+rides in the address while the question about Google Analytics is not answered. The line goes once the
+visitor has picked, there or in the header. It is not shown on an address that names a language, nor to
+a browser that asks for the first language or for none of the site's. Its texts are `visit.shown`,
+`visit.keep` and `visit.offer` (`src/kit/i18n/visit.ts`); a site may word each anew. A site in one
+language is built without the line and its words.
+
 **The choice of languages** stands in the header, beside the theme: a button that names the language in
 use, and a list that opens from it. The list has a box to type in (it looks through each language's own
 name, its name in the first language and its code), the visitor's languages first (the one in use, the
@@ -423,16 +442,89 @@ words of the site's own choosing:
 { "ny-001": { "name": "…", "text": "…", "$from": { "name": "printed", "text": "machine" } } }
 ```
 
-The kit shows none of it. It hands it to the site's part `note` (see "put parts of the site's own into the
-page"), which stands in a card's details right under the card while the page is in another language than
-the first: there the site says, in its own words and with its own mark, which texts are a translation and
-whose, and may offer the first language's text in place and point at the texts it speaks of.
+The kit hands it to the site's part `note` (see "put parts of the site's own into the page"), which stands
+in a card's details right under the card while the page is in another language than the first. The kit
+has a note for that place, which a site takes as it is: see "say which of a card's texts are not the
+printed edition's", below. A site that takes no such part shows nothing of it.
 
 **Fonts.** The kit sets `lang` on the page and on each text that is in another language than the page, and
 a browser picks its fallback font for Chinese, Japanese and Korean by that. Which fonts the site serves for
 which script is the site's `theme.css` (`@font-face` with `unicode-range`); a script none of them has is
 drawn in a font of the device. The browser tests look at every language that has texts of its own on a
 320 px screen: nothing wider than the window, no control with a word cut off.
+
+### say which of a card's texts are not the printed edition's
+A site in more than one language says of each text of a card what it is from (`"$from"` in the language's
+file of card texts: "add a language"). The kit has a note that tells the visitor, as a part the site takes
+as it is:
+
+```tsx
+// src/game/parts.tsx
+import type { Parts } from '../kit/app/context.tsx';
+import { TextsNote } from '../kit/ui/Note.tsx';
+
+export const parts: Parts = { note: TextsNote };
+```
+
+```ts
+// src/game/config.ts
+note: {
+  printed: ['printed'],                                  // the words of "$from" that mean the printed edition
+  corrections: { repository: '<owner>/<repository>' },   // where a better wording is suggested; left out: no button
+},
+marks: { note: 'info' },                                 // one of the site's icons as the mark; left out: the letter i
+texts: {
+  en: {
+    'note.from.machine': 'machine translation',          // what a row says of each other word of "$from"
+    'field.name': 'Name',                                // the label of each text a language's file has
+    'field.text': 'Card text',
+  },
+},
+```
+
+What a source is called (`machine`, `printed`, a list that players keep) is the site's own word, with the
+site's own sentence for it. `test:data` asks a site that names `note` for both kinds of text: a
+`note.from.<word>` in the first language for every word of `"$from"` that is not in `printed`, and a
+`field.<field>` for every text the files have.
+
+- **One mark under the card, and no banner.** A card whose shown texts are not all from a word of
+  `printed` has the mark, at the end of a line of its own under the card: 28 px, in a place of 44 px for a
+  finger. A card whose texts are all the printed edition's has none; neither has a card the language's
+  file does not have, nor any card in the first language.
+- **The panel** has one row for each text that is not the printed edition's (a text the file says nothing
+  of is one): the text's label, what the site says it is from (`note.from` where the file says nothing),
+  and a button to suggest a better wording of that text. Then one sentence (`note.sentence`), and where
+  the card has printed texts as well, that the others are those (`note.printed`). While the panel is open
+  the texts it names are tinted on the card (`[data-marked]`).
+- **"Show the <first language> text"** swaps the named texts for the first language's, in place, each
+  saying so (`lang`, `dir`); the printed ones stay. The same button swaps them back. What was asked of
+  one card is not asked of the next.
+- **It opens** under a mouse (and stays a moment after the mouse has left), on focus from the keyboard,
+  and is pinned by a click or a tap. Esc closes the note and not the card, with the focus kept on the
+  mark; so do a press anywhere else, the focus leaving, and the mark again. The mark is described by the
+  panel's words, so a screen reader reads them with it.
+- **Where the panel stands.** Over what stands under the card where the window has the room below the
+  mark: nothing moves. Where it has not, in the page under the mark: the card's details grow by it and
+  scroll to it. It never lies over a text of the card. The note says which on its root
+  (`data-note="closed"`, `"over"` or `"in"`).
+- **A correction is a button, never a link.** Its press puts the address of a new issue of the site's
+  repository together and opens it in a new tab (`noopener`):
+  `https://github.com/<owner>/<repository>/issues/new?template=translation.yml&title=…&language=…&card=…&field=…&current=…`.
+  No element of the page holds that address, and the page itself sends nothing. `language` is the
+  language's code, `card` the card's id, `field` the text's label in the first language and `current`
+  the text as it is shown; `current` is left out where the address would not stay under 2,000
+  characters with it. The title is the language's code and the card's name in the first language. The
+  fields are filled where the repository has an issue form of that name
+  (`.github/ISSUE_TEMPLATE/translation.yml`, or the file `corrections.template` names) whose fields have
+  those four `id`s; the form is the site's own file, and the kit writes none. A site that names no
+  repository has no such button.
+
+The kit's words for the note are `note.label`, `note.row`, `note.from`, `note.sentence`, `note.printed`,
+`note.original.show`, `note.original.hide`, `note.correct` and `note.correct.for`
+(`src/kit/i18n/note.ts`); a site may word each anew, in every language. A site in one language is built
+without the note, its words and its rules, also where its `parts.tsx` names the note already: there is
+no page it could stand on. A site that wants another note writes the part itself ("put parts of the
+site's own into the page" has what the part is given).
 
 ### count visits without cookies
 A site may have its visits counted at [GoatCounter](https://www.goatcounter.com), which sets no cookie and
@@ -679,22 +771,12 @@ site's folder. On a domain of its own (`basePath: '/'`) the site's file is the o
 is the file.
 
 ```tsx
-import type { CardPartProps, ListPartProps, NotePartProps, Parts } from '../kit/app/context.tsx';
+import type { CardPartProps, ListPartProps, Parts } from '../kit/app/context.tsx';
+import { TextsNote } from '../kit/ui/Note.tsx';
 import { Notice } from '../kit/ui/Parts.tsx';
 
 function Closest({ view, change }: ListPartProps) {
   return <button onClick={() => change({ ...view, q: 'lantern' })}>Did you mean “lantern”?</button>;
-}
-
-function TextsNote({ texts, inOriginal, showOriginal }: NotePartProps) {
-  const machine = texts.filter((text) => text.from === 'machine').map((text) => text.field);
-  if (machine.length === 0) return null;
-  return (
-    <p>
-      A machine translated this card's text.{' '}
-      <button onClick={() => showOriginal(inOriginal.length > 0 ? [] : machine)}>Show the English text</button>
-    </p>
-  );
 }
 
 export const parts: Parts = {
@@ -722,8 +804,10 @@ way a click on a filter does: the list, the address and Back follow. Type them w
 data-part="<place>">`) and keeps it there; a part brings its own styles in `theme.css`.
 
 The part `note` is for a site in more than one language: the place to say where a card's texts are from.
-The kit has no words and no mark for it; both are the site's (a word of its texts, one of its icons with
-`<Icon token="…" />` from `src/kit/ui/CardParts.tsx`). It is given:
+The kit has a part for it, `TextsNote` ("say which of a card's texts are not the printed edition's"). A
+site that writes its own (`NotePartProps` of `src/kit/app/context.tsx`) brings its words and its mark
+(a word of its texts, one of its icons with `<Icon token="…" />` from `src/kit/ui/CardParts.tsx`). The
+part is given:
 
 | Prop | What it is |
 |---|---|
@@ -733,7 +817,8 @@ The kit has no words and no mark for it; both are the site's (a word of its text
 | `inOriginal`, `showOriginal(fields)` | the texts shown in the first language for now, and the way to ask for it: those texts of the card are shown in the first language, in place, each saying so (`lang`, `dir`); `showOriginal([])` shows the language again |
 | `marked`, `mark(fields)` | the texts that are tinted for now, and the way to tint them, so the eye finds what the note speaks of (`[data-marked]` on the text; the tint is the kit's, a site may restyle it) |
 
-What was asked of one card is not asked of the next. A part that returns nothing leaves its place empty.
+What was asked of one card is not asked of the next, nor of the same card once the visitor has stepped to
+another and back. A part that returns nothing leaves its place empty.
 
 A part may come after the first draw and may change height later. The kit keeps the visitor's place as a
 distance into the list, so after Back, Forward or a reload the same cards are on screen wherever the list
@@ -1165,11 +1250,11 @@ the entry for the moment the tag looks at it ("count visits with Google Analytic
 address would put its list into it and tell the kit, and the kit would then hold a view without the search
 text. The browser test with the stand-in for the tag fails on such a rule, at the step after the return.
 
-Not for a game with `sections` (the first section is the plain address, and every section has its own) and
-not for a site in more than one language (`e2e/languages.spec.ts` is about the plain address); `test:data`
-says so. And not read by `npm run measure` and `npm run visual:diff`: they open the plain address, so on
-such a site they measure and compare the list a first visit shows, and ask the search and the filter of
-the fixtures of that list.
+Not for a game with `sections` (the first section is the plain address, and every section has its own);
+`test:data` says so. A site in more than one language may name the address: the tests of the languages
+open the list by it as the others do. And not read by `npm run measure` and `npm run visual:diff`: they
+open the plain address, so on such a site they measure and compare the list a first visit shows, and ask
+the search and the filter of the fixtures of that list.
 
 For the site's own specs, `e2e/fixtures.ts` has both doors. `openGrid(page)` opens the plain address, which
 is where the site's rule for a first visit is tested. `openList(page)` opens the whole list, and
@@ -1202,8 +1287,8 @@ none). `listed`, `filters` and `sorts` are about that list.
   public npm registry; `KIT_WORKERS` is read; every browser context the kit's own browser tests open has
   Google's hosts cut off (rule 10); the kit's tools that open the built site in a browser cut off the hosts
   a visit could be counted at; the service worker takes no request but a `GET` for a file of the site, so
-  a count goes out as the page sends it; the inherited browser tests open the list through `openList` and
-  `listQuery`, never the plain address by themselves.
+  a count goes out as the page sends it; the inherited browser tests, those of the languages too, open the
+  list through `openList` and `listQuery`, never the plain address by themselves.
 - `test/workflow.test.mjs`: every workflow of the site hands the site over and puts it out only on the answer
   of `scripts/publish.mjs`; a site with no workflow passes.
 - `test/docs.test.mjs`: "port an existing card face" above names what `kit.css` hands down to a card.
@@ -1215,8 +1300,11 @@ none). `listed`, `filters` and `sorts` are about that list.
   that still leads to every list), the names a parameter may not have, sorting, URL round trips (a range from
   the address is cut to what the cards hold; the search text as `find`, and an address that still says `q`),
   the language of a page (read from the address, written where the address needs it, a pick that is kept or
-  rides in the address, Back and Forward, what a browser asks for and what a site begins a visit in, the
-  direction of a language, numbers and dates), the history behaviour of the store and the place it keeps per
+  rides in the address, Back and Forward, what a browser asks for and what a site begins a visit in, whether
+  the visitor has picked, the direction of a language, numbers and dates), the note on a card's texts (which
+  texts it names, the address of a correction and where the shown text is left out of it, what the config
+  check asks of a site that takes the note), the stand-ins a site in one language is built from, the history
+  behaviour of the store and the place it keeps per
   history entry (also over a reload, as a
   distance into the list, above the list's start, at the foot of the page, as the visitor saw it, and while
   the list still moves), what the tag of a site with Google Analytics is told and never hears (the address without the view,
@@ -1295,7 +1383,9 @@ none). `listed`, `filters` and `sorts` are about that list.
   not keep without the count; nothing of the address, the title or the page a visitor came from but that
   page's host, and of a page of the site itself what the kit's own links tell a new tab (the site's host
   from an address with a view, nothing from the credits); nothing from a search, a filter, a card, Back
-  and Forward, a language or an answer to the question; a counter that refuses, fails or does not answer;
+  and Forward, a language or an answer to the question; nothing of the language a visit begins in or is
+  offered, of a press on the line of a first visit, of the note under a card, of the first language's
+  text or of a correction; a counter that refuses, fails or does not answer;
   a hidden page; a frame; a browser that is not automated; a copy under another host name and a local
   build; a request still on its way when its browser closes; what the footer says, on a 320 px
   screen and in every language, and what the question says and how it stands on a first visit where the
@@ -1313,7 +1403,14 @@ none). `listed`, `filters` and `sorts` are about that list.
   language. A language written from right to left, where the site has one: the page laid out from the right,
   the cards as they are printed with their labels and the kit's line under a picture running the way their
   letters are written, the arrows, and the lines of the credits that are written from the left with their
-  last sign at their end. What a card says of its texts, and the place of the site's note. Every language
+  last sign at their end. What a card says of its texts, and the place of the site's note. The kit's note,
+  in a site that takes it: one mark and no banner, its rows and sentences, no mark for a card printed
+  throughout, the tint, the first language's text in place, by keyboard and mouse and by touch, where the
+  panel stands, a correction as a button whose address no element holds, a site without a repository, and
+  the mark and its buttons hit at their middle on a first visit. The line of a first visit: for a language
+  a visit begins in and for one that is offered, its buttons, when there is none, on a 320 px screen, with
+  the question unanswered. What the built script and style sheet hold of the two: nothing in a site in one
+  language. Every language
   that has texts of its own, at most eight of them: nothing wider than a 320 px screen, no control out of
   the window, no word of one cut off, and every card fits its place in the grid. In a site that counts
   visits, on a first visit: the choice of languages is hit at its middle and works at the width of the

@@ -76,6 +76,8 @@ export interface PlaceStore {
   languageCame(): LanguageCame;
   /** The language of the site that the browser asks for first; undefined when it asks for none the site has. */
   browserLanguage(): string | undefined;
+  /** Whether the visitor has picked a language: in this page load, or on an earlier visit and it was kept. */
+  languageChosen(): boolean;
   /**
    * The visitor picks a language. The page is in it from now on, on every history entry; the address
    * of the current entry is rewritten (Back does not undo a pick); and the pick is kept in the
@@ -617,6 +619,7 @@ export function createStore(
     language: () => shown,
     languageCame: () => came,
     browserLanguage: () => (many ? browserLanguage(game, wanted()) : undefined),
+    languageChosen: () => came === 'choice' || home.came === 'choice',
     setLanguage(language) {
       if (!many || !game.languages.includes(language)) return;
       flush();

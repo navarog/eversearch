@@ -1,0 +1,166 @@
+/*
+ * For a site in more than one language (`languages` in the config): the note under a card whose
+ * texts are not all the printed edition's, and the line of a first visit. The build adds these
+ * rules to the kit's style sheet in such a site, and in no other (vite.config.ts).
+ */
+@layer kit {
+  /* -------------------------------------------------------------- note */
+
+  /* The note under a card whose texts are not all the printed edition's (ui/Note.tsx): one mark at
+     the end of a line of its own, and its panel. */
+  .kit-note {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-block-start: 8px;
+    font-size: 0.875rem;
+    line-height: 1.4;
+  }
+
+  /* A finger's size around a mark of 28 px. The rest of the button is clear and takes no room. */
+  .kit-note__button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .kit-note__mark {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    color: var(--kit-ink-soft);
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .kit-note__mark .kit-icon {
+    width: 22px;
+    height: 22px;
+    margin: 0;
+  }
+
+  /* A site that names no icon for the mark: the letter in a ring. */
+  .kit-note__mark--letter {
+    border: 1.5px solid currentColor;
+  }
+
+  .kit-note__button:hover .kit-note__mark,
+  .kit-note__button[aria-expanded='true'] .kit-note__mark {
+    color: var(--kit-accent);
+  }
+
+  .kit-note__button:focus-visible {
+    outline: none;
+  }
+
+  .kit-note__button:focus-visible .kit-note__mark {
+    outline: 3px solid var(--kit-focus);
+    outline-offset: 2px;
+  }
+
+  /* The panel is always in the page, and hidden while the note is closed: the button is described
+     by it. Closed, and open over what stands under the card, it lies where the script says (the
+     distance from the window's top, the distance of its far edge from the window's, the width of
+     the note's line), and takes no room. */
+  .kit-note__panel {
+    position: fixed;
+    inset-block: var(--kit-note-top, 0) auto;
+    inset-inline: auto var(--kit-note-end, 0);
+    z-index: 2;
+    width: min(380px, var(--kit-note-width, 380px), calc(100vw - 16px));
+    padding: 10px 12px;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-raised);
+    color: var(--kit-ink);
+    box-shadow: var(--kit-shadow);
+    visibility: hidden;
+  }
+
+  .kit-note:not([data-note='closed']) .kit-note__panel {
+    visibility: visible;
+  }
+
+  /* Where the window has no room under the mark, the open panel stands in the page under it. */
+  .kit-note[data-note='in'] .kit-note__panel {
+    position: static;
+    width: 100%;
+    margin-block-start: 12px;
+  }
+
+  .kit-note__panel p {
+    margin: 0 0 6px;
+  }
+
+  .kit-note__title {
+    font-weight: 700;
+  }
+
+  .kit-note__rest {
+    color: var(--kit-ink-soft);
+  }
+
+  .kit-note__rows {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .kit-note__rows li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 12px;
+    border-block-end: 1px solid var(--kit-line);
+  }
+
+  .kit-note__action {
+    min-height: 32px;
+    padding: 4px 0;
+    border: 0;
+    background: none;
+    color: var(--kit-accent);
+    text-align: start;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+  }
+
+  /* ------------------------------------------------------- first visit */
+
+  /* The line of a first visit where the browser asks for another language of the site
+     (ui/FirstVisit.tsx): one line under the search, with a finger's height for its buttons. */
+  .kit-visit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 6px 0 4px;
+    color: var(--kit-ink);
+    font-size: 0.95rem;
+  }
+
+  .kit-visit p {
+    margin: 0;
+  }
+
+  .kit-visit__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .kit-visit .kit-button {
+    min-height: 44px;
+  }
+}

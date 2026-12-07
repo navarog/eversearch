@@ -21,3 +21,13 @@ declare const KIT_GROUND: boolean;
  * components in `src/kit/ui/`: nothing that the unit tests run in Node reads it.
  */
 declare const KIT_COUNT: boolean;
+
+/**
+ * Whether the site is in more than one language (`languages` in the config): set by the build, in
+ * `vite.config.ts`. Where it is false, what follows it in a condition is cut out of the script, so
+ * a site in one language is sent nothing of the note under a card or of the line a first visit
+ * shows where the browser asks for another language of the site. Such a site is not built from
+ * their modules either (`src/kit/core/onelanguage.ts`). Only for `src/kit/main.tsx` and the
+ * components in `src/kit/ui/`.
+ */
+declare const KIT_MANY: boolean;
