@@ -245,7 +245,10 @@ test('the sums of the record are counted from its values, and where copies are s
   assert.deepEqual(record.boxes.filter((box) => box.copies).map((box) => [box.box, box.copies.sum]), [['pearlbrook', 20], ['newleaf', 59], ['extra-extra', 15]]);
   // The page says it of a box that has the sum, and of no other (Site.tsx), in the record's numbers.
   const page = text('src/game/Site.tsx');
-  assert.ok(page.includes("{box.copies ? <span data-players-adds> {t('es.players.adds', { sum: box.copies.sum, counted: box.copies.counted })}</span> : null}"), 'Site.tsx says the sum where the record has it');
+  assert.ok(
+    page.includes("{box.copies ? (\n              <span data-players-adds>\n                {t('es.gap')}\n                {say('es.players.adds', { sum: box.copies.sum, counted: apart(t, box.copies.counted) })}\n              </span>\n            ) : null}"),
+    'Site.tsx says the sum where the record has it',
+  );
   const texts = game.texts.en;
   assert.match(texts['es.players.adds'], /add up to \{sum\}, as many cards as the publisher's rulebook counts for the box \(\{counted\}\)\./);
   // A box of which the lists agree on a part of the cards alone is named with both numbers of the
@@ -255,15 +258,15 @@ test('the sums of the record are counted from its values, and where copies are s
   assert.equal(texts['es.players.box.part'], '{cards} of the {entries} cards of {box}');
   assert.equal(texts['es.players.box.of'], '{cards} of its {entries} cards');
   assert.ok(
-    page.includes("box.cards < box.entries ? t('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);"),
+    page.includes("box.cards < box.entries ? say('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);"),
     'Site.tsx names a box with both numbers where a part of it has values',
   );
-  assert.ok(page.includes('const boxes = PLAYERS_BOXES.map(playersBox);'), 'the credits page names the boxes that way');
+  assert.ok(page.includes('const boxes = PLAYERS_BOXES.map((box) => playersBox(said, box));'), 'the credits page names the boxes that way');
   assert.equal(page.split('t(`value.box.${box.box}`)').length - 1, 3, 'Site.tsx: a box of these values by its name alone, outside that rule and the head of its own line');
   // The note on what is missing names no box: it counts the cards and leaves the boxes to the credits page.
   assert.doesNotMatch(texts['es.missing.players'], /\{boxes\}/);
   assert.ok(
-    page.includes("{box.cards < box.entries ? <span data-players-part>, {t('es.players.box.of', { cards: box.cards, entries: box.entries })}</span> : null}"),
+    page.includes("{box.cards < box.entries ? (\n              <span data-players-part>\n                {t('es.list')}\n                {say('es.players.box.of', { cards: box.cards, entries: box.entries })}\n              </span>\n            ) : null}"),
     'the line of such a box on the credits page says both numbers',
   );
   for (const key of Object.keys(texts).filter((name) => name.startsWith('es.players.') || name === 'es.missing.players')) {
@@ -283,7 +286,9 @@ test('the mark is the owner\'s words, and no value is shown without it', () => {
     'the mark under an opened card is the link to the credits page, with the asterisk of the list before its words',
   );
   assert.ok(face.includes("<Marked words={t('es.players.mark')} />"), 'the colour in a card of the list has the mark');
-  assert.ok(face.includes("aria-label={`${t('card.points')}: ${players.points.is}, ${t('es.players.mark')}`}"), 'the points in a card of the list say the mark');
+  assert.ok(face.includes("aria-label={`${t('es.labelled', { label: t('card.points') })}${players.points.is}${t('es.list')}${t('es.players.mark')}`}"), 'the points in a card of the list say the mark');
+  // In English that reads "Points: 3, from players' card lists (two agree)": the marks between the words are the table's.
+  assert.deepEqual([game.texts.en['es.labelled'], game.texts.en['es.list']], ['{label}: ', ', ']);
   // The asterisk shows nothing under a pointer: the link that opens a card lies over the whole of it,
   // so a `title` on the asterisk would be words that nobody is shown.
   assert.doesNotMatch(face, /data-players-mark[^>]*\btitle=|\btitle=[^>]*data-players-mark/, 'CardFace.tsx: a title on the asterisk');

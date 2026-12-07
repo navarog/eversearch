@@ -29,6 +29,7 @@
     "printed:pull": "node src/game/import-printed.mjs",
     "players:pull": "node src/game/import-players.mjs",
     "drawn:make": "node src/game/make-drawn.mjs",
+    "test:languages": "node test/languages-copy.mjs",
     "preview:image": "node scripts/preview-image.mjs",
     "measure": "node scripts/measure.mjs",
     "kit:check": "node scripts/kit.mjs check",

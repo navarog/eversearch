@@ -2,16 +2,19 @@
 // another language translates the table and nothing else. This checks the
 // table against the code both ways, and looks for words written straight into
 // a component. What the page says of a count without cookies is a table beside
-// it (src/kit/i18n/count.ts), which only a site with such a count is sent; it
-// is read here as a part of the one table.
+// it (src/kit/i18n/count.ts), which only a site with such a count is sent. The
+// note under a card and the line of a first visit have two more
+// (src/kit/i18n/note.ts, visit.ts), which only a site in more than one language
+// is sent. All are read here as parts of the one table.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { root } from '../scripts/lib/game.mjs';
 
-const TABLES = ['src/kit/i18n/en.ts', 'src/kit/i18n/count.ts'];
-const en = { ...(await import(path.join(root, TABLES[0]))).en, ...(await import(path.join(root, TABLES[1]))).count };
+const TABLES = ['src/kit/i18n/en.ts', 'src/kit/i18n/count.ts', 'src/kit/i18n/note.ts', 'src/kit/i18n/visit.ts'];
+const tables = await Promise.all(TABLES.map((file) => import(path.join(root, file))));
+const en = { ...tables[0].en, ...tables[1].count, ...tables[2].note, ...tables[3].visit };
 
 function sources(folder) {
   return readdirSync(path.join(root, folder)).flatMap((name) => {
@@ -31,7 +34,7 @@ test('every text of the table is used by the kit', () => {
     const base = key.replace(/\.(zero|one|two|few|many|other)$/, '');
     return !literal.has(key) && !literal.has(base) && !families.some((family) => key.startsWith(family));
   });
-  assert.deepEqual(unused, [], 'texts in src/kit/i18n/en.ts and count.ts that nothing shows');
+  assert.deepEqual(unused, [], 'texts in src/kit/i18n/en.ts, count.ts, note.ts and visit.ts that nothing shows');
 });
 
 test('every text the kit asks for by name is in the table', () => {

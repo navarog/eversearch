@@ -13,14 +13,16 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
-  `theme.test.mjs`, `players.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
-  `kind-order.spec.ts`, `players.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
-  `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
-  `NOTICE`.
+  `theme.test.mjs`, `players.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
+  `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`,
+  `players.spec.ts`, `second-language.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone),
+  `.github/ISSUE_TEMPLATE/translation.yml` (the form for a better wording of a card's text), this file,
+  `README.md` and `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
-  `frame:make`, `printed:pull`, `players:pull`, `art:make`):
+  `frame:make`, `printed:pull`, `players:pull`, `art:make`, `test:languages`):
   `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only, with two exceptions on the owner's word (ruled
   by the site's owner, 5 Dec 2026). The first: what is printed on the 48 base cards and the publisher's lists leave
@@ -213,10 +215,21 @@ down").
   that a style sheet draws, and `open-board` and `open-rim`, the sign OPEN in two layers). A sign is a
   drawing of several colours with an outline of its own, one file for a light ground and for a dark
   one, and it is shown as the file has it: `theme.css` gives it no other colour, and the same test
-  fails for a rule that does. The signs were measured from their pixels at 16, 24 and 48 px on the
-  site's grounds when they were drawn (how many pixels of each, and how much of its edge, stand out
-  3:1); no test of the repository holds that, so a changed drawing is measured again by whoever changes
-  it. A new sign is a drawing in `signs.mjs`, with its name in that script and in the config.
+  fails for a rule that does. Two more files of the folder are no drawing and no model's work: the
+  marks of a second language (`MARKS` in `make-signs.mjs`: `globe` for the choice of languages, `info`
+  for the note under a card), icons of the game-icons.net set by Lorc and by Delapouite, CC BY 3.0. The
+  files as they were fetched are in `data/icons/game-icons/` with the set's licence file, and
+  `data/icons/fetched.tsv` has the line of each fetch. `icons:make` writes each mark from its fetched
+  file, the shape as it is and the colour set to one grey, with its entry (the artist, the address it
+  was fetched from, the licence, what was changed), and stops for a file that is missing, has no line
+  of its fetch or is not the bytes of that line. On a page a mark has the colour of the words around it
+  (`ink` in the config). Another mark is another file of that set, or of a set as open, fetched and
+  logged the same way: never a drawing of this site's, by hand or by a model. `test/pictures.test.mjs`
+  holds the two to their fetched files, their entries, their credit on the credits page and `NOTICE`.
+  The signs were measured from their pixels at 16, 24 and 48 px on the site's grounds when they were
+  drawn (how many pixels of each, and how much of its edge, stand out 3:1); no test of the repository
+  holds that, so a changed drawing is measured again by whoever changes it. A new sign is a drawing in
+  `signs.mjs`, with its name in that script and in the config.
 - A card colour is a round mark of that colour beside its name (`.es-swatch`, and the chips of the colour
   filter). The six colours stand out 3:1 or more from a card and from a chip in both themes, held by the
   same test (the bands of the cards have darker colours of their own, under white text); on a chip that
@@ -277,11 +290,12 @@ down").
   whole, by up to 16 of 255. The test of the rim hides the rim's drawing, so it has the card
   painted anew before each picture. A limit there is coarse, and a place that
   fails is pictured again before it counts.
-- Beside the cards' art, the symbols and the drawings, the site has no picture: the three games, the
-  note on what is missing and a search that finds nothing are words. Only a critter or a construction
-  of Everdell's base game has a `picture`; `test/everdell.test.mjs` fails for another, and for a folder
-  of `public/` that is none of the four the site has, and `e2e/everdell.spec.ts` when a page asks for a
-  picture that is neither a symbol, a drawing nor the art of a framed card.
+- Beside the cards' art, the symbols, the two marks of a second language and the drawings, the site has
+  no picture: the three games, the note on what is missing and a search that finds nothing are words.
+  Only a critter or a construction of Everdell's base game has a `picture`; `test/everdell.test.mjs`
+  fails for another, and for a folder of `public/` that is none of the four the site has, and
+  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol, a drawing nor the art
+  of a framed card.
 
 ## The data: never by hand
 
@@ -957,4 +971,83 @@ the light page's colours and no trees ("What may be shown" above).
 
 ## A second language
 
-See README.md. The texts would have to come from the publisher's own translated material.
+The site is in one language, and `README.md` ("A second language") says what a change that adds one
+has to bring, what then appears, what is kept in the browser and how a correction is suggested. Keep
+it true. The texts would have to come from the publisher's own translated material: whether a text
+from anywhere else is shown under the note is the owner's to decide, and nobody decides it in the
+owner's place.
+
+- With one language in the list nothing of this is on a page: no choice of languages, no line of a
+  first visit, no mark under a card, nothing kept or read for a language, and no other language by an
+  address, by what a browser kept or by what a browser asks for. `test/languages.test.mjs` holds the
+  list, the table and the card texts to English, that no language has a setting, and that no file
+  the site is built from names a made-up language; `e2e/second-language.spec.ts` holds the built
+  site in a browser, and reads `dist/`. The kit builds a site in one language without the note, the
+  line and their rules (`docs/KIT.md`), so naming the note in `parts.tsx` costs such a site nothing.
+- What a second language brings is the kit's: `note: TextsNote` in `src/game/parts.tsx`, and in
+  `config.ts` `note` (the word `printed` for the printed edition, and this repository for
+  corrections) and `marks` (the two icons). English has no entry in `languageSettings`: the kit
+  writes its numbers and its days by the tag `en`, and a second language names its own settings there.
+  The form a correction opens is the site's own file, `.github/ISSUE_TEMPLATE/translation.yml`. The
+  kit's button names four of its fields by their `id` (`language`, `card`, `field`, `current`), and
+  `test/languages.test.mjs` holds the file to the address the kit builds: a field renamed in the form
+  would be left empty without a word from anyone. The form has no label and no assignee: the
+  repository may have neither.
+- The site's own parts beside the kit's page are not in the kit's tree, where a part is handed its
+  texts. `src/game/speak.ts` gives them a translator for each language, made as the kit makes its
+  own, and tells them when the language changes: it watches `<html lang>`, which the kit sets before
+  its first draw and with every pick. A site in one language watches nothing. The names of the cards
+  in a language come from its file of card texts, by the kit's own loader. In `Site.tsx` a part takes
+  its words from `useWords()`; in the kit's tree (`CardFace.tsx`, `PrintedCard.tsx`, `parts.tsx`)
+  from `useKit()`.
+- So no word, no number and no day is typed into a part, and `test/languages.test.mjs` reads the
+  four files for it. A list is joined by a text (`es.list`, `es.list.names`, `es.list.dot`), a label
+  ends as `es.labelled` says, two sentences stand `es.gap` apart. A sentence with a number is said
+  with `say` (in `Site.tsx`) or `written` and `byCount` of `speak.ts`, which write the number as the
+  language does; a day with `t.date`, by the language's tag. A value printed on a card is the card's
+  and keeps its digits. In English a visitor reads a day in two forms, and each stays as it is: a
+  day of the record with the day first ("3 December 2026": `fetchedDay` in `fetched.ts` names the
+  form, the credits and the note on what is missing show it), and the day a printed card was read
+  as the kit writes an English day, the month first ("December 5, 2026", in the sentence under each
+  card of the printed frame). `test/languages.test.mjs` and `e2e/cards.spec.ts` hold both; one form
+  for both changes words a visitor reads, and is the owner's to decide. The same test lists every
+  place of `src/game/` that names a language's tag or asks the browser for a language's rules, each
+  with why it may: `fetched.ts` for that English day; the import sorts the record's links by their
+  English names, once, for every visitor; "works with" sorts its cards by their names in the
+  language shown.
+- A value of the record is written in English whatever the page is in: the title of a document, an
+  address, a checksum, the name of a repository. On a page in another language it says so, in an
+  element of its own by `lang` and `dir` (`ofRecord`), inside a sentence by the two signs that set it
+  apart (`apart`). A text of a card that the site draws in an element of its own (the foil text, the
+  note, a cost, the heading of the publisher's list, the other names) says what it is through the
+  kit's `useCardText` (`Said` in `CardFace.tsx`), as the kit's parts do for the name and the text: the
+  note's tint and its button for the first language's text go by that. The frame of a card of the
+  base deck shows the words of the printed card, which the record has in English (the line of its
+  kind, its text, its flavour text, the printed name): each says so too, and a sign inside those
+  words whose name is a text of the table names the language of the page again (`ofPage`). The
+  entry's own text stands under the frame, in the language. A forest board has the entry's text on
+  its sheet, through `useCardText` like the others, and its heading is the text `frame.forest`: the
+  kind's words in the language the entry's name is in. What the board gives is read from the English
+  text (`frame/forest.ts`), so an entry in another language has its text in words on the board, and
+  the picture's words (`alt`) of a framed card are English. In the first language each of these adds
+  nothing to the page.
+- A link of the site's own carries the language where the address carries it (`inLanguage` in
+  `Site.tsx`, `listOf` in `CardFace.tsx`): the kit names the language in an address only where the
+  address would be read as another without it.
+- The style sheet names no left and no right for what stands in the header's row and above the list:
+  the round button, the room the choice of theme leaves for it and the games are placed by the
+  start and the end of the line (`inset-inline`, `margin-inline`). With a choice of languages in the
+  row the games stand at the beginning of their room (`.es-switch[data-languages]`); the room is
+  that of three names about as long as the English ones.
+- The site in more than one language is tried in a copy: `npm run test:languages`
+  (`test/languages-copy.mjs`). The script writes two made-up languages into a copy of the repository
+  (`qaa`, every word longer, which a visit begins in; `qab`, in Arabic letters from right to left,
+  which is offered), card texts from three made-up sources for two entries in three, and a made-up
+  count address; it builds the copy and runs `e2e/languages.spec.ts`, `e2e/count.spec.ts` and
+  `e2e/second-language.spec.ts` there, and fails on a test that is skipped though the copy has what
+  it needs (`MAY_SKIP` lists the others with why). The script changes `config.ts` and `data.ts` by
+  the lines it names: a line written another way stops it, and `test/languages.test.mjs` holds the
+  two it can. No real language's words go into it, and no file of `src/`, `data/` or `public/` reads
+  it. The workflow does not run it: a job that builds a second site is the owner's to add. Run it
+  after a change to the site's own parts, to what stands in the header's row or to a text, and
+  `-- --keep` leaves the copy to look at.

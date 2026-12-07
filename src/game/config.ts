@@ -217,7 +217,18 @@ export const game = defineGame({
     themeColor: { light: '#efe2c0', dark: '#16221a' },
     preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
   },
+  // One language. What a second one takes is in README.md, "A second language"; test/languages.test.mjs
+  // holds the list at one until a change adds a language with all of that.
   languages: ['en'],
+  // The marks of the two controls a second language brings: the globe on the choice of languages in the
+  // header, the i of the note under a card. A site in one language draws neither control.
+  marks: { language: 'globe', note: 'info' },
+  // The note under a card whose texts are not all the printed edition's (the kit's part, named in
+  // parts.tsx; docs/KIT.md, "say which of a card's texts are not the printed edition's"). `printed` is
+  // the word a file of card texts has for a text of the printed edition ("$from"). A better wording is
+  // suggested as an issue of the site's repository, through its form
+  // (.github/ISSUE_TEMPLATE/translation.yml): the page builds the address at the press and sends nothing.
+  note: { printed: ['printed'], corrections: { repository: 'navarog/eversearch' } },
   fields,
   filters: [
     // The switch shows one game at a time. The filter takes more than one so that the list of all three
@@ -242,10 +253,10 @@ export const game = defineGame({
     { id: 'box', by: [{ field: 'game' }, { field: 'box' }, { field: 'name' }] },
     { id: 'points', by: [{ field: 'points', dir: 'desc' }, { field: 'game' }, { field: 'name' }] },
   ],
-  // The signs: every file of public/icons/. Each is a drawing that an AI model wrote as code, all but
-  // the Nightweave after the look of the game's own symbol, which is the publisher's design;
-  // `npm run icons:make` writes the files (src/game/make-signs.mjs has the list, and a test holds the
-  // two lists together).
+  // The icons: every file of public/icons/. The signs are drawings that an AI model wrote as code, all
+  // but the Nightweave after the look of the game's own symbol, which is the publisher's design; the two
+  // marks at the end are icons that people made, taken from an open set. `npm run icons:make` writes the
+  // files (src/game/make-signs.mjs has the lists, and a test holds them together).
   icons: {
     // the symbols that stand in a text as a token, and the coin beside a card's points
     twig: { alt: 'twig' },
@@ -267,6 +278,10 @@ export const game = defineGame({
     'symbol-purple': { alt: 'Prosperity' },
     'open-board': { alt: 'sign OPEN' },
     'open-rim': { alt: 'rim of the sign OPEN' },
+    // the marks of two controls of a site in more than one language (`marks` above): two icons of the
+    // game-icons.net set, each by its artist, drawn in the colour of the words around them
+    globe: { alt: 'language', ink: true },
+    info: { alt: 'note', ink: true },
   },
   // Every card in a view has one height, so the tallest decides it. The browser test
   // "every card fits its place in the grid" fails when a card needs more than it gets.
@@ -351,6 +366,17 @@ export const game = defineGame({
       'field.doc': 'Source',
       'field.page': 'PDF page',
       'field.promo': 'Promo card',
+      // The texts of an entry by their labels: the note under a card in another language names each text
+      // that is not the printed edition's by its label, and a correction is filed under it.
+      'field.name': 'Name',
+      'field.text': 'Card text',
+      'field.foil': 'Foil',
+      'field.note': 'Note on every card of this kind',
+      'field.aka': 'Other names',
+      'field.group': 'Heading',
+      'field.origin': 'Given out with',
+      'field.cost': 'Cost',
+      'field.pair': 'Pairing',
 
       'value.game.everdell': 'Everdell',
       'value.game.duo': 'Everdell Duo',
@@ -494,6 +520,8 @@ export const game = defineGame({
       'frame.gem.purple': 'Prosperity card, purple',
       'frame.printed.as': 'Printed on the card as',
       'frame.printed.short': 'printed:',
+      // The heading of a forest board: the kind's words, with which the name of every forest location begins (frame/forest.ts).
+      'frame.forest': 'Forest location',
       'frame.worker': 'worker space',
       // Two symbols of a printed text that the site has no drawing for, in the few words the frame shows
       // for each (frame/text.ts has which symbol): what the symbol looks like, and nothing of what it means.
@@ -512,6 +540,18 @@ export const game = defineGame({
       'frame.or': 'or',
       'frame.read':
         'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the rules site Dized on {day}.',
+
+      // ---- the marks between the site's own words: a language has its own (a comma, a colon, a full
+      // stop, a space between two sentences or none), so none is typed into a part of the page.
+      'es.list': ', ',
+      'es.list.names': '; ',
+      'es.list.dot': ' · ',
+      'es.labelled': '{label}: ',
+      'es.stop': '.',
+      'es.gap': ' ',
+      // When the publisher's documents were fetched (src/game/fetched.ts): one day, or the first and the last.
+      'es.fetched.on': 'on {day}',
+      'es.fetched.between': 'between {first} and {last}',
 
       // ---- the parts of the page that are this site's own (src/game/Site.tsx)
       'es.switch.label': 'Game',

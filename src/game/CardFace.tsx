@@ -18,16 +18,17 @@
  * words "from players' card lists (two agree)", which under an opened card are
  * the link to what the credits page says of those lists.
  */
-import { useLayoutEffect, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, type ReactNode } from 'react';
 import type { CardFaceProps } from '../kit/app/context.tsx';
 import { useKit } from '../kit/app/context.tsx';
 import type { Route } from '../kit/core/url.ts';
 import { placeHref } from '../kit/core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
-import { CardBand, CardFoot, CardFrame, CardText, CardTitle, CardTraits, Icon, IconText } from '../kit/ui/CardParts.tsx';
-import { PRINTS_COPIES, linkName, type Card } from './config.ts';
+import { CardBand, CardFoot, CardFrame, CardText, CardTitle, CardTraits, Icon, IconText, useCardText } from '../kit/ui/CardParts.tsx';
+import { PRINTS_COPIES, type Card } from './config.ts';
 import { DOCUMENTS } from './generated.ts';
 import { entryIndex } from './index.ts';
+import { byCount, linkWords, written } from './speak.ts';
 import { cardToken } from './relations.ts';
 // The parts that stand beside the kit's page start with the first card module, and the first card's
 // layout effect places them (mount.ts). The game's other file that the kit loads and that draws
@@ -38,6 +39,20 @@ import { BOARD_KIND, tallHere } from './place.ts';
 import { PLAYERS_FIELDS, playersOf, type PlayersValues } from './players.ts';
 import { RESOURCES, printedOf, type Printed } from './printed.ts';
 import { toPlayersLists } from './Site.tsx';
+
+/**
+ * A text of the card that the site draws in an element of its own: the foil text, the note, a cost,
+ * a heading of the publisher's list. On a page in another language than the first it says what it
+ * is, as the kit's own parts do for the name and the text (`useCardText`): the text's field, the
+ * language it is in and the way it runs, and the tint while the note under the card names it. On a
+ * page in the first language it is the text and nothing around it.
+ */
+function Said({ text, children }: { text: string; children?: ReactNode }) {
+  const said = useCardText()(text);
+  const shown = children ?? text;
+  return plain(said) ? <>{shown}</> : <span {...said}>{shown}</span>;
+}
+const plain = (said: object) => Object.keys(said).length === 0;
 
 /** The colour family of the card's band: the card colour where it is known, else the kind. */
 function toneOf(card: Card): string {
@@ -53,11 +68,12 @@ function Swatch({ colour }: { colour: string }) {
 }
 
 function Points({ card, label }: { card: Card; label: string }) {
+  const { t } = useKit();
   if (card.points === undefined) return null;
   const both = card.pointsUp !== undefined;
   return (
-    <span className="kit-card__stat" role="group" aria-label={`${label}: ${both ? `${card.points}, ${card.pointsUp}` : card.points}`}>
-      <span aria-hidden="true">{both ? `${card.points} · ${card.pointsUp}` : card.points}</span>
+    <span className="kit-card__stat" role="group" aria-label={`${t('es.labelled', { label })}${both ? `${card.points}${t('es.list')}${card.pointsUp}` : card.points}`}>
+      <span aria-hidden="true">{both ? `${card.points}${t('es.list.dot')}${card.pointsUp}` : card.points}</span>
       <Icon token="point" />
     </span>
   );
@@ -71,23 +87,38 @@ function Points({ card, label }: { card: Card; label: string }) {
  * heading is the asterisk with the mark's words (`FromPlayers`).
  */
 function Marked({ words }: { words: string }) {
+  const { t } = useKit();
   return (
     <span className="es-marked" data-players-mark>
       <span aria-hidden="true">*</span>
-      <span className="kit-visually-hidden">, {words}</span>
+      <span className="kit-visually-hidden">
+        {t('es.list')}
+        {words}
+      </span>
     </span>
   );
 }
 
+/**
+ * What a link's token is called in the language shown: a card by its name there (the kit's list of
+ * cards is in that language), a kind or a colour by the language's text.
+ */
+function useLinkName(): (token: string) => string {
+  const { t, cards } = useKit();
+  const index = entryIndex(cards);
+  return (token) => linkWords(t, token, index.byToken.get(token)?.name);
+}
+
 export function CardFace({ card, variant }: CardFaceProps<Card>) {
   const { t } = useKit();
+  const name = useLinkName();
   // The first cards set the site's own parts into the page, before the kit puts the page back (mount.ts).
   useLayoutEffect(ensurePlaced, []);
   // Emerland's list does not tell critters from constructions: the band says what is known.
   const kind = t(card.kind === 'city' ? 'card.kind.city' : `value.kind.${card.kind}`);
   const box = card.game === 'everdell' ? t(`value.box.${card.box}`) : t(`value.game.${card.game}`);
   const colour = card.colour && card.colour !== 'unknown' ? card.colour : undefined;
-  const text = card.text ?? (card.promo ? promoText(card, t) : card.unknown?.includes('text') ? t('card.unknown.why.text') : undefined);
+  const text = card.text ?? (card.promo ? promoText(card, t, name) : card.unknown?.includes('text') ? t('card.unknown.why.text') : undefined);
 
   // A card of the base deck stands in the printed card's frame, a forest location is its board.
   const printed = printedOf(card.id);
@@ -146,10 +177,10 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
               <Marked words={t('es.players.mark')} />
             </span>
           ) : null}
-          {linked > 0 ? <span className="es-linked">{t.plural('card.linked', linked)}</span> : null}
+          {linked > 0 ? <span className="es-linked">{byCount(t, 'card.linked', linked)}</span> : null}
           <Points card={card} label={t('card.points')} />
           {players?.points ? (
-            <span className="kit-card__stat" role="group" aria-label={`${t('card.points')}: ${players.points.is}, ${t('es.players.mark')}`}>
+            <span className="kit-card__stat" role="group" aria-label={`${t('es.labelled', { label: t('card.points') })}${players.points.is}${t('es.list')}${t('es.players.mark')}`}>
               <span aria-hidden="true">{players.points.is}</span>
               <span className="es-marked" data-players-mark aria-hidden="true">
                 *
@@ -183,17 +214,47 @@ type T = ReturnType<typeof useKit>['t'];
  */
 function Details({ card, text, printed }: { card: Card; text?: string; printed?: Printed }) {
   const { t } = useKit();
+  // The heading of the publisher's list and the other names are texts of the card inside a line of
+  // the site's own: on a page in another language each says what it is (`Said` above). In the first
+  // language the line is one run of words.
+  const textOf = useCardText();
+  const group = card.group ? textOf(card.group) : {};
+  const aka = card.aka ? textOf(card.aka) : {};
+  const from = [t(`value.game.${card.game}`), card.game === 'everdell' ? t(`value.box.${card.box}`) : ''].filter(Boolean);
   return (
     <>
       <p className="es-sub">
-        {[t(`value.game.${card.game}`), card.game === 'everdell' ? t(`value.box.${card.box}`) : '', card.group ?? ''].filter(Boolean).join(' · ')}
+        {plain(group) ? (
+          [...from, card.group ?? ''].filter(Boolean).join(t('es.list.dot'))
+        ) : (
+          <>
+            {from.join(t('es.list.dot'))}
+            {t('es.list.dot')}
+            <span {...group}>{card.group}</span>
+          </>
+        )}
       </p>
-      {card.aka ? <p className="es-aka">{t('card.aka', { names: card.aka })}</p> : null}
+      {card.aka ? (
+        <p className="es-aka">
+          {plain(aka)
+            ? t('card.aka', { names: card.aka })
+            : t('card.aka')
+                .split('{names}')
+                .map((words, at) => (
+                  <Fragment key={at}>
+                    {at > 0 ? <span {...aka}>{card.aka}</span> : null}
+                    {words}
+                  </Fragment>
+                ))}
+        </p>
+      ) : null}
       <CardText text={text} />
       {card.foil ? (
         <p className="kit-card__text es-foil">
-          <strong>{t('card.foil')}: </strong>
-          <IconText text={card.foil} />
+          <strong>{t('es.labelled', { label: t('card.foil') })}</strong>
+          <Said text={card.foil}>
+            <IconText text={card.foil} />
+          </Said>
         </p>
       ) : null}
       <Facts card={card} />
@@ -206,8 +267,10 @@ function Details({ card, text, printed }: { card: Card; text?: string; printed?:
       <Links card={card} />
       {card.note ? (
         <p className="es-note">
-          <strong>{t('card.note')}: </strong>
-          <IconText text={card.note} />
+          <strong>{t('es.labelled', { label: t('card.note') })}</strong>
+          <Said text={card.note}>
+            <IconText text={card.note} />
+          </Said>
         </p>
       ) : null}
       <Unknown card={card} />
@@ -221,8 +284,8 @@ function Details({ card, text, printed }: { card: Card; text?: string; printed?:
   );
 }
 
-function promoText(card: Card, t: T): string {
-  if (card.promo === 'version' && card.of) return t('card.promo.version', { name: linkName(card.of) });
+function promoText(card: Card, t: T, name: (token: string) => string): string {
+  if (card.promo === 'version' && card.of) return t('card.promo.version', { name: name(card.of) });
   return t(card.promo === 'art' ? 'card.promo.art' : 'card.promo.own');
 }
 
@@ -249,12 +312,12 @@ function Facts({ card }: { card: Card }) {
       card.pointsUp !== undefined ? t('card.pointsBoth', { basic: card.points, upgraded: card.pointsUp }) : String(card.points),
     ]);
   }
-  if (card.cost) rows.push([t('card.cost'), card.cost === 'nothing' ? t('card.cost.nothing') : card.cost]);
+  if (card.cost) rows.push([t('card.cost'), card.cost === 'nothing' ? t('card.cost.nothing') : <Said key="cost" text={card.cost} />]);
   if (card.copies !== undefined) rows.push([t(PRINTS_COPIES.includes(card.doc) ? 'card.copies' : 'card.copies.counted'), String(card.copies)]);
-  if (card.origin) rows.push([t('card.origin'), card.origin]);
+  if (card.origin) rows.push([t('card.origin'), <Said key="origin" text={card.origin} />]);
   if (card.pair) {
     // The label names the occupied token; no picture stands for it.
-    rows.push([t(card.kind === 'construction' ? 'card.pair.construction' : 'card.pair.critter'), card.pair]);
+    rows.push([t(card.kind === 'construction' ? 'card.pair.construction' : 'card.pair.critter'), <Said key="pair" text={card.pair} />]);
   }
   if (rows.length === 0) return null;
   return (
@@ -315,8 +378,8 @@ function playersValue(field: (typeof PLAYERS_FIELDS)[number], values: PlayersVal
   }
   if (field === 'cost') {
     const cost = values.cost!.is;
-    const parts = RESOURCES.filter((resource) => (cost[resource] ?? 0) > 0).map((resource) => t.plural(`frame.${resource}`, cost[resource]!));
-    return parts.length > 0 ? parts.join(', ') : t('frame.cost.nothing');
+    const parts = RESOURCES.filter((resource) => (cost[resource] ?? 0) > 0).map((resource) => byCount(t, `frame.${resource}`, cost[resource]!));
+    return parts.length > 0 ? parts.join(t('es.list')) : t('frame.cost.nothing');
   }
   if (field === 'unique') return t(values.unique!.is ? 'card.players.unique.yes' : 'card.players.unique.no');
   if (field === 'base') return cards.find((other) => other.id === values.base!.is)?.name ?? null;
@@ -341,10 +404,12 @@ function useGo() {
 function Links({ card }: { card: Card }) {
   const { t, cards, slugOf, store } = useKit();
   const go = useGo();
+  const name = useLinkName();
   const index = entryIndex(cards);
   const own = cardToken(card.id);
   const view = store.get().view;
-  const listOf = (token: string): ViewState => ({ ...EMPTY_VIEW, chips: { game: [card.game], with: [token] } });
+  // A list of its own, in the language of this one where the address carries the language.
+  const listOf = (token: string): ViewState => ({ ...EMPTY_VIEW, ...(view.lang === undefined ? {} : { lang: view.lang }), chips: { game: [card.game], with: [token] } });
 
   const link = (token: string) => {
     const other = index.byToken.get(token);
@@ -355,7 +420,7 @@ function Links({ card }: { card: Card }) {
     return (
       <li key={token}>
         <a className="es-link" data-link={token} {...target}>
-          {linkName(token)}
+          {name(token)}
         </a>
       </li>
     );
@@ -383,7 +448,7 @@ function Links({ card }: { card: Card }) {
       {count > 1 ? (
         <p className="es-links__all">
           <a data-link-all={own} {...go({ name: 'grid' }, listOf(own), true)}>
-            {t.plural('card.all', count, { name: card.name })}
+            {byCount(t, 'card.all', count, { name: card.name })}
           </a>
         </p>
       ) : null}
@@ -398,7 +463,9 @@ function Unknown({ card }: { card: Card }) {
   if (printed.length === 0) return null;
   return (
     <p className="es-unknown" data-unknown>
-      {t('card.unknown', { fields: printed.map((key) => t(`value.unknown.${key}`)).join(', ') })} {t('card.unknown.why.printed')}
+      {t('card.unknown', { fields: printed.map((key) => t(`value.unknown.${key}`)).join(t('es.list')) })}
+      {t('es.gap')}
+      {t('card.unknown.why.printed')}
     </p>
   );
 }
@@ -411,9 +478,9 @@ function Source({ card }: { card: Card }) {
   const title = t(`value.doc.${card.doc}`);
   return (
     <p className="es-source" data-source>
-      {t('card.source')}:{' '}
+      {t('es.labelled', { label: t('card.source') })}
       <a href={card.page !== undefined ? `${doc.url}#page=${card.page}` : doc.url} rel="noreferrer">
-        {card.page !== undefined ? t('card.source.page', { title, page: card.page }) : title}
+        {card.page !== undefined ? t('card.source.page', written(t, { title, page: card.page })) : title}
       </a>
     </p>
   );

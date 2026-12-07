@@ -12,6 +12,7 @@ import { hasFile, loadCards, loadGame, readJson, root } from '../scripts/lib/gam
 import { PRINTS_COPIES } from '../src/game/config.ts';
 import { fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from '../src/game/generated.ts';
+import { translatorOf } from '../src/game/speak.ts';
 import { COLOUR_TOKENS, KIND_WORDS, cardToken } from '../src/game/relations.ts';
 import { BOXES, GAMES, KINDS, NOT_NAMED, PLAIN_COLOURS, textTokens } from '../src/game/transform.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
@@ -111,8 +112,10 @@ test('the note names one day only when every document was fetched on that day', 
   const documents = [{ id: 'a', fetched: '2026-12-03' }, { id: 'b', fetched: '2027-01-10' }, { id: 'c', fetched: '2026-12-03' }];
   assert.deepEqual(fetchedDays(documents), { first: '2026-12-03', last: '2027-01-10' });
   assert.deepEqual(fetchedDays([documents[0], documents[2]]), { first: '2026-12-03', last: '2026-12-03' });
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }), 'on 3 December 2026');
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }), 'between 3 December 2026 and 10 January 2027');
+  // As the page says it in English: its own translator writes the days and has the words around them.
+  const t = translatorOf('en');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }, t), 'on 3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }, t), 'between 3 December 2026 and 10 January 2027');
   // A document without its day is not left out of the count in silence: the import stops.
   assert.throws(() => fetchedDays([...documents, { id: 'd' }]), /the source "d" does not name the day it was fetched/);
   assert.throws(() => fetchedDays([{ id: 'e', fetched: '3 December 2026' }]), /the source "e"/);
@@ -561,7 +564,7 @@ test('the details of an entry do not show its id, which is a key of the data fil
 
 test('every text the site\'s own parts ask for is in the table, and every one of the table is asked for', () => {
   const read = (file) => readFileSync(path.join(root, file), 'utf8');
-  const code = ['src/game/Site.tsx', 'src/game/parts.tsx', 'src/game/CardFace.tsx'].map(read).join('\n');
+  const code = ['src/game/Site.tsx', 'src/game/parts.tsx', 'src/game/CardFace.tsx', 'src/game/PrintedCard.tsx', 'src/game/fetched.ts'].map(read).join('\n');
   const table = Object.keys(game.texts.en);
   const own = table.filter((key) => /^(es|card)\./.test(key));
   // Every key the code writes out: 'es.with.label', 'card.pair.critter' …

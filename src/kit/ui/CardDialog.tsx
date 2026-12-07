@@ -24,8 +24,11 @@ export function CardDialog({ card, list, view }: CardDialogProps) {
   const beside = useClickBeside(dialog, () => store.closeCard());
   const titleId = useId();
   const [copied, setCopied] = useState(false);
-  // What the site's note asked for, about the card it was asked for: another card starts without.
+  // What the site's note asked for, about the card it was asked for: another card starts without,
+  // and so does this one when the visitor comes back to it. (A site in one language has no note:
+  // nothing is ever asked there.)
   const [note, setNote] = useState<{ readonly id: string; readonly inOriginal: readonly string[]; readonly marked: readonly string[] }>({ id: card.id, inOriginal: [], marked: [] });
+  if (KIT_MANY && note.id !== card.id) setNote({ id: card.id, inOriginal: [], marked: [] });
   const { inOriginal, marked } = note.id === card.id ? note : { inOriginal: [], marked: [] };
   const original = originalOf.get(card.id) ?? card;
   // The card with the texts the note asked for in the first language: each says so itself (ui/CardParts.tsx).

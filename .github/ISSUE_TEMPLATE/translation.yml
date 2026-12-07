@@ -1,0 +1,63 @@
+# The form for a better wording of one text of one card in another language. The button "Suggest a
+# better translation" under a card opens it with the first four fields filled: the page puts the
+# address together at the press (the fields by their `id`: language, card, field, current) and sends
+# nothing itself. test/languages.test.mjs holds the fields to what the button sends.
+name: A better wording of a card's text
+description: Suggest a better wording for one text of one card in a language other than English.
+title: '[language] card name'
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping. One text of one card per issue, please: the button under a card fills in which.
+        Eversearch is an unofficial fan site; the names and texts of the cards belong to the publisher.
+  - type: input
+    id: language
+    attributes:
+      label: Language
+      description: The code of the language the text is shown in, as the site's address has it after "lang=".
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: Card
+      description: The card's id on the site (the button under the card fills it in), or its name in English.
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Which text of the card
+      description: The text the suggestion is for, by its label on the site (for example "Name" or "Card text").
+    validations:
+      required: true
+  - type: textarea
+    id: current
+    attributes:
+      label: The text as the site shows it now
+      description: Filled in by the button; a very long text is left out, and may be pasted here.
+    validations:
+      required: false
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Your suggestion
+      description: The whole text as it should read.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Where the wording is from
+      description: Either "the printed edition" and which one (its language, and the printing or the year if you know it), or "my own wording".
+    validations:
+      required: true
+  - type: checkboxes
+    id: printed
+    attributes:
+      label: Printed wording
+      description: Tick it only if you have the printed card or rulebook in front of you.
+      options:
+        - label: This is the printed wording, word for word.
+          required: false

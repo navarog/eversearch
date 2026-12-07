@@ -8,6 +8,7 @@
  *
  * This file is plain data and types: Node can import it without a build.
  */
+import type { NoteConfig } from './note.ts';
 
 // ---------------------------------------------------------------- fields
 
@@ -522,6 +523,11 @@ export interface MarksConfig {
    * in `data/sources.json`.
    */
   readonly language?: string;
+  /**
+   * On the button of the kit's note under a card whose texts are not all the printed edition's
+   * (`TextsNote` of `src/kit/ui/Note.tsx`, as the site's part `note`). Left out: the letter "i".
+   */
+  readonly note?: string;
 }
 
 interface GameBase<Fs, Filter, Sort, Sections> {
@@ -532,6 +538,12 @@ interface GameBase<Fs, Filter, Sort, Sections> {
   readonly languageSettings?: Readonly<Record<string, LanguageDef>>;
   /** Marks beside the kit's own words: see `MarksConfig`. Left out: words alone. */
   readonly marks?: MarksConfig;
+  /**
+   * What the kit's note on a card's texts goes by: which words of the language files mean the printed
+   * edition, and where a correction is suggested (`NoteConfig` in `note.ts`). Left out: the note names
+   * every text a language's file has, and has no button for a correction.
+   */
+  readonly note?: NoteConfig;
   readonly fields: Fs;
   readonly filters: readonly Filter[];
   /** Groups of filters that fold: see `FilterGroup`. Left out: every filter stands open in the panel. */

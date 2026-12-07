@@ -8,6 +8,10 @@
  *                 and the row of links: the line for the publisher
  *   belowList     under a list that shows a value from players' card lists: what the asterisk after
  *                 such a value stands for, as the link to what the credits page says of the lists
+ *   note          under an opened card, while the page is in another language than the first: the
+ *                 kit's own note on which of the card's texts are not the printed edition's, with a
+ *                 button to suggest a better wording of each (`note` in config.ts). A site in one
+ *                 language is built without it
  *
  * The site shows pictures that a model made on its owner's ruling, each on the record, and says so
  * (CLAUDE.md, "What may be shown"). The kit says it in its notice, in the footer and at the end of
@@ -27,6 +31,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useKit, type ListPartProps, type Parts } from '../kit/app/context.tsx';
 import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
+import { TextsNote } from '../kit/ui/Note.tsx';
 import { starredInList } from './players.ts';
 import { toPlayersLists } from './Site.tsx';
 
@@ -157,4 +162,5 @@ export const parts: Parts = {
   aboveSearch: Info,
   footer: Foot,
   belowList: Starred,
+  note: TextsNote,
 };

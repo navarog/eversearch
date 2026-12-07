@@ -165,9 +165,10 @@ test('the address of the list the browser tests work on (e2e.whole) turns filter
   assert.match(withWhole('?kind=tool,toy,treat&size=1..6'), /e2e\.whole shows 5 of 7 cards/, 'a card without a size, and one below the range');
   // The filter of the fixtures is turned on and off by itself: not one of the address's own.
   assert.match(withWhole('?kind=tool,toy,treat', { e2e: { ...fixtureGame.e2e, filter: { id: 'kind', value: 'toy' } } }), /e2e\.filter is "kind", which e2e\.whole turns on/);
-  // Not with sections, and not in more than one language.
+  // Not with sections.
   assert.match(checkWhole({ ...sectionedGame, e2e: { ...fixtureGame.e2e, whole: '?tag=loud' } }, fixtureCards).join('\n'), /e2e\.whole is not for a game with sections/);
-  assert.match(checkWhole({ ...spokenGame, e2e: { ...fixtureGame.e2e, filter: { id: 'tag', value: 'loud' }, whole: '?kind=tool,toy,treat' } }, fixtureCards).join('\n'), /e2e\.whole is not for a game in more than one language/);
+  // A game in more than one language may name one: the tests of the languages open the list by it.
+  assert.deepEqual(checkWhole({ ...spokenGame, e2e: { ...fixtureGame.e2e, filter: { id: 'tag', value: 'loud' }, whole: '?kind=tool,toy,treat' } }, fixtureCards), []);
 });
 
 test('the settings a game may leave out are checked when it sets them', () => {
@@ -278,7 +279,60 @@ test('a game in more than one language names each: its code, its own name, what 
   // The mark on the button is an icon of the game.
   assert.deepEqual(checkGame(spoken({ marks: { language: 'coin' } })), []);
   found(spoken({ marks: { language: 'globe' } }), /marks\.language: "globe" is no icon of this game/);
-  found(spoken({ marks: { note: 'coin' } as AnyGame['marks'] }), /marks: "note" is no place for a mark/);
+  // So is the mark on the button of the note. Another place has none.
+  assert.deepEqual(checkGame(spoken({ marks: { language: 'coin', note: 'coin' } })), []);
+  found(spoken({ marks: { note: 'info' } }), /marks\.note: "info" is no icon of this game/);
+  found(spoken({ marks: { card: 'coin' } as AnyGame['marks'] }), /marks: "card" is no place for a mark \(there are: language, note\)/);
+});
+
+test('what a site says of the note: the words that mean the printed edition, and the repository a correction goes to', () => {
+  const noted = (note: unknown): AnyGame => ({ ...spokenGame, note: note as AnyGame['note'] });
+  const found = (note: unknown, words: RegExp) => assert.ok(checkGame(noted(note)).some((problem) => words.test(problem)), `${String(words)} in\n${checkGame(noted(note)).join('\n')}`);
+  for (const note of [{}, { printed: ['printed'] }, { printed: [] }, { corrections: { repository: 'someone/some-search' } }, { printed: ['printed', 'box'], corrections: { repository: 'someone/some-search', template: 'wording.yml' } }]) {
+    assert.deepEqual(checkGame(noted(note)), [], JSON.stringify(note));
+  }
+  found('printed', /^note is "printed"/);
+  found(['printed'], /^note is /);
+  found({ printed: 'printed' }, /note\.printed is "printed": the words of the language files/);
+  found({ printed: ['printed', ''] }, /note\.printed is /);
+  found({ printed: ['printed', 7] }, /note\.printed is /);
+  found({ machine: ['machine'] }, /note: "machine" is no setting of the note \(there are: printed, corrections\)/);
+  found({ corrections: 'someone/some-search' }, /note\.corrections is "someone\/some-search": \{ repository/);
+  found({ corrections: {} }, /note\.corrections\.repository is undefined/);
+  // The repository alone: an address, a folder of it or a name without its owner is none.
+  for (const repository of ['https://github.com/someone/some-search', 'some-search', 'someone/some-search/issues', 'someone/some search', 'someone/x?template=other.yml', '']) {
+    found({ corrections: { repository } }, /note\.corrections\.repository is .*: the site's repository on GitHub as "<owner>\/<name>"/);
+  }
+  for (const template of ['translation', '../translation.yml', 'forms/translation.yml', 'translation.yml&title=x', 7]) {
+    found({ corrections: { repository: 'someone/some-search', template } }, /note\.corrections\.template is .*: the file of the issue form/);
+  }
+  found({ corrections: { repository: 'someone/some-search', label: 'translation' } }, /note\.corrections: "label" is no setting of it/);
+});
+
+test('a site that takes the note words each source its language files name, but for the printed edition', () => {
+  const file = { f1: { name: 'Kladivo', text: 'Zaplať 1 [coin].', $from: { text: 'machine', name: 'printed' } }, f2: { name: 'Vlk', $from: { name: 'players' } }, f3: { text: 'Tah.', $from: { text: 'machine' } } };
+  const labels = { 'field.name': 'Name', 'field.text': 'Card text' };
+  const noted = (note: AnyGame['note'], texts: Record<string, string> = {}): AnyGame => ({ ...fixtureGame, note, texts: { en: { ...fixtureGame.texts.en, ...labels, ...texts } } });
+  // A site that says nothing of the note has a part of its own for it, or none: the words are its own to show.
+  assert.deepEqual(checkTranslations(fixtureGame, fixtureCards, file), []);
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed'] }), fixtureCards, file), [
+    '"$from" says "machine" of 2 texts, and the note has no words for it: add "note.from.machine" to texts.en (what the note says such a text is), or name the word in note.printed',
+    '"$from" says "players" of 1 text, and the note has no words for it: add "note.from.players" to texts.en (what the note says such a text is), or name the word in note.printed',
+  ]);
+  // With no word for the printed edition, that one is a source like the others.
+  assert.equal(checkTranslations(noted({}), fixtureCards, file).length, 3);
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed'] }, { 'note.from.machine': 'machine translation', 'note.from.players': 'translated by players' }), fixtureCards, file), []);
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed', 'players'] }, { 'note.from.machine': 'machine translation' }), fixtureCards, file), []);
+  // An empty text is none.
+  assert.equal(checkTranslations(noted({ printed: ['printed', 'players'] }, { 'note.from.machine': '' }), fixtureCards, file).length, 1);
+  // A row of the note begins with the label of its text: each field the note may name has one. A field
+  // whose texts are all the printed edition's is never named, and needs none.
+  const worded = { 'note.from.machine': 'machine translation', 'note.from.players': 'translated by players' };
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed'] }, { ...worded, 'field.text': '' }), fixtureCards, file), ['the note names the text "text", and it has no label: add "field.text" to texts.en']);
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed'] }, { ...worded, 'field.name': '' }), fixtureCards, file), ['the note names the text "name", and it has no label: add "field.name" to texts.en']);
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed', 'players'] }, { ...worded, 'field.name': '' }), fixtureCards, file), []);
+  // A text the file says nothing of is named by the note too.
+  assert.deepEqual(checkTranslations(noted({ printed: ['printed'] }, { 'field.name': '' }), fixtureCards, { f1: { name: 'Kladivo' } }), ['the note names the text "name", and it has no label: add "field.name" to texts.en']);
 });
 
 test('a file of card texts may say what each of its texts is from, and of no other text', () => {

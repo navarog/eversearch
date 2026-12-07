@@ -28,6 +28,8 @@ import { cardSlugs } from './core/slugs.ts';
 import { sectionFacts } from './core/view.ts';
 import { count as countTexts } from './i18n/count.ts';
 import { en } from './i18n/en.ts';
+import { note as noteTexts } from './i18n/note.ts';
+import { visit as visitTexts } from './i18n/visit.ts';
 import './styles/kit.css';
 import '../game/theme.css';
 
@@ -61,8 +63,11 @@ const store = createStore(
 const firstLanguage = game.languages[0];
 // The kit's own texts come last. A site whose visits are counted without cookies has the texts of
 // that count with them (`KIT_COUNT`: the build cuts them out of every other site).
+// A site in more than one language has the texts of the note under a card and of a first visit's
+// line as well (`KIT_MANY`: the build cuts them out of a site in one language).
+const kitTexts = [en, ...(KIT_COUNT ? [countTexts] : []), ...(KIT_MANY ? [noteTexts, visitTexts] : [])];
 const translatorOf = (language: string) =>
-  makeTranslator(language, KIT_COUNT ? [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en, countTexts] : [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, en], {
+  makeTranslator(language, [game.texts[language] ?? {}, game.texts[firstLanguage] ?? {}, ...kitTexts], {
     locale: languageLocale(game, language),
     dir: languageDir(game, language),
   });

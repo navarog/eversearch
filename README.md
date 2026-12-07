@@ -127,6 +127,7 @@ npx playwright install chromium   # once, for the browser tests
 npm run dev                       # development server
 npm test                          # lint, data tests, unit tests, build, browser tests
 KIT_WORKERS=4 npm test            # the same, four browsers at a time: for a machine busy with other work
+npm run test:languages            # the site in two made-up languages, built and tried in a copy ("A second language")
 ```
 
 Node 22.18 or newer. The site is built on cardsearch-kit, a kit of the same author for card search sites.
@@ -232,9 +233,10 @@ in what is printed on their own cards is planned and not built.
 The site shows three kinds of picture, each on a record and each told to the visitor: the cards' own art;
 drawings that an AI model wrote as code after the look of the game's own (the frame of a card and the
 symbols); and what is AI-made for this site and follows nothing of the game (the background and the
-ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. The
-site has no other picture: the three games, the note on what is missing and a search that finds nothing
-are words.
+ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. Two
+icons of an open set are in the repository beside them, as the marks of a second language (the last
+point below). The site has no other picture: the three games, the note on what is missing and a search
+that finds nothing are words.
 
 - **The cards' own art** (`public/art/`). For each of the 48 critters and constructions of Everdell's
   base game: the picture of its printed card, by Andrew Bosley, which belongs to Tabletop Tycoon, Inc.
@@ -273,6 +275,12 @@ are words.
 - **The link-preview picture** (`public/preview.jpg`, 1200 by 630) is set from them: the trees of the
   light page, the sprig and the site's name, with the sentence about what a model made under them. A link
   preview is shown where no page of the site is, so the sentence stands in the picture.
+- **The two marks of a second language** (`public/icons/globe.svg` and `public/icons/info.svg`) are no
+  drawing of this site and no model's work. They are icons of the game-icons.net set, under the Creative
+  Commons Attribution 3.0 licence: "World" by Lorc, for the choice of languages in the header, and "Info"
+  by Delapouite, for the note under a card whose texts are not all the printed edition's ("A second
+  language" below). The site is in one language, so no page draws either; the credits page lists both
+  under "Under an open licence", each with its author, and the build ships the two files.
 
 A card colour is a round mark of that colour beside the colour's name, set by a style rule, and the mark
 that opens the note on what is missing is a plus sign of the page's type. Neither is a picture. The colour
@@ -366,15 +374,21 @@ are a drawing taken apart or given a colour: the symbol of a card type in white,
 card's style sheet draws, and the sign OPEN as two layers, its board and its rim. Every file of the
 folder is an icon of the config (`icons` in `src/game/config.ts`), which is what the kit asks of that
 folder, and `test/pictures.test.mjs` holds the folder, the config and the entries to the script: a shape
-touched by hand fails there. A symbol is shown as its file has it, on a card, which is a light sheet on
+touched by hand fails there. The same script writes the two marks of a second language, which are not
+drawn here: each is the file of the game-icons.net set as it was fetched (`data/icons/game-icons/`, with
+the set's licence file; `data/icons/fetched.tsv` has the line of each fetch), with its shape unchanged
+and its colour set to one grey that is told from the sheet of the credits page, light and dark. On a
+page a mark is drawn in the colour of the words around it (`ink` in the config). The script stops for a
+mark whose fetched file is missing, has no line of its fetch or is not the bytes of that line. A symbol is shown as its file has it, on a card, which is a light sheet on
 both pages, and on the credits page, light or dark; no style rule gives it another colour. When they were
 drawn, the symbols were measured from their pixels at 16, 24 and 48 px on the grounds of this site (a
 card, a panel and the page, light and dark): how many pixels of a symbol, and how much of its edge, stand
 out 3:1 from the ground. No test of the repository holds that: a changed drawing is measured again by
 whoever changes it.
 
-**Where the files come from.** The files of `public/art/` are the one kind of picture that was taken
-from somewhere: the picture of each card as the card's page on the rules site Dized showed it. A
+**Where the files come from.** Two kinds of picture were taken from somewhere: the two marks of a second
+language, from the repository of the game-icons.net set (above), and the files of `public/art/`: the
+picture of each card as the card's page on the rules site Dized showed it. A
 tool that is not in this repository cut, extended and resampled them, from records that are not public,
 and wrote `data/art.json`: for each card what was done to its picture, and its files with their size
 and SHA-256. `npm run art:make` (`src/game/make-art.mjs`) reads no picture; it holds every file to that
@@ -575,18 +589,83 @@ What none of these steps undoes:
 
 ## A second language
 
-English only for now. A second language would take:
+English only. What a second language brings is built and waits for one: the kit's choice of languages
+and its line on a first visit, the kit's note under a card that says which of its texts are not the
+printed edition's, with a button to suggest a better wording, the form that button opens
+(`.github/ISSUE_TEMPLATE/translation.yml`), and the site's own parts in the language shown. With one
+language in the list none of it is on a page, nothing is kept or read for a language, and no address
+(`?lang=…`), nothing a browser kept and no language a browser asks for shows another:
+`test/languages.test.mjs` and `e2e/second-language.spec.ts` hold that, and hold the list to English
+until a change adds a language with all of the following.
 
-1. the card texts in that language from the publisher's own translated material (none has been collected),
-   as `data/cards.<lang>.json`, registered in `src/game/data.ts`;
-2. the language in `languages` and its table in `texts` of `src/game/config.ts`, including the names of the
-   kinds and colours a text can name (`CLASS_NAMES` there would move into the table);
-3. the site's own parts beside the kit's page (`src/game/Site.tsx`) to follow the language the kit has
-   chosen: today they read the first language's table, because they stand outside the kit's tree, where the
-   kit hands a part its texts. The line for the publisher in the footer (`src/game/parts.tsx`) stands in a
-   place of the kit and has its text from the kit already.
+**What a change that adds a language has to add.**
 
-The links between entries are read from the English texts and would stay as they are.
+1. The owner's word on where the card texts may come from. The rule today: from the publisher's own
+   translated material, of which none has been collected. Whether a text from anywhere else (a machine,
+   players) is shown under the note is the owner's to decide, and is decided before such a text is in
+   the repository.
+2. The list: the language's code in `languages` of `src/game/config.ts`, and in `languageSettings` what
+   is not said by the code: the tag its numbers and days go by (`locale`), `dir: 'rtl'` for a language
+   written from right to left that the kit does not know, `fromBrowser: true` only for a language whose
+   texts someone who reads it stands behind (a visit then begins in it by itself where the browser asks
+   for it), `partial: true` while only a part of the site is in it.
+3. The table: `texts.<code>` in the same file, with the site's texts and the kit's (`src/kit/i18n/`; a
+   text the table leaves out is shown in English). Among them: what the language calls itself
+   (`language.<code>`, and in the English table what English calls it, and `language.en` in both), the
+   names of the fifteen kinds and colours a text can name (`value.with.<token>`: `CLASS_NAMES` has the
+   English ones), the marks between words (`es.list`, `es.list.names`, `es.list.dot`, `es.labelled`,
+   `es.stop`, `es.gap`), and in the English table a `note.from.<word>` for every word the card texts
+   use for what a text is from, but for `printed`.
+4. The card texts: `data/cards.<code>.json` as `{ "<id>": { "name": …, "text": …, "$from": { "name":
+   "printed", "text": "printed" } } }`, registered in `src/game/data.ts`. `$from` says of each text what
+   it is from, and `printed` is the word for the printed edition (`note.printed` in the config); which
+   edition, and where it was read, belongs on a record beside the file, as for every other value here.
+   An entry or a text the file does not have is shown in English and says so (`lang`).
+5. The tests that hold the site to one language (`test/languages.test.mjs`, and the tests of the site
+   as it ships in `e2e/second-language.spec.ts`), brought in line with the new list, and what this
+   file and `CLAUDE.md` say of the languages.
+
+**What then appears.** In the header the choice of languages, with the globe before the language's
+name; a pick is written over the current address. On a first visit from a browser that asks for the
+language, one line under the search box: that the page is shown in it, or that the site is also in it.
+Under an opened card whose shown texts are not all the printed edition's, one mark (the "i" of the
+icon set) and no banner: its panel names each such text with what it is from, has a button for each to
+suggest a better wording, and a button that shows those texts in English in place. A card printed
+throughout has no mark. The site's own parts (the games, "Reset", "works with", the note on what is
+missing, what goes together, and on the credits page the publisher's documents and the players' card
+lists) are in the language shown, with its numbers and its days; a title, an address and a checksum of
+the record stay as they are and say that they are English. (In English a day of the record has the day
+first, "3 December 2026", and the day a printed card was read has the month first, "December 5, 2026":
+both as the site has them in one language.) On a page written from right to left they
+read from the right. The pages written at build time, the addresses and the tab's title stay English.
+What a text names (the links between entries) is read from the English texts and stays as it is. The
+48 cards in the printed card's frame keep the words read off the English card, which say that they
+are English; the entry's text in the language stands under the frame. A forest board has its heading
+(`frame.forest`) and its text in the language, and shows what it gives as signs only where its text is
+the English one: the signs are read from the English words.
+
+**What is kept in the browser.** The language a visitor picked, under `kit:/eversearch/:language`, at
+the press: the site asks no question about Google Analytics, which is off, so nothing waits for an
+answer. Nothing else is kept for a language. A language that an address names (`?lang=…`) is shown for
+that visit and kept nowhere.
+
+**How a correction is suggested.** The button in the note's panel is a button and no link. Its press
+puts the address of a new issue of this repository together and opens it in a new tab (`noopener`):
+the form `translation.yml`, with the language's code, the card's id, the label of the text and the
+text as it is shown filled in, and the suggestion left empty for the visitor. No element of the page
+holds that address, the page itself sends nothing, and the count of visits learns nothing of it or of
+the language (`e2e/count.spec.ts`). The form asks where the wording is from ("the printed edition" and
+which one, or "my own wording") and has a box to tick for "This is the printed wording, word for
+word.". What GitHub does with the address (that it fills the fields of the form by their `id`) was not
+tried: nothing here asks GitHub.
+
+**How it is tried.** No real language is in the repository, so the site in more than one is tried in
+a copy: `npm run test:languages` (`test/languages-copy.mjs`) copies the repository into a folder of its
+own, gives the copy two made-up languages (every word longer; every word in Arabic letters, written
+from right to left) with card texts from three made-up sources, builds it and runs the kit's browser
+tests of the languages and of the count there, and the site's own (`e2e/second-language.spec.ts`). The
+languages are in that script alone: no file the site is built from names one. The workflow does not run
+the copy: run it after a change to the site's own parts, to the header or to a text.
 
 ## Licence
 
@@ -595,7 +674,8 @@ Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). E
 the site is listed with its author and source in `data/sources.json` and on the site's credits page: with
 its licence or, for the cards' pictures, with the plain statement that no licence was given. The pictures
 in `public/art/` are the publisher's art and are in this repository without a licence: nobody may take
-them from here as free to use. The fonts are under the SIL Open Font License. The symbols, the frame of a
-card, the background, the ornaments and the link-preview picture were made by an AI model for this site
-and are shown on its owner's ruling: they are not offered for reuse, and the MIT licence does not cover
-them.
+them from here as free to use. The fonts are under the SIL Open Font License. The two marks of a second
+language are icons of the game-icons.net set under the Creative Commons Attribution 3.0 licence, by Lorc
+and by Delapouite, and stay under it. The symbols, the frame of a card, the background, the ornaments
+and the link-preview picture were made by an AI model for this site and are shown on its owner's
+ruling: they are not offered for reuse, and the MIT licence does not cover them.

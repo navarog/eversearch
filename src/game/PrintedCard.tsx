@@ -16,12 +16,13 @@
 import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useKit } from '../kit/app/context.tsx';
 import { iconFile } from '../kit/core/text.ts';
-import { CardFrame, CardTitle, IconText } from '../kit/ui/CardParts.tsx';
+import { CardFrame, CardTitle, IconText, useCardText } from '../kit/ui/CardParts.tsx';
 import type { Card } from './config.ts';
 import { BANNER_EDGED } from './frame/edge.ts';
 import { LOBE_CENTRE, TYPE, bannerSize, crossBar, kindSize, marksOf, nameFit, postSize } from './frame/fit.ts';
-import { KIND_WORDS, givesOf, type Item } from './frame/forest.ts';
+import { givesOf, type Item } from './frame/forest.ts';
 import { RESOURCES, SHORT_FOR, pictureWords, pieces, splitPrinted, type Printed } from './printed.ts';
+import { byCount, ofPage, ofRecord } from './speak.ts';
 import './frame.css';
 
 /** The widths a card's picture is kept in, and the picture's own size. */
@@ -108,9 +109,9 @@ function Token({ name, t }: { name: string; t: T }) {
   if (name === 'card') return <Sign id="card" words={name} />;
   const points = /^point token(?: (\d+))?$/.exec(name);
   if (points) {
-    const label = points[1] ? t.plural('frame.points', Number(points[1])) : t('frame.token');
+    const label = points[1] ? byCount(t, 'frame.points', Number(points[1])) : t('frame.token');
     return (
-      <span className="ec-token" role="img" aria-label={label} title={label}>
+      <span className="ec-token" role="img" aria-label={label} title={label} {...ofPage(t)}>
         <Sign id="point" />
         {/* A token without a number keeps a letter's place, so that it stands on the line as one with a number does. */}
         <b>{points[1] ?? '\u200b'}</b>
@@ -119,9 +120,10 @@ function Token({ name, t }: { name: string; t: T }) {
   }
   if (name.startsWith('worker space')) {
     // A space the print marks (a padlock and the name of the card that opens it) says so in the record's words.
-    const label = name.startsWith('worker space, ') ? name : t('frame.worker');
+    const own = !name.startsWith('worker space, ');
+    const label = own ? t('frame.worker') : name;
     return (
-      <span className="ec-workersign ec-workersign--inline" role="img" aria-label={label} title={label}>
+      <span className="ec-workersign ec-workersign--inline" role="img" aria-label={label} title={label} {...(own ? ofPage(t) : {})}>
         <Sign id="worker" />
       </span>
     );
@@ -245,13 +247,19 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
   const shown = picture !== undefined && source !== undefined && !lost.picture;
   const face = shown && !lost.face && printed.type === 'construction' && sources.some((entry) => entry.file === `public/art/${faceOf(picture)}`) ? faceOf(picture) : undefined;
 
+  // The frame shows the words of the printed card, which the record has in the first language: on a
+  // page in another language each of them says so (`lang`, `dir`), and a sign inside them whose words
+  // are the table's names the language of the page again. In the first language nothing is said.
+  const record = ofRecord(t);
+  const inFirst = Object.keys(record).length === 0;
+
   const main = useLinesThatFit(variant === 'grid');
   const fit = nameFit(card.name, printed.type);
   const text = splitPrinted(printed.text);
   const cost = RESOURCES.filter((resource) => (printed.cost[resource] ?? 0) > 0).map((resource) => ({ resource, count: printed.cost[resource]! }));
-  const costWords = cost.length > 0 ? cost.map(({ resource, count }) => t.plural(`frame.${resource}`, count)).join(', ') : t('frame.cost.nothing');
-  const pointsWords = t.plural('frame.points', printed.points);
-  const copiesWords = t.plural('frame.copies', printed.copies);
+  const costWords = cost.length > 0 ? cost.map(({ resource, count }) => byCount(t, `frame.${resource}`, count)).join(t('es.list')) : t('frame.cost.nothing');
+  const pointsWords = byCount(t, 'frame.points', printed.points);
+  const copiesWords = byCount(t, 'frame.copies', printed.copies);
   const gemWords = t(`frame.gem.${printed.colour}`);
   // The printed name is shown beside the site's where the two differ in more than spacing and capitals.
   const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -299,17 +307,17 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
             <p className="ec-aka">
               <span className="ec-sr">{t('frame.printed.as')} </span>
               <span aria-hidden="true">{t('frame.printed.short')} </span>
-              {aka}
+              {inFirst ? aka : <span {...record}>{aka}</span>}
             </p>
           ) : null}
           <div className="ec-box">
             <span className="ec-roll" aria-hidden="true" />
-            <p className="ec-kind" style={vars({ '--ec-kind-size': round(kindSize(printed.line)) })}>
+            <p className="ec-kind" {...record} style={vars({ '--ec-kind-size': round(kindSize(printed.line)) })}>
               {printed.line}
             </p>
             <div className="ec-text">
               {text.small ? (
-                <p className="ec-small">
+                <p className="ec-small" {...record}>
                   <Words text={text.small} t={t} />
                 </p>
               ) : null}
@@ -326,16 +334,20 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
                     ) : null}
                   </span>
                 ) : (
-                  <span className="ec-lead ec-token" role="img" aria-label={t.plural('frame.points', text.lead.points)} title={t.plural('frame.points', text.lead.points)}>
+                  <span className="ec-lead ec-token" role="img" aria-label={byCount(t, 'frame.points', text.lead.points)} title={byCount(t, 'frame.points', text.lead.points)}>
                     <Sign id="point" />
                     <b>{text.lead.points}</b>
                   </span>
                 )}
-                <p className="ec-words">
+                <p className="ec-words" {...record}>
                   <Words text={text.main} t={t} />
                 </p>
               </div>
-              {printed.flavour ? <p className="ec-flavour">{printed.flavour}</p> : null}
+              {printed.flavour ? (
+                <p className="ec-flavour" {...record}>
+                  {printed.flavour}
+                </p>
+              ) : null}
             </div>
           </div>
           <p className="ec-cost">
@@ -369,7 +381,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           ) : (
             <>
               <p className="ec-banner" data-part="pairing" style={vars({ '--ec-banner-size': round(bannerSize(printed.pairing)) })}>
-                <span className="ec-sr">{t('card.pair.construction')}: </span>
+                <span className="ec-sr">{t('es.labelled', { label: t('card.pair.construction') })}</span>
                 {printed.pairing}
               </p>
               {face ? (
@@ -383,7 +395,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           )}
           {files ? (
             <>
-              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(' ')} draggable={false} onError={() => lose('picture')} />
+              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(t('es.gap'))} draggable={false} onError={() => lose('picture')} />
               {/* The second copy names its files by their widths alone: the card has one picture that names the file itself. */}
               <img className="ec-more" data-part="art-more" {...files} src={undefined} alt="" aria-hidden="true" draggable={false} />
             </>
@@ -416,7 +428,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
             <span data-art-credit>{source.credit}</span>
             {variant === 'full' && source.ground ? (
               <>
-                {' '}
+                {t('es.gap')}
                 <span data-art-words>{source.ground.words}</span>
               </>
             ) : null}
@@ -451,11 +463,14 @@ function Gives({ item }: { item: Item }) {
 
 /** A forest location: the board with what it gives, the two worker spaces, and the entry's words on the frame's sheet. */
 export function ForestBoard({ card, variant, children }: { card: Card; variant: 'grid' | 'full'; children?: ReactNode }) {
-  const { t } = useKit();
+  const { t, first } = useKit();
+  const textOf = useCardText();
   const { signs, label } = givesOf(card.text ?? '');
-  // The entry's name is the kind's words and what the location gives: the board shows the second, the heading the first.
-  const kind = KIND_WORDS;
-  const rest = card.name.startsWith(kind) ? card.name.slice(kind.length) : `: ${card.name}`;
+  // The entry's name is the kind's words and what the location gives: the board shows the second, the
+  // heading the first. The name is in the language of the page where that language has the entry and
+  // in the first language where it has not, and the heading has the kind's words in the name's language.
+  const kind = [t('frame.forest'), first('frame.forest')].find((words) => card.name.startsWith(words)) ?? t('frame.forest');
+  const rest = card.name.startsWith(kind) ? card.name.slice(kind.length) : `${t('es.labelled', { label: '' })}${card.name}`;
   return (
     <CardFrame tone="frame" variant={variant}>
       <figure className="ec ft" data-colour="green" data-forest={card.id} data-gives={signs ? 'signs' : 'words'}>
@@ -495,7 +510,7 @@ export function ForestBoard({ card, variant, children }: { card: Card; variant: 
                 <span className="ec-sr">{rest}</span>
               </span>
             </CardTitle>
-            <p className="ft-text">
+            <p className="ft-text" {...(card.text ? textOf(card.text) : {})}>
               <IconText text={card.text ?? ''} />
             </p>
           </div>

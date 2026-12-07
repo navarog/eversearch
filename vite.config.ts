@@ -8,6 +8,7 @@ import { countAddresses, groundShown, withBuild, type AnyGame } from './src/kit/
 import { languageDir } from './src/kit/core/language.ts';
 import { BODY_END, BODY_START, HEAD_END, HEAD_START, fillBlock, headHtml, homeBody, homeMeta } from './src/kit/core/pages.ts';
 import { groundAssets, noticeCounts, shownSources, withoutPictures } from './src/kit/core/sources.ts';
+import { ONE_LANGUAGE } from './src/kit/core/onelanguage.ts';
 import { UNCOUNTED } from './src/kit/core/uncounted.ts';
 
 const fileOf = (relative: string) => fileURLToPath(new URL(relative, import.meta.url));
@@ -130,6 +131,33 @@ function kitCount(): Plugin {
   };
 }
 
+/**
+ * Whether the site is in more than one language (`languages` in the config). A site in one has
+ * no page in another language than the first and no visit that begins in one: it is built without
+ * the note under a card, the line of a first visit, the words of both and the rules for them
+ * (`src/kit/styles/many.css`), each module read as its stand-in (`src/kit/core/onelanguage.ts`).
+ * That holds where the site's `parts.tsx` names the note already.
+ */
+const many = game.languages.length > 1;
+
+function kitMany(): Plugin {
+  const styles = fileOf('./src/kit/styles/kit.css');
+  const rules = fileOf('./src/kit/styles/many.css');
+  const standIns = new Map(Object.entries(ONE_LANGUAGE).map(([file, code]) => [fileOf(`./${file}`), code]));
+  return {
+    name: 'kit-many',
+    enforce: 'pre',
+    load(id) {
+      return many ? null : (standIns.get(path.resolve(id.split('?')[0]!)) ?? null);
+    },
+    transform(code, id) {
+      if (!many || path.resolve(id.split('?')[0]!) !== styles) return null;
+      this.addWatchFile(rules);
+      return `${code}\n${readFileSync(rules, 'utf8')}`;
+    },
+  };
+}
+
 const BROWSERS = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'];
 
 export default defineConfig({
@@ -139,8 +167,10 @@ export default defineConfig({
   // out of the script as it is built: a site without one is sent nothing of it.
   // Whether its visits are counted without cookies: the same way, for the sender and what the page
   // says of the count.
-  define: { KIT_GROUND: JSON.stringify(groundOn), KIT_COUNT: JSON.stringify(counted) },
-  plugins: [react(), kitHtml(game as unknown as AnyGame), kitSources(), kitGround(game as unknown as AnyGame), kitCount()],
+  // Whether it is in more than one language: the same way, for the note under a card, the line of
+  // a first visit and the words of both.
+  define: { KIT_GROUND: JSON.stringify(groundOn), KIT_COUNT: JSON.stringify(counted), KIT_MANY: JSON.stringify(many) },
+  plugins: [react(), kitHtml(game as unknown as AnyGame), kitSources(), kitGround(game as unknown as AnyGame), kitCount(), kitMany()],
   build: {
     // The oldest browsers the site is built for (spring 2023). The kit's styles need them anyway:
     // cascade layers, dynamic viewport units and color-mix(). docs/DESIGN.md has the versions.

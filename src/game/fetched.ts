@@ -2,7 +2,9 @@
  * The days on which the data repository fetched the publisher's documents, and how the page says them:
  * the note on what is missing and the list of the documents on the credits page. The data repository
  * records a day for each document. The page says "as the publisher's documents stood …", and that may
- * name one day only when every document was fetched on it.
+ * name one day only when every document was fetched on it. The words around a day are texts of the
+ * table, and the caller hands over its translator. In English the day is written with the day first,
+ * "3 December 2026"; in another language as that language writes a day.
  *
  * Read by Node as it is (the import and the tests use it): erasable TypeScript only.
  */
@@ -30,12 +32,26 @@ export function fetchedDays(sources: readonly { readonly id: string; readonly fe
   return { first: days[0]!, last: days[days.length - 1]! };
 }
 
-/** A day of the record as the page says it: "3 December 2026" for 2026-12-03. */
-export function fetchedDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+/** What says a day and a sentence about it in a language: the translator of the page (speak.ts, or the kit's). */
+export interface Says {
+  (key: string, values?: Readonly<Record<string, string | number>>): string;
+  date(value: string): string;
+  /** The code of the language the translator speaks. */
+  readonly language: string;
 }
 
-/** "on 3 December 2026", or "between 3 December 2026 and 10 January 2027" when the days differ. */
-export function fetchedWhen(days: FetchedDays): string {
-  return days.first === days.last ? `on ${fetchedDay(days.last)}` : `between ${fetchedDay(days.first)} and ${fetchedDay(days.last)}`;
+/**
+ * The site's English writes a day of the record with the day first, as Britain does. The kit's
+ * translator writes an English day with the month first ("December 3, 2026"), so the form is named here.
+ */
+const ENGLISH_DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** A day of the record as the page says it in its language: "3 December 2026" for 2026-12-03 in English, and in another language as its translator writes a day. */
+export function fetchedDay(day: string, t: Says): string {
+  return t.language === 'en' ? ENGLISH_DAY.format(new Date(`${day}T00:00:00Z`)) : t.date(day);
+}
+
+/** "on 3 December 2026", or "between 3 December 2026 and 10 January 2027" when the days differ: the texts `es.fetched.on` and `es.fetched.between`. */
+export function fetchedWhen(days: FetchedDays, t: Says): string {
+  return days.first === days.last ? t('es.fetched.on', { day: fetchedDay(days.last, t) }) : t('es.fetched.between', { first: fetchedDay(days.first, t), last: fetchedDay(days.last, t) });
 }

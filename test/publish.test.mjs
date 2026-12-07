@@ -13,6 +13,7 @@ import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
+import { translatorOf } from '../src/game/speak.ts';
 import { othersUse } from '../src/game/used.ts';
 import { countAddresses } from '../src/kit/core/define.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
@@ -270,7 +271,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -774,7 +775,10 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
  * that is not named is reckoned at the pace of the whole list. e2e/players.spec.ts was timed the same
  * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
- * test on the phone.
+ * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.1
+ * seconds a test on the wide screen, where the tests it skips in a site in one language are counted
+ * as tests (the tests of the site as it ships run there; with a second language the others run, and it
+ * is timed anew).
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,
@@ -783,6 +787,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
   'players.spec.ts': 1.1,
+  'second-language.spec.ts': 0.7,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
 };
@@ -876,6 +881,7 @@ const ON_GITHUB = {
   'ymichael/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
   'anwealso/everdell-ai': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
   'philliparaujo/everdell': 'a card list made by a player, in the credits and the record of the lists: the repository answered at this address, public, on 5 December 2026',
+  'game-icons/icons': 'the set of the two marks, in their record and the credits: its files were fetched from this address without a login on 4 December 2026 (data/icons/fetched.tsv has the line of each fetch)',
 };
 /** Repositories that are not public. They may be named, as what the site is built from; never as an address. */
 const NOT_PUBLIC = ['cardsearch-kit', 'everdell-data'];
@@ -1017,10 +1023,11 @@ test('what is said of the fifteen documents holds for each: the entries cite fou
   // The page counts the cited ones from the entries and takes their titles from the record.
   assert.ok(page.includes('const cited = documents.filter((doc) => cards.some((card) => card.doc === doc.id));'), 'Site.tsx finds the documents the entries cite');
   assert.ok(
-    page.includes("t('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => doc.title).join('; '), others: documents.length - cited.length })"),
+    page.includes("say('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => apart(t, doc.title)).join(t('es.list.names')), others: documents.length - cited.length })"),
     'and hands their number and their titles to the sentence',
   );
   assert.match(about, /\{names\}/);
+  assert.equal(texts['es.list.names'], '; ', 'what stands between two titles');
   for (const document of cited) assert.doesNotMatch(document.title, /;/, `${document.id}: the titles stand in the sentence with "; " between them`);
 
   // Nothing that a visitor or a reader of the repository is told says that all of them were read for the data.
@@ -1074,10 +1081,13 @@ test('the page\'s words about the documents take the day and the count from the 
   }
   assert.match(texts['es.documents.about'], /\{count\}/);
   assert.match(texts['es.missing.documents'], /\{count\}/);
-  // A day of the record as the page says it, and the two wordings of the sentence.
-  assert.equal(fetchedDay('2026-12-03'), '3 December 2026');
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }), 'on 3 December 2026');
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }), 'between 3 December 2026 and 10 January 2027');
+  // A day of the record as the page says it in English, and the two wordings of the sentence: the page's
+  // own translator writes the day (the site's English is Britain's) and has the words around it.
+  const t = translatorOf('en');
+  assert.equal(fetchedDay('2026-12-03', t), '3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }, t), 'on 3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }, t), 'between 3 December 2026 and 10 January 2027');
+  for (const key of ['es.fetched.on', 'es.fetched.between']) assert.doesNotMatch(texts[key], /\d/, `${key}: a day written into the words`);
   // Nobody asked the publisher's addresses when the site was built, and both places say so.
   assert.match(texts['es.missing.data'], /The links to those documents were not checked when the site was built\./);
   assert.match(texts['es.documents.about'], /The links to them were not checked when the site was built\./);
@@ -1189,21 +1199,35 @@ test('the README says how the site is taken down, the pages first', () => {
 test('NOTICE names whose work is in the repository, as the credits page does', () => {
   // The credits page is written from data/sources.json, and the kit's tests hold that list to the files in
   // public/. NOTICE is written by hand: it names every author of the list, the folder of the symbols
-  // with what they are and the scripts that write them, and the licences.
+  // with what they are and the scripts that write them, the two marks of that folder that are icons of
+  // an open set, and the licences.
   const notice = read('NOTICE').replace(/\s+/g, ' ');
+  const marks = [];
   for (const asset of sources) {
     assert.ok(notice.includes(asset.author), `NOTICE does not name ${asset.author} (${asset.file ?? asset.title})`);
     if (asset.kind === 'icon') {
-      // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
-      // both of its folder, and that no file of the publisher's is in one.
-      assert.ok(asset.madeByModel?.code === true && asset.licence === undefined, `${asset.file}: a symbol that is no drawing written by a model`);
       assert.ok(notice.includes(`${asset.file.split('/').slice(0, 2).join('/')}/`), `NOTICE does not name the folder of ${asset.file}`);
+      if (asset.madeByModel === undefined) {
+        // A mark is someone's icon under an open licence, as it was fetched: NOTICE names the file, its
+        // artist, the set, the licence and where the fetched file is, and calls it no model's.
+        marks.push(asset.file.split('/').at(-1));
+        assert.deepEqual({ licence: asset.licence, permission: asset.permission, ground: asset.ground }, { licence: 'CC-BY-3.0', permission: undefined, ground: undefined }, asset.file);
+        assert.ok(asset.original.startsWith('data/icons/game-icons/') && existsSync(path.join(root, asset.original)), `${asset.file}: the file as it was fetched`);
+        assert.match(notice, new RegExp(`${marks.at(-1).replace('.', '\\.')}\\b[^:]*\\bicons of the game-icons\\.net set \\(https://game-icons\\.net\\): [^.]*\\bby ${asset.author}\\b`), `NOTICE: ${asset.file} with its artist and its set`);
+      } else {
+        // A symbol is a drawing that a model wrote as code, after the look of the game's own: NOTICE says
+        // both of its folder, and that no file of the publisher's is in one.
+        assert.ok(asset.madeByModel.code === true && asset.licence === undefined, `${asset.file}: a symbol that is neither a drawing written by a model nor an icon of the open set`);
+      }
     }
   }
+  assert.deepEqual(marks, ['globe.svg', 'info.svg'], 'the icons that are no model\'s');
+  assert.match(notice, /Two files of that folder are no drawing of this site and no model's work: globe\.svg and info\.svg/);
+  for (const words of ['data/icons/game-icons/', 'data/icons/fetched.tsv', 'https://creativecommons.org/licenses/by/3.0/', 'the shape is unchanged', 'They stay under their own licence']) assert.ok(notice.includes(words), `NOTICE, of the two marks: "${words}"`);
   assert.match(notice, /The symbols of the site \(public\/icons\/[^)]*\) are drawings that an AI model wrote as code \([^)]+\), after the look of the games' own symbols, which are the publisher's design/);
   assert.match(notice, /No pixel and no path of a publisher's file is in them, and nothing was traced\./);
   for (const script of ['src/game/signs.mjs', 'src/game/make-signs.mjs']) assert.ok(notice.includes(script) && existsSync(path.join(root, script)), `NOTICE and ${script}`);
-  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License' };
+  const named = { 'OFL-1.1': 'SIL Open Font License 1.1', 'Public-Domain': 'public domain', MIT: 'MIT License', 'CC-BY-3.0': 'Creative Commons Attribution 3.0 licence (CC BY 3.0' };
   for (const licence of new Set(sources.flatMap((asset) => (asset.licence === undefined ? [] : [asset.licence])))) {
     assert.ok(named[licence] && notice.includes(named[licence]), `NOTICE does not name the licence ${licence}`);
   }
