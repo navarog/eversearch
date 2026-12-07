@@ -148,12 +148,11 @@ export function copyWithLanguages(folder) {
   symlinkSync(path.join(root, 'node_modules'), path.join(folder, 'node_modules'), 'dir');
   writeFileSync(path.join(folder, 'src/game/madeup.ts'), MADE_UP_TS);
   replace(folder, 'src/game/config.ts', "import { placeHeight } from './place.ts';\n", "import { withMadeUp } from './madeup.ts';\nimport { placeHeight } from './place.ts';\n");
-  replace(folder, 'src/game/config.ts', "  languages: ['en'],\n", `  languages: ['en', ${Object.keys(MADE_UP).map((code) => `'${code}'`).join(', ')}],\n`);
   replace(
     folder,
     'src/game/config.ts',
-    "  languageSettings: { en: { locale: 'en-GB' } },\n",
-    `  languageSettings: { en: { locale: 'en-GB' }, ${Object.entries(MADE_UP).map(([code, settings]) => `${code}: ${settings}`).join(', ')} },\n`,
+    "  languages: ['en'],\n",
+    `  languages: ['en', ${Object.keys(MADE_UP).map((code) => `'${code}'`).join(', ')}],\n  languageSettings: { ${Object.entries(MADE_UP).map(([code, settings]) => `${code}: ${settings}`).join(', ')} },\n`,
   );
   replace(folder, 'src/game/config.ts', '  texts: {\n    en: {\n', '  texts: withMadeUp({\n    en: {\n');
   replace(folder, 'src/game/config.ts', "      'es.foot.takedown': TAKE_DOWN,\n    },\n  },\n", "      'es.foot.takedown': TAKE_DOWN,\n    },\n  }),\n");

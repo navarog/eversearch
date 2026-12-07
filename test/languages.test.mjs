@@ -10,6 +10,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import { loadCards, loadGame, root } from '../scripts/lib/game.mjs';
 import { SAY_SO } from '../src/game/config.ts';
+import { fetchedDay } from '../src/game/fetched.ts';
 import { translations } from '../src/game/data.ts';
 import { KIND_WORDS } from '../src/game/frame/forest.ts';
 import { apart, byCount, linkWords, ofPage, ofRecord, translatorOf, wordsOf, written } from '../src/game/speak.ts';
@@ -30,14 +31,15 @@ function walk(folder) {
   return found;
 }
 
-test('the site ships in one language: the list, the table of texts, the settings and the card texts have English alone', () => {
+test('the site ships in one language: the list, the table of texts and the card texts have English alone, and no language has a setting', () => {
   // A language in the list is a language a visitor can pick. One is added by a change that brings its
   // table, its card texts with where each is from, and the owner's word on where they may be from
   // (README.md, "A second language"): until then the list is this, and this test says so.
   assert.deepEqual(game.languages, ['en']);
   assert.deepEqual(Object.keys(game.texts), ['en']);
-  assert.deepEqual(Object.keys(game.languageSettings), ['en']);
-  assert.deepEqual(game.languageSettings.en, { locale: 'en-GB' }, 'English as Britain writes it: a day is "3 December 2026"');
+  // English has no setting: the kit writes its numbers and its days by the tag "en". A setting for it
+  // would change how a day reads on the pages the site ships (the last test here has the two forms).
+  assert.equal(game.languageSettings, undefined, 'languageSettings in src/game/config.ts: a second language names its own there, English names none');
   assert.deepEqual(Object.keys(translations), [], 'src/game/data.ts loads card texts of another language');
   assert.deepEqual(readdirSync(path.join(root, 'data')).filter((name) => /^cards\.[^.]+\.json$/.test(name) && name !== 'cards.schema.json'), [], 'data/ has card texts of another language');
   // The line is written in the form the copy for the tests changes: a list written another way would stop that script.
@@ -149,7 +151,7 @@ test('the words of the site\'s own parts come from the table of the language sho
   // The parts beside the kit's page have a translator of their own (src/game/speak.ts), made as the
   // kit makes its own: the language's table, then the first language's, then the kit's texts.
   const t = translatorOf('en');
-  assert.deepEqual({ language: t.language, locale: t.locale, dir: t.dir }, { language: 'en', locale: 'en-GB', dir: 'ltr' });
+  assert.deepEqual({ language: t.language, locale: t.locale, dir: t.dir }, { language: 'en', locale: 'en', dir: 'ltr' });
   assert.equal(t('es.switch.label'), game.texts.en['es.switch.label']);
   assert.equal(t('footer.credits'), 'Credits', 'a text the site does not word is the kit\'s');
   // A language the site does not have is the first language: no address and nothing kept can ask for another.
@@ -158,7 +160,19 @@ test('the words of the site\'s own parts come from the table of the language sho
   // A number of a sentence is written as the language writes it, a word is left as it is.
   assert.deepEqual(written(t, { bytes: 1234567, cards: 51, name: 'Farm' }), { bytes: '1,234,567', cards: '51', name: 'Farm' });
   assert.equal(wordsOf('en').say('es.documents.bytes', { bytes: 1234567 }), '1,234,567 bytes');
-  assert.equal(t.date('2026-12-03'), '3 December 2026');
+  // A day is written by the language's tag. In English the site has two forms, and a visitor reads
+  // both: the day a card of the printed frame was read is the translator's, the month first, under
+  // each of those cards; a day of the record is written with the day first (src/game/fetched.ts).
+  assert.equal(t.date('2026-12-03'), 'December 3, 2026');
+  assert.equal(fetchedDay('2026-12-03', t), '3 December 2026');
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const framed = JSON.parse(read('data/printed.json')).cards;
+  assert.ok(framed.length > 40);
+  for (const card of framed) {
+    const [year, month, day] = card.read.split('-').map(Number);
+    assert.equal(t('frame.read', { day: t.date(card.read) }), game.texts.en['frame.read'].replace('{day}', `${MONTHS[month - 1]} ${day}, ${year}`), `${card.id}: the sentence under its frame`);
+  }
+  assert.match(read('src/game/CardFace.tsx'), /\{t\('frame\.read', \{ day: t\.date\(printed\.read\) \}\)\}/, 'CardFace.tsx: the sentence under a card of the printed frame');
   // A link's token: a card by the name the caller has for it in the language, a kind or a colour by the table's text.
   assert.equal(linkWords(t, 'kind-critter'), 'Critters');
   assert.equal(linkWords(t, 'kind-critter', 'A name'), 'A name');
@@ -198,7 +212,7 @@ test('the words of the site\'s own parts come from the table of the language sho
 
   // Every place of the site's own code that names a language's tag or asks the browser's rules for one, with why it may:
   const tags = {
-    'src/game/config.ts': ["languageSettings: { en: { locale: 'en-GB' } }", 'the tag of the site\'s English, which the translators of both sides read'],
+    'src/game/fetched.ts': ["new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })", 'a day of the record in English, the day first; the translator writes an English day the month first, and another language\'s day by its own tag'],
     'src/game/transform.ts': ["new Intl.Collator('en', { sensitivity: 'base', numeric: true })", 'the import puts the links of the record in the order of their English names, once, when the data is written: the record is the same for every visitor'],
     'src/game/Site.tsx': ["new Intl.Collator(t.locale, { sensitivity: 'base', numeric: true })", 'the cards of "works with" in the order of their names in the language shown'],
   };

@@ -220,8 +220,6 @@ export const game = defineGame({
   // One language. What a second one takes is in README.md, "A second language"; test/languages.test.mjs
   // holds the list at one until a change adds a language with all of that.
   languages: ['en'],
-  // English as Britain writes it: the dates and the numbers of the site go by it ("3 December 2026").
-  languageSettings: { en: { locale: 'en-GB' } },
   // The marks of the two controls a second language brings: the globe on the choice of languages in the
   // header, the i of the note under a card. A site in one language draws neither control.
   marks: { language: 'globe', note: 'info' },

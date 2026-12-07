@@ -986,7 +986,8 @@ owner's place.
   (`docs/KIT.md`), so naming the note in `parts.tsx` costs such a site nothing.
 - What a second language brings is the kit's: `note: TextsNote` in `src/game/parts.tsx`, and in
   `config.ts` `note` (the word `printed` for the printed edition, and this repository for
-  corrections), `marks` (the two icons) and `languageSettings` (English as Britain writes its days).
+  corrections) and `marks` (the two icons). English has no entry in `languageSettings`: the kit
+  writes its numbers and its days by the tag `en`, and a second language names its own settings there.
   The form a correction opens is the site's own file, `.github/ISSUE_TEMPLATE/translation.yml`. The
   kit's button names four of its fields by their `id` (`language`, `card`, `field`, `current`), and
   `test/languages.test.mjs` holds the file to the address the kit builds: a field renamed in the form
@@ -1003,11 +1004,17 @@ owner's place.
   four files for it. A list is joined by a text (`es.list`, `es.list.names`, `es.list.dot`), a label
   ends as `es.labelled` says, two sentences stand `es.gap` apart. A sentence with a number is said
   with `say` (in `Site.tsx`) or `written` and `byCount` of `speak.ts`, which write the number as the
-  language does; a day with `t.date` (`fetched.ts`). A value printed on a card is the card's and
-  keeps its digits. The same test lists every place of `src/game/` that names a language's tag or
-  asks the browser for a language's rules, each with why it may: the import sorts the record's links
-  by their English names, once, for every visitor; "works with" sorts its cards by their names in
-  the language shown.
+  language does; a day with `t.date`, by the language's tag. A value printed on a card is the card's
+  and keeps its digits. In English a visitor reads a day in two forms, and each stays as it is: a
+  day of the record with the day first ("3 December 2026": `fetchedDay` in `fetched.ts` names the
+  form, the credits and the note on what is missing show it), and the day a printed card was read
+  as the kit writes an English day, the month first ("December 5, 2026", in the sentence under each
+  card of the printed frame). `test/languages.test.mjs` and `e2e/cards.spec.ts` hold both; one form
+  for both changes words a visitor reads, and is the owner's to decide. The same test lists every
+  place of `src/game/` that names a language's tag or asks the browser for a language's rules, each
+  with why it may: `fetched.ts` for that English day; the import sorts the record's links by their
+  English names, once, for every visitor; "works with" sorts its cards by their names in the
+  language shown.
 - A value of the record is written in English whatever the page is in: the title of a document, an
   address, a checksum, the name of a repository. On a page in another language it says so, in an
   element of its own by `lang` and `dir` (`ofRecord`), inside a sentence by the two signs that set it

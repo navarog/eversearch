@@ -634,7 +634,9 @@ suggest a better wording, and a button that shows those texts in English in plac
 throughout has no mark. The site's own parts (the games, "Reset", "works with", the note on what is
 missing, what goes together, and on the credits page the publisher's documents and the players' card
 lists) are in the language shown, with its numbers and its days; a title, an address and a checksum of
-the record stay as they are and say that they are English. On a page written from right to left they
+the record stay as they are and say that they are English. (In English a day of the record has the day
+first, "3 December 2026", and the day a printed card was read has the month first, "December 5, 2026":
+both as the site has them in one language.) On a page written from right to left they
 read from the right. The pages written at build time, the addresses and the tab's title stay English.
 What a text names (the links between entries) is read from the English texts and stays as it is. The
 48 cards in the printed card's frame keep the words read off the English card, which say that they

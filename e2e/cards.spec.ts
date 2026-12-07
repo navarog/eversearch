@@ -12,6 +12,8 @@
  *   - no picture and no words outside their card;
  *   - under every card the credit of its picture, and under an opened card the sentence after it, in
  *     an ink that reads; the way to the card's own page;
+ *   - under an opened card the sentence on where its frame was read, with the day as the site's
+ *     English writes that day: the month first;
  *   - the sign OPEN's rim shows, by a floor, and darkens nothing;
  *   - a picture is asked for when its card comes near the screen, and is a file on the record.
  *   - a press on the credit under a card, which is no control, and then Tab goes on from that card: the
@@ -46,7 +48,7 @@ import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
 const json = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
-const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string; text: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
+const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string; text: string; read: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
 const pictureWords = json<{ cards: Record<string, string> }>('data/picture-words.json').cards;
 
 /** The 48, and the list a first visit shows, which holds them: Everdell's base game. */
@@ -732,6 +734,24 @@ test.describe('the cards in the printed card\'s frame', () => {
     await expect(page.locator('dialog.kit-dialog .kit-card__title')).toHaveText(board.name);
     await expect(page.locator('dialog.kit-dialog img[src*="/art/"]')).toHaveCount(0);
     await context.close();
+  });
+
+  test("under an opened card of the record one sentence says where its frame was read and on which day, the month first as the site's English writes that day; an entry that is not of the record has no such sentence", async ({ page }) => {
+    // The day is written by the tag of the language. English has the kit's, and a setting that gave it
+    // another would change these words under each of the 48 cards: read here as a visitor reads them.
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    for (const card of [framed.find((one) => printed.get(one.id)!.type === 'critter')!, framed.findLast((one) => printed.get(one.id)!.type === 'construction')!]) {
+      const [year, month, day] = printed.get(card.id)!.read.split('-').map(Number) as [number, number, number];
+      await page.goto(cardPath(card.id));
+      const sentence = page.locator('dialog.kit-dialog [data-printed]');
+      await expect(sentence, card.id).toHaveCount(1);
+      await expect(sentence, card.id).toHaveText(text('frame.read').replace('{day}', `${months[month - 1]} ${day}, ${year}`));
+      await expect(sentence, card.id).toHaveText(/ on [A-Z][a-z]+ \d{1,2}, 20\d\d\.$/);
+    }
+    const other = entries.find((card) => !printed.has(card.id) && card.kind !== 'forest')!;
+    await page.goto(cardPath(other.id));
+    await expect(page.locator('dialog.kit-dialog')).toBeVisible();
+    await expect(page.locator('[data-printed]')).toHaveCount(0);
   });
 
   test('a press on the credit under a card that is whole on the screen, and then Tab, goes on from that card, and the page stays where it is', async ({ page }) => {
