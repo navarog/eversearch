@@ -440,6 +440,41 @@ test.describe('the site in more than one language', () => {
     expect(box.fromTheRight, 'the name of a box begins its line at the right').toBeLessThan(box.fromTheLeft);
   });
 
+  test('the note under an entry reaches the texts the site draws itself: a foil text and a note on every card of a kind are named, tinted while the note is open, and shown in the first language with the rest', async ({ page }) => {
+    // The kit marks the texts it draws with its own parts (the name, the card text). The foil text and
+    // the note on every card of a kind stand in elements of the site's own, under the card: each asks
+    // the kit what it is (`Said` in CardFace.tsx), so the note's row for it has a text to point at.
+    const code = others[0]!;
+    const texts = cardTranslations(code) as Record<string, { $from?: Record<string, string> }>;
+    const printed: readonly string[] = game.note?.printed ?? [];
+    for (const field of ['foil', 'note'] as const) {
+      const entry = cards.find((card) => typeof card[field] === 'string' && texts[card.id]?.$from?.[field] !== undefined && !printed.includes(texts[card.id]!.$from![field]!));
+      expect(entry, `an entry whose ${field} is not the printed edition's in "${code}"`).toBeDefined();
+      const details = await openEntryIn(page, code, entry!.id);
+      const own = details.locator(`[data-field="${field}"]`);
+      await expect(own, `${entry!.id}: the ${field} in an element that says what it is`).toHaveCount(1);
+      const look = () => own.evaluate((element) => ({ said: element.textContent, lang: element.getAttribute('lang'), marked: element.hasAttribute('data-marked') }));
+      const closed = await look();
+      expect(closed.marked, `${entry!.id}: nothing is tinted while the note is closed`).toBe(false);
+      expect(closed.lang, `${entry!.id}: a text in the language of the page names no other`).toBeNull();
+      const mark = details.locator('.kit-note__button');
+      expect(await mark.count(), entry!.id).toBe(1);
+      await mark.click();
+      await expect(details.locator(`[data-note-row="${field}"]`), `${entry!.id}: the row of the note for the ${field}`).toHaveCount(1);
+      await expect.poll(async () => (await look()).marked, `${entry!.id}: the ${field} is tinted while the note names it`).toBe(true);
+      const toggle = details.locator('[data-note-original]');
+      expect(await toggle.count(), entry!.id).toBe(1);
+      await toggle.click();
+      await expect(own, `${entry!.id}: the ${field} says it is in the first language`).toHaveAttribute('lang', first);
+      const swapped = await look();
+      expect(swapped.said, `${entry!.id}: another text than the language's`).not.toBe(closed.said);
+      // The first language's words: what stands before the first icon or link of the text.
+      expect(swapped.said, `${entry!.id}: the ${field} of the first language`).toContain(String(entry![field]).split(/[[\n]/)[0]!.trim());
+      await toggle.click();
+      await expect.poll(look, `${entry!.id}: and back`).toEqual({ ...closed, marked: true });
+    }
+  });
+
   test('on a first visit the controls a second language brings are hit at their middle beside the site\'s own: the choice of languages, the buttons of the line, the round button, the games, "Reset" and the mark of the note with its buttons', async ({ page }, testInfo) => {
     // A browser that has kept nothing and asks for a language of the site: the plain address is given
     // the list of a first visit, and the kit's line says which language is shown or offered. The site
