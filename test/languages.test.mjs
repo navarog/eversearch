@@ -11,7 +11,8 @@ import { test } from 'node:test';
 import { loadCards, loadGame, root } from '../scripts/lib/game.mjs';
 import { SAY_SO } from '../src/game/config.ts';
 import { translations } from '../src/game/data.ts';
-import { apart, byCount, linkWords, ofRecord, translatorOf, wordsOf, written } from '../src/game/speak.ts';
+import { KIND_WORDS } from '../src/game/frame/forest.ts';
+import { apart, byCount, linkWords, ofPage, ofRecord, translatorOf, wordsOf, written } from '../src/game/speak.ts';
 import { correctionAddress } from '../src/kit/core/note.ts';
 import { COUNTED_AT, MADE_UP, RULES, SOURCES, cardTexts } from './languages-copy.mjs';
 
@@ -185,6 +186,11 @@ test('the words of the site\'s own parts come from the table of the language sho
   // page in another language. In the first language, which is every page the site ships, it says nothing.
   assert.deepEqual(ofRecord(t), {});
   assert.equal(apart(t, 'A title (2nd printing)'), 'A title (2nd printing)');
+  assert.deepEqual(ofPage(t), {});
+  // The heading of a forest board is a text of the table. In the first language it is the words the
+  // import begins every forest location's name with, and the frame has no other word for them.
+  assert.equal(game.texts.en['frame.forest'], KIND_WORDS);
+  assert.doesNotMatch(read('src/game/PrintedCard.tsx'), /KIND_WORDS/, 'PrintedCard.tsx: the kind\'s words typed into the board; the table has "frame.forest"');
 
   // Every place of the site's own code that names a language's tag or asks the browser's rules for one, with why it may:
   const tags = {

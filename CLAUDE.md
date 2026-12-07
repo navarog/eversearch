@@ -1014,8 +1014,16 @@ owner's place.
   apart (`apart`). A text of a card that the site draws in an element of its own (the foil text, the
   note, a cost, the heading of the publisher's list, the other names) says what it is through the
   kit's `useCardText` (`Said` in `CardFace.tsx`), as the kit's parts do for the name and the text: the
-  note's tint and its button for the first language's text go by that. In the first language each of
-  these adds nothing to the page.
+  note's tint and its button for the first language's text go by that. The frame of a card of the
+  base deck shows the words of the printed card, which the record has in English (the line of its
+  kind, its text, its flavour text, the printed name): each says so too, and a sign inside those
+  words whose name is a text of the table names the language of the page again (`ofPage`). The
+  entry's own text stands under the frame, in the language. A forest board has the entry's text on
+  its sheet, through `useCardText` like the others, and its heading is the text `frame.forest`: the
+  kind's words in the language the entry's name is in. What the board gives is read from the English
+  text (`frame/forest.ts`), so an entry in another language has its text in words on the board, and
+  the picture's words (`alt`) of a framed card are English. In the first language each of these adds
+  nothing to the page.
 - A link of the site's own carries the language where the address carries it (`inLanguage` in
   `Site.tsx`, `listOf` in `CardFace.tsx`): the kit names the language in an address only where the
   address would be read as another without it.

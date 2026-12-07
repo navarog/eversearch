@@ -636,8 +636,11 @@ missing, what goes together, and on the credits page the publisher's documents a
 lists) are in the language shown, with its numbers and its days; a title, an address and a checksum of
 the record stay as they are and say that they are English. On a page written from right to left they
 read from the right. The pages written at build time, the addresses and the tab's title stay English.
-What a text names (the links between entries) is read from the English texts and stays as it is, and
-the 48 cards in the printed card's frame keep the words read off the English card.
+What a text names (the links between entries) is read from the English texts and stays as it is. The
+48 cards in the printed card's frame keep the words read off the English card, which say that they
+are English; the entry's text in the language stands under the frame. A forest board has its heading
+(`frame.forest`) and its text in the language, and shows what it gives as signs only where its text is
+the English one: the signs are read from the English words.
 
 **What is kept in the browser.** The language a visitor picked, under `kit:/eversearch/:language`, at
 the press: the site asks no question about Google Analytics, which is off, so nothing waits for an

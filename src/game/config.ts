@@ -522,6 +522,8 @@ export const game = defineGame({
       'frame.gem.purple': 'Prosperity card, purple',
       'frame.printed.as': 'Printed on the card as',
       'frame.printed.short': 'printed:',
+      // The heading of a forest board: the kind's words, with which the name of every forest location begins (frame/forest.ts).
+      'frame.forest': 'Forest location',
       'frame.worker': 'worker space',
       // Two symbols of a printed text that the site has no drawing for, in the few words the frame shows
       // for each (frame/text.ts has which symbol): what the symbol looks like, and nothing of what it means.

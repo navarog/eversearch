@@ -68,6 +68,8 @@ const record = JSON.parse(readFileSync(new URL('../data/everdell-data.json', imp
   entries: { all: number };
 };
 const perGame = (id: string) => cards.filter((card) => card.game === id).length;
+/** The cards that are drawn in the printed card's frame, with the words read off each printed card. */
+const printedCards = (JSON.parse(readFileSync(new URL('../data/printed.json', import.meta.url), 'utf8')) as { cards: { id: string; text: string }[] }).cards;
 
 // ----------------------------------------------------------------- as it ships
 
@@ -472,6 +474,52 @@ test.describe('the site in more than one language', () => {
       expect(swapped.said, `${entry!.id}: the ${field} of the first language`).toContain(String(entry![field]).split(/[[\n]/)[0]!.trim());
       await toggle.click();
       await expect.poll(look, `${entry!.id}: and back`).toEqual({ ...closed, marked: true });
+    }
+  });
+
+  test('a card in the printed frame and a forest board say which of their words are the first language\'s: the printed words name it, a sign inside them names the language of the page, and a board has its heading and its text in the language where the language has the entry', async ({ page }) => {
+    // The frame of a card of the base deck shows the words of the printed card, which the record has
+    // in the first language whatever the page is in. A forest board shows the entry's own text, and
+    // its heading is the kind's words, with which the entry's name begins.
+    const code = others.find((other) => !/[A-Za-z]/.test(textIn(other, 'es.switch.all'))) ?? others[0]!;
+    const texts = cardTranslations(code) as Record<string, { $from?: Record<string, string> }>;
+    const ofFirst = [first, languageDir(game, first)];
+    const drawn = printedCards.find((card) => /\[point token\]/.test(card.text) && texts[card.id] !== undefined);
+    expect(drawn, 'a card in the printed frame that is in the language and has a point token in its printed words').toBeDefined();
+    const details = await openEntryIn(page, code, drawn!.id);
+    const frame = details.locator('figure.ec:not(.ft)');
+    await expect(frame).toHaveCount(1);
+    const said = await frame.locator('.ec-kind, .ec-small, .ec-words, .ec-flavour').evaluateAll((elements) => elements.map((element) => [element.className, element.getAttribute('lang'), getComputedStyle(element).direction]));
+    expect(said.length, 'the printed words of the frame').toBeGreaterThan(1);
+    for (const [part, ...says] of said) expect(says, `${drawn!.id}: ${part} says it is in the first language`).toEqual(ofFirst);
+    // A sign inside those words whose name is a text of the table: it is named in the language of the page, and says so.
+    const sign = frame.locator('.ec-words .ec-token[aria-label]').first();
+    await expect(sign).toHaveAttribute('aria-label', textIn(code, 'frame.token'));
+    await expect(sign).toHaveAttribute('lang', code);
+
+    const boards = cards.filter((card) => card.kind === 'forest');
+    const printed: readonly string[] = game.note?.printed ?? [];
+    for (const inLanguage of [true, false]) {
+      const entry = boards.find((card) => (texts[card.id] !== undefined) === inLanguage);
+      expect(entry, `a forest location that is${inLanguage ? '' : ' not'} in "${code}"`).toBeDefined();
+      const opened = await openEntryIn(page, code, entry!.id);
+      const board = opened.locator('figure.ft');
+      await expect(board).toHaveCount(1);
+      // The heading: the kind's words in the language the entry's name is in. (What follows them is for a screen reader alone.)
+      const heading = await board.locator('.ft-kind').evaluate((element) => [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join(''));
+      expect(heading, entry!.id).toBe(textIn(inLanguage ? code : first, 'frame.forest'));
+      // The entry's text on the board says what it is, as a text the kit draws does.
+      const words = board.locator('.ft-text');
+      await expect(words, entry!.id).toHaveAttribute('data-field', 'text');
+      expect(await words.getAttribute('lang'), `${entry!.id}: the language its text names`).toBe(inLanguage ? null : first);
+      // And the note under the board reaches it: a text that is not the printed edition's is tinted while the note is open.
+      const from = texts[entry!.id]?.$from?.text;
+      if (from !== undefined && !printed.includes(from)) {
+        const mark = opened.locator('.kit-note__button');
+        expect(await mark.count(), entry!.id).toBe(1);
+        await mark.click();
+        await expect.poll(() => words.evaluate((element) => element.hasAttribute('data-marked')), `${entry!.id}: the board's text is tinted while the note names it`).toBe(true);
+      }
     }
   });
 

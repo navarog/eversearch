@@ -109,6 +109,15 @@ export function ofRecord(t: Translator): { lang?: string; dir?: 'ltr' | 'rtl' } 
 }
 
 /**
+ * What an element says of itself when its words are the table's and it stands inside a value of the
+ * record (a sign with its name, inside the words of a printed card): the language of the page again.
+ * On a page in the first language it says nothing.
+ */
+export function ofPage(t: Translator): { lang?: string } {
+  return t.language === FIRST ? {} : { lang: t.language };
+}
+
+/**
  * Such a value inside a sentence of the table: set apart from the words around it, so that it runs
  * its own way where the sentence runs the other (the two signs are U+2068 and U+2069, which a
  * browser draws as nothing). In the first language the value is as it is.
