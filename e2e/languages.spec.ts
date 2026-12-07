@@ -820,6 +820,11 @@ const cardWhere = (fits: (code: string, id: string) => boolean): { code: string;
 const noted = cardWhere((code, id) => namedOf(code, id).length > 0 && printedOf(code, id).length > 0) ?? cardWhere((code, id) => namedOf(code, id).length > 0);
 /** A card with two texts the note names, a card whose texts are all the printed edition's, and a card the language's file does not have. */
 const twoNamed = cardWhere((code, id) => namedOf(code, id).length > 1);
+/** Such a card in each language that has one, at most three of them: the words of each are of another length. */
+const twoNamedIn = others.flatMap((code) => {
+  const id = Object.keys(cardTranslations(code)).find((one) => namedOf(code, one).length > 1);
+  return id === undefined ? [] : [{ code, id }];
+}).slice(0, 3);
 const allPrinted = cardWhere((code, id) => textsOf(code, id).length > 0 && namedOf(code, id).length === 0);
 /** What a row of the note says of a text, in a language: the text's label, and the site's words for what it is from. */
 const rowIn = (code: string, text: { field: string; from?: string }) => {
@@ -867,6 +872,74 @@ const panelLies = (page: Page) =>
       height: Math.round(panel.height),
     };
   });
+/**
+ * The buttons of the open panel as a finger finds them: what is wrong with their boxes (one that is
+ * no finger high, two that meet, a correction that reaches out of its row, a correction that does
+ * not stand straight above the next row's, the button under the rows over a row or out of the
+ * panel), which rows stand in one line (the button beside its label), and how many buttons stand
+ * straight above the button of the next row.
+ */
+const fingersOn = (page: Page) =>
+  panelOf(page).evaluate((panel) => {
+    const round = (value: number) => Math.round(value * 10) / 10;
+    const rows = [...panel.querySelectorAll<HTMLElement>('[data-note-row]')].map((entry) => {
+      const box = entry.querySelector('.kit-note__action')!.getBoundingClientRect();
+      return { name: entry.dataset.noteRow!, line: entry.getBoundingClientRect(), box, beside: (box.top + box.bottom) / 2 < entry.querySelector('.kit-note__what')!.getBoundingClientRect().bottom };
+    });
+    const under = { name: 'the button under the rows', box: panel.querySelector('[data-note-original]')!.getBoundingClientRect() };
+    const within = panel.getBoundingClientRect();
+    const shared = (one: DOMRect, other: DOMRect) => [Math.min(one.right, other.right) - Math.max(one.left, other.left), Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top)] as const;
+    const wrong: string[] = [];
+    for (const [at, one] of [...rows, under].entries()) {
+      if (Math.round(one.box.height) < 44) wrong.push(`${one.name}: ${round(one.box.height)} px high`);
+      for (const other of [...rows, under].slice(at + 1)) {
+        const [wide, high] = shared(one.box, other.box);
+        if (wide > 0.5 && high > 0.5) wrong.push(`${one.name} and ${other.name} meet: ${round(high)} px by ${round(wide)} px`);
+      }
+    }
+    for (const [at, one] of rows.entries()) {
+      const out = Math.max(one.line.top - one.box.top, one.box.bottom - one.line.bottom, one.line.left - one.box.left, one.box.right - one.line.right);
+      if (out > 0.5) wrong.push(`${one.name}: its button reaches ${round(out)} px out of its row`);
+      // The corrections stand in one column. A browser gives a finger's tap to the control it reckons nearest,
+      // also from beside the control (from 9 px away in this suite's browser): of two buttons a pixel apart that
+      // stand askew, a tap in the corner of the one presses the other, though their boxes do not meet.
+      const next = rows[at + 1];
+      if (next && Math.max(Math.abs(one.box.left - next.box.left), Math.abs(one.box.right - next.box.right)) > 0.5) {
+        wrong.push(`${one.name} and ${next.name} do not stand straight above each other (${round(next.box.top - one.box.bottom)} px apart)`);
+      }
+    }
+    if (rows.some((one) => under.box.top < one.line.bottom - 0.5)) wrong.push(`${under.name} lies over a row`);
+    if (Math.max(within.top - under.box.top, under.box.bottom - within.bottom, within.left - under.box.left, under.box.right - within.right) > 0.5) wrong.push(`${under.name} reaches out of the panel`);
+    return {
+      wrong,
+      beside: rows.map((one) => one.beside),
+      above: rows.filter((one, at) => at + 1 < rows.length && shared(one.box, rows[at + 1]!.box)[0] > 0.5 && one.box.bottom <= rows[at + 1]!.box.top + 0.5).length,
+    };
+  });
+/** Nine places of a button's box, each a pixel inside it: its corners, the middles of its edges, and its middle. */
+const PLACES = (['top', 'middle', 'foot'] as const).flatMap((down, y) => (['left', 'middle', 'right'] as const).map((across, x) => ({ where: down === across ? 'middle' : `${down} ${across}`, x, y })));
+/**
+ * One of those places in the window, for a tap. A panel that stands in the page may reach under the
+ * bar or the foot of the card's details: the button is brought between them first. A panel that lies
+ * over the page is whole inside the window, and nothing is scrolled for it.
+ */
+const placeOn = (control: ReturnType<Page['locator']>, x: number, y: number) =>
+  control.evaluate(
+    async (element, [across, down]) => {
+      if (element.closest('[data-note]')!.getAttribute('data-note') === 'in') {
+        const details = element.closest('dialog')!;
+        const clear = [details.querySelector('.kit-dialog__bar')?.getBoundingClientRect().bottom ?? 0, Math.min(window.innerHeight, details.getBoundingClientRect().bottom)] as const;
+        const lies = element.getBoundingClientRect();
+        if (lies.top < clear[0] || lies.bottom > clear[1]) {
+          element.scrollIntoView({ block: 'center', behavior: 'instant' });
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        }
+      }
+      const box = element.getBoundingClientRect();
+      return { x: box.left + [1, box.width / 2, box.width - 1][across]!, y: box.top + [1, box.height / 2, box.height - 1][down]! };
+    },
+    [x, y] as const,
+  );
 
 test.describe("a site in more than one language that takes the kit's note", () => {
   test.skip(game.languages.length < 2, 'the game has one language');
@@ -1125,25 +1198,20 @@ test.describe("a site in more than one language that takes the kit's note", () =
     await markOf(page).tap();
     await expect(panelOf(page)).toBeVisible();
     // Under a finger each button of the panel is a finger high: the one for a correction is there to be
-    // pressed. No two of them lie over each other, each is whole inside the panel, and the panel is no
-    // taller for it: the room a button has in its line is the 32 px it has under a mouse.
+    // pressed. Each is whole inside the panel. This card may have one row: that the height is each
+    // button's own, with a row above or below it and however the rows stand, is held on a card with two
+    // rows, among the tests of a correction below.
     const fingers = await panelOf(page).evaluate((panel) => {
       const boxes = [...panel.querySelectorAll('.kit-note__action')].map((one) => one.getBoundingClientRect());
       const within = panel.getBoundingClientRect();
       return {
         heights: boxes.map((box) => Math.round(box.height)),
-        overEachOther: boxes.filter((box, at) => boxes.some((other, to) => to > at && box.top < other.bottom - 0.5 && other.top < box.bottom - 0.5 && box.left < other.right - 0.5 && other.left < box.right - 0.5)).length,
         outOfThePanel: boxes.filter((box) => box.top < within.top - 0.5 || box.bottom > within.bottom + 0.5).length,
-        rooms: [...panel.querySelectorAll('.kit-note__action')].map((one) => {
-          const style = getComputedStyle(one);
-          return Math.round(one.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom));
-        }),
       };
     });
     expect(fingers.heights.length, 'the buttons of the panel').toBeGreaterThan(0);
     expect(Math.min(...fingers.heights), 'the lowest button of the panel').toBeGreaterThanOrEqual(44);
-    expect({ overEachOther: fingers.overEachOther, outOfThePanel: fingers.outOfThePanel }).toEqual({ overEachOther: 0, outOfThePanel: 0 });
-    expect(Math.max(...fingers.rooms), 'the room a button takes in its line').toBeLessThanOrEqual(32);
+    expect(fingers.outOfThePanel, 'buttons that reach out of the panel').toBe(0);
     // The open panel is inside the window and over no text of the card.
     const lies = await panelLies(page);
     expect({ over: lies.over, outside: lies.outside }).toEqual({ over: [], outside: 0 });
@@ -1163,10 +1231,17 @@ test.describe("a site in more than one language that takes the kit's note", () =
   test('where the window has no room under the mark the open note stands in the page, the card\'s details keep their top edge and scroll to it for a press, not for a mouse that passes over; where it has, it lies over what stands under the card and nothing moves', async ({ page }) => {
     const { code, id } = noted!;
     const own = page.viewportSize()!;
-    // A window so low that nothing fits under the mark, the test's own (where the card's details may
-    // stand in the window's middle with no room under the mark, and would grow to both sides), then
-    // one with all the room there is.
-    for (const [height, how] of [[360, 'in'], [own.height, undefined], [2400, 'over']] as const) {
+    // A window so low that nothing fits under the mark: 360 px, or as much more as the card's details
+    // need there to show the whole panel (under a finger its rows are taller, and the details end 8 px
+    // from the window's top and foot). Then the test's own (where the card's details may stand in the
+    // window's middle with no room under the mark, and would grow to both sides), then one with all
+    // the room there is.
+    await page.setViewportSize({ width: own.width, height: 360 });
+    await openCardIn(page, code, id);
+    await markOf(page).click();
+    await expect(panelOf(page)).toBeVisible();
+    const low = 360 + Math.max(0, Math.ceil(await dialogOf(page).evaluate((dialog) => dialog.querySelector('.kit-note__panel')!.getBoundingClientRect().height - dialog.clientHeight)));
+    for (const [height, how] of [[low, 'in'], [own.height, undefined], [2400, 'over']] as const) {
       await page.setViewportSize({ width: own.width, height });
       await openCardIn(page, code, id);
       await markOf(page).scrollIntoViewIfNeeded();
@@ -1282,6 +1357,110 @@ test.describe("a site in more than one language that takes the kit's note", () =
       }, to.repository);
       expect(held).toEqual({ found: [], links: 0, anywhere: 0 });
     });
+
+    // By touch a correction is a finger high, and that height is its own: no button reaches into the
+    // row above or below it, and the buttons of neighbouring rows stand straight above each other, so
+    // a tap inside a button never presses another row's. How the rows stand is a matter of the words
+    // and of the window: a button beside its label where both fit one line, under it where they do
+    // not. No test knows the words of a site's next language, so each window is tried with the words
+    // as the language has them, with the first language's, and with words of lengths put into the
+    // rows by hand that make each standing: a row in two lines over rows in one, the other way round,
+    // and every row in one line. The address of a correction is put together from the card and not
+    // from the words on the page: it says which row a tap pressed.
+    for (const [width, height] of [[820, 1180], [844, 390], [390, 844]] as const) {
+      test(`by touch in a window ${width} px wide and ${height} px high, however the rows of the panel stand: each button is a finger high, none reaches out of its row, no two meet, and a tap anywhere inside a button is a press of that button`, async ({ page, isMobile }) => {
+        test.skip(!isMobile, 'by touch: at the phone size');
+        test.skip(twoNamedIn.length === 0, 'no card has two texts that the note names');
+        test.slow(); // every language is a page load of its own, and every standing of the rows is tapped all over
+        await page.setViewportSize({ width, height });
+        const opened = await watchOpened(page);
+        /** What the taps on a button did, a place at a time: the fields of the forms each opened. A tap that went astray may have closed the note: the taps end there. */
+        const pressed = async (correct: ReturnType<Page['locator']>) => {
+          const forms: string[][] = [];
+          for (const place of PLACES) {
+            if (!(await correct.isVisible())) {
+              forms.push(['the button is gone: the tap before this one pressed something else']);
+              break;
+            }
+            const before = (await opened()).length;
+            const { x, y } = await placeOn(correct, place.x, place.y);
+            await page.touchscreen.tap(x, y);
+            // A press is answered within a few frames, and a tap that pressed nothing is waited for no longer.
+            const calls = await page.evaluate(async (had) => {
+              const all = (window as unknown as { kitOpened: string[][] }).kitOpened;
+              for (let frames = 0; frames < 12 && all.length === had; frames++) await new Promise((done) => requestAnimationFrame(done));
+              return all.slice(had);
+            }, before);
+            forms.push(calls.map((call) => new URL(call[0]!).searchParams.get('field') ?? ''));
+          }
+          return forms;
+        };
+        // What is wrong with the boxes is gathered and said at the end: a rule that fails one standing is seen in all of them.
+        const wrong: string[] = [];
+        for (const { code, id } of twoNamedIn) {
+          await openCardIn(page, code, id);
+          const named = namedOf(code, id);
+          const letter = (text: string) => [...text][0]!;
+          const long = (text: string) => Array<string>(4).fill(text).join(' ');
+          const worded = [code, first].flatMap((language) => {
+            const rows = named.map((text) => rowIn(language, text));
+            const correct = textIn(language, 'note.correct');
+            const whose = language === first ? "the first language's words" : "the language's words";
+            return [
+              language === first ? { how: whose, rows, correct } : { how: 'as the language words them' },
+              { how: `${whose}, a long label over short ones`, rows: rows.map((text, at) => (at === 0 ? long(text) : letter(text))), correct },
+              { how: `${whose}, a short label over long ones`, rows: rows.map((text, at) => (at === 0 ? letter(text) : long(text))), correct },
+            ];
+          });
+          // The last standing is made whatever the site's words are: two letters on a button stand beside a label of one in any window.
+          const standings: { how: string; rows?: string[]; correct?: string; inOneLine?: boolean }[] = [
+            ...worded,
+            { how: 'every label one letter and every button two', rows: named.map((text) => letter(rowIn(code, text))), correct: [...textIn(code, 'note.correct')].slice(0, 2).join(''), inOneLine: true },
+          ];
+          for (const [at, standing] of standings.entries()) {
+            const here = `${code}, ${standing.how}`;
+            // The words go in while the note is closed, and the note is opened on them: the panel stands where it has the room with these words.
+            if ((await noteOf(page).getAttribute('data-note')) !== 'closed') await markOf(page).tap();
+            await expect(panelOf(page)).toBeHidden();
+            if (standing.rows) {
+              await panelOf(page).evaluate(
+                (panel, said) =>
+                  panel.querySelectorAll('[data-note-row]').forEach((entry, to) => {
+                    entry.querySelector('.kit-note__what')!.textContent = said.rows[to]!;
+                    entry.querySelector('.kit-note__action')!.textContent = said.correct;
+                  }),
+                { rows: standing.rows, correct: standing.correct! },
+              );
+            }
+            await markOf(page).tap();
+            await expect(panelOf(page)).toBeVisible();
+            const lies = await fingersOn(page);
+            wrong.push(...lies.wrong.map((what) => `${here}: ${what}`));
+            if (standing.inOneLine && !(lies.beside.every(Boolean) && lies.above === named.length - 1)) {
+              wrong.push(`${here}: not every row stands in one line with its button straight above the next (in one line: ${lies.beside.join(', ')}; straight above the next: ${lies.above})`);
+            }
+            // Where the boxes are wrong the taps say nothing more, and a tap that goes astray may press anything: they are left out.
+            if (lies.wrong.length > 0) continue;
+            // A tap at each of the nine places of a row's button opens one form, for that row's text.
+            for (const text of named) {
+              const own = textIn(first, `field.${text.field}`);
+              const forms = await pressed(panelOf(page).locator(`[data-note-correct="${text.field}"]`));
+              const astray = forms.flatMap((form, to) => (form.length === 1 && form[0] === own ? [] : [`${PLACES[to]!.where}: ${form.length === 0 ? 'no form' : form.join(' and ')}`]));
+              expect(astray, `${here}: taps inside the button of "${own}" that opened another form than its own, or none`).toEqual([]);
+            }
+            // The button under the rows, once: a tap at each of its nine places shows the first language's text, or the language's again.
+            if (at > 0) continue;
+            const toggle = panelOf(page).locator('[data-note-original]');
+            for (const [to, place] of PLACES.entries()) {
+              const { x, y } = await placeOn(toggle, place.x, place.y);
+              await page.touchscreen.tap(x, y);
+              await expect(toggle, `${here}: a tap at the ${place.where} of the button under the rows`).toHaveAttribute('data-note-original', to % 2 === 0 ? 'shown' : 'hidden');
+            }
+          }
+        }
+        expect(wrong).toEqual([]);
+      });
+    }
   });
 
   test('a site that names no repository for corrections has no button for one, and the note says the rest', async ({ page }) => {

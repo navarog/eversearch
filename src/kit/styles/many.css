@@ -148,12 +148,18 @@
   }
 
   /* Under a finger each button of the panel is a finger high: the one for a correction is there to be
-     pressed. What that adds above and below its words is clear and takes no room, as around the mark:
-     the panel is no taller for it, and still fits a low window. */
+     pressed. Each takes that room, so a row is 12 px taller than under a mouse, and no button reaches
+     into the row above or below it. And a correction stands at the far end of its row, beside its
+     label or under it: the buttons of neighbouring rows are then straight above each other. A browser
+     gives a finger's tap to the control it reckons nearest: of two buttons that stand askew, a pixel
+     apart, it gives the corner of the one to the other. */
   @media (pointer: coarse) {
     .kit-note__action {
       min-height: 44px;
-      margin-block: -6px;
+    }
+
+    .kit-note__rows .kit-note__action {
+      margin-inline-start: auto;
     }
   }
 

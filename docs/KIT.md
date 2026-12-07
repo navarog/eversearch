@@ -495,10 +495,16 @@ site's own sentence for it. `test:data` asks a site that names `note` for both k
   nor any card in the first language.
 - **The panel** has one row for each text that is not the printed edition's (a text the file says nothing
   of is one): the text's label, what the site says it is from (`note.from` where the file says nothing),
-  and a button to suggest a better wording of that text. Under a finger each button of the panel is a
-  finger high (44 px), in the room it has under a mouse. Then one sentence (`note.sentence`), and where
+  and a button to suggest a better wording of that text. Then one sentence (`note.sentence`), and where
   the card has printed texts as well, that the others are those (`note.printed`). While the panel is open
   the texts it names are tinted on the card (`[data-marked]`).
+- **Under a finger** each button of the panel is a finger high (44 px) and takes that room: a row is
+  12 px taller than under a mouse, and no button reaches into the row above or below it. A correction
+  stands at the far end of its row, beside its label where both fit one line and under it where they
+  do not, so the buttons of neighbouring rows are straight above each other. (A browser gives a
+  finger's tap to the control it reckons nearest: of two buttons a pixel apart that stand askew, it
+  gives the corner of the one to the other.) Under a mouse the buttons are 32 px high, and one under
+  its label stands at the row's near end.
 - **"Show the <first language> text"** swaps the named texts for the first language's, in place, each
   saying so (`lang`, `dir`); the printed ones stay. The same button swaps them back. What was asked of
   one card is not asked of the next.
@@ -1412,11 +1418,14 @@ none). `listed`, `filters` and `sorts` are about that list.
   last sign at their end. What a card says of its texts, and the place of the site's note. The kit's note,
   in a site that takes it: one mark and no banner, its rows and sentences, no mark for a card printed
   throughout, the tint, the first language's text in place, by keyboard and mouse and by touch, where the
-  panel stands, a correction as a button whose address no element holds, a site without a repository, and
-  the mark and its buttons hit at their middle on a first visit. The line of a first visit: for a language
-  a visit begins in and for one that is offered, its buttons, when there is none, on a 320 px screen, with
-  the question unanswered. What the built script and style sheet hold of the two: nothing in a site in one
-  language. Every language
+  panel stands, a correction as a button whose address no element holds, by touch that each button of
+  the panel is a finger high with no other in its way (in three windows, on a card with two rows, with
+  the rows' words as they are and at lengths that make each row stand in one line or in two: no two
+  buttons meet, none reaches out of its row, and taps all over a button press that button), a site
+  without a repository, and the mark and its buttons hit at their middle on a first visit. The line of a
+  first visit: for a language a visit begins in and for one that is offered, its buttons, when there is
+  none, on a 320 px screen, with the question unanswered. What the built script and style sheet hold of
+  the two: nothing in a site in one language. Every language
   that has texts of its own, at most eight of them: nothing wider than a 320 px screen, no control out of
   the window, no word of one cut off, and every card fits its place in the grid. In a site that counts
   visits, on a first visit: the choice of languages is hit at its middle and works at the width of the
