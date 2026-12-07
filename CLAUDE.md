@@ -980,10 +980,10 @@ owner's place.
 - With one language in the list nothing of this is on a page: no choice of languages, no line of a
   first visit, no mark under a card, nothing kept or read for a language, and no other language by an
   address, by what a browser kept or by what a browser asks for. `test/languages.test.mjs` holds the
-  list, the table, the settings and the card texts to English, and that no file the site is built from
-  names a made-up language; `e2e/second-language.spec.ts` holds the built site in a browser, and reads
-  `dist/`. The kit builds a site in one language without the note, the line and their rules
-  (`docs/KIT.md`), so naming the note in `parts.tsx` costs such a site nothing.
+  list, the table and the card texts to English, that no language has a setting, and that no file
+  the site is built from names a made-up language; `e2e/second-language.spec.ts` holds the built
+  site in a browser, and reads `dist/`. The kit builds a site in one language without the note, the
+  line and their rules (`docs/KIT.md`), so naming the note in `parts.tsx` costs such a site nothing.
 - What a second language brings is the kit's: `note: TextsNote` in `src/game/parts.tsx`, and in
   `config.ts` `note` (the word `printed` for the printed edition, and this repository for
   corrections) and `marks` (the two icons). English has no entry in `languageSettings`: the kit
