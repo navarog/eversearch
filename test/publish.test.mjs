@@ -777,7 +777,8 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
  * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.1
  * seconds a test on the wide screen, where the tests it skips in a site in one language are counted
- * as tests (three of its twelve run there; with a second language the others run, and it is timed anew).
+ * as tests (the tests of the site as it ships run there; with a second language the others run, and it
+ * is timed anew).
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,

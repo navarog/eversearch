@@ -621,9 +621,9 @@ until a change adds a language with all of the following.
    it is from, and `printed` is the word for the printed edition (`note.printed` in the config); which
    edition, and where it was read, belongs on a record beside the file, as for every other value here.
    An entry or a text the file does not have is shown in English and says so (`lang`).
-5. The tests that hold the site to one language (`test/languages.test.mjs`, the first three tests of
-   `e2e/second-language.spec.ts`), brought in line with the new list, and what this file and
-   `CLAUDE.md` say of the languages.
+5. The tests that hold the site to one language (`test/languages.test.mjs`, and the tests of the site
+   as it ships in `e2e/second-language.spec.ts`), brought in line with the new list, and what this
+   file and `CLAUDE.md` say of the languages.
 
 **What then appears.** In the header the choice of languages, with the globe before the language's
 name; a pick is written over the current address. On a first visit from a browser that asks for the
