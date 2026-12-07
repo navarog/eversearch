@@ -47,9 +47,12 @@
     margin: 0;
   }
 
-  /* A site that names no icon for the mark: the letter in a ring. */
+  /* A site that names no icon for the mark: the letter i, in the frame of the kit's buttons at the
+     mark's size. No ring is made around it: the style sheet draws no sign. */
   .kit-note__mark--letter {
-    border: 1.5px solid currentColor;
+    border: 1.5px solid var(--kit-line);
+    border-radius: calc(var(--kit-radius) - 4px);
+    background: var(--kit-raised);
   }
 
   .kit-note__button:hover .kit-note__mark,
@@ -142,6 +145,16 @@
     text-decoration: underline;
     text-underline-offset: 0.15em;
     cursor: pointer;
+  }
+
+  /* Under a finger each button of the panel is a finger high: the one for a correction is there to be
+     pressed. What that adds above and below its words is clear and takes no room, as around the mark:
+     the panel is no taller for it, and still fits a low window. */
+  @media (pointer: coarse) {
+    .kit-note__action {
+      min-height: 44px;
+      margin-block: -6px;
+    }
   }
 
   /* ------------------------------------------------------- first visit */

@@ -489,11 +489,14 @@ site's own sentence for it. `test:data` asks a site that names `note` for both k
 
 - **One mark under the card, and no banner.** A card whose shown texts are not all from a word of
   `printed` has the mark, at the end of a line of its own under the card: 28 px, in a place of 44 px for a
-  finger. A card whose texts are all the printed edition's has none; neither has a card the language's
-  file does not have, nor any card in the first language.
+  finger. The mark is the icon the site names (`marks.note`); a site that names none has the letter i
+  there, in the frame of the kit's buttons, and the style sheet draws no ring around it. A card whose
+  texts are all the printed edition's has none; neither has a card the language's file does not have,
+  nor any card in the first language.
 - **The panel** has one row for each text that is not the printed edition's (a text the file says nothing
   of is one): the text's label, what the site says it is from (`note.from` where the file says nothing),
-  and a button to suggest a better wording of that text. Then one sentence (`note.sentence`), and where
+  and a button to suggest a better wording of that text. Under a finger each button of the panel is a
+  finger high (44 px), in the room it has under a mouse. Then one sentence (`note.sentence`), and where
   the card has printed texts as well, that the others are those (`note.printed`). While the panel is open
   the texts it names are tinted on the card (`[data-marked]`).
 - **"Show the <first language> text"** swaps the named texts for the first language's, in place, each

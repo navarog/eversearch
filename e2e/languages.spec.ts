@@ -891,8 +891,32 @@ test.describe("a site in more than one language that takes the kit's note", () =
     const mark = (await markOf(page).locator('.kit-note__mark').boundingBox())!;
     expect(closed.height, 'the height of the closed note').toBeLessThanOrEqual(mark.height + 1);
     expect(await noteOf(page).evaluate((note) => (note as HTMLElement).innerText.trim())).toBe(game.marks?.note ? '' : 'i');
-    // The mark is the site's icon where it names one.
+    // The mark is the site's icon where it names one. Where it names none, the letter stands in the
+    // frame of the kit's buttons, with their line and their sheet and corners that make no circle:
+    // the style sheet draws no ring around it.
     if (game.marks?.note) await expect(markOf(page).locator(`[data-icon="${game.marks.note}"]`)).toHaveCount(1);
+    else {
+      const frame = await markOf(page)
+        .locator('.kit-note__mark')
+        .evaluate((letter) => {
+          const probe = document.createElement('button');
+          probe.className = 'kit-button';
+          document.body.append(probe);
+          const own = getComputedStyle(letter);
+          const usual = getComputedStyle(probe);
+          const found = {
+            line: own.borderTopColor === usual.borderTopColor,
+            width: own.borderTopWidth === usual.borderTopWidth,
+            sheet: own.backgroundColor === usual.backgroundColor,
+            corner: parseFloat(own.borderTopLeftRadius),
+            side: letter.getBoundingClientRect().width,
+          };
+          probe.remove();
+          return found;
+        });
+      expect({ line: frame.line, width: frame.width, sheet: frame.sheet }, "the letter's frame is the one of the kit's buttons").toEqual({ line: true, width: true, sheet: true });
+      expect(frame.corner, "the corners of the letter's frame are no half of its side: no ring").toBeLessThan(frame.side / 2 - 2);
+    }
 
     // Open: one row for each such text, in the file's order, then the sentence, then that the others are printed where some are.
     await markOf(page).click();
@@ -1085,7 +1109,7 @@ test.describe("a site in more than one language that takes the kit's note", () =
     // And the page itself asked for nothing in all of this: the fixtures fail a test on a request to another host.
   });
 
-  test('by touch: a tap opens the note, a tap elsewhere closes it, a second tap on the mark closes it, and the mark is 28 px in a place of 44 px for a finger', async ({ page, isMobile }) => {
+  test('by touch: a tap opens the note, a tap elsewhere closes it, a second tap on the mark closes it, the mark is 28 px in a place of 44 px for a finger, and each button of the panel is a finger high', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'by touch: at the phone size');
     const { code, id } = noted!;
     await openCardIn(page, code, id);
@@ -1100,6 +1124,26 @@ test.describe("a site in more than one language that takes the kit's note", () =
     expect(await missedAtTheMiddle(page, '.kit-note__button')).toEqual({ tried: 1, missed: [] });
     await markOf(page).tap();
     await expect(panelOf(page)).toBeVisible();
+    // Under a finger each button of the panel is a finger high: the one for a correction is there to be
+    // pressed. No two of them lie over each other, each is whole inside the panel, and the panel is no
+    // taller for it: the room a button has in its line is the 32 px it has under a mouse.
+    const fingers = await panelOf(page).evaluate((panel) => {
+      const boxes = [...panel.querySelectorAll('.kit-note__action')].map((one) => one.getBoundingClientRect());
+      const within = panel.getBoundingClientRect();
+      return {
+        heights: boxes.map((box) => Math.round(box.height)),
+        overEachOther: boxes.filter((box, at) => boxes.some((other, to) => to > at && box.top < other.bottom - 0.5 && other.top < box.bottom - 0.5 && box.left < other.right - 0.5 && other.left < box.right - 0.5)).length,
+        outOfThePanel: boxes.filter((box) => box.top < within.top - 0.5 || box.bottom > within.bottom + 0.5).length,
+        rooms: [...panel.querySelectorAll('.kit-note__action')].map((one) => {
+          const style = getComputedStyle(one);
+          return Math.round(one.getBoundingClientRect().height + parseFloat(style.marginTop) + parseFloat(style.marginBottom));
+        }),
+      };
+    });
+    expect(fingers.heights.length, 'the buttons of the panel').toBeGreaterThan(0);
+    expect(Math.min(...fingers.heights), 'the lowest button of the panel').toBeGreaterThanOrEqual(44);
+    expect({ overEachOther: fingers.overEachOther, outOfThePanel: fingers.outOfThePanel }).toEqual({ overEachOther: 0, outOfThePanel: 0 });
+    expect(Math.max(...fingers.rooms), 'the room a button takes in its line').toBeLessThanOrEqual(32);
     // The open panel is inside the window and over no text of the card.
     const lies = await panelLies(page);
     expect({ over: lies.over, outside: lies.outside }).toEqual({ over: [], outside: 0 });
