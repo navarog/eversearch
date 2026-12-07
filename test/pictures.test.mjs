@@ -108,10 +108,12 @@ test('the signs are the files icons:make writes: every icon of the config is a s
   assert.deepEqual(FRAME_SIGNS.filter((name) => name in TOKENS), [], 'a sign of the frame that is a token of a text as well');
   // A sign is shown as its file has it: no other file, no word in its place, and not as a shape filled with the text's colour.
   for (const token of names) assert.deepEqual(Object.keys(game.icons[token]), ['alt'], `icons.${token} of config.ts`);
-  // What a text of an entry names is a token of a text, never a sign of the frame.
+  // What a text of an entry names is a token of a text, never a sign of the frame and never one of
+  // the two marks. (The schema of the card data lists every icon of the config for a text, signs of
+  // the frame and marks among them: the kit writes that list. This is the site's rule.)
   const inTexts = new Set(loadCards().flatMap((card) => ['text', 'foil', 'note'].flatMap((field) => (card[field] === undefined ? [] : textTokens(card[field])))));
   assert.ok(inTexts.size > 3);
-  assert.deepEqual([...inTexts].filter((token) => !(token in TOKENS)), [], 'a text names a sign that is no token of a text');
+  assert.deepEqual([...inTexts].filter((token) => !(token in TOKENS)), [], 'a text names an icon that is no token of a text: a sign of the frame, or a mark of a control');
   // Each file is a drawing of signs.mjs: its own, or one taken apart or given a colour (the head of make-signs.mjs).
   const drawn = new Set(SIGNS.map((sign) => sign.id));
   for (const name of names) assert.ok(drawn.has(name.replace(/^symbol-/, 'type-').replace(/^open-(board|rim)$/, 'open')), `${name}: signs.mjs has no drawing for it`);
