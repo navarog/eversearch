@@ -271,7 +271,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -775,7 +775,9 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * the run above had took 1.42 seconds a test in that timing, and 1.75 in that run. A spec file
  * that is not named is reckoned at the pace of the whole list. e2e/players.spec.ts was timed the same
  * way on 7 Dec 2026, with two browsers side by side on a machine busy with other work: 1.7 seconds a
- * test on the phone.
+ * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.5
+ * seconds a test on the wide screen, where the tests it skips in a site in one language are counted
+ * as tests.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'cards.spec.ts': 9,
@@ -784,6 +786,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
   'players.spec.ts': 1.1,
+  'second-language.spec.ts': 1,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
 };

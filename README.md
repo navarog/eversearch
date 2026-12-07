@@ -127,6 +127,7 @@ npx playwright install chromium   # once, for the browser tests
 npm run dev                       # development server
 npm test                          # lint, data tests, unit tests, build, browser tests
 KIT_WORKERS=4 npm test            # the same, four browsers at a time: for a machine busy with other work
+npm run test:languages            # the site in two made-up languages, built and tried in a copy ("A second language")
 ```
 
 Node 22.18 or newer. The site is built on cardsearch-kit, a kit of the same author for card search sites.

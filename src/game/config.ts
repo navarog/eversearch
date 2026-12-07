@@ -217,6 +217,8 @@ export const game = defineGame({
     themeColor: { light: '#efe2c0', dark: '#16221a' },
     preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
   },
+  // One language. What a second one takes is in README.md, "A second language"; test/languages.test.mjs
+  // holds the list at one until a change adds a language with all of that.
   languages: ['en'],
   // English as Britain writes it: the dates and the numbers of the site go by it ("3 December 2026").
   languageSettings: { en: { locale: 'en-GB' } },

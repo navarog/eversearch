@@ -13,14 +13,16 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
-  `theme.test.mjs`, `players.test.mjs`, `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`,
-  `kind-order.spec.ts`, `players.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
-  `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone), this file, `README.md` and
-  `NOTICE`.
+  `theme.test.mjs`, `players.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
+  `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`,
+  `players.spec.ts`, `second-language.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone),
+  `.github/ISSUE_TEMPLATE/translation.yml` (the form for a better wording of a card's text), this file,
+  `README.md` and `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
-  `frame:make`, `printed:pull`, `players:pull`, `art:make`):
+  `frame:make`, `printed:pull`, `players:pull`, `art:make`, `test:languages`):
   `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only, with two exceptions on the owner's word (ruled
   by the site's owner, 5 Dec 2026). The first: what is printed on the 48 base cards and the publisher's lists leave
