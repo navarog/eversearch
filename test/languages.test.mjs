@@ -14,6 +14,7 @@ import { translations } from '../src/game/data.ts';
 import { KIND_WORDS } from '../src/game/frame/forest.ts';
 import { apart, byCount, linkWords, ofPage, ofRecord, translatorOf, wordsOf, written } from '../src/game/speak.ts';
 import { correctionAddress } from '../src/kit/core/note.ts';
+import { note as noteWords } from '../src/kit/i18n/note.ts';
 import { COUNTED_AT, MADE_UP, RULES, SOURCES, cardTexts } from './languages-copy.mjs';
 
 const game = await loadGame();
@@ -105,6 +106,9 @@ test('the form for a correction has the fields the button fills, under the names
   assert.ok(existsSync(path.join(root, file)), `${file} is not there`);
   const form = read(file);
   assert.match(form, /^name: \S.*\ndescription: \S.*\ntitle: '.+'\nbody:\n/m);
+  // Where the form names the button that opens it, it names it by the words the button has.
+  const named = [...form.replace(/\n# /g, ' ').matchAll(/The button "([^"]+)"/g)].map(([, words]) => words);
+  assert.deepEqual(named, [noteWords['note.correct']], 'the form names the button by other words than the page shows');
   // The fields of the form, in their order: each `- type:` of the body that has an id.
   const fields = form
     .split(/\n {2}- type: /)

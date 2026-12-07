@@ -1,7 +1,7 @@
 # The form for a better wording of one text of one card in another language. The button "Suggest a
-# correction" under a card opens it with the first four fields filled: the page puts the address
-# together at the press (the fields by their `id`: language, card, field, current) and sends nothing
-# itself. test/languages.test.mjs holds the fields to what the button sends.
+# better translation" under a card opens it with the first four fields filled: the page puts the
+# address together at the press (the fields by their `id`: language, card, field, current) and sends
+# nothing itself. test/languages.test.mjs holds the fields to what the button sends.
 name: A better wording of a card's text
 description: Suggest a better wording for one text of one card in a language other than English.
 title: '[language] card name'
