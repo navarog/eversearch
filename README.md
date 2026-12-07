@@ -91,8 +91,9 @@ Counted from `data/cards.json`:
   publisher's documents have none of these. A value is shown only where two lists that do not copy one
   another say the same, and never without its mark, "from players' card lists (two agree)", which under
   an opened entry leads to the credits page: it names the four lists with their licences
-  (<https://navarog.github.io/eversearch/credits/#players-lists>). These are facts; no text and no code
-  of a list is here ("The data" below).
+  (<https://navarog.github.io/eversearch/credits/#players-lists>). In a list of cards the mark is an
+  asterisk after the value, and a line under the list says what it stands for. These are facts; no text
+  and no code of a list is here ("The data" below).
 - **A notice on every page**, with and without scripts: that the site is not official (in the words that
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, links to the publisher's documents, and what the site shows of the cards' art: on its
@@ -211,7 +212,8 @@ spreadsheet, MIT) and `philliparaujo/everdell` (a web version of the game; its r
 licence). The rule is in `src/game/agreed.ts`: a value goes on where two lists of two authors state it
 and no list states another. One list alone is not enough, and neither is one list with a rulebook that
 someone typed out beside it: the record names the six values that would need such a rulebook, the one
-value the lists differ on, and what the owner ruled off by name, each without its value. One list is not
+value the lists differ on, and what the owner ruled off by name, each without its value; the values
+that one list alone states are a count in it, and none is named. One list is not
 counted for the cost and for Unique or Common, where it has too few of the 48 printed cards of the base
 game right. Facts only: no line, no name of a field and no layout of a list is in this repository, and
 no text of one. Where the number of cards in the deck is shown for a box, the numbers add up to the

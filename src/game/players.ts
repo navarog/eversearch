@@ -45,7 +45,9 @@ export interface PlayersList {
 
 export interface PlayersBox {
   readonly box: string;
-  /** How many of the box's critters and constructions show a value. */
+  /** How many critters and constructions the box has on this site. */
+  readonly entries: number;
+  /** How many of them show a value: fewer than `entries` where the lists agree on a part of the box alone. */
   readonly cards: number;
   /** How many values of each kind are shown for them. */
   readonly values: Partial<Readonly<Record<PlayersField, number>>>;
@@ -57,6 +59,16 @@ const byId = new Map((cards as readonly PlayersValues[]).map((card) => [card.id,
 
 /** The values of an entry that are from players' card lists, or nothing for an entry that has none. */
 export const playersOf = (id: string): PlayersValues | undefined => byId.get(id);
+
+/**
+ * Whether a card of the list shows such a value: the list has an entry's colour and its points, each
+ * with an asterisk after it (CardFace.tsx), and the line under the list says what the asterisk stands
+ * for (parts.tsx).
+ */
+export function starredInList(id: string): boolean {
+  const values = byId.get(id);
+  return values !== undefined && (values.colour !== undefined || values.points !== undefined);
+}
 
 export const PLAYERS_LISTS = lists as readonly PlayersList[];
 export const PLAYERS_BOXES = boxes as readonly PlayersBox[];

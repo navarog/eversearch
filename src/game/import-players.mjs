@@ -283,7 +283,7 @@ const record = {
     'A value is here only where two of the lists under "lists" state it, of two authors, and none of them states another (src/game/agreed.ts; ruled by the site\'s owner, 5 Dec 2026): "is" is the value, "lists" the repositories of the lists that state it. ' +
     '"unique" is Unique (true) or Common (false); "cost" names each resource with its number, and is empty for a card that costs nothing; "base" is the id of the card of the base game that a card of Legends goes with. ' +
     'A list is a file of a public repository, read at the commit named, on the day "read"; "licence" is the licence its repository states, null where it states none; "notFor" names what a list is not counted for, with how many of the printed cards of the base game it has right. ' +
-    'These are facts: no line, no field name and no layout of a list is in this file, and no text of one. "off" names what stays off and why, without its value. "sums" counts what is here; "withTheTypedOutRulebook" is how many values the rule would give if a rulebook that someone typed out were a witness, which it is not. ' +
+    'These are facts: no line, no field name and no layout of a list is in this file, and no text of one. "off" says what stays off and why, never with its value: the values that one list alone states as a count, every other by its entry and its field. "sums" counts what is here; "withTheTypedOutRulebook" is how many values the rule would give if a rulebook that someone typed out were a witness, which it is not. ' +
     '"written" is the SHA-256 of "cards" as written (JSON.stringify): a test computes it again.',
   comparison: createHash('sha256').update(bytes).digest('hex'),
   read: READ,

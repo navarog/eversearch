@@ -6,6 +6,8 @@
  *                 (`es.info.sentence`) and the way to the credits, where the record is
  *   footer        the site's line in the kit's footer, between the row of the other card searches
  *                 and the row of links: the line for the publisher
+ *   belowList     under a list that shows a value from players' card lists: what the asterisk after
+ *                 such a value stands for, as the link to what the credits page says of the lists
  *
  * The site shows pictures that a model made on its owner's ruling, each on the record, and says so
  * (CLAUDE.md, "What may be shown"). The kit says it in its notice, in the footer and at the end of
@@ -22,9 +24,11 @@
  * "Reset", "works with", the note on what is missing and the list of the publisher's documents.
  */
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { useKit, type Parts } from '../kit/app/context.tsx';
+import { useKit, type ListPartProps, type Parts } from '../kit/app/context.tsx';
 import { noticeParagraphs } from '../kit/core/text.ts';
 import { useInAppLink } from '../kit/ui/Chrome.tsx';
+import { starredInList } from './players.ts';
+import { toPlayersLists } from './Site.tsx';
 
 /**
  * The button and what it opens. A press opens and closes it. Esc closes it and the focus is on the
@@ -125,7 +129,32 @@ function Foot() {
   return <FootLine name="take-down" text={t('es.foot.takedown')} />;
 }
 
+/**
+ * The line under a list: what the asterisk after a value stands for. In a card of the list the mark of
+ * a value from players' card lists is an asterisk (CardFace.tsx), and nothing in a card can say more to
+ * a pointer or a finger: the link that opens the card lies over the whole of it. So the list says it
+ * once, under its last row: the asterisk and the mark's words, as the link to what the credits page
+ * says of the lists. It is drawn while the list on screen holds a card with such a value and at no
+ * other time: a list of the base game has no asterisk and no line. A screen reader is told the words
+ * with each value and reads the link by its words alone.
+ */
+function Starred({ cards }: ListPartProps) {
+  const { t } = useKit();
+  if (!cards.some((card) => starredInList(card.id))) return null;
+  return (
+    <p className="es-starred" data-players-starred>
+      <a {...toPlayersLists()}>
+        <span>
+          <span aria-hidden="true">* </span>
+          {t('es.players.mark')}
+        </span>
+      </a>
+    </p>
+  );
+}
+
 export const parts: Parts = {
   aboveSearch: Info,
   footer: Foot,
+  belowList: Starred,
 };

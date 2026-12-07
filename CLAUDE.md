@@ -407,7 +407,8 @@ is shown where two card lists made by players state the same, and only there (ru
   source and stays off. `src/game/agreed.test.ts` holds each case.
 - `npm run players:pull -- <the comparison's file>` (`src/game/import-players.mjs`) writes
   `data/players.json`, never by hand: the four lists, a record for each entry with the lists behind each
-  value, what stays off and why (a place, never its value), the sums, and the SHA-256 of the records.
+  value, what stays off and why (the values of one list alone as a count, every other by its place,
+  never by its value), the sums, and the SHA-256 of the records.
   The comparison is a file kept outside the repository: what each list states of each card, and what the
   typed-out rulebook states beside them. The script works every mark out by the rule and stops where the
   comparison's own mark is another, names each value that would be on if the typed-out rulebook counted
@@ -429,38 +430,57 @@ is shown where two card lists made by players state the same, and only there (ru
 - The mark is "from players' card lists (two agree)" (`es.players.mark`; the wording is the owner's),
   and no such value stands without it. Under an opened entry the values stand in a list of their own,
   apart from what the documents give (`FromPlayers` in `CardFace.tsx`): the mark is its heading and a
-  link to `…/credits/#players-lists`, 44 px high under a finger. In a card of the list, which is one
-  link, the mark is an asterisk after the value, with the words for a screen reader and under the
-  pointer. A card of Legends names the card of the base game it goes with: one list has it as the card
-  it replaces, the other as the card it is free with, and the label says no more than both do.
+  link to `…/credits/#players-lists`, 44 px high under a finger, with an asterisk before its words. In
+  a card of the list the mark is that asterisk after the value, with the words for a screen reader. A
+  pointer and a finger are shown nothing there: the link that opens a card lies over the whole of it,
+  so a press on the asterisk opens the card, and a `title` on it would be shown to nobody. What the
+  asterisk stands for is said where it can be read: in one line under a list that holds such a value
+  (`Starred` in `parts.tsx`, the kit's place `belowList`), which is the asterisk with the mark's words
+  and the same link, 44 px high for every pointer; under the opened card; and in the note on what is
+  missing. A list without such a value has no line. The line stands at the list's end, so nothing on
+  the first screen of a list says what the asterisk is: a line above the list would cost the lists of
+  Everdell a row there ("Three games in the kit's one list" below). A card of Legends names the card
+  of the base game it goes with: one list has it as the card it replaces, the other as the card it is
+  free with, and the label says no more than both do.
 - The credits page has the paragraph (`Players` in `Site.tsx`, under the publisher's documents): which
   values, the rule, the four lists by the name of their repository with the licence each states ("No
   licence stated." for one), "No text and no code was taken from them.", and what is shown of each box,
-  in the record's numbers. Where the number of cards in the deck is shown for a box, it is shown for
+  in the record's numbers. A box of which the lists agree on a part of the cards alone is named with
+  both numbers ("10 of the 20 cards of Legends and More Legends": the ten of Legends have values, the
+  ten of More Legends are in one list alone): the box's name by itself would say of every card what
+  holds for some. Where the number of cards in the deck is shown for a box, it is shown for
   every card of the box and the numbers add up to the count of the publisher's rulebook, which the
   site's own record has (`data/expected-counts.json`): 20 for Pearlbrook, 59 for Newleaf, 15 for Extra!
   Extra!. The import stops otherwise, and the page says it for those boxes alone. The paragraph is
   drawn by the script: the copy of the credits page written at build time does not have it, as it does
-  not have the list of documents. The note on what is missing says the same in one sentence
-  (`es.missing.players`).
+  not have the list of documents. The note on what is missing says it in one sentence
+  (`es.missing.players`): how many cards, the rule, the mark and its asterisk. It names no box, which
+  the credits page does, and is kept that short: on a phone the open note stands between the top of
+  the page and the list, and the kit has a card in the page only while the list begins within the
+  screen and three rows under it. With the note open, Duo's list begins 1540 px down on the phone of
+  the tests and has its first row in the page up to 1588 px; two tests of `e2e/everdell.spec.ts` come
+  back to that list from the credits and look for a card. Three lines more in the note fail them.
 - `test/players.test.mjs` holds the record to its checksum, to the rule and to the entries, what stays
   off, the sums, the mark, and what `NOTICE`, `README.md` and this file say of the lists.
   `e2e/players.spec.ts` holds the built page on both test screens: the values of an opened card against
   the record, the mark as a link by keyboard and under a finger, the way to the paragraph and back, the
-  mark on a first visit by a card's plain address, the asterisk in the list, that nothing of what stays
-  off is on a card, the paragraph with the four lists, and a 320 px screen on the dark page.
+  mark on a first visit by a card's plain address, the asterisk in the list and what a pointer meets at
+  its middle, the line under the list as a link by keyboard and under a finger, the mark and the line
+  at eight widths from 320 to 1920 px, that nothing of what stays off is on a card, the paragraph with
+  the four lists, and a 320 px screen on the dark page.
   `e2e/everdell.spec.ts` reads the colours of these parts with the site's others, in both themes.
 
 ## Three games in the kit's one list
 
 The kit has lists that are never looked through together (`sections`) and places for a site's own parts
-(both in `docs/KIT.md`). This site has no sections, and parts in two of the places
-(`src/game/parts.tsx`): in `aboveSearch` the round button about what a model made, and in `footer` the
-site's line for the publisher. The kit draws those
-parts with its page, on every page, so they need none of what follows: no code places them, shows them by
-the address or listens for the address, and they change with the kit's page on Back and Forward. The three
-games are one list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's
-page. What follows is how that works:
+(both in `docs/KIT.md`). This site has no sections, and parts in three of the places
+(`src/game/parts.tsx`): in `aboveSearch` the round button about what a model made, in `belowList` the
+line that says what the asterisk of a value from players' card lists stands for, and in `footer` the
+site's line for the publisher. The kit draws those parts with its page (the line with a list, the other
+two on every page), so they need none of what follows: no code places them, shows them by the address or
+listens for the address, and they change with the kit's page on Back and Forward. The three games are one
+list of the kit, kept apart by a filter, and the site's other parts stand beside the kit's page. What
+follows is how that works:
 
 - `game` is a kit filter; the kit's own chips for it, and for `with`, are hidden in `theme.css`. The
   switch shows one game at a time. The filter takes more than one value so that the list of all three

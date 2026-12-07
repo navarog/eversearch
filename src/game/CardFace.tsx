@@ -64,13 +64,15 @@ function Points({ card, label }: { card: Card; label: string }) {
 }
 
 /**
- * The mark of a value in a card of the list, where it can lead nowhere (the link that opens the card lies
- * over the whole of it): an asterisk for the eye, the mark's words for a screen reader and under the
- * pointer. The opened card has the words themselves, as the link to the credits page.
+ * The mark of a value in a card of the list: an asterisk for the eye, the mark's words for a screen
+ * reader. The link that opens the card lies over the whole of it, so the asterisk can lead nowhere and
+ * nothing is shown at it under a pointer: a press there opens the card. What it stands for is said
+ * where it can be read: in the line under the list (parts.tsx), and under the opened card, whose
+ * heading is the asterisk with the mark's words (`FromPlayers`).
  */
 function Marked({ words }: { words: string }) {
   return (
-    <span className="es-marked" data-players-mark title={words}>
+    <span className="es-marked" data-players-mark>
       <span aria-hidden="true">*</span>
       <span className="kit-visually-hidden">, {words}</span>
     </span>
@@ -149,7 +151,7 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
           {players?.points ? (
             <span className="kit-card__stat" role="group" aria-label={`${t('card.points')}: ${players.points.is}, ${t('es.players.mark')}`}>
               <span aria-hidden="true">{players.points.is}</span>
-              <span className="es-marked" data-players-mark title={t('es.players.mark')} aria-hidden="true">
+              <span className="es-marked" data-players-mark aria-hidden="true">
                 *
               </span>
               <Icon token="point" />
@@ -270,8 +272,9 @@ function Facts({ card }: { card: Card }) {
 /**
  * The printed values of an entry that are from card lists made by players, under what the official
  * documents give of it and apart from that: a list of its own under the mark, which is its heading and the
- * link to what the credits page says of the lists. Each value is one that two lists agree on and the
- * entry names as left out by the official lists (data/players.json).
+ * link to what the credits page says of the lists. The asterisk before the words is the one a card of the
+ * list has after such a value; a screen reader is told the words alone. Each value is one that two lists
+ * agree on and the entry names as left out by the official lists (data/players.json).
  */
 function FromPlayers({ card }: { card: Card }) {
   const { t, cards } = useKit();
@@ -282,7 +285,10 @@ function FromPlayers({ card }: { card: Card }) {
     <section className="es-players" aria-labelledby={title} data-players>
       <h3 id={title}>
         <a {...toPlayersLists()} data-players-link>
-          {t('es.players.mark')}
+          <span>
+            <span aria-hidden="true">* </span>
+            {t('es.players.mark')}
+          </span>
         </a>
       </h3>
       <dl className="es-facts">

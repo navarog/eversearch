@@ -1554,6 +1554,7 @@ test.describe('the look', () => {
       await check('a list with card colours');
       await openGrid(page, '?game=everdell&box=pearlbrook');
       await expect(page.locator('.kit-grid__item .es-marked').first()).toBeVisible();
+      await expect(page.locator('.es-starred a')).toHaveCount(1);
       await check('a list with values from players\' card lists');
       for (const id of ['base:harvester', 'emerland:academy', 'nightweave-plan:snagged', 'base:fool', 'pearlbrook:bridge']) {
         await page.goto(`${cardPath(id)}?game=${cardById(id).game}`);
@@ -2443,6 +2444,7 @@ function contrastFailures(): string[] {
     '.es-facts dd',
     '.es-players h3 a',
     '.es-marked',
+    '.es-starred a',
     '.es-links h3',
     '.es-link',
     '.es-links__all a',

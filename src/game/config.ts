@@ -559,7 +559,10 @@ export const game = defineGame({
       'es.players.mark': 'from players\' card lists (two agree)',
       'es.players.title': 'Values from players\' card lists',
       'es.players.about':
-        'Some values that are printed on a card are not in the publisher\'s documents this site is made from: the card colour, the base points, the cost, Unique or Common, the number of cards in the deck, and for a card of Legends the card of the base game it goes with. For cards of other boxes ({boxes}) the site shows such a value from card lists made by players. These are facts taken from the lists, and a value is shown only where two lists that do not copy one another say the same; it is marked “{mark}”. The lists:',
+        'Some values that are printed on a card are not in the publisher\'s documents this site is made from: the card colour, the base points, the cost, Unique or Common, the number of cards in the deck, and for a card of Legends the card of the base game it goes with. For cards of boxes beyond the base game ({boxes}) the site shows such a value from card lists made by players. These are facts taken from the lists, and a value is shown only where two lists that do not copy one another say the same. It is marked “{mark}”: under an opened card in those words, in a list of cards with an asterisk (*). The lists:',
+      // A box of which the lists agree on a part of the cards alone, in a row of boxes and in its own line.
+      'es.players.box.part': '{cards} of the {entries} cards of {box}',
+      'es.players.box.of': '{cards} of its {entries} cards',
       'es.players.what.score': 'A web app that counts the score of a game, by {by}.',
       'es.players.what.play': 'A web version of the game to play, by {by}.',
       'es.players.what.sheet': 'A card list in a spreadsheet, by {by}.',
@@ -593,7 +596,7 @@ export const game = defineGame({
       'es.missing.art':
         'The picture on each of them is the printed card\'s own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; its edges are extended for this site. The credits page says in what ways; which of them it is for each card is written down in the site\'s repository, in data/art.json.',
       'es.missing.players':
-        'For {cards} critters and constructions of other boxes ({boxes}) the site shows some of these values all the same, from card lists made by players: only where two lists that do not copy one another say the same, and marked “{mark}”. They are not in the search or the filters; the credits page names the lists.',
+        'For {cards} critters and constructions of other boxes the site shows some of these values all the same, from card lists made by players: only where two lists that do not copy one another say the same, and marked “{mark}”, in a list with an asterisk (*). They are not in the search or the filters; the credits page names the lists and the boxes.',
       'es.missing.symbols':
         'The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.',
 

@@ -1458,6 +1458,26 @@ body[data-es-ai-said] .kit-header__name a::before {
   font-weight: 700;
 }
 
+/* What that asterisk stands for, in one line under a list that has one (parts.tsx): the asterisk and
+   the mark's words, as the link to what the credits page says of the lists. It stands on the page's
+   ground, and under a short list on the trees: so it has the page's ink, which reads on both
+   drawings, and is told as a link by its line. It is as high as a finger needs for every pointer: the
+   test browser that plays a phone stops saying "coarse" as a page is left, and a height for fingers
+   alone would make the page another height at that moment. */
+.es-starred {
+  margin: 10px 0 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.es-starred a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--kit-ink);
+  text-decoration: underline;
+}
+
 .es-traits {
   margin: 14px 12px 0;
 }

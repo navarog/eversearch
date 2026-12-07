@@ -174,6 +174,11 @@ test('what stays off is in no record: one list alone, a value that needs the typ
     }
   }
   assert.ok(group(/one list alone states it/).values > 0);
+  // The values that one list alone states are a count and no more: the record names none of them, and
+  // its note says so. Every other group names its places.
+  assert.deepEqual(Object.keys(group(/one list alone states it/)).sort(), ['values', 'why']);
+  for (const entry of record.off.filter((other) => other !== group(/one list alone states it/))) assert.ok(entry.which.length > 0, entry.why);
+  assert.ok(record.note.includes('"off" says what stays off and why, never with its value: the values that one list alone states as a count, every other by its entry and its field.'), 'the note of the record, on what stays off');
   // No value of what stays off is in the record: a place is named, never what a list says of it.
   for (const entry of record.off) for (const place of entry.which ?? []) assert.deepEqual(Object.keys(place).filter((key) => !['id', 'field', 'because'].includes(key)), [], place.id);
   // Darkdeep Prison stays the Construction of the publisher's list.
@@ -243,6 +248,24 @@ test('the sums of the record are counted from its values, and where copies are s
   assert.ok(page.includes("{box.copies ? <span data-players-adds> {t('es.players.adds', { sum: box.copies.sum, counted: box.copies.counted })}</span> : null}"), 'Site.tsx says the sum where the record has it');
   const texts = game.texts.en;
   assert.match(texts['es.players.adds'], /add up to \{sum\}, as many cards as the publisher's rulebook counts for the box \(\{counted\}\)\./);
+  // A box of which the lists agree on a part of the cards alone is named with both numbers of the
+  // record, wherever the page names the boxes: the name by itself would say of every card of the box
+  // what holds for some.
+  assert.deepEqual(record.boxes.filter((box) => box.cards < box.entries).map((box) => [box.box, box.cards, box.entries]), [['legends', 10, 20]]);
+  assert.equal(texts['es.players.box.part'], '{cards} of the {entries} cards of {box}');
+  assert.equal(texts['es.players.box.of'], '{cards} of its {entries} cards');
+  assert.ok(
+    page.includes("box.cards < box.entries ? t('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);"),
+    'Site.tsx names a box with both numbers where a part of it has values',
+  );
+  assert.ok(page.includes('const boxes = PLAYERS_BOXES.map(playersBox);'), 'the credits page names the boxes that way');
+  assert.equal(page.split('t(`value.box.${box.box}`)').length - 1, 3, 'Site.tsx: a box of these values by its name alone, outside that rule and the head of its own line');
+  // The note on what is missing names no box: it counts the cards and leaves the boxes to the credits page.
+  assert.doesNotMatch(texts['es.missing.players'], /\{boxes\}/);
+  assert.ok(
+    page.includes("{box.cards < box.entries ? <span data-players-part>, {t('es.players.box.of', { cards: box.cards, entries: box.entries })}</span> : null}"),
+    'the line of such a box on the credits page says both numbers',
+  );
   for (const key of Object.keys(texts).filter((name) => name.startsWith('es.players.') || name === 'es.missing.players')) {
     assert.doesNotMatch(texts[key], /\d/, `${key}: a number written into the words`);
   }
@@ -255,9 +278,27 @@ test('the mark is the owner\'s words, and no value is shown without it', () => {
   // The record is read in one place of the card, and each of its uses there has the mark: the heading
   // of the list under an opened card, which is the link to the credits, and the asterisk in the list.
   assert.equal(face.split('playersOf(').length - 1, 2, 'CardFace.tsx reads the record for a card of the list and for an opened card');
-  assert.ok(face.includes("<a {...toPlayersLists()} data-players-link>\n          {t('es.players.mark')}\n        </a>"), 'the mark under an opened card is the link to the credits page');
+  assert.ok(
+    face.includes("<a {...toPlayersLists()} data-players-link>\n          <span>\n            <span aria-hidden=\"true\">* </span>\n            {t('es.players.mark')}\n          </span>\n        </a>"),
+    'the mark under an opened card is the link to the credits page, with the asterisk of the list before its words',
+  );
   assert.ok(face.includes("<Marked words={t('es.players.mark')} />"), 'the colour in a card of the list has the mark');
   assert.ok(face.includes("aria-label={`${t('card.points')}: ${players.points.is}, ${t('es.players.mark')}`}"), 'the points in a card of the list say the mark');
+  // The asterisk shows nothing under a pointer: the link that opens a card lies over the whole of it,
+  // so a `title` on the asterisk would be words that nobody is shown.
+  assert.doesNotMatch(face, /data-players-mark[^>]*\btitle=|\btitle=[^>]*data-players-mark/, 'CardFace.tsx: a title on the asterisk');
+  // What the asterisk stands for is said in a line under the list, in the kit's place for a part there:
+  // the asterisk with the mark's words, as the same link, while the list holds a card that has one.
+  const parts = text('src/game/parts.tsx');
+  assert.match(parts, /\n {2}belowList: Starred,\n/);
+  assert.ok(parts.includes('if (!cards.some((card) => starredInList(card.id))) return null;'), 'parts.tsx: the line stands under a list that has an asterisk, and under no other');
+  assert.ok(
+    parts.includes("<p className=\"es-starred\" data-players-starred>\n      <a {...toPlayersLists()}>\n        <span>\n          <span aria-hidden=\"true\">* </span>\n          {t('es.players.mark')}\n        </span>\n      </a>\n    </p>"),
+    'parts.tsx: the line is the asterisk and the mark, as the link to the credits page',
+  );
+  // A card of the list has the asterisk after its colour and after its points, and the line goes by those two.
+  assert.ok(text('src/game/players.ts').includes('return values !== undefined && (values.colour !== undefined || values.points !== undefined);'));
+  assert.deepEqual(record.cards.filter((card) => card.colour === undefined && card.points === undefined).map((card) => card.id), [], 'a card with values and no asterisk in the list');
   // The page gets the values, the lists and the boxes by name, and nothing else of the record.
   assert.match(text('src/game/players.ts'), /\nimport \{ boxes, cards, lists \} from '\.\.\/\.\.\/data\/players\.json';\n/);
   // The link leads to the paragraph of the credits page, which the address names.
@@ -273,13 +314,18 @@ test('the mark is the owner\'s words, and no value is shown without it', () => {
 
 test('the page and the repository say what the values are: facts from four lists, named with their licences, and no text or code of them', () => {
   const texts = game.texts.en;
-  assert.match(texts['es.players.about'], /These are facts taken from the lists, and a value is shown only where two lists that do not copy one another say the same; it is marked “\{mark\}”\./);
+  assert.match(texts['es.players.about'], /These are facts taken from the lists, and a value is shown only where two lists that do not copy one another say the same\. It is marked “\{mark\}”: under an opened card in those words, in a list of cards with an asterisk \(\*\)\. The lists:$/);
+  // The sentence stands by itself on the credits page: it says which boxes, not "other" ones.
+  assert.match(texts['es.players.about'], /For cards of boxes beyond the base game \(\{boxes\}\) the site shows such a value from card lists made by players\./);
   assert.match(texts['es.players.about'], /are not in the publisher's documents this site is made from/);
   assert.equal(texts['es.players.taken'], 'No text and no code was taken from them.');
   assert.equal(texts['es.players.licence'], 'Licence: {licence}.');
   assert.equal(texts['es.players.licence.none'], 'No licence stated.');
   for (const list of record.lists) assert.ok(texts[`es.players.what.${list.what}`], `${list.repository}: what the list is`);
-  assert.match(texts['es.missing.players'], /only where two lists that do not copy one another say the same, and marked “\{mark\}”\. They are not in the search or the filters; the credits page names the lists\./);
+  assert.match(
+    texts['es.missing.players'],
+    /^For \{cards\} critters and constructions of other boxes the site shows some of these values all the same, from card lists made by players: only where two lists that do not copy one another say the same, and marked “\{mark\}”, in a list with an asterisk \(\*\)\. They are not in the search or the filters; the credits page names the lists and the boxes\.$/,
+  );
   assert.match(texts['credits.intro'], /After them stand the card lists made by players that some printed values of cards beyond the base game are from\.$/);
 
   // NOTICE names each list with its licence, and says what was taken.
@@ -311,6 +357,17 @@ test('the page and the repository say what the values are: facts from four lists
     'README.md: the values by their kind',
   );
   assert.ok(plain('CLAUDE.md').includes(`six; with the typed-out rulebook as a witness the rule gives ${withRulebook} values`), 'CLAUDE.md: the number with the typed-out rulebook');
+  // Both files say how the mark stands in a list: an asterisk, with the line under the list for what it
+  // stands for. Neither has words shown at the asterisk under a pointer: the card's link lies over it.
+  assert.ok(plain('README.md').includes('In a list of cards the mark is an asterisk after the value, and a line under the list says what it stands for.'), 'README.md: the mark in a list');
+  assert.ok(plain('CLAUDE.md').includes("A pointer and a finger are shown nothing there: the link that opens a card lies over the whole of it, so a press on the asterisk opens the card, and a `title` on it would be shown to nobody."), 'CLAUDE.md: the asterisk under a pointer');
+  assert.ok(plain('CLAUDE.md').includes('in one line under a list that holds such a value (`Starred` in `parts.tsx`, the kit\'s place `belowList`)'), 'CLAUDE.md: the line under the list');
+  for (const file of ['README.md', 'CLAUDE.md', 'src/game/CardFace.tsx', 'e2e/players.spec.ts']) {
+    assert.doesNotMatch(plain(file), /(?:screen reader|asterisk)[^.]{0,80}\band under the pointer\b/, `${file}: words at the asterisk under a pointer`);
+  }
+  // Both say which part of Legends and More Legends has values, in the record's numbers.
+  const legends = record.boxes.find((box) => box.box === 'legends');
+  assert.ok(plain('CLAUDE.md').includes(`"${legends.cards} of the ${legends.entries} cards of ${texts['value.box.legends']}"`), 'CLAUDE.md: the box named in part');
   // No file of the site names a list's file by a line of it, or holds one: the record names the file and the commit.
   for (const file of ['data/players.json', 'src/game/import-players.mjs', 'src/game/players.ts', 'src/game/agreed.ts']) {
     assert.doesNotMatch(text(file), /\bline \d+|raw\.githubusercontent\.com/, `${file}: a place in a list's file`);

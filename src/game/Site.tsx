@@ -39,7 +39,7 @@ import { ART_SHOWN } from './shown.ts';
 import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
 import { entryIndex, isClassToken } from './index.ts';
 import { START, START_VIEW, isStart } from './kept.ts';
-import { PLAYERS_BOXES, PLAYERS_FIELDS, PLAYERS_LISTS } from './players.ts';
+import { PLAYERS_BOXES, PLAYERS_FIELDS, PLAYERS_LISTS, type PlayersBox } from './players.ts';
 import { GAMES } from './transform.ts';
 
 const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
@@ -279,7 +279,6 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         <p className="es-missing__data" data-from-players>
           {t('es.missing.players', {
             cards: PLAYERS_BOXES.reduce((sum, box) => sum + box.cards, 0),
-            boxes: PLAYERS_BOXES.map((box) => t(`value.box.${box.box}`)).join(', '),
             mark: t('es.players.mark'),
           })}
         </p>
@@ -340,6 +339,14 @@ function ask(id: string): void {
 
 /** The mark of a value that is from players' card lists leads here: a link for CardFace.tsx. */
 export const toPlayersLists = () => inApp(playersHref, () => ask(PLAYERS_ID));
+
+/**
+ * A box as the page names it where it speaks of the values from players' card lists: by its name, and
+ * with both numbers of the record where the lists agree on a part of its cards alone. The name alone
+ * would say of every card of the box what holds for some.
+ */
+const playersBox = (box: PlayersBox): string =>
+  box.cards < box.entries ? t('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);
 
 /**
  * Calls `then` once the part is shown under the kit's credits and the fonts are in: it is then where it
@@ -438,7 +445,7 @@ function Documents({ on }: { on: boolean }) {
  */
 function Players({ on }: { on: boolean }) {
   const title = useAsked(PLAYERS_ID, on);
-  const boxes = PLAYERS_BOXES.map((box) => t(`value.box.${box.box}`));
+  const boxes = PLAYERS_BOXES.map(playersBox);
   return (
     <section className="es-documents es-players-lists" id={PLAYERS_ID} aria-labelledby="es-players-title" data-players-lists data-on={on ? '' : undefined}>
       <h3 id="es-players-title" tabIndex={-1} ref={title}>
@@ -463,7 +470,8 @@ function Players({ on }: { on: boolean }) {
       <ul className="es-players-lists__boxes">
         {PLAYERS_BOXES.map((box) => (
           <li key={box.box} data-players-box={box.box}>
-            <strong>{t(`value.box.${box.box}`)}</strong>:{' '}
+            <strong>{t(`value.box.${box.box}`)}</strong>
+            {box.cards < box.entries ? <span data-players-part>, {t('es.players.box.of', { cards: box.cards, entries: box.entries })}</span> : null}:{' '}
             {PLAYERS_FIELDS.filter((field) => box.values[field] !== undefined)
               .map((field) => t('es.players.count', { field: t(`es.players.field.${field}`), count: box.values[field]! }))
               .join(', ')}

@@ -4,9 +4,11 @@
  *
  * Such a value is shown only where two lists agree on it (data/players.json, which test/players.test.mjs
  * holds to the rule), and never without its mark, "from players' card lists (two agree)". Under an
- * opened card the mark is the link to what the credits page says of the lists; in a card of the list,
- * which is one link, it is an asterisk with the same words for a screen reader. What is expected here is
- * read from the record, not typed: the page shows the record's values and no other.
+ * opened card the mark is the link to what the credits page says of the lists, with an asterisk before
+ * its words. In a card of the list, which is one link, the mark is that asterisk after the value, with
+ * the words for a screen reader. A pointer and a finger meet the card's link there and are shown
+ * nothing, so one line under the list says what the asterisk stands for, as the same link. What is
+ * expected here is read from the record, not typed: the page shows the record's values and no other.
  *
  * Every view is opened by its address, with its game in it.
  */
@@ -27,16 +29,30 @@ interface Off {
 const record = JSON.parse(readFileSync(new URL('../data/players.json', import.meta.url), 'utf8')) as {
   cards: Values[];
   lists: { repository: string; by: string; licence: string | null; address: string; notFor?: Record<string, unknown> }[];
-  boxes: { box: string; cards: number; values: Record<string, number>; copies?: { sum: number; counted: string } }[];
+  boxes: { box: string; entries: number; cards: number; values: Record<string, number>; copies?: { sum: number; counted: string } }[];
   off: Off[];
 };
 const valuesOf = (id: string) => record.cards.find((card) => card.id === id);
 
 const MARK = text('es.players.mark');
+/** The mark as the eye reads it under an opened card and under a list: with the asterisk a card of the list has. */
+const STARRED = `* ${MARK}`;
+/** A list with such values, by its address: the critters and constructions of Pearlbrook, each of which has some. */
+const PEARLBROOK = '?game=everdell&box=pearlbrook&kind=critter,construction';
 const FIELDS = ['colour', 'points', 'cost', 'unique', 'copies', 'base'] as const;
 const dialog = (page: Page) => page.locator('dialog.kit-dialog');
 const block = (page: Page) => dialog(page).locator('[data-players]');
 const section = (page: Page) => page.locator('[data-players-lists]');
+/** The line under a list, in the kit's place for a part there. */
+const line = (page: Page) => page.locator('[data-part="belowList"] [data-players-starred]');
+/** A box as the page names it: with both numbers of the record where the lists agree on a part of its cards alone. */
+const boxSaid = (box: { box: string; entries: number; cards: number }) =>
+  box.cards < box.entries
+    ? text('es.players.box.part')
+        .replace('{cards}', String(box.cards))
+        .replace('{entries}', String(box.entries))
+        .replace('{box}', text(`value.box.${box.box}`))
+    : text(`value.box.${box.box}`);
 const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
 
 /** A value of the record as the page says it, worked out here from the texts. */
@@ -84,6 +100,53 @@ const outside = (root: Locator) =>
       .map((part) => `${part.tagName.toLowerCase()}: ${Math.round(part.getBoundingClientRect().right)} px, past ${Math.round(limit)} px`);
   });
 
+/** Whether a link is what a pointer or a finger meets at its middle: nothing lies over it there. */
+const hitAtMiddle = (link: Locator) =>
+  link.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return at !== null && element.contains(at);
+  });
+
+/**
+ * The same after the window has changed its width: the link is brought to the middle of the screen
+ * first (at its edge it would stand under the search bar, which stays at the top of the window as
+ * the page moves), and what lies over its middle is named. Nothing is the empty text.
+ */
+function overMiddle(link: Locator): Promise<string> {
+  return link.evaluate((element) => {
+    element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+    const box = element.getBoundingClientRect();
+    const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
+    const at = document.elementFromPoint(x, y);
+    if (at !== null && element.contains(at)) return '';
+    return at === null ? `nothing of the page at ${Math.round(x)},${Math.round(y)} of ${window.innerWidth}×${window.innerHeight}` : `${at.tagName.toLowerCase()}.${at.className} at ${Math.round(x)},${Math.round(y)}`;
+  });
+}
+
+/**
+ * What a pointer or a finger meets at the middle of each asterisk of a card of the list: the card whose
+ * link lies there, whether that is the link of the card's name, whether the asterisk itself is met, and
+ * the words a browser would show under a pointer (a `title`), on the asterisk or on what is met.
+ */
+const atAsterisks = (item: Locator) =>
+  item.locator('[data-players-mark]').evaluateAll((marks) =>
+    marks.map((mark) => {
+      // The asterisk is what the eye sees of the mark: the words for a screen reader beside it take no room.
+      const star = mark.querySelector('[aria-hidden="true"]') ?? mark;
+      const box = star.getBoundingClientRect();
+      const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      const link = at?.closest('a') ?? null;
+      return {
+        card: link?.closest('.kit-grid__item')?.getAttribute('data-card-id') ?? null,
+        name: link !== null && link.closest('.kit-card__title') !== null,
+        itself: at !== null && mark.contains(at),
+        shown: [mark, star, at].map((element) => element?.closest('[title]')?.getAttribute('title') ?? null).find((title) => title !== null) ?? null,
+        middle: [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)] as [number, number],
+      };
+    }),
+  );
+
 test.describe('the values from players\' card lists', () => {
   test('an opened card beyond the base game shows the values two lists agree on, under their mark, and no other', async ({ page }) => {
     // One card of each box that has such values: together they have every kind of value.
@@ -94,7 +157,8 @@ test.describe('the values from players\' card lists', () => {
       await openCard(page, id);
       await expect(block(page), id).toHaveCount(1);
       // The mark is the block's heading and its name for a screen reader, in the owner's words.
-      await expect(block(page).locator('h3')).toHaveText(MARK);
+      // The eye reads it with the asterisk that a card of the list has after such a value.
+      await expect(block(page).locator('h3')).toHaveText(STARRED);
       await expect(block(page)).toHaveAccessibleName(MARK);
       expect(MARK).toBe("from players' card lists (two agree)");
       const expected = FIELDS.filter((field) => values[field] !== undefined).map((field) => [field, text(`card.players.${field}`), said(field, values)]);
@@ -167,12 +231,7 @@ test.describe('the values from players\' card lists', () => {
     const link = block(page).locator('a[data-players-link]');
     await expect(link).toHaveCount(1);
     await link.scrollIntoViewIfNeeded();
-    const hit = await link.evaluate((element) => {
-      const box = element.getBoundingClientRect();
-      const at = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
-      return at !== null && element.contains(at);
-    });
-    expect(hit, 'nothing lies over the middle of the mark').toBe(true);
+    expect(await hitAtMiddle(link), 'nothing lies over the middle of the mark').toBe(true);
     if (testInfo.project.name === 'phone') await link.tap();
     else await link.click();
     await expect(page).toHaveURL(new RegExp(`${basePath}credits/#players-lists$`));
@@ -199,29 +258,133 @@ test.describe('the values from players\' card lists', () => {
     await expect(heading).not.toBeFocused();
   });
 
-  test('in the list a value from the lists has the mark as an asterisk, with its words for a screen reader and under the pointer', async ({ page }) => {
-    await openGrid(page, '?game=everdell&box=pearlbrook&kind=critter,construction');
+  test('in the list a value from the lists has the mark as an asterisk, with its words for a screen reader; a press on it opens the card, and the line under the list says what it stands for', async ({ page }, testInfo) => {
+    await openGrid(page, PEARLBROOK);
     const own = cards.filter((card) => card.box === 'pearlbrook' && (card.kind === 'critter' || card.kind === 'construction'));
     expect(await resultCount(page)).toBe(own.length);
     // The cards near the screen are in the page: each of them is looked at, and they are the box's.
     await expect(page.locator('.kit-grid__item').nth(1)).toBeVisible();
     const inPage = await page.locator('.kit-grid__item').evaluateAll((items) => items.map((item) => (item as HTMLElement).dataset.cardId!));
     expect(own.map((card) => card.id)).toEqual(expect.arrayContaining(inPage));
+    let last: { id: string; middle: [number, number] } | null = null;
     for (const id of inPage) {
       const card = cardById(id);
       const values = valuesOf(card.id)!;
       const item = page.locator(`.kit-grid__item[data-card-id="${card.id}"]`);
       const colour = item.locator('.es-colour');
       await expect(colour, card.id).toHaveText(`${capital(values.colour!.is as string)}*, ${MARK}`);
-      await expect(colour.locator('[data-players-mark]')).toHaveAttribute('title', MARK);
       const points = item.locator('.kit-card__stat');
       await expect(points).toHaveAccessibleName(`${text('card.points')}: ${values.points!.is}, ${MARK}`);
       await expect(points.locator('[data-players-mark]')).toHaveText('*');
+      // What a pointer or a finger meets at the asterisk is the link of the card's name, which lies over
+      // the whole card: the asterisk is no control, and no words are shown at it.
+      await item.scrollIntoViewIfNeeded();
+      const met = await atAsterisks(item);
+      expect(met.map((at) => ({ card: at.card, name: at.name, itself: at.itself, shown: at.shown })), `${card.id}: at the middle of the asterisk after the colour and after the points`).toEqual([
+        { card: card.id, name: true, itself: false, shown: null },
+        { card: card.id, name: true, itself: false, shown: null },
+      ]);
+      last = { id: card.id, middle: met[0]!.middle };
     }
-    // A list of the base game has no such mark: its values are read off the printed cards.
-    await openGrid(page, '?game=everdell&box=base');
+    // So the list says it once, in the line under it: the asterisk and the mark's words, as the link to
+    // what the credits page says of the lists. A screen reader is told the words alone.
+    await expect(line(page)).toHaveCount(1);
+    await expect(line(page)).toHaveText(STARRED);
+    await expect(line(page).locator('a')).toHaveCount(1);
+    await expect(line(page).locator('a')).toHaveAccessibleName(MARK);
+    await expect(line(page).locator('a')).toHaveAttribute('href', `${basePath}credits/#players-lists`);
+    // A press on the asterisk opens its card, as a press anywhere on the card does.
+    await page.locator(`.kit-grid__item[data-card-id="${last!.id}"]`).scrollIntoViewIfNeeded();
+    const [x, y] = (await atAsterisks(page.locator(`.kit-grid__item[data-card-id="${last!.id}"]`)))[0]!.middle;
+    if (testInfo.project.name === 'phone') await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(dialog(page).locator('.kit-card__title')).toHaveText(String(cardById(last!.id).name));
+    // There the mark is the asterisk with its words.
+    await expect(block(page).locator('a[data-players-link]')).toHaveText(STARRED);
+    // A list without such a value has no asterisk and no line: the base game, whose values are read off
+    // the printed cards, and a game of its own.
+    for (const list of ['?game=everdell&box=base', '?game=duo']) {
+      await openGrid(page, list);
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await expect(page.locator('[data-players-mark]'), list).toHaveCount(0);
+      await expect(page.locator('[data-part="belowList"]'), list).toHaveCount(1);
+      await expect(page.locator('[data-players-starred]'), list).toHaveCount(0);
+    }
+    // A search that leaves one card with such a value keeps the line, and one that leaves none drops it.
+    await openGrid(page, '?game=everdell&find=Pirate+Ship');
+    await expect(page.locator('.kit-grid__item[data-card-id="pearlbrook:pirate-ship"] [data-players-mark]').first()).toBeVisible();
+    await expect(line(page)).toHaveCount(1);
+    await openGrid(page, '?game=everdell&box=base&find=Farm');
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-    await expect(page.locator('[data-players-mark]')).toHaveCount(0);
+    await expect(page.locator('[data-players-starred]')).toHaveCount(0);
+  });
+
+  test('the line under a list is a link as high as a finger needs, hit at its middle, and leads to the paragraph: by keyboard, under a finger, and Back is the list', async ({ page }, testInfo) => {
+    // A browser that has kept nothing, at an address that names its list: the line is there from the first draw of the list.
+    await openGrid(page, PEARLBROOK);
+    const link = line(page).locator('a');
+    await expect(link).toHaveCount(1);
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    expect(box.height, 'the height of the link, for every pointer').toBeGreaterThanOrEqual(44);
+    expect(await hitAtMiddle(link), 'nothing lies over the middle of the line').toBe(true);
+    // It stands under the list's last row and above what goes together.
+    const order = await page.evaluate(() => ['#cards', '[data-players-starred]', '[data-about]', '.kit-footer'].map((selector) => document.querySelector(selector)!.getBoundingClientRect().bottom));
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    if (testInfo.project.name === 'phone') await link.tap();
+    else {
+      // By keyboard: the link takes the focus, and Enter follows it.
+      await link.focus();
+      await expect(link).toBeFocused();
+      await page.keyboard.press('Enter');
+    }
+    await expect(page).toHaveURL(new RegExp(`${basePath}credits/#players-lists$`));
+    const heading = section(page).locator('h3');
+    await expect(heading).toHaveText(text('es.players.title'));
+    await expect(heading).toBeFocused();
+    await expect.poll(() => onScreen(heading)).toBe(true);
+    // Back is the list that was left, with its line.
+    await page.goBack();
+    await expect(page).toHaveURL(/[?&]box=pearlbrook(&|$)/);
+    await expect(line(page)).toHaveCount(1);
+    expect(await resultCount(page)).toBe(cards.filter((card) => card.box === 'pearlbrook' && (card.kind === 'critter' || card.kind === 'construction')).length);
+  });
+
+  test('at widths between and beyond the test screens the mark under an opened card and the line under a list keep to their place and are hit at their middle', async ({ page }, testInfo) => {
+    const WIDTHS = [320, 480, 600, 768, 1000, 1279, 1600, 1920];
+    const least = testInfo.project.name === 'phone' ? 44 : 36;
+    // The label of a Legends card's base card is the longest of the block.
+    await openCard(page, 'legends:oleanders-opera-house');
+    const mark = block(page).locator('a[data-players-link]');
+    await expect(mark).toHaveCount(1);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => outside(block(page)), `${width} px: the values and their mark, inside their card`).toEqual([]);
+      await expect.poll(() => overMiddle(mark), `${width} px: what lies over the middle of the mark`).toBe('');
+      expect((await mark.boundingBox())!.height, `${width} px: the height of the mark`).toBeGreaterThanOrEqual(least);
+      expect(await dialog(page).evaluate((element) => element.scrollWidth - element.clientWidth), `${width} px: the opened card`).toBeLessThanOrEqual(0);
+    }
+    await openGrid(page, PEARLBROOK);
+    const link = line(page).locator('a');
+    await expect(link).toHaveCount(1);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => overMiddle(link), `${width} px: what lies over the middle of the line under the list`).toBe('');
+      await expect.poll(() => outside(page.locator('[data-part="belowList"]')), `${width} px: the line, inside the page`).toEqual([]);
+      expect((await link.boundingBox())!.height, `${width} px: the height of the line's link`).toBeGreaterThanOrEqual(44);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px: the list`).toBeLessThanOrEqual(0);
+      // Every asterisk in the page stands inside its card.
+      const past = await page.locator('.kit-grid__item').evaluateAll((items) =>
+        items.flatMap((item) => {
+          const card = item.querySelector('.kit-card')!.getBoundingClientRect();
+          return [...item.querySelectorAll('[data-players-mark]')]
+            .map((star) => star.getBoundingClientRect())
+            .filter((star) => star.right > card.right + 1 || star.bottom > card.bottom + 1)
+            .map((star) => `${(item as HTMLElement).dataset.cardId}: ${Math.round(star.right)},${Math.round(star.bottom)} past ${Math.round(card.right)},${Math.round(card.bottom)}`);
+        }),
+      );
+      expect(past, `${width} px: the asterisks, inside their cards`).toEqual([]);
+    }
   });
 
   test('what stays off is on no card: a value of one list, a value that needs the typed-out rulebook, a value the lists differ on, and what the owner ruled off', async ({ page }) => {
@@ -266,10 +429,13 @@ test.describe('the values from players\' card lists', () => {
     await page.goto(`${basePath}credits/#players-lists`);
     await expect(section(page)).toBeVisible();
     await expect(section(page).locator('h3')).toHaveText("Values from players' card lists");
-    const boxes = record.boxes.map((box) => text(`value.box.${box.box}`));
-    expect(boxes).toEqual(['Pearlbrook', 'Newleaf', 'Legends and More Legends', 'Extra! Extra!', 'Rugwort']);
+    // A box is named by its name; one of which the lists agree on a part of the cards alone, with both numbers.
+    const boxes = record.boxes.map(boxSaid);
+    expect(boxes).toEqual(['Pearlbrook', 'Newleaf', '10 of the 20 cards of Legends and More Legends', 'Extra! Extra!', 'Rugwort']);
     await expect(section(page).locator('[data-players-about]')).toHaveText(text('es.players.about').replace('{boxes}', boxes.join(', ')).replace('{mark}', MARK));
     await expect(section(page).locator('[data-players-about]')).toContainText('a value is shown only where two lists that do not copy one another say the same');
+    await expect(section(page).locator('[data-players-about]')).toContainText('For cards of boxes beyond the base game (Pearlbrook, Newleaf, 10 of the 20 cards of Legends and More Legends, Extra! Extra!, Rugwort) the site shows');
+    await expect(section(page).locator('[data-players-about]')).toContainText(`It is marked “${MARK}”: under an opened card in those words, in a list of cards with an asterisk (*).`);
     await expect(section(page).locator('[data-players-taken]')).toHaveText('No text and no code was taken from them.');
     // The four lists, each by the name of its repository, which is its link, and with its licence.
     const lists = await section(page)
@@ -294,6 +460,10 @@ test.describe('the values from players\' card lists', () => {
     // shown, the box's cards add up to the rulebook's count, and the page says so for that box alone.
     for (const box of record.boxes) {
       const row = section(page).locator(`[data-players-box="${box.box}"]`);
+      // The line of a box of which a part alone has values says so, in the record's numbers.
+      const part = row.locator('[data-players-part]');
+      if (box.cards < box.entries) await expect(row).toContainText(`${text(`value.box.${box.box}`)}, ${box.cards} of its ${box.entries} cards: `);
+      else await expect(part).toHaveCount(0);
       for (const field of FIELDS.filter((name) => box.values[name] !== undefined)) await expect(row).toContainText(`${text(`es.players.field.${field}`)} for ${box.values[field]}`);
       const adds = row.locator('[data-players-adds]');
       if (box.copies) {
@@ -310,17 +480,17 @@ test.describe('the values from players\' card lists', () => {
     const order = await page.evaluate(() => ['[data-credits]', '[data-documents]', '[data-players-lists]', '[data-about]'].map((selector) => document.querySelector(selector)!.getBoundingClientRect().top));
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(await section(page).evaluate((element) => element.hasAttribute('data-on'))).toBe(true);
+    expect(record.boxes.filter((box) => box.cards < box.entries).map((box) => [box.box, box.cards, box.entries])).toEqual([['legends', 10, 20]]);
     await openGrid(page, '?game=everdell&box=pearlbrook');
     await expect(section(page)).toBeHidden();
     expect(await section(page).evaluate((element) => element.hasAttribute('data-on'))).toBe(false);
     // The note on what is missing says it in one sentence, with the number of cards from the record.
     await page.locator('[data-missing] summary').click();
-    await expect(page.locator('[data-missing] [data-from-players]')).toHaveText(
-      text('es.missing.players')
-        .replace('{cards}', String(record.cards.length))
-        .replace('{boxes}', boxes.join(', '))
-        .replace('{mark}', MARK),
-    );
+    await expect(page.locator('[data-missing] [data-from-players]')).toHaveText(text('es.missing.players').replace('{cards}', String(record.cards.length)).replace('{mark}', MARK));
+    // It says how such a value is marked in a list, where the mark's words are not on the card, and
+    // leaves the boxes to the credits page.
+    await expect(page.locator('[data-missing] [data-from-players]')).toContainText(`For ${record.cards.length} critters and constructions of other boxes the site shows`);
+    await expect(page.locator('[data-missing] [data-from-players]')).toContainText(`and marked “${MARK}”, in a list with an asterisk (*). They are not in the search or the filters; the credits page names the lists and the boxes.`);
   });
 
   test('on the dark page the mark and the values read as on the light one, and nothing of them is wider than a 320 px screen', async ({ browser, baseURL }, testInfo) => {
@@ -330,7 +500,7 @@ test.describe('the values from players\' card lists', () => {
     const page = await context.newPage();
     await openCard(page, 'pearlbrook:bridge');
     expect(await page.evaluate(() => document.documentElement.dataset.theme), 'the page follows the system to the dark theme').toBe('dark');
-    await expect(block(page).locator('h3')).toHaveText(MARK);
+    await expect(block(page).locator('h3')).toHaveText(STARRED);
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(await overflow(), 'an opened card with every kind of value but the base card').toBeLessThanOrEqual(0);
     expect(await dialog(page).evaluate((element) => element.scrollWidth - element.clientWidth), 'the dialog itself').toBeLessThanOrEqual(0);
@@ -343,6 +513,11 @@ test.describe('the values from players\' card lists', () => {
     await expect(section(page)).toBeVisible();
     expect(await overflow(), 'the credits page').toBeLessThanOrEqual(0);
     expect(await outside(section(page)), 'the paragraph about the lists, inside its column').toEqual([]);
+    // The line under a list, on the dark page at that width.
+    await openGrid(page, PEARLBROOK);
+    await expect(line(page)).toHaveText(STARRED);
+    expect(await overflow(), 'a list with the line under it').toBeLessThanOrEqual(0);
+    expect(await outside(page.locator('[data-part="belowList"]')), 'the line under the list, inside the page').toEqual([]);
     await context.close();
   });
 });
