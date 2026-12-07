@@ -22,6 +22,7 @@ import { BANNER_EDGED } from './frame/edge.ts';
 import { LOBE_CENTRE, TYPE, bannerSize, crossBar, kindSize, marksOf, nameFit, postSize } from './frame/fit.ts';
 import { KIND_WORDS, givesOf, type Item } from './frame/forest.ts';
 import { RESOURCES, SHORT_FOR, pictureWords, pieces, splitPrinted, type Printed } from './printed.ts';
+import { byCount } from './speak.ts';
 import './frame.css';
 
 /** The widths a card's picture is kept in, and the picture's own size. */
@@ -108,7 +109,7 @@ function Token({ name, t }: { name: string; t: T }) {
   if (name === 'card') return <Sign id="card" words={name} />;
   const points = /^point token(?: (\d+))?$/.exec(name);
   if (points) {
-    const label = points[1] ? t.plural('frame.points', Number(points[1])) : t('frame.token');
+    const label = points[1] ? byCount(t, 'frame.points', Number(points[1])) : t('frame.token');
     return (
       <span className="ec-token" role="img" aria-label={label} title={label}>
         <Sign id="point" />
@@ -249,9 +250,9 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
   const fit = nameFit(card.name, printed.type);
   const text = splitPrinted(printed.text);
   const cost = RESOURCES.filter((resource) => (printed.cost[resource] ?? 0) > 0).map((resource) => ({ resource, count: printed.cost[resource]! }));
-  const costWords = cost.length > 0 ? cost.map(({ resource, count }) => t.plural(`frame.${resource}`, count)).join(', ') : t('frame.cost.nothing');
-  const pointsWords = t.plural('frame.points', printed.points);
-  const copiesWords = t.plural('frame.copies', printed.copies);
+  const costWords = cost.length > 0 ? cost.map(({ resource, count }) => byCount(t, `frame.${resource}`, count)).join(t('es.list')) : t('frame.cost.nothing');
+  const pointsWords = byCount(t, 'frame.points', printed.points);
+  const copiesWords = byCount(t, 'frame.copies', printed.copies);
   const gemWords = t(`frame.gem.${printed.colour}`);
   // The printed name is shown beside the site's where the two differ in more than spacing and capitals.
   const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -326,7 +327,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
                     ) : null}
                   </span>
                 ) : (
-                  <span className="ec-lead ec-token" role="img" aria-label={t.plural('frame.points', text.lead.points)} title={t.plural('frame.points', text.lead.points)}>
+                  <span className="ec-lead ec-token" role="img" aria-label={byCount(t, 'frame.points', text.lead.points)} title={byCount(t, 'frame.points', text.lead.points)}>
                     <Sign id="point" />
                     <b>{text.lead.points}</b>
                   </span>
@@ -369,7 +370,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           ) : (
             <>
               <p className="ec-banner" data-part="pairing" style={vars({ '--ec-banner-size': round(bannerSize(printed.pairing)) })}>
-                <span className="ec-sr">{t('card.pair.construction')}: </span>
+                <span className="ec-sr">{t('es.labelled', { label: t('card.pair.construction') })}</span>
                 {printed.pairing}
               </p>
               {face ? (
@@ -383,7 +384,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           )}
           {files ? (
             <>
-              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(' ')} draggable={false} onError={() => lose('picture')} />
+              <img className="ec-art" data-part="art" {...files} alt={variant === 'grid' ? short : long.join(t('es.gap'))} draggable={false} onError={() => lose('picture')} />
               {/* The second copy names its files by their widths alone: the card has one picture that names the file itself. */}
               <img className="ec-more" data-part="art-more" {...files} src={undefined} alt="" aria-hidden="true" draggable={false} />
             </>
@@ -416,7 +417,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
             <span data-art-credit>{source.credit}</span>
             {variant === 'full' && source.ground ? (
               <>
-                {' '}
+                {t('es.gap')}
                 <span data-art-words>{source.ground.words}</span>
               </>
             ) : null}

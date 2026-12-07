@@ -218,6 +218,8 @@ export const game = defineGame({
     preloadFonts: ['fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2', 'fonts/fraunces-latin-wght-normal.woff2'],
   },
   languages: ['en'],
+  // English as Britain writes it: the dates and the numbers of the site go by it ("3 December 2026").
+  languageSettings: { en: { locale: 'en-GB' } },
   // The marks of the two controls a second language brings: the globe on the choice of languages in the
   // header, the i of the note under a card. A site in one language draws neither control.
   marks: { language: 'globe', note: 'info' },
@@ -536,6 +538,18 @@ export const game = defineGame({
       'frame.or': 'or',
       'frame.read':
         'The card above is drawn from the printed card: its colour, cost, points, Unique or Common, pairing, number in the deck and words were read off the card on its page of the rules site Dized on {day}.',
+
+      // ---- the marks between the site's own words: a language has its own (a comma, a colon, a full
+      // stop, a space between two sentences or none), so none is typed into a part of the page.
+      'es.list': ', ',
+      'es.list.names': '; ',
+      'es.list.dot': ' · ',
+      'es.labelled': '{label}: ',
+      'es.stop': '.',
+      'es.gap': ' ',
+      // When the publisher's documents were fetched (src/game/fetched.ts): one day, or the first and the last.
+      'es.fetched.on': 'on {day}',
+      'es.fetched.between': 'between {first} and {last}',
 
       // ---- the parts of the page that are this site's own (src/game/Site.tsx)
       'es.switch.label': 'Game',

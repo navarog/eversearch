@@ -10,7 +10,9 @@
  * these parts stand in none of them (CLAUDE.md, "Three games in the kit's one
  * list"); the one part that does, the line for the publisher in the footer,
  * is in parts.tsx. So they read and change the view through the address: see
- * bridge.ts.
+ * bridge.ts. And they have their words from speak.ts, in the language the kit shows: every text, each
+ * number of a sentence and each day is written as that language writes it, and no mark of a sentence
+ * (a comma between two names, a colon after a label) is typed here.
  *
  * All of them are in the page on every page. Which of them shows is the style sheet's to say, by what
  * the kit has drawn (theme.css, "which of the site's parts show"): the parts under the header where the
@@ -20,7 +22,7 @@
  * and Forward (bridge.ts hears of them first), and the place the kit notes would be of a page that is
  * already another.
  */
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import cardData from '../../data/cards.json';
 // By name: the bundler then ships these three values (the documents, the days, the count) and not the
@@ -28,27 +30,48 @@ import cardData from '../../data/cards.json';
 // writes), which is for a reader of the repository and for the tests.
 import { documents, documentsFetched, entries } from '../../data/everdell-data.json';
 import type { AnyCard } from '../kit/core/define.ts';
-import { makeTranslator } from '../kit/core/i18n.ts';
+import type { Translator } from '../kit/core/i18n.ts';
 import { placeHref } from '../kit/core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
-import { en } from '../kit/i18n/en.ts';
 import { boxesOf, chosenIn, currentView, getSnapshot, keep, kitGame, navigate, subscribe } from './bridge.ts';
-import { game, linkName, type Card, type GameId } from './config.ts';
+import type { Card, GameId } from './config.ts';
 import { fetchedDay, fetchedWhen } from './fetched.ts';
 import { ART_SHOWN } from './shown.ts';
 import { DOCUMENTS, WITH_TOKENS } from './generated.ts';
 import { entryIndex, isClassToken } from './index.ts';
 import { START, START_VIEW, isStart } from './kept.ts';
 import { PLAYERS_BOXES, PLAYERS_FIELDS, PLAYERS_LISTS, type PlayersBox } from './players.ts';
+import { apart, linkWords, ofRecord, spoken, subscribeLanguage, wordsOf, type Words } from './speak.ts';
 import { GAMES } from './transform.ts';
 
 const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
 const index = entryIndex(cards as unknown as readonly AnyCard[]);
-// English only for now: a second language would hand its table over here, as the kit does for its own texts.
-const t = makeTranslator(game.languages[0], [game.texts[game.languages[0]] ?? {}, en]);
+
+/** The words of a part: those of the language shown, and what a link's token is called in it. */
+interface Said extends Words {
+  /** A card by its name in the language's card texts, a kind or a colour by the language's text. */
+  name(token: string): string;
+}
+
+/**
+ * The words of the language the kit shows. A part asks for them as it is drawn, and is drawn again
+ * when the language changes or its card texts come in (speak.ts).
+ */
+function useWords(): Said {
+  const { language, cards: texts } = useSyncExternalStore(subscribeLanguage, spoken);
+  return useMemo(() => {
+    const own = wordsOf(language);
+    const name = (token: string) => {
+      const card = index.byToken.get(token);
+      const there = card ? texts?.[card.id]?.name : undefined;
+      return linkWords(own.t, token, card ? (typeof there === 'string' ? there : card.name) : undefined);
+    };
+    return { ...own, name };
+  }, [language, texts]);
+}
 
 /** When the publisher's documents were fetched, as the data repository records it: not the day of its last commit. */
-const readOn = fetchedWhen(documentsFetched);
+const readOn = (t: Translator) => fetchedWhen(documentsFetched, t);
 /**
  * The record's documents that an entry names as the one it comes from (`doc`). The words over the list
  * count them and name each by its title in the record, which is the title of its row. They point at no
@@ -79,25 +102,34 @@ function inApp(href: () => string, then?: () => void) {
 
 const listHref = (view: ViewState) => placeHref(kitGame, { name: 'grid' }, view);
 /**
+ * The language as the address names it, for a view that begins anew: where the kit carries the
+ * language in the address, a link of the site's own carries it on.
+ */
+const inLanguage = (): Pick<ViewState, 'lang'> => {
+  const { lang } = currentView();
+  return lang === undefined ? {} : { lang };
+};
+/**
  * The parts of the credits page that an address names: the list of the publisher's documents, and what
  * the page says of the card lists made by players.
  */
 const DOCUMENTS_ID = 'documents';
 const PLAYERS_ID = 'players-lists';
-const partHref = (id: string) => `${placeHref(kitGame, { name: 'credits' }, EMPTY_VIEW)}#${id}`;
+const partHref = (id: string) => `${placeHref(kitGame, { name: 'credits' }, { ...EMPTY_VIEW, ...inLanguage() })}#${id}`;
 const documentsHref = () => partHref(DOCUMENTS_ID);
 const playersHref = () => partHref(PLAYERS_ID);
 
 // ------------------------------------------------------------ the game switch
 
 function Switch({ chosen }: { chosen: GameId | null }) {
+  const { t } = useWords();
   return (
-    <nav className="es-switch" aria-label={t('es.switch.label')} data-chosen={chosen ?? ''}>
+    <nav className="es-switch" aria-label={t('es.switch.label')} data-chosen={chosen ?? ''} data-languages={kitGame.languages.length > 1 ? '' : undefined}>
       <ul>
         {GAMES.map((id) => {
           // Another game is another list: the search words stay, the filters of the game that is left do not.
           // The game is shown with every box, and that is what the browser keeps: the visitor chose it here.
-          const view = (): ViewState => ({ ...EMPTY_VIEW, q: currentView().q, chips: { game: [id] } });
+          const view = (): ViewState => ({ ...EMPTY_VIEW, ...inLanguage(), q: currentView().q, chips: { game: [id] } });
           const chose = () => {
             keep({ game: id, boxes: [] });
             window.scrollTo(0, 0);
@@ -107,7 +139,7 @@ function Switch({ chosen }: { chosen: GameId | null }) {
               <a className="es-switch__game" data-game={id} aria-current={chosen === id ? 'true' : undefined} {...inApp(() => listHref(view()), chose)}>
                 <span className="es-switch__name">{t(`value.game.${id}`)}</span>
                 {/* The number in an element of its own: in the header's row it stands without the word (theme.css). */}
-                <span className="es-switch__count">{rich(t('es.switch.count'), { count: TOTALS[id] })}</span>
+                <span className="es-switch__count">{rich(t('es.switch.count'), { count: t.number(TOTALS[id]) })}</span>
               </a>
             </li>
           );
@@ -124,7 +156,6 @@ function Switch({ chosen }: { chosen: GameId | null }) {
 
 // --------------------------------------------------------------------- reset
 
-const RESET_NAME = t('es.reset', { game: t(`value.game.${START.game}`), box: START.boxes.map((box) => t(`value.box.${box}`)).join(', ') });
 const RESET_HERE = 'es-reset-here';
 
 /**
@@ -136,6 +167,7 @@ const RESET_HERE = 'es-reset-here';
  * of a button would take it out of that path, and the focus with it at the press that sets it.)
  */
 function Reset({ view }: { view: ViewState }) {
+  const { t } = useWords();
   const first = kitGame.sorts[0]!.id;
   const here = isStart(view, boxesOf, first);
   return (
@@ -150,11 +182,11 @@ function Reset({ view }: { view: ViewState }) {
           // The search box may hold words the address does not have yet.
           if (isStart(currentView(), boxesOf, first)) return;
           keep(START);
-          navigate(listHref(START_VIEW));
+          navigate(listHref({ ...START_VIEW, ...inLanguage() }));
           window.scrollTo(0, 0);
         }}
       >
-        {RESET_NAME}
+        {t('es.reset', { game: t(`value.game.${START.game}`), box: START.boxes.map((box) => t(`value.box.${box}`)).join(t('es.list')) })}
       </button>
       <span id={RESET_HERE} hidden>
         {t('es.reset.here')}
@@ -180,6 +212,7 @@ function pickable(chosen: GameId) {
 }
 
 function WorksWith({ chosen, view }: { chosen: GameId | null; view: ViewState }) {
+  const { t, name } = useWords();
   const current = view.chips.with?.[0] ?? '';
   if (!chosen && !current) return null;
   const withToken = (token: string): ViewState => {
@@ -190,12 +223,19 @@ function WorksWith({ chosen, view }: { chosen: GameId | null; view: ViewState })
   };
   const none: readonly string[] = [];
   const options = chosen ? pickable(chosen) : { colours: none, kinds: none, cards: none };
+  // The cards stand by their names. The record has them in the order of the first language's names
+  // (transform.ts); in another language they are put in the order of their names there.
+  const byName = (tokens: readonly string[]) => {
+    if (t.language === kitGame.languages[0]) return tokens;
+    const order = new Intl.Collator(t.locale, { sensitivity: 'base', numeric: true });
+    return [...tokens].sort((one, other) => order.compare(name(one), name(other)));
+  };
   const group = (label: string, tokens: readonly string[]) =>
     tokens.length > 0 ? (
       <optgroup label={label}>
         {tokens.map((token) => (
           <option key={token} value={token}>
-            {linkName(token)}
+            {name(token)}
           </option>
         ))}
       </optgroup>
@@ -213,15 +253,16 @@ function WorksWith({ chosen, view }: { chosen: GameId | null; view: ViewState })
           }}
         >
           <option value="">{t('es.with.none')}</option>
-          {current && !listed ? <option value={current}>{linkName(current)}</option> : null}
+          {current && !listed ? <option value={current}>{name(current)}</option> : null}
           {group(t('es.with.group.colours'), options.colours)}
           {group(t('es.with.group.kinds'), options.kinds)}
-          {group(t('es.with.group.cards'), options.cards)}
+          {group(t('es.with.group.cards'), byName(options.cards))}
         </select>
       </label>
       {current ? (
         <p className="es-with__showing" role="status">
-          {t(isClassToken(current) ? 'es.with.showing.class' : 'es.with.showing', { name: linkName(current) })}{' '}
+          {t(isClassToken(current) ? 'es.with.showing.class' : 'es.with.showing', { name: name(current) })}
+          {t('es.gap')}
           <a {...inApp(() => listHref(withToken('')))}>{t('es.with.clear')}</a>
         </p>
       ) : null}
@@ -249,6 +290,7 @@ function lacking(id: GameId) {
 }
 
 function Missing({ chosen }: { chosen: GameId | null }) {
+  const { t, say } = useWords();
   return (
     <details className="es-missing" data-missing>
       <summary>
@@ -257,16 +299,17 @@ function Missing({ chosen }: { chosen: GameId | null }) {
       <div className="es-missing__body">
         {GAMES.filter((id) => !chosen || id === chosen).map((id) => (
           <p key={id} data-missing-game={id}>
-            {chosen ? null : <strong>{t(`value.game.${id}`)}: </strong>}
-            {t(`es.missing.${id}`, lacking(id))}
+            {chosen ? null : <strong>{t('es.labelled', { label: t(`value.game.${id}`) })}</strong>}
+            {say(`es.missing.${id}`, lacking(id))}
           </p>
         ))}
         <p>{t('es.missing.other')}</p>
         <p>{t('es.missing.help')}</p>
         <p className="es-missing__data" data-read-on>
-          {t('es.missing.data', { entries: entries.all, when: readOn })}{' '}
+          {say('es.missing.data', { entries: entries.all, when: readOn(t) })}
+          {t('es.gap')}
           <a data-documents-link {...inApp(documentsHref, () => ask(DOCUMENTS_ID))}>
-            {t('es.missing.documents', { count: documents.length })}
+            {say('es.missing.documents', { count: documents.length })}
           </a>
         </p>
         <p className="es-missing__data" data-drawn>
@@ -274,10 +317,10 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         </p>
         <p className="es-missing__data" data-frame>
           {t('es.missing.frame')}
-          {ART_SHOWN ? ` ${t('es.missing.art')}` : null}
+          {ART_SHOWN ? `${t('es.gap')}${t('es.missing.art')}` : null}
         </p>
         <p className="es-missing__data" data-from-players>
-          {t('es.missing.players', {
+          {say('es.missing.players', {
             cards: PLAYERS_BOXES.reduce((sum, box) => sum + box.cards, 0),
             mark: t('es.players.mark'),
           })}
@@ -345,8 +388,8 @@ export const toPlayersLists = () => inApp(playersHref, () => ask(PLAYERS_ID));
  * with both numbers of the record where the lists agree on a part of its cards alone. The name alone
  * would say of every card of the box what holds for some.
  */
-const playersBox = (box: PlayersBox): string =>
-  box.cards < box.entries ? t('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);
+const playersBox = ({ t, say }: Words, box: PlayersBox): string =>
+  box.cards < box.entries ? say('es.players.box.part', { cards: box.cards, entries: box.entries, box: t(`value.box.${box.box}`) }) : t(`value.box.${box.box}`);
 
 /**
  * Calls `then` once the part is shown under the kit's credits and the fonts are in: it is then where it
@@ -390,39 +433,44 @@ function onceInPlace(heading: () => HTMLElement | null, then: (heading: HTMLElem
  * goes to its heading for a visitor who asked begins when the credits page does.
  */
 function Documents({ on }: { on: boolean }) {
+  const { t, say } = useWords();
   const title = useAsked(DOCUMENTS_ID, on);
   return (
     <section className="es-documents" id={DOCUMENTS_ID} aria-labelledby="es-documents-title" data-documents data-on={on ? '' : undefined}>
       <h3 id="es-documents-title" tabIndex={-1} ref={title}>
         {t('es.documents.title')}
       </h3>
-      <p data-documents-stood>{t('es.documents.stood', { when: readOn })}</p>
-      <p data-documents-about>{t('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => doc.title).join('; '), others: documents.length - cited.length })}</p>
+      <p data-documents-stood>{t('es.documents.stood', { when: readOn(t) })}</p>
+      <p data-documents-about>{say('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => apart(t, doc.title)).join(t('es.list.names')), others: documents.length - cited.length })}</p>
       <ol className="es-documents__list">
         {documents.map((doc) => (
           <li key={doc.id} data-documents-row={doc.id}>
-            <strong data-documents-name>{doc.title}</strong>
+            <strong data-documents-name {...ofRecord(t)}>
+              {doc.title}
+            </strong>
             <dl>
               <div>
                 <dt>{t('es.documents.address')}</dt>
                 <dd>
-                  <a href={doc.url} rel="noreferrer" data-documents-address>
+                  <a href={doc.url} rel="noreferrer" data-documents-address {...ofRecord(t)}>
                     {doc.url}
                   </a>
                 </dd>
               </div>
               <div>
                 <dt>{t('es.documents.day')}</dt>
-                <dd data-documents-day>{fetchedDay(doc.fetched)}</dd>
+                <dd data-documents-day>{fetchedDay(doc.fetched, t)}</dd>
               </div>
               <div>
                 <dt>{t('es.documents.size')}</dt>
-                <dd data-documents-size>{t('es.documents.bytes', { bytes: doc.bytes.toLocaleString('en-GB') })}</dd>
+                <dd data-documents-size>{say('es.documents.bytes', { bytes: doc.bytes })}</dd>
               </div>
               <div>
                 <dt>{t('es.documents.sha256')}</dt>
                 <dd>
-                  <code data-documents-sha256>{doc.sha256}</code>
+                  <code data-documents-sha256 {...ofRecord(t)}>
+                    {doc.sha256}
+                  </code>
                 </dd>
               </div>
             </dl>
@@ -444,23 +492,27 @@ function Documents({ on }: { on: boolean }) {
  * under an opened card leads here.
  */
 function Players({ on }: { on: boolean }) {
+  const said = useWords();
+  const { t, say } = said;
   const title = useAsked(PLAYERS_ID, on);
-  const boxes = PLAYERS_BOXES.map(playersBox);
+  const boxes = PLAYERS_BOXES.map((box) => playersBox(said, box));
   return (
     <section className="es-documents es-players-lists" id={PLAYERS_ID} aria-labelledby="es-players-title" data-players-lists data-on={on ? '' : undefined}>
       <h3 id="es-players-title" tabIndex={-1} ref={title}>
         {t('es.players.title')}
       </h3>
-      <p data-players-about>{t('es.players.about', { boxes: boxes.join(', '), mark: t('es.players.mark') })}</p>
+      <p data-players-about>{t('es.players.about', { boxes: boxes.join(t('es.list')), mark: t('es.players.mark') })}</p>
       <ul className="es-documents__list">
         {PLAYERS_LISTS.map((list) => (
           <li key={list.repository} data-players-list={list.repository}>
             <a href={list.address} rel="noreferrer">
-              <strong>{list.repository}</strong>
+              <strong {...ofRecord(t)}>{list.repository}</strong>
             </a>
             <p>
-              {t(`es.players.what.${list.what}`, { by: list.by })} <span data-players-licence>{list.licence ? t('es.players.licence', { licence: list.licence }) : t('es.players.licence.none')}</span>
-              {list.notFor ? ` ${t('es.players.notFor', { fields: Object.keys(list.notFor).map((field) => t(`es.players.field.${field}`)).join(', ') })}` : null}
+              {t(`es.players.what.${list.what}`, { by: apart(t, list.by) })}
+              {t('es.gap')}
+              <span data-players-licence>{list.licence ? t('es.players.licence', { licence: apart(t, list.licence) }) : t('es.players.licence.none')}</span>
+              {list.notFor ? `${t('es.gap')}${t('es.players.notFor', { fields: Object.keys(list.notFor).map((field) => t(`es.players.field.${field}`)).join(t('es.list')) })}` : null}
             </p>
           </li>
         ))}
@@ -471,11 +523,23 @@ function Players({ on }: { on: boolean }) {
         {PLAYERS_BOXES.map((box) => (
           <li key={box.box} data-players-box={box.box}>
             <strong>{t(`value.box.${box.box}`)}</strong>
-            {box.cards < box.entries ? <span data-players-part>, {t('es.players.box.of', { cards: box.cards, entries: box.entries })}</span> : null}:{' '}
+            {box.cards < box.entries ? (
+              <span data-players-part>
+                {t('es.list')}
+                {say('es.players.box.of', { cards: box.cards, entries: box.entries })}
+              </span>
+            ) : null}
+            {t('es.labelled', { label: '' })}
             {PLAYERS_FIELDS.filter((field) => box.values[field] !== undefined)
-              .map((field) => t('es.players.count', { field: t(`es.players.field.${field}`), count: box.values[field]! }))
-              .join(', ')}
-            .{box.copies ? <span data-players-adds> {t('es.players.adds', { sum: box.copies.sum, counted: box.copies.counted })}</span> : null}
+              .map((field) => say('es.players.count', { field: t(`es.players.field.${field}`), count: box.values[field]! }))
+              .join(t('es.list'))}
+            {t('es.stop')}
+            {box.copies ? (
+              <span data-players-adds>
+                {t('es.gap')}
+                {say('es.players.adds', { sum: box.copies.sum, counted: apart(t, box.copies.counted) })}
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -506,13 +570,14 @@ function Doc({ id, label, page }: { id: string; label: string; page?: number }) 
  * texts come from are in the footer's notice, which the kit also writes into every page at build time.
  */
 function About() {
+  const { t, say } = useWords();
   return (
     <section className="es-about" aria-label={t('es.about.title')} data-about>
       <p data-combine>
         {rich(t('es.about.combine'), {
-          gilded: <Doc id="gilded" label={t('es.ref.gilded', { page: 14 })} page={14} />,
-          duo: <Doc id="duo-rules" label={t('es.ref.duo', { page: 16 })} page={16} />,
-          emerland: <Doc id="emerland-rules" label={t('es.ref.emerland', { page: 3 })} page={3} />,
+          gilded: <Doc id="gilded" label={say('es.ref.gilded', { page: 14 })} page={14} />,
+          duo: <Doc id="duo-rules" label={say('es.ref.duo', { page: 16 })} page={16} />,
+          emerland: <Doc id="emerland-rules" label={say('es.ref.emerland', { page: 3 })} page={3} />,
         })}
       </p>
     </section>

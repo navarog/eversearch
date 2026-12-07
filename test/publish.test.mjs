@@ -13,6 +13,7 @@ import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
+import { translatorOf } from '../src/game/speak.ts';
 import { othersUse } from '../src/game/used.ts';
 import { countAddresses } from '../src/kit/core/define.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
@@ -1018,10 +1019,11 @@ test('what is said of the fifteen documents holds for each: the entries cite fou
   // The page counts the cited ones from the entries and takes their titles from the record.
   assert.ok(page.includes('const cited = documents.filter((doc) => cards.some((card) => card.doc === doc.id));'), 'Site.tsx finds the documents the entries cite');
   assert.ok(
-    page.includes("t('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => doc.title).join('; '), others: documents.length - cited.length })"),
+    page.includes("say('es.documents.about', { count: documents.length, cited: cited.length, names: cited.map((doc) => apart(t, doc.title)).join(t('es.list.names')), others: documents.length - cited.length })"),
     'and hands their number and their titles to the sentence',
   );
   assert.match(about, /\{names\}/);
+  assert.equal(texts['es.list.names'], '; ', 'what stands between two titles');
   for (const document of cited) assert.doesNotMatch(document.title, /;/, `${document.id}: the titles stand in the sentence with "; " between them`);
 
   // Nothing that a visitor or a reader of the repository is told says that all of them were read for the data.
@@ -1075,10 +1077,13 @@ test('the page\'s words about the documents take the day and the count from the 
   }
   assert.match(texts['es.documents.about'], /\{count\}/);
   assert.match(texts['es.missing.documents'], /\{count\}/);
-  // A day of the record as the page says it, and the two wordings of the sentence.
-  assert.equal(fetchedDay('2026-12-03'), '3 December 2026');
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }), 'on 3 December 2026');
-  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }), 'between 3 December 2026 and 10 January 2027');
+  // A day of the record as the page says it in English, and the two wordings of the sentence: the page's
+  // own translator writes the day (the site's English is Britain's) and has the words around it.
+  const t = translatorOf('en');
+  assert.equal(fetchedDay('2026-12-03', t), '3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2026-12-03' }, t), 'on 3 December 2026');
+  assert.equal(fetchedWhen({ first: '2026-12-03', last: '2027-01-10' }, t), 'between 3 December 2026 and 10 January 2027');
+  for (const key of ['es.fetched.on', 'es.fetched.between']) assert.doesNotMatch(texts[key], /\d/, `${key}: a day written into the words`);
   // Nobody asked the publisher's addresses when the site was built, and both places say so.
   assert.match(texts['es.missing.data'], /The links to those documents were not checked when the site was built\./);
   assert.match(texts['es.documents.about'], /The links to them were not checked when the site was built\./);
