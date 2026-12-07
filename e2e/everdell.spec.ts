@@ -1258,11 +1258,24 @@ test.describe('the look', () => {
     }
     // The file as it is served says of itself what it is, so the words travel with the sign: made by a
     // model, and after the look of the printed symbol, or, of the one that follows none, a figure of the site's own.
-    for (const token of Object.keys(game.icons)) {
+    // The two marks of a second language are no signs and no model's work: each is an icon of an open
+    // set, and its file says whose, in the words of its entry on the record.
+    const twoMarks = Object.values(game.marks ?? {});
+    const signs = Object.keys(game.icons).filter((token) => !twoMarks.includes(token));
+    expect(twoMarks.length).toBe(2);
+    expect(signs.length).toBe(Object.keys(game.icons).length - 2);
+    for (const token of signs) {
       const file = await (await request.get(`${basePath}icons/${token}.svg`)).text();
       expect(file, token).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. ]+"[^>]*><!-- [^:<>]+: AI-made\. Drawn in code by an AI model for Eversearch\. /);
       expect(file, token).toContain(token === 'nightweave' ? "A figure of this site's own: it does not follow the game's figure, and no file of the game was copied or traced." : 'It follows the look of the symbol in the printed game; no file of the game was copied or traced.');
       expect(file, token).not.toMatch(/<text|<image|<script|href\s*=/i);
+    }
+    for (const token of twoMarks) {
+      const file = await (await request.get(`${basePath}icons/${token}.svg`)).text();
+      const { credit } = sources.find((source) => source.file === `public/icons/${token}.svg`)!;
+      expect(file, token).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="[\d. ]+"><!-- /);
+      expect(file, token).toContain(`><!-- ${credit} --><path `);
+      expect(file, token).not.toMatch(/AI-made|AI model|<text|<image|<script|href\s*=/i);
     }
     // A card is a light sheet on the light page and on the dark one: a sign on it is as the file has it on both.
     await expect(dialog(page).locator('img.kit-icon').first()).toHaveCSS('filter', 'none');
@@ -1339,11 +1352,26 @@ test.describe('the look', () => {
     await expect(made).toHaveCount(1);
     const icons = page.locator('[data-credit^="public/icons/"]');
     await expect(icons).toHaveCount(Object.keys(game.icons).length);
-    await expect(made.locator('[data-credit^="public/icons/"]')).toHaveCount(Object.keys(game.icons).length);
-    await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
+    await expect(made.locator('[data-credit^="public/icons/"]')).toHaveCount(signs.length);
+    // The one list of icons under a licence has the two marks and no sign: each is an artist's work,
+    // with the artist, the line the set asks for, the licence and no word of a model.
+    const open = page.locator('[data-credits] [data-open="icon"]');
+    await expect(open).toHaveCount(1);
+    expect(await open.locator('[data-credit]').evaluateAll((entries) => entries.map((entry) => (entry as HTMLElement).dataset.credit))).toEqual(twoMarks.map((token) => `public/icons/${token}.svg`));
+    for (const token of twoMarks) {
+      const source = sources.find((one) => one.file === `public/icons/${token}.svg`)!;
+      const entry = open.locator(`[data-credit="${source.file}"]`);
+      await expect(entry.locator('strong'), token).toHaveText(source.title);
+      await expect(entry, token).toContainText(source.author);
+      await expect(entry.locator('[data-credit-line]'), token).toHaveText(source.credit);
+      await expect(entry.locator(`a[href="${source.licenceUrl}"]`), token).toHaveText(source.licence!);
+      await expect(entry.locator(`a[href="${source.source}"]`), token).toHaveCount(1);
+      await expect(entry, token).not.toContainText(/AI-made|AI model/);
+      await expect(made.locator(`[data-credit="${source.file}"]`), token).toHaveCount(0);
+    }
     const AFTER_THE_GAME = "AI-made for this site: drawn as code by an AI model after the look of the game's own symbol, which is the publisher's design. No file of the game is in it.";
     const OWN_FIGURE = "AI-made for this site: drawn as code by an AI model. A figure of this site's own, not drawn after the game's figure. No file of the game is in it.";
-    for (const token of Object.keys(game.icons)) {
+    for (const token of signs) {
       const file = `public/icons/${token}.svg`;
       const entry = made.locator(`[data-credit="${file}"]`);
       await expect(entry, token).toHaveCount(1);
@@ -1362,7 +1390,7 @@ test.describe('the look', () => {
       expect(said.licences, token).toBe(0);
     }
     // There the signs stand on the page's own sheet, light on the one page and dark on the other, as their files have them.
-    const small = icons.first().locator('img.kit-credits__thumb--icon');
+    const small = made.locator('[data-credit^="public/icons/"]').first().locator('img.kit-credits__thumb--icon');
     await expect(small).toHaveCount(1);
     await expect(small).toHaveCSS('filter', 'none');
     await page.emulateMedia({ colorScheme: 'dark' });

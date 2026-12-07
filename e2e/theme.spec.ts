@@ -917,7 +917,12 @@ test.describe('every picture of the page is on a record', () => {
     await expect(made.locator('h2, h3').first()).toHaveText(text('credits.model.title'));
     const byModel = sources.filter((entry) => entry.madeByModel !== undefined);
     const symbols = byModel.filter((entry) => entry.file?.startsWith('public/icons/'));
-    expect(symbols.length).toBe(Object.keys(game.icons).length);
+    // Every icon of the config is a symbol that a model drew, but the two marks of a second language:
+    // those are an artist's work each, of an open set (e2e/everdell.spec.ts holds them to their entries).
+    const marks = Object.values(game.marks ?? {}).map((mark) => `public/icons/${mark}.svg`);
+    expect(marks.length).toBe(2);
+    expect(symbols.length).toBe(Object.keys(game.icons).length - marks.length);
+    expect(byModel.filter((entry) => marks.includes(entry.file ?? ''))).toEqual([]);
     const frame = byModel.filter((entry) => entry.ornament?.styleSheet === 'src/game/frame.css');
     expect(frame.length).toBe(1);
     expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length + frame.length);
@@ -930,12 +935,13 @@ test.describe('every picture of the page is on a record', () => {
     await expect(made).toContainText('not offered for reuse');
     // Nothing a model made stands in a list that names a licence.
     await expect(page.locator('[data-credits] [data-open] li').filter({ hasText: 'AI-made' })).toHaveCount(0);
-    // No list of pictures under a licence and none of symbols: the cards' art stands under its own heading,
-    // with no licence (e2e/everdell.spec.ts), and nothing a model made stands there.
+    // No list of pictures under a licence: the cards' art stands under its own heading, with no licence
+    // (e2e/everdell.spec.ts), and nothing a model made stands there. The one list of icons under a
+    // licence has the two marks, and no symbol.
     await expect(page.locator('[data-credits] [data-open="art"]')).toHaveCount(0);
     await expect(page.locator('[data-credits] [data-ground] [data-credit]').filter({ hasText: 'AI-made' })).toHaveCount(0);
     await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
-    await expect(page.locator('[data-credits] [data-open="icon"]')).toHaveCount(0);
+    expect(await page.locator('[data-credits] [data-open="icon"] [data-credit]').evaluateAll((entries) => entries.map((entry) => (entry as HTMLElement).dataset.credit))).toEqual(marks);
   });
 
   test('the link preview is the file of the record, and what a browser shows of the page it was set from: the trees, the sprig, the name and the sentence', async ({ browser, request, baseURL }) => {
