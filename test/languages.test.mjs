@@ -16,7 +16,7 @@ import { KIND_WORDS } from '../src/game/frame/forest.ts';
 import { apart, byCount, linkWords, ofPage, ofRecord, translatorOf, wordsOf, written } from '../src/game/speak.ts';
 import { correctionAddress } from '../src/kit/core/note.ts';
 import { note as noteWords } from '../src/kit/i18n/note.ts';
-import { COUNTED_AT, MADE_UP, RULES, SOURCES, cardTexts } from './languages-copy.mjs';
+import { COUNTED_AT, MADE_UP, RULES, SOURCES, VIEWED_AT, cardTexts } from './languages-copy.mjs';
 
 const game = await loadGame();
 const read = (file) => readFileSync(path.join(root, file), 'utf8');
@@ -57,7 +57,7 @@ test('no made-up language is in what the site is built from: the test languages 
   // no file the build reads has any of them: a build of this repository cannot show one.
   assert.deepEqual(Object.keys(MADE_UP), Object.keys(RULES));
   for (const code of Object.keys(MADE_UP)) assert.match(code, /^q[a-t][a-z]$/, `${code}: a code of the range kept for private use, which names no language`);
-  assert.match(COUNTED_AT, /^https:\/\/[a-z.-]+\.example\/count$/, 'the copy counts at a made-up address');
+  for (const address of [COUNTED_AT, VIEWED_AT]) assert.match(address, /^https:\/\/[a-z.-]+\.example\/count$/, 'the copy counts at made-up addresses');
   // (The kit's files are the kit's: a fixture of its unit tests names such a code, and no page is built
   // from it. e2e/second-language.spec.ts reads what is built.)
   const built = ['index.html', ...walk('src/game'), ...walk('data'), ...walk('public')].filter((file) => /\.(ts|tsx|mjs|json|css|html|svg|txt|tsv)$/.test(file) && !file.endsWith('.test.ts'));

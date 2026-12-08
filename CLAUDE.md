@@ -1050,8 +1050,8 @@ owner's place.
 - The site in more than one language is tried in a copy: `npm run test:languages`
   (`test/languages-copy.mjs`). The script writes two made-up languages into a copy of the repository
   (`qaa`, every word longer, which a visit begins in; `qab`, in Arabic letters from right to left,
-  which is offered), card texts from three made-up sources for two entries in three, and a made-up
-  count address; it builds the copy and runs `e2e/languages.spec.ts`, `e2e/count.spec.ts` and
+  which is offered), card texts from three made-up sources for two entries in three, and made-up
+  count addresses; it builds the copy and runs `e2e/languages.spec.ts`, `e2e/count.spec.ts` and
   `e2e/second-language.spec.ts` there, and fails on a test that is skipped though the copy has what
   it needs (`MAY_SKIP` lists the others with why). The script changes `config.ts` and `data.ts` by
   the lines it names: a line written another way stops it, and `test/languages.test.mjs` holds the
