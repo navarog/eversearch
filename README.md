@@ -451,7 +451,8 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
     the same commit, what is said of the page views here and in `CLAUDE.md` ("Publishing"), and the
     second address with what it is sent in the two tests that name it (`test/publish.test.mjs`,
     `e2e/everdell.spec.ts`). A page load then sends the visit alone, and the footer's line is the
-    kit's sentence without the page view. Until all of it is changed `npm run test:data` fails.
+    kit's sentence without the page view. With `views` out and the rest as it is, `npm run test:data`
+    and the browser tests of the count fail, and a run that fails publishes nothing.
   - **To switch the count off**, take the `count` line out of the config and, in the same commit, what
     is said of the count: this point, the sentence about it under "What it shows of the games, and what
     it does not", and the point about it in `CLAUDE.md` ("Publishing"). While the line is out and
