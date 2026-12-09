@@ -676,6 +676,19 @@ opened, and in a list that has the room for one. Every other entry is words on a
   written by a model after the look of the printed card, with the colours that are the print's own
   (`printColours`). The component (`PrintedCard.tsx`) draws nothing: a sign is a file of
   `public/icons/`, a shape a rule of the sheet.
+- A card's cost boards stand under each other in the order of the cost, with one gap between any two,
+  whatever the two resources are (`costConstruction.gap` in `frame/geometry.ts`, a number of the
+  site's own: 6 px of the print's 733). They are one column of the style sheet (`.ec-planks`), and no
+  rule gives a board a place or a margin of its own. The print sets a cost another way: each resource
+  has a row there, a card that does not cost a resource leaves its row empty, and the rows are not
+  evenly apart. From the print a construction's first board has its top, which is the top of the
+  twigs' row, and each board the height of its resource's row; a critter's one board stands where
+  the print has it. So a construction that costs no twigs begins higher than on its printed card.
+  `costBoards` in `frame/geometry.ts` is that arithmetic for any cost. `test/cards.test.mjs` holds
+  the table and the style sheet to it, and `e2e/cards.spec.ts` the painted cards, in the list and
+  opened: the 48, and on a critter and on a construction every cost that no printed card has (one to
+  four boards, each of the four resources first). In the copy with more languages
+  `e2e/second-language.spec.ts` holds a list and two opened cards in each of them.
 - What a card's frame shows and the publisher's lists leave out (colour, cost, points, Unique or
   Common, pairing, the number in the deck, the words printed on the card, what its picture shows) is
   in `data/printed.json`: one record for each card, read from the card's own page on the rules site

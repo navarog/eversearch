@@ -18,6 +18,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
+import { costBoards } from '../src/game/frame/geometry.ts';
+import { RESOURCES } from '../src/game/frame/text.ts';
 import { languageDir, languageLocale } from '../src/kit/core/language.ts';
 import { en } from '../src/kit/i18n/en.ts';
 import { ANALYTICS, basePath, cardPath, cards, cardTranslations, expect, game, isCounter, missedAtTheMiddle } from './fixtures.ts';
@@ -73,7 +75,7 @@ const record = JSON.parse(readFileSync(new URL('../data/everdell-data.json', imp
 };
 const perGame = (id: string) => cards.filter((card) => card.game === id).length;
 /** The cards that are drawn in the printed card's frame, with the words read off each printed card. */
-const printedCards = (JSON.parse(readFileSync(new URL('../data/printed.json', import.meta.url), 'utf8')) as { cards: { id: string; text: string }[] }).cards;
+const printedCards = (JSON.parse(readFileSync(new URL('../data/printed.json', import.meta.url), 'utf8')) as { cards: { id: string; type: string; text: string; cost: Record<string, number> }[] }).cards;
 
 // ----------------------------------------------------------------- as it ships
 
@@ -525,6 +527,70 @@ test.describe('the site in more than one language', () => {
         await expect.poll(() => words.evaluate((element) => element.hasAttribute('data-marked')), `${entry!.id}: the board's text is tinted while the note names it`).toBe(true);
       }
     }
+  });
+
+  test('the cost boards of a card in the printed frame stand in every other language where they stand in the first: under each other in the order of the cost with one gap, left of the picture whichever way the page runs', async ({ page }) => {
+    // A board holds a digit and a sign and no word, and a card keeps the direction of the first
+    // language: a language changes nothing of a cost. Held where the page is in another language on
+    // the constructions a list begins with, and on an opened construction with three boards and an
+    // opened critter, against the table's arithmetic (`costBoards`), which e2e/cards.spec.ts holds
+    // the first language to on every card.
+    const costOf = (id: string) => {
+      const cost = printedCards.find((card) => card.id === id)?.cost ?? {};
+      return RESOURCES.filter((resource) => (cost[resource] ?? 0) > 0);
+    };
+    const read = (scope: string) =>
+      page.evaluate(
+        (place) =>
+          [...document.querySelectorAll<HTMLElement>(`${place} figure.ec:not(.ft)`)].map((card) => {
+            const face = card.querySelector<HTMLElement>('.ec-face')!.getBoundingClientRect();
+            return {
+              id: card.dataset.card ?? '',
+              type: card.dataset.type ?? '',
+              width: face.width,
+              boards: [...card.querySelectorAll<HTMLElement>('.ec-plank')].map((board) => {
+                const at = board.getBoundingClientRect();
+                return { resource: board.dataset.resource ?? '', left: (at.left - face.left) / face.width, right: (at.right - face.left) / face.width, top: (at.top - face.top) / face.width, bottom: (at.bottom - face.top) / face.width };
+              }),
+            };
+          }),
+        scope,
+      );
+    const faults = (drawn: Awaited<ReturnType<typeof read>>, where: string): string[] =>
+      drawn.flatMap((card) => {
+        const at = `${where}, ${card.id} at ${Math.round(card.width)} px`;
+        const cost = costOf(card.id);
+        if (card.boards.map((board) => board.resource).join(' ') !== cost.join(' ')) return [`${at}: cost boards for "${card.boards.map((board) => board.resource).join(', ')}", where the cost is "${cost.join(', ')}"`];
+        const want = costBoards(card.type === 'critter' ? 'critter' : 'construction', cost);
+        return card.boards.flatMap((board, turn) => {
+          const found = (['left', 'right', 'top', 'bottom'] as const)
+            .filter((edge) => Math.abs(board[edge] - want[turn]![edge]) > 0.002)
+            .map((edge) => `${at}: the cost board ${turn + 1} of ${cost.length} (${board.resource}), ${edge}: ${board[edge].toFixed(4)} of the card's width, held at ${want[turn]![edge].toFixed(4)}`);
+          const gap = turn === 0 ? null : (board.top - card.boards[turn - 1]!.bottom) * card.width;
+          const second = turn === 0 ? null : (card.boards[1]!.top - card.boards[0]!.bottom) * card.width;
+          if (gap !== null && Math.abs(gap - second!) > 0.1) found.push(`${at}: above the cost board ${turn + 1} lie ${gap.toFixed(2)} px, and ${second!.toFixed(2)} px above the second: the gaps are not one length`);
+          return found;
+        });
+      });
+    const three = printedCards.find((card) => card.type === 'construction' && costOf(card.id).length === 3);
+    const critter = printedCards.find((card) => card.type === 'critter' && costOf(card.id).length === 1);
+    expect([three, critter].map((card) => card !== undefined), 'a construction with three cost boards and a critter with one, among the printed cards').toEqual([true, true]);
+    const found: string[] = [];
+    for (const code of others) {
+      const where = `"${code}" (${languageDir(game, code)})`;
+      await openIn(page, code, 'game=everdell&box=base&kind=construction');
+      await expect(page.locator('.kit-grid figure.ec:not(.ft) .ec-plank').first()).toBeVisible();
+      const listed = (await read('.kit-grid')).filter((card) => card.boards.length > 1);
+      expect(listed.length, `${where}: a construction with more than one cost board is in the page of the list`).toBeGreaterThan(0);
+      found.push(...faults(listed, `${where}, in the list`));
+      for (const card of [three!, critter!]) {
+        await openEntryIn(page, code, card.id);
+        const opened = await read('dialog.kit-dialog');
+        expect(opened.map((one) => one.id), `${where}: the opened card`).toEqual([card.id]);
+        found.push(...faults(opened, `${where}, opened`));
+      }
+    }
+    expect(found).toEqual([]);
   });
 
   test('on a first visit the controls a second language brings are hit at their middle beside the site\'s own: the choice of languages, the buttons of the line, the round button, the games, "Reset" and the mark of the note with its buttons', async ({ page }, testInfo) => {
