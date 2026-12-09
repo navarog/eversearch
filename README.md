@@ -107,10 +107,10 @@ Counted from `data/cards.json`:
   game or a filter, a link names only the host a visitor came from ("Publishing" below). Its code is
   under the MIT licence; the publisher's names and texts are not (see `NOTICE`).
 
-The publisher was not asked before the site went up. Its owner writes to Tabletop Tycoon after the
-publication. Whatever the publisher wants changed or removed is changed or removed, and if it wants the site
-gone, the site is taken down the same day: "How to take this site down" below has the steps. The cards'
-art alone comes off in one commit: "How to take the cards' art off".
+The publisher was not asked before the site went up. Whatever the publisher wants changed or removed is
+changed or removed, and if it wants the site gone, the site is taken down the same day: "How to take this
+site down" below has the steps. The cards' art alone comes off in one commit: "How to take the cards' art
+off".
 
 The site says so to the publisher on every page. In the footer, under the notice and the row of the other
 card searches, stands the line "Tabletop Tycoon: if you want anything here changed or removed, or the site

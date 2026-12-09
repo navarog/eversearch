@@ -63,10 +63,9 @@ the frame and the signs, which are drawings of this site's own, stay. Beside the
 background and ornaments that a model made. Whatever a model made is shown on the owner's ruling
 (`docs/rulings/2026-12-04-pictures.md`), in one way only: it is on the record as made by a model and
 every page says so (the background and the ornaments, below; the link preview, which is shown where no
-page is, says it in the picture). The publisher was not asked before the site went up;
-the owner writes to it after the publication. What the publisher wants changed or removed is changed or
-removed, and the site is taken down the same day if it wants that (`README.md`, "How to take this site
-down").
+page is, says it in the picture). The publisher was not asked before the site went up. What the
+publisher wants changed or removed is changed or removed, and the site is taken down the same day if it
+wants that (`README.md`, "How to take this site down").
 
 - Every page carries the notice: the text `footer.notice` (`NOTICE` in `src/game/config.ts`), in four
   paragraphs, and after them the kit's paragraph about what a model made (below). The first is the line that the site is not official (`NOT_OFFICIAL`: "This is not an official
