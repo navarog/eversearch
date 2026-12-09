@@ -57,9 +57,10 @@ The frame of a card and the board of a forest location are a drawing that an
 AI model wrote as code (Claude Fable 5.2; src/game/frame.css, which
 src/game/make-frame.mjs writes), after the look of the printed card, which
 is the publisher's design: the places of its parts and the colours named as
-the print's own were measured on pictures of printed cards, and no pixel and
-no path of a publisher's file is in it. data/sources.json names it as made
-by a model. It is shown on the ruling of the site's owner
+the print's own were measured on pictures of printed cards, but for the cost
+boards of a construction, which the site sets under each other with one gap,
+and no pixel and no path of a publisher's file is in it. data/sources.json
+names it as made by a model. It is shown on the ruling of the site's owner
 (docs/rulings/2026-12-04-pictures.md) and is not offered for reuse: the MIT
 License does not cover it.
 

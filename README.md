@@ -259,7 +259,8 @@ that finds nothing are words.
 - **The frame of a card and the board of a forest location** are one style sheet (`src/game/frame.css`):
   a drawing that an AI model wrote as code after the look of the printed card, which is the publisher's
   design. The places of its parts and the colours named as the print's own were measured on pictures of
-  printed cards; no pixel and no path of a publisher's file is in it.
+  printed cards, but for the cost boards of a construction, which the site sets under each other with
+  one gap; no pixel and no path of a publisher's file is in it.
 - **The symbols** are drawings after the look of the game's own symbols, which are the publisher's design:
   a picture of the printed symbol was looked at, and the drawing was written and corrected by eye. No pixel
   and no path of a publisher's file is in one, and nothing was traced. Nine stand in a text (twig, resin,

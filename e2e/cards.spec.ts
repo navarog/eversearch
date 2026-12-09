@@ -7,6 +7,8 @@
  * opened, on the light and on the dark page, at the width of each test screen:
  *   - every part of the frame at its place, by the table of the printed card (frame/geometry.ts), as a
  *     share of the card's width; the name on its band and the text on its sheet;
+ *   - the cost boards under each other in the order of the cost, with one gap between any two, on each
+ *     of the 48 and for costs no printed card has: one to four boards, in every order;
  *   - no part of a face shows the ground: the page is pictured with the ground under the picture in one
  *     colour and in another, and inside a card's outline the two pictures are the same;
  *   - no picture and no words outside their card;
@@ -39,8 +41,8 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { BANNER_EDGED } from '../src/game/frame/edge.ts';
-import { HEIGHT, U } from '../src/game/frame/geometry.ts';
-import { SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
+import { HEIGHT, U, costBoards } from '../src/game/frame/geometry.ts';
+import { RESOURCES, SHORT_FOR, pieces, splitPrinted, type Resource } from '../src/game/frame/text.ts';
 import { SHEET_HEIGHT, isFramed } from '../src/game/place.ts';
 import type { SiteCard } from '../src/game/transform.ts';
 import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openFilters, openGrid, walkList } from './fixtures.ts';
@@ -48,7 +50,7 @@ import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
 const json = <T>(file: string) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')) as T;
-const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; page: string; open?: string; text: string; read: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
+const printed = new Map(json<{ cards: { id: string; type: 'critter' | 'construction'; cost: Partial<Record<Resource, number>>; page: string; open?: string; text: string; read: string }[] }>('data/printed.json').cards.map((card) => [card.id, card]));
 const pictureWords = json<{ cards: Record<string, string> }>('data/picture-words.json').cards;
 
 /** The 48, and the list a first visit shows, which holds them: Everdell's base game. */
@@ -82,6 +84,7 @@ const NO_RIM = '.ec-open-rim img { visibility: hidden !important; }';
 const AT_REST = 2;
 const INK = 4.5; // the credit's ink on its ground
 const NAME_OFF = 0.008; // of the card's width: how far the middle of the name may lie from the middle of its band (0.0041 at the most over the 48, from 320 to 1280 px)
+const GAP = 0.1; // px: how far a gap between two cost boards may lie from the table's, and from the card's other gaps (0.02 at the most over the 48 on both test screens)
 
 type Place = { left: number; top: number; width: number; height: number };
 type Box = { left: number; right: number; top: number; bottom: number; footToTop: number; footToBottom: number } | null;
@@ -206,6 +209,100 @@ function readFrames(scope: string): Frame[] {
   });
 }
 
+/** What the cost boards are held against: the card, its boards as they are painted, and the parts no board may touch. */
+type Costed = Pick<Frame, 'id' | 'type' | 'width' | 'high' | 'planks' | 'band' | 'gem' | 'lobe' | 'open'>;
+
+/**
+ * The cost boards of one card that do not stand as the table has them (`costBoards` in frame/geometry.ts):
+ * a board for each resource of `cost`, in that order; each at its place, to TOLERANCE of the card's
+ * width, so a construction's first begins where the print has the twigs' board, whatever its resource
+ * is, a critter's one board stands where the print has it, and each other board a gap under the one
+ * before it; every gap the table's and the card's gaps one length, to GAP px; each board whole on the
+ * card; and no board on another, on the name's band, on the gem of the type symbol, on the copy marks
+ * or on the sign OPEN. A board that had a place of its own by its resource, or a margin, fails here.
+ */
+function costFaults(c: Costed, cost: readonly string[], drawn = ''): string[] {
+  const at = `${c.id}${drawn} at ${Math.round(c.width)} px`;
+  const got = c.planks.map((plank) => plank.resource);
+  if (got.join(' ') !== cost.join(' ')) return [`${at}: cost boards for "${got.join(', ')}", where the cost is "${cost.join(', ')}"`];
+  const found: string[] = [];
+  const want = costBoards(c.type === 'critter' ? 'critter' : 'construction', cost);
+  const touched: [string, Box][] = [["the name's band", c.band], ['the gem of the type symbol', c.gem], ['the copy marks', c.lobe], ['the sign OPEN', c.open]];
+  c.planks.forEach((plank, turn) => {
+    const board = `the cost board ${turn + 1} of ${cost.length} (${plank.resource})`;
+    for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+      if (Math.abs(plank[edge] - want[turn]![edge]) > TOLERANCE) found.push(`${at}: ${board}, ${edge}: ${plank[edge].toFixed(4)} of the card's width, held at ${want[turn]![edge].toFixed(4)}`);
+    }
+    if (plank.left < 0 || plank.right > 1 || plank.top < 0 || plank.bottom > c.high) found.push(`${at}: ${board} does not lie whole on the card`);
+    for (const [name, part] of touched) {
+      if (part && plank.left < part.right && plank.right > part.left && plank.top < part.bottom && plank.bottom > part.top) found.push(`${at}: ${board} lies on ${name}`);
+    }
+    if (turn === 0) return;
+    // The gap to the board above: the table's, and the same as the card's first.
+    const gap = (plank.top - c.planks[turn - 1]!.bottom) * c.width;
+    if (gap <= 0) found.push(`${at}: ${board} lies on the board above it`);
+    if (Math.abs(gap - U.costConstruction.gap * c.width) > GAP) found.push(`${at}: above ${board} lie ${gap.toFixed(2)} px, where the gap between two boards is ${(U.costConstruction.gap * c.width).toFixed(2)} px (${U.costConstruction.gap} of the card's width)`);
+    const first = (c.planks[1]!.top - c.planks[0]!.bottom) * c.width;
+    if (Math.abs(gap - first) > GAP) found.push(`${at}: above ${board} lie ${gap.toFixed(2)} px, and ${first.toFixed(2)} px above the card's second board: the gaps are not one length`);
+  });
+  return found;
+}
+
+/** Every way to put one to four of `left` in a row: each choice of them, in each order. */
+const arrangements = (left: readonly Resource[]): Resource[][] => left.flatMap((resource) => [[resource], ...arrangements(left.filter((other) => other !== resource)).map((rest) => [resource, ...rest])]);
+
+/**
+ * Every cost a card's column can be handed: one to four of the four resources, in every order. A card's
+ * component draws a cost in the record's order (RESOURCES); the boards stand by their turn in the column,
+ * so a cost in any other order is held to the same rule.
+ */
+const COSTS: readonly (readonly Resource[])[] = arrangements(RESOURCES);
+
+/**
+ * Runs in the page: draws each cost on one framed card of a place, in the place of the card's own boards
+ * and the way the card's component draws a cost (a board for each resource, in the cost's column, with the
+ * component's class for it and the resource in `data-resource`), and reads the card with each. The style
+ * sheet sets the boards, as it sets the card's own, which are put back before anything else happens.
+ */
+function withCosts([scope, costs]: [string, readonly (readonly string[])[]]): { own: string[]; read: Costed[] } {
+  const card = document.querySelector<HTMLElement>(scope)!;
+  const fr = card.querySelector<HTMLElement>('.ec-face')!.getBoundingClientRect();
+  const w = fr.width;
+  const box = (el: Element | null) => {
+    if (!el || getComputedStyle(el).display === 'none') return null;
+    const r = el.getBoundingClientRect();
+    return { left: (r.left - fr.left) / w, right: (r.right - fr.left) / w, top: (r.top - fr.top) / w, bottom: (r.bottom - fr.top) / w, footToTop: (fr.bottom - r.top) / w, footToBottom: (fr.bottom - r.bottom) / w };
+  };
+  const critter = card.dataset.type === 'critter';
+  const own = [...card.querySelectorAll<HTMLElement>('.ec-plank')];
+  const column = own[0]!.parentElement!;
+  const read: Costed[] = [];
+  for (const cost of costs) {
+    const made = cost.map((resource) => {
+      const plank = own[0]!.cloneNode(true) as HTMLElement;
+      plank.className = `ec-plank ec-plank--${critter ? 'critter' : resource}`;
+      plank.dataset.resource = resource;
+      return plank;
+    });
+    for (const plank of own) plank.remove();
+    column.append(...made);
+    read.push({
+      id: card.dataset.card ?? '',
+      type: card.dataset.type ?? '',
+      width: w,
+      high: fr.height / w,
+      planks: made.map((plank) => ({ resource: plank.dataset.resource ?? '', ...box(plank)! })),
+      band: box(card.querySelector('.ec-band')),
+      gem: box(card.querySelector('.ec-gem')),
+      lobe: box(card.querySelector('.ec-lobe')),
+      open: box(card.querySelector('.ec-open')),
+    });
+    for (const plank of made) plank.remove();
+    column.append(...own);
+  }
+  return { own: own.map((plank) => `${plank.className} / ${plank.dataset.resource}`), read };
+}
+
 /** Every part of one card that is not at its place: the table of the printed card, held to TOLERANCE of the card's width. */
 function misplaced(c: Frame): string[] {
   const found: string[] = [];
@@ -240,16 +337,12 @@ function misplaced(c: Frame): string[] {
       hold('the signpost', 'bottom', U.post.top + Math.max(FLOORS.signpostHigh / w, U.post.bottom - U.post.top), c.post.bottom);
       hold('the signpost', 'right', U.post.right, c.post.right, 'least');
     }
+    // A critter's one board is where the print has it.
     if (c.planks.length !== 1) found.push(`${c.id}: ${c.planks.length} cost boards on a critter`);
     for (const plank of c.planks) four('the cost board', plank, U.costCritter.plank);
-  } else {
-    const cost = U.costConstruction;
-    for (const plank of c.planks) {
-      const slot = cost.slots[plank.resource as keyof typeof cost.slots];
-      if (!slot) found.push(`${c.id}: a cost board for "${plank.resource}", which has no place on a construction`);
-      else four(`the cost board (${plank.resource})`, plank, { left: cost.plank.left, right: cost.plank.right, top: slot.top - cost.plankPad, bottom: slot.bottom + cost.plankPad });
-    }
   }
+  // The cost boards: one for each resource the record has the card cost, in the cost's order, each at its place.
+  found.push(...costFaults(c, RESOURCES.filter((resource) => (printed.get(c.id)?.cost[resource] ?? 0) > 0)));
   four('the gem', c.gem, U.gem);
   four('the type symbol in the gem', c.symbol, U.symbol);
   four('the roots', c.roots, U.roots);
@@ -673,6 +766,48 @@ test.describe('the cards in the printed card\'s frame', () => {
       expect(problems).toEqual([]);
     });
   }
+
+  test('a cost that no printed card has, one to four boards in every order of the four resources, on a critter and on a construction, in the list and opened: every board at its place, one gap between any two, and no board on another, on the band, the gem, the copy marks or the sign OPEN', async ({ page }) => {
+    // The 48 have six shapes of cost: berries alone on a critter, and on a construction pebbles, resin
+    // and pebbles, twigs and pebbles, twigs and resin, all three. A rule that set those six right and
+    // no other (a place for each resource, a place for each of the six) would pass the tests above. So
+    // would a rule that set the boards by their resource in the record's order, whatever order a cost
+    // names them in: the costs here are in every order, pebbles before twigs among them.
+    expect(COSTS.length).toBe(64);
+    expect(new Set(COSTS.map((cost) => cost.join(' '))).size).toBe(COSTS.length);
+    expect([...new Set(COSTS.map((cost) => cost.length))].sort()).toEqual([1, 2, 3, 4]);
+    expect([...new Set(COSTS.map((cost) => cost[0]))].sort()).toEqual([...RESOURCES].sort());
+    expect(COSTS.filter((cost) => cost.every((resource, turn) => turn === 0 || RESOURCES.indexOf(resource) > RESOURCES.indexOf(cost[turn - 1]!))).length).toBe(15);
+    // A critter, and a construction that has every part a board could lie on: the Inn, with the sign OPEN.
+    const critter = framed.find((card) => printed.get(card.id)!.type === 'critter')!;
+    const construction = framed.find((card) => printed.get(card.id)!.type === 'construction' && printed.get(card.id)!.open)!;
+    const problems: string[] = [];
+    let read = 0;
+    for (const card of [critter, construction]) {
+      const type = printed.get(card.id)!.type;
+      const own = RESOURCES.filter((resource) => (printed.get(card.id)!.cost[resource] ?? 0) > 0);
+      for (const variant of ['grid', 'full'] as const) {
+        // In the list the card is found by its name, so that it is in the page; a card has one width in every list.
+        const scope = variant === 'grid' ? `.kit-grid figure.ec[data-card="${card.id}"]` : `dialog.kit-dialog figure.ec[data-card="${card.id}"]`;
+        if (variant === 'grid') await openGrid(page, `${LIST}&find=${encodeURIComponent(card.name)}`);
+        else await page.goto(cardPath(card.id));
+        await expect(page.locator(scope)).toHaveCount(1);
+        await frames(page);
+        const found = await page.evaluate(withCosts, [scope, COSTS] as [string, readonly (readonly string[])[]]);
+        // The boards drawn here have the class the component gives a board: the card's own boards say which that is.
+        expect(found.own, `${card.id}: the card's own boards, as its component draws them`).toEqual(own.map((resource) => `ec-plank ec-plank--${type === 'critter' ? 'critter' : resource} / ${resource}`));
+        for (const [at, one] of found.read.entries()) {
+          read += 1;
+          problems.push(...costFaults(one, COSTS[at]!, ` ${variant === 'grid' ? 'in the list' : 'opened'}, with a cost of ${COSTS[at]!.join(', ')}`));
+        }
+        // The card's own boards stand again as they did.
+        const [after] = await page.evaluate(readFrames, variant === 'grid' ? '.kit-grid' : 'dialog.kit-dialog').then((all) => all.filter((frame) => frame.id === card.id));
+        problems.push(...costFaults(after!, own, ' after the costs were drawn on it'));
+      }
+    }
+    expect(problems).toEqual([]);
+    expect(read).toBe(2 * 2 * COSTS.length);
+  });
 
   test('a picture is asked for when its card comes near the screen, and every file asked for is a picture on the record; with the art off none is asked for and the build has none', async ({ page }) => {
     const asked: string[] = [];

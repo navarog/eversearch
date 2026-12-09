@@ -352,7 +352,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
           </div>
           <p className="ec-cost">
             <span className="ec-sr">{t('frame.cost', { cost: costWords })}</span>
-            <span aria-hidden="true">
+            <span className="ec-planks" aria-hidden="true">
               {cost.map(({ resource, count }) => (
                 <span className={`ec-plank ec-plank--${printed.type === 'critter' ? 'critter' : resource}`} data-resource={resource} key={resource}>
                   <b>{count}</b>

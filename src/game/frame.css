@@ -597,13 +597,30 @@
   white-space: nowrap;
 }
 
-/* ---- the cost: planks x 38 to 160; a critter's one plank y 315 to 382; a construction's in three fixed slots */
-.ec-plank {
+/* ---- the cost: boards x 38 to 160, under each other in the order of the cost, 6 apart, whatever the resources are
+   (ours: the print has a row for each resource, and its rows are not evenly apart). A critter's one board y 315 to
+   382; more than one stand around its middle. A construction's first board begins at y 53. No board has a
+   place or a margin of its own: the column sets each under the one before it */
+.ec-planks {
   position: absolute;
   z-index: 9;
   left: 5.184cqw;
   top: 42.974cqw;
   width: 16.644cqw;
+  height: 9.141cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.819cqw;
+}
+.ec[data-type='construction'] .ec-planks {
+  top: 7.231cqw;
+  height: auto;
+  justify-content: flex-start;
+}
+.ec-plank {
+  position: relative;
+  flex: none;
   height: 9.141cqw;
   border-radius: 1.091cqw;
   background: var(--ec-plank);
@@ -627,9 +644,10 @@
   width: max(12px, 6.139cqw);
   height: max(12px, 5.457cqw);
 }
-.ec-plank--twig { top: 7.231cqw; height: 9.277cqw; }
-.ec-plank--resin { top: 20.055cqw; height: 9.823cqw; }
-.ec-plank--pebble { top: 30.696cqw; height: 9.550cqw; }
+/* a construction's board is as high as its resource's row on the print; one for berries, which no printed construction has, as a critter's */
+.ec-plank--twig { height: 9.277cqw; }
+.ec-plank--resin { height: 9.823cqw; }
+.ec-plank--pebble { height: 9.550cqw; }
 .ec[data-type='construction'] .ec-plank b {
   left: 4.980cqw;
 }
