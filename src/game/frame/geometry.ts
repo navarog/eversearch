@@ -60,7 +60,8 @@ export const U = {
   },
 
   // ---- the cost (read; on the median of the 24 critters: the board 0.052 to 0.222 across, 0.427 to
-  // 0.522 down; the boards are ragged, so to 0.004)
+  // 0.522 down; the boards are ragged, so to 0.004). The boards of a card stand under each other in the order
+  // of the cost, `gap` apart: `costBoards` below has the place of each.
   costCritter: {
     plank: { left: 0.05184, right: 0.21828, top: 0.42974, bottom: 0.52115 },
     digit: { left: 0.08595, right: 0.12278, top: 0.44884, bottom: 0.50614 },
@@ -69,6 +70,11 @@ export const U = {
   costConstruction: {
     plank: { left: 0.05184, right: 0.21828 },
     digit: { left: 0.07913, right: 0.12415 },
+    // read: the rows of the three digits. On the print each resource has a row of its own, whatever the card
+    // costs: a card without twigs or without resin leaves that row empty. The rows are not evenly apart (their
+    // middles lie 96 and 77 px apart; read on eight constructions: 35 px between the twigs' board and the
+    // resin's, 14 px between the resin's and the pebbles'). A row gives its resource's board its height, and
+    // the twigs' row gives a card's first board its top. No board under the first keeps the print's row: `gap`.
     slots: {
       twig: { top: 0.09004, bottom: 0.14734 },
       resin: { top: 0.21828, bottom: 0.28104 },
@@ -77,7 +83,10 @@ export const U = {
     signRight: 0.21828,
     signLeft: 0.13643, // ours: where a construction's resource sign begins
     signHigh: 0.08186, // ours: how high it is
-    plankPad: 0.01774, // ours: a board reaches this far above and below its slot
+    plankPad: 0.01774, // ours: a board reaches this far above and below its row
+    // ours: what lies between two boards of one card (6 px), whatever the two resources are. The print has
+    // no one gap: its rows are fixed, so a card that costs twigs and pebbles has an empty row between them.
+    gap: 0.00819,
   },
 
   // ---- the type symbol: the gem. Its left edge 0.0928 and its right edge 0.2243 (48: the glass's outline walked
@@ -154,6 +163,45 @@ export const U = {
     kindUnderCoin: 0.00136, // on a narrow card the Unique/Common line stands this far under the coin's rim
   },
 };
+
+/** A place of the table: a part's left and right edge across, its top and its bottom down. */
+export interface Place {
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+}
+
+/**
+ * Where the cost boards of a card stand, as shares of the card's width: one board for each resource the
+ * card costs, in the order given, each `gap` under the one before it. The gap is one for every card and
+ * every pair of resources (ours: the print has a row for each resource, and its rows are not evenly apart).
+ *
+ * A construction's first board begins where the print has the twigs' board, whatever its resource is, and
+ * a board is as high as its resource's row with the pad above and below it. A critter's one board is the
+ * print's. What no printed card has stands by the same rule (ours): a board for berries on a construction
+ * is as high as a critter's board, and more boards than one on a critter are as high as its one and stand
+ * around that board's middle, between the signpost and the type symbol.
+ *
+ * The style sheet lays the boards out in a column (make-frame.mjs); the browser tests hold what a page
+ * paints to these places.
+ */
+export function costBoards(kind: 'critter' | 'construction', resources: readonly string[]): Place[] {
+  const critter = U.costCritter.plank;
+  const cost = U.costConstruction;
+  const high = (resource: string): number => {
+    const row = kind === 'construction' ? cost.slots[resource as keyof typeof cost.slots] : undefined;
+    return row ? row.bottom - row.top + 2 * cost.plankPad : critter.bottom - critter.top;
+  };
+  const all = resources.reduce((sum, resource) => sum + high(resource), 0) + cost.gap * Math.max(0, resources.length - 1);
+  let top = kind === 'construction' ? cost.slots.twig.top - cost.plankPad : (critter.top + critter.bottom) / 2 - all / 2;
+  const { left, right } = kind === 'construction' ? cost.plank : critter;
+  return resources.map((resource) => {
+    const place = { left, right, top, bottom: top + high(resource) };
+    top = place.bottom + cost.gap;
+    return place;
+  });
+}
 
 /** The table in px of the card pictures (733 wide), for the code that counts in them: fraction x 733, to a hundredth. */
 const px = (v: unknown): unknown => (typeof v === 'number' ? Math.round(v * PRINT_WIDTH * 100) / 100 : Array.isArray(v) ? v.map(px) : Object.fromEntries(Object.entries(v as object).map(([k, x]) => [k, px(x)])));

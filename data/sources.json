@@ -3018,9 +3018,9 @@
       "source": "original",
       "madeByModel": {
         "model": "Claude Fable 5.2",
-        "day": "2026-12-06",
+        "day": "2026-12-09",
         "code": true,
-        "after": "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width; no pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
+        "after": "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width, but for the cost boards under a card's first: the print has a row for each resource, and the frame sets a card's boards under each other with one gap. No pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
         "printColours": {
           "note": "Medians of the pixels of the printed cards' pictures, taken over as measured. The six of the type symbols are the dark tone of each gem and the green of the name band; the frame draws that green 4 % darker, so that white letters read on it.",
           "gemDark": {

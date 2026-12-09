@@ -18,6 +18,7 @@ import { parseView, viewQuery } from '../src/kit/core/url.ts';
 import { passes, sectionFacts } from '../src/kit/core/view.ts';
 import { forestName, givesOf, KIND_WORDS } from '../src/game/frame/forest.ts';
 import { TINT } from '../src/game/frame/fit.ts';
+import { U, costBoards } from '../src/game/frame/geometry.ts';
 import { DRAWN, OURS, PRINT } from '../src/game/frame/spec.ts';
 import { RESOURCES, SHORT_FOR, pieces, splitPrinted } from '../src/game/frame/text.ts';
 import { MODEL, RULING } from '../src/game/make-drawn.mjs';
@@ -73,6 +74,60 @@ test('the frame is the style sheet frame:make writes, on the record as written b
     assert.ok(game.icons[id], `the frame asks for the sign "${id}", which is no icon of config.ts`);
     assert.equal(iconFile(game.icons, id), `icons/${id}.svg`);
   }
+});
+
+test('the cost boards of a card stand under each other in the order of the cost, with one gap between any two: by the table for every cost, and by the style sheet, which gives no board a place or a margin of its own', () => {
+  // On the print each resource has a row of its own and the rows are not evenly apart (geometry.ts has
+  // them): boards set into those rows would stand 26 px and 6 px apart on a card that costs all three,
+  // and a card without twigs or resin would have a hole in its column. So the frame sets the boards by
+  // their turn, not by their resource.
+  const { gap, slots, plankPad, plank } = U.costConstruction;
+  const rows = Object.values(slots).map((row) => (row.top + row.bottom) / 2);
+  assert.ok(Math.abs(rows[1] - rows[0] - (rows[2] - rows[1])) > 0.02, "the print's rows are not evenly apart: were they, the boards could keep them");
+  // Every cost a card can have: each choice of the four resources, in the cost's order.
+  const costs = Array.from({ length: 2 ** RESOURCES.length - 1 }, (_none, at) => RESOURCES.filter((_resource, bit) => ((at + 1) >> bit) & 1));
+  assert.deepEqual([costs.length, new Set(costs.map((cost) => cost[0])).size, Math.max(...costs.map((cost) => cost.length))], [15, 4, 4]);
+  const near = (a, b) => Math.abs(a - b) < 1e-9;
+  for (const kind of ['critter', 'construction']) {
+    for (const cost of costs) {
+      const stack = costBoards(kind, cost);
+      const what = `a ${kind} that costs ${cost.join(', ')}`;
+      assert.equal(stack.length, cost.length, what);
+      stack.forEach((board, turn) => {
+        assert.ok(board.bottom > board.top && near(board.left, plank.left) && near(board.right, plank.right), `${what}: board ${turn + 1} keeps its left and right edge`);
+        if (turn > 0) assert.ok(near(board.top - stack[turn - 1].bottom, gap), `${what}: ${board.top - stack[turn - 1].bottom} above board ${turn + 1}, and the gap is ${gap}`);
+      });
+      // The column lies on the card: under the signpost of a critter, above the gem of the type symbol, and on a
+      // construction above the sign OPEN, which two of them have.
+      const [from, to] = kind === 'critter' ? [U.post.bottom, U.gem.top] : [0, Math.min(U.open.top, U.gem.top)];
+      assert.ok(stack[0].top > from && stack.at(-1).bottom < to, `${what}: its boards reach from ${stack[0].top} to ${stack.at(-1).bottom}, and their room from ${from} to ${to}`);
+      // A construction's first board begins where the print has the twigs' board, whatever its resource is.
+      if (kind === 'construction') assert.ok(near(stack[0].top, slots.twig.top - plankPad), `${what}: its first board begins at ${stack[0].top}`);
+    }
+  }
+  // What is printed stays the print's: a critter's one board, and on a construction the board of the twigs with its height and each other board's height.
+  const [one] = costBoards('critter', ['berry']);
+  for (const edge of ['left', 'right', 'top', 'bottom']) assert.ok(near(one[edge], U.costCritter.plank[edge]), `a critter's one board, ${edge}: ${one[edge]}`);
+  for (const [resource, row] of Object.entries(slots)) {
+    const [board] = costBoards('construction', [resource]);
+    assert.ok(near(board.bottom - board.top, row.bottom - row.top + 2 * plankPad), `a construction's board for ${resource} is as high as its row on the print with the pad`);
+  }
+
+  // The style sheet: one column for the boards of a card, with the table's gap.
+  const rules = [...frameCss().matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selectors, body]) => selectors.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((selector) => [selector.trim(), body]));
+  const column = rules.filter(([selector]) => selector.endsWith('.ec-planks'));
+  assert.ok(column.length > 0 && /display: flex;/.test(column[0][1]) && /flex-direction: column;/.test(column[0][1]), `${STYLE_SHEET}: the boards of a card stand in one column (.ec-planks)`);
+  const written = /(?:^|\s)gap: ([\d.]+)cqw;/.exec(column[0][1]);
+  assert.ok(written && Math.abs(Number(written[1]) / 100 - gap) < 0.00002, `${STYLE_SHEET}: the column's gap is the table's, ${gap} of the card's width`);
+  // No rule about a board gives it a place or a margin: the column sets each under the one before it. A
+  // place by the board's resource is the fault this guards: the gaps then go by the resources, not by one number.
+  const aboutBoard = rules.filter(([selector]) => /\.ec-plank(?:--[\w-]+)?(?::[\w-]+(?:\([^)]*\))?)*$/.test(selector));
+  assert.ok(aboutBoard.length >= 4, `${STYLE_SHEET}: the rules about a cost board were not found`);
+  for (const [selector, body] of aboutBoard) {
+    assert.doesNotMatch(body, /(?:^|[;\s])(?:top|bottom|inset[\w-]*|margin[\w-]*|transform|translate|order|align-self)\s*:|position:\s*(?:absolute|fixed|sticky)/, `${STYLE_SHEET}: "${selector}" gives a cost board a place or a margin of its own`);
+  }
+  // The card's component draws every board inside that column.
+  assert.match(text('src/game/PrintedCard.tsx'), /<span className="ec-planks" aria-hidden="true">\s*\{cost\.map\(/, 'PrintedCard.tsx draws the boards of a cost inside the column');
 });
 
 test('every ink of the frame reads on the part it stands on: words 4.5:1, a mark 3:1', () => {

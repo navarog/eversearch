@@ -36,8 +36,8 @@ import { SIGNS } from './signs.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const STYLE_SHEET = 'src/game/frame.css';
-/** The day the style sheet was written for the site. */
-export const DAY = '2026-12-06';
+/** The day the style sheet was written as it stands: the day of the newest change to it in the repository's history. */
+export const DAY = '2026-12-09';
 
 const q = (px) => `${((px / W) * 100).toFixed(3)}cqw`;
 
@@ -59,7 +59,8 @@ const NECK = P.neck;
 const TEXT = P.own.text;
 const NO_ART = P.own.noArt;
 const C = P.costConstruction;
-const slot = (one) => ({ top: one.top - C.plankPad, bottom: one.bottom + C.plankPad });
+/** A construction's board for a resource: as high as the resource's row on the print, with the pad above and below it. */
+const boardHigh = (row) => row.bottom - row.top + 2 * C.plankPad;
 
 /**
  * The thin light edge of a banner whose brown stands on a picture of nearly the same tone (the Crane's,
@@ -674,13 +675,30 @@ ${colours}
   white-space: nowrap;
 }
 
-/* ---- the cost: planks x ${P.costCritter.plank.left} to ${P.costCritter.plank.right}; a critter's one plank y ${P.costCritter.plank.top} to ${P.costCritter.plank.bottom}; a construction's in three fixed slots */
-.ec-plank {
+/* ---- the cost: boards x ${P.costCritter.plank.left} to ${P.costCritter.plank.right}, under each other in the order of the cost, ${C.gap} apart, whatever the resources are
+   (ours: the print has a row for each resource, and its rows are not evenly apart). A critter's one board y ${P.costCritter.plank.top} to
+   ${P.costCritter.plank.bottom}; more than one stand around its middle. A construction's first board begins at y ${C.slots.twig.top - C.plankPad}. No board has a
+   place or a margin of its own: the column sets each under the one before it */
+.ec-planks {
   position: absolute;
   z-index: 9;
   left: ${q(P.costCritter.plank.left)};
   top: ${q(P.costCritter.plank.top)};
   width: ${q(P.costCritter.plank.right - P.costCritter.plank.left)};
+  height: ${q(P.costCritter.plank.bottom - P.costCritter.plank.top)};
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: ${q(C.gap)};
+}
+.ec[data-type='construction'] .ec-planks {
+  top: ${q(C.slots.twig.top - C.plankPad)};
+  height: auto;
+  justify-content: flex-start;
+}
+.ec-plank {
+  position: relative;
+  flex: none;
   height: ${q(P.costCritter.plank.bottom - P.costCritter.plank.top)};
   border-radius: ${q(8)};
   background: var(--ec-plank);
@@ -704,9 +722,10 @@ ${colours}
   width: max(${FLOOR.sign}px, ${q(P.costCritter.sign.right - P.costCritter.sign.left)});
   height: max(${FLOOR.sign}px, ${q(P.costCritter.sign.bottom - P.costCritter.sign.top)});
 }
-.ec-plank--twig { top: ${q(slot(C.slots.twig).top)}; height: ${q(slot(C.slots.twig).bottom - slot(C.slots.twig).top)}; }
-.ec-plank--resin { top: ${q(slot(C.slots.resin).top)}; height: ${q(slot(C.slots.resin).bottom - slot(C.slots.resin).top)}; }
-.ec-plank--pebble { top: ${q(slot(C.slots.pebble).top)}; height: ${q(slot(C.slots.pebble).bottom - slot(C.slots.pebble).top)}; }
+/* a construction's board is as high as its resource's row on the print; one for berries, which no printed construction has, as a critter's */
+.ec-plank--twig { height: ${q(boardHigh(C.slots.twig))}; }
+.ec-plank--resin { height: ${q(boardHigh(C.slots.resin))}; }
+.ec-plank--pebble { height: ${q(boardHigh(C.slots.pebble))}; }
 .ec[data-type='construction'] .ec-plank b {
   left: ${q((C.digit.left + C.digit.right) / 2 - C.plank.left)};
 }
@@ -1172,7 +1191,7 @@ export function entry() {
       day: DAY,
       code: true,
       after:
-        "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width; no pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
+        "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width, but for the cost boards under a card's first: the print has a row for each resource, and the frame sets a card's boards under each other with one gap. No pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
       printColours: {
         note: "Medians of the pixels of the printed cards' pictures, taken over as measured. The six of the type symbols are the dark tone of each gem and the green of the name band; the frame draws that green 4 % darker, so that white letters read on it.",
         gemDark: PRINT.gemDark,
