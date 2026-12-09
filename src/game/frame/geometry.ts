@@ -74,7 +74,8 @@ export const U = {
     // costs: a card without twigs or without resin leaves that row empty. The rows are not evenly apart (their
     // middles lie 96 and 77 px apart; read on eight constructions: 35 px between the twigs' board and the
     // resin's, 14 px between the resin's and the pebbles'). A row gives its resource's board its height, and
-    // the twigs' row gives a card's first board its top. No board under the first keeps the print's row: `gap`.
+    // the twigs' row gives a card's first board its top, whatever that board's resource is. So the twigs'
+    // board alone stands in the row the print has it in: every other is set by `gap`.
     slots: {
       twig: { top: 0.09004, bottom: 0.14734 },
       resin: { top: 0.21828, bottom: 0.28104 },

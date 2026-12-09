@@ -84,10 +84,14 @@ test('the cost boards of a card stand under each other in the order of the cost,
   const { gap, slots, plankPad, plank } = U.costConstruction;
   const rows = Object.values(slots).map((row) => (row.top + row.bottom) / 2);
   assert.ok(Math.abs(rows[1] - rows[0] - (rows[2] - rows[1])) > 0.02, "the print's rows are not evenly apart: were they, the boards could keep them");
-  // Every cost a card can have: each choice of the four resources, in the cost's order.
-  const costs = Array.from({ length: 2 ** RESOURCES.length - 1 }, (_none, at) => RESOURCES.filter((_resource, bit) => ((at + 1) >> bit) & 1));
-  assert.deepEqual([costs.length, new Set(costs.map((cost) => cost[0])).size, Math.max(...costs.map((cost) => cost.length))], [15, 4, 4]);
+  // Every cost a column can be handed: each arrangement of one to four of the four resources. A card's
+  // component draws a cost in the record's order (RESOURCES), and the table sets any order by the same
+  // rule: a table that set the boards by the record's order, whatever it was handed, fails here.
+  const arrangements = (left) => left.flatMap((resource) => [[resource], ...arrangements(left.filter((other) => other !== resource)).map((rest) => [resource, ...rest])]);
+  const costs = arrangements(RESOURCES);
+  assert.deepEqual([costs.length, new Set(costs.map((cost) => cost.join(' '))).size, new Set(costs.map((cost) => cost[0])).size, Math.max(...costs.map((cost) => cost.length))], [64, 64, 4, 4]);
   const near = (a, b) => Math.abs(a - b) < 1e-9;
+  const highOf = (kind, resource) => (kind === 'construction' && slots[resource] ? slots[resource].bottom - slots[resource].top + 2 * plankPad : U.costCritter.plank.bottom - U.costCritter.plank.top);
   for (const kind of ['critter', 'construction']) {
     for (const cost of costs) {
       const stack = costBoards(kind, cost);
@@ -96,6 +100,7 @@ test('the cost boards of a card stand under each other in the order of the cost,
       stack.forEach((board, turn) => {
         assert.ok(board.bottom > board.top && near(board.left, plank.left) && near(board.right, plank.right), `${what}: board ${turn + 1} keeps its left and right edge`);
         if (turn > 0) assert.ok(near(board.top - stack[turn - 1].bottom, gap), `${what}: ${board.top - stack[turn - 1].bottom} above board ${turn + 1}, and the gap is ${gap}`);
+        assert.ok(near(board.bottom - board.top, highOf(kind, cost[turn])), `${what}: board ${turn + 1} is as high as a board for ${cost[turn]}`);
       });
       // The column lies on the card: under the signpost of a critter, above the gem of the type symbol, and on a
       // construction above the sign OPEN, which two of them have.
@@ -128,6 +133,35 @@ test('the cost boards of a card stand under each other in the order of the cost,
   }
   // The card's component draws every board inside that column.
   assert.match(text('src/game/PrintedCard.tsx'), /<span className="ec-planks" aria-hidden="true">\s*\{cost\.map\(/, 'PrintedCard.tsx draws the boards of a cost inside the column');
+});
+
+test("wherever a file says that the places of the frame's parts were measured on printed cards it names the cost boards, which stand by a rule of the site's own, and the record says where a card's first board stands", () => {
+  // The print has a row for each resource and leaves it empty on a card that does not cost it. The frame
+  // sets a card's boards under each other from the twigs' row downward. So no board but the twigs' own
+  // stands where its printed card has it: not the boards under a card's first, and not the first board
+  // of a construction that costs no twigs, which stands in a row its printed card leaves empty.
+  const { slots, plankPad } = U.costConstruction;
+  for (const resource of ['resin', 'pebble']) {
+    const [first] = costBoards('construction', [resource]);
+    assert.ok(first.top < slots[resource].top - plankPad - 0.05, `a construction that costs ${resource} first: its first board begins at ${first.top}, far above the print's row for ${resource}`);
+  }
+  const [twigs] = costBoards('construction', ['twig']);
+  assert.ok(Math.abs(twigs.top - (slots.twig.top - plankPad)) < 1e-9, "the twigs' board stands in the print's row for twigs");
+  // A critter's one board is the print's, so the exception is a construction's boards.
+  assert.deepEqual(costBoards('critter', ['berry']), [U.costCritter.plank]);
+  // The record: the exception is the cost boards, not "the boards under a card's first", and it says where the first stands.
+  const after = entry().madeByModel.after;
+  assert.match(after, /but for the cost boards of a construction: the print has a row for each resource and leaves it empty on a card that does not cost it, and the frame sets a card's boards under each other with one gap, the first where the print has the twigs' board\./, "data/sources.json: what the frame's entry says of the cost boards");
+  // Each file that says the places were measured: the frame's entry, the head of its script, README.md and NOTICE.
+  const head = /^(?:#![^\n]*\n)?((?:\/\/[^\n]*\n)+)/.exec(text('src/game/make-frame.mjs'))[1].replace(/^\/\/ ?/gm, '');
+  for (const [file, whole] of Object.entries({ "data/sources.json, the frame's entry": after, 'src/game/make-frame.mjs, its head': head, 'README.md': text('README.md'), NOTICE: text('NOTICE') })) {
+    const flat = whole.replace(/\s+/g, ' ');
+    const said = [...flat.matchAll(/measured on pictures of (?:the )?printed cards/g)];
+    assert.ok(said.length > 0, `${file} does not say that the places of the frame's parts were measured on pictures of printed cards: the pattern does not fit`);
+    for (const one of said) {
+      assert.match(flat.slice(one.index), /^measured on pictures of (?:the )?printed cards[^.;]*\bbut for [^.;]*\bcost boards\b/, `${file}: "${flat.slice(Math.max(0, one.index - 60), one.index + 120)}" names no exception for the cost boards`);
+    }
+  }
 });
 
 test('every ink of the frame reads on the part it stands on: words 4.5:1, a mark 3:1', () => {

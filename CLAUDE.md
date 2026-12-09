@@ -674,8 +674,10 @@ opened, and in a list that has the room for one. Every other entry is words on a
   pairing, its marks). Edit no rule of `frame.css`. The script writes the frame's entry in
   `data/sources.json` as well: one ornament with every shape of the sheet named, on the record as
   written by a model after the look of the printed card, with the colours that are the print's own
-  (`printColours`). The component (`PrintedCard.tsx`) draws nothing: a sign is a file of
-  `public/icons/`, a shape a rule of the sheet.
+  (`printColours`). The entry's day is `DAY` in the script: the day of the newest change to the style
+  sheet in the repository's history. Whoever changes the sheet sets it, in the same commit: no test
+  reads the history, so a day left behind fails nothing. The component (`PrintedCard.tsx`) draws
+  nothing: a sign is a file of `public/icons/`, a shape a rule of the sheet.
 - A card's cost boards stand under each other in the order of the cost, with one gap between any two,
   whatever the two resources are (`costConstruction.gap` in `frame/geometry.ts`, a number of the
   site's own: 6 px of the print's 733). They are one column of the style sheet (`.ec-planks`), and no
@@ -687,8 +689,13 @@ opened, and in a list that has the room for one. Every other entry is words on a
   `costBoards` in `frame/geometry.ts` is that arithmetic for any cost. `test/cards.test.mjs` holds
   the table and the style sheet to it, and `e2e/cards.spec.ts` the painted cards, in the list and
   opened: the 48, and on a critter and on a construction every cost that no printed card has (one to
-  four boards, each of the four resources first). In the copy with more languages
-  `e2e/second-language.spec.ts` holds a list and two opened cards in each of them.
+  four boards, in every order of the four resources: the component draws a cost in the record's
+  order, and a rule that set the boards by their resource in that order would pass on the 48). In
+  the copy with more languages `e2e/second-language.spec.ts` holds a list and two opened cards in
+  each of them. Where a file says that the places of the frame's parts were measured on printed
+  cards (the frame's entry, the head of `make-frame.mjs`, `README.md`, `NOTICE`), it names the cost
+  boards of a construction as what was not, and the entry says where a card's first board stands;
+  `test/cards.test.mjs` holds the four.
 - What a card's frame shows and the publisher's lists leave out (colour, cost, points, Unique or
   Common, pairing, the number in the deck, the words printed on the card, what its picture shows) is
   in `data/printed.json`: one record for each card, read from the card's own page on the rules site

@@ -7,7 +7,8 @@
 // the copy marks on their root, the cost boards on their post, the coin with the points, the text sheet,
 // the signpost or the banner of the pairing. It is drawn in code, after the look of the printed card,
 // which is the publisher's design: the places of the parts were measured on pictures of the printed
-// cards and are kept as shares of the card's width (frame/geometry.ts), and some colours are medians of
+// cards, but for the cost boards of a construction, which the frame sets under each other with one
+// gap, and are kept as shares of the card's width (frame/geometry.ts); some colours are medians of
 // the print's pixels (frame/spec.ts, PRINT). No pixel and no path of a publisher's file is in it, and
 // nothing was traced. A forest board is drawn the same way from the places of a printed tile's parts
 // (frame/forest.ts).
@@ -1191,7 +1192,7 @@ export function entry() {
       day: DAY,
       code: true,
       after:
-        "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width, but for the cost boards under a card's first: the print has a row for each resource, and the frame sets a card's boards under each other with one gap. No pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
+        "Drawn after the look of the printed card and of a printed forest tile, which are the publisher's design. The places of the parts were measured on pictures of the printed cards and are kept as shares of the card's width, but for the cost boards of a construction: the print has a row for each resource and leaves it empty on a card that does not cost it, and the frame sets a card's boards under each other with one gap, the first where the print has the twigs' board. No pixel and no path of a publisher's file is in the style sheet, and nothing was traced.",
       printColours: {
         note: "Medians of the pixels of the printed cards' pictures, taken over as measured. The six of the type symbols are the dark tone of each gem and the green of the name band; the frame draws that green 4 % darker, so that white letters read on it.",
         gemDark: PRINT.gemDark,

@@ -8,7 +8,7 @@
  *   - every part of the frame at its place, by the table of the printed card (frame/geometry.ts), as a
  *     share of the card's width; the name on its band and the text on its sheet;
  *   - the cost boards under each other in the order of the cost, with one gap between any two, on each
- *     of the 48 and for costs no printed card has: one to four boards, each resource first;
+ *     of the 48 and for costs no printed card has: one to four boards, in every order;
  *   - no part of a face shows the ground: the page is pictured with the ground under the picture in one
  *     colour and in another, and inside a card's outline the two pictures are the same;
  *   - no picture and no words outside their card;
@@ -215,7 +215,8 @@ type Costed = Pick<Frame, 'id' | 'type' | 'width' | 'high' | 'planks' | 'band' |
 /**
  * The cost boards of one card that do not stand as the table has them (`costBoards` in frame/geometry.ts):
  * a board for each resource of `cost`, in that order; each at its place, to TOLERANCE of the card's
- * width, so the first is where the print has a card's first board and each other a gap under the one
+ * width, so a construction's first begins where the print has the twigs' board, whatever its resource
+ * is, a critter's one board stands where the print has it, and each other board a gap under the one
  * before it; every gap the table's and the card's gaps one length, to GAP px; each board whole on the
  * card; and no board on another, on the name's band, on the gem of the type symbol, on the copy marks
  * or on the sign OPEN. A board that had a place of its own by its resource, or a margin, fails here.
@@ -247,8 +248,15 @@ function costFaults(c: Costed, cost: readonly string[], drawn = ''): string[] {
   return found;
 }
 
-/** Every cost a card can have: each choice of the four resources, in the cost's order. One to four boards, and each resource first. */
-const COSTS: readonly (readonly Resource[])[] = Array.from({ length: 2 ** RESOURCES.length - 1 }, (_none, at) => RESOURCES.filter((_resource, bit) => ((at + 1) >> bit) & 1));
+/** Every way to put one to four of `left` in a row: each choice of them, in each order. */
+const arrangements = (left: readonly Resource[]): Resource[][] => left.flatMap((resource) => [[resource], ...arrangements(left.filter((other) => other !== resource)).map((rest) => [resource, ...rest])]);
+
+/**
+ * Every cost a card's column can be handed: one to four of the four resources, in every order. A card's
+ * component draws a cost in the record's order (RESOURCES); the boards stand by their turn in the column,
+ * so a cost in any other order is held to the same rule.
+ */
+const COSTS: readonly (readonly Resource[])[] = arrangements(RESOURCES);
 
 /**
  * Runs in the page: draws each cost on one framed card of a place, in the place of the card's own boards
@@ -759,13 +767,17 @@ test.describe('the cards in the printed card\'s frame', () => {
     });
   }
 
-  test('a cost that no printed card has, one to four boards with each of the four resources first, on a critter and on a construction, in the list and opened: every board at its place, one gap between any two, and no board on another, on the band, the gem, the copy marks or the sign OPEN', async ({ page }) => {
+  test('a cost that no printed card has, one to four boards in every order of the four resources, on a critter and on a construction, in the list and opened: every board at its place, one gap between any two, and no board on another, on the band, the gem, the copy marks or the sign OPEN', async ({ page }) => {
     // The 48 have six shapes of cost: berries alone on a critter, and on a construction pebbles, resin
     // and pebbles, twigs and pebbles, twigs and resin, all three. A rule that set those six right and
-    // no other (a place for each resource, a place for each of the six) would pass the tests above.
-    expect(COSTS.length).toBe(15);
+    // no other (a place for each resource, a place for each of the six) would pass the tests above. So
+    // would a rule that set the boards by their resource in the record's order, whatever order a cost
+    // names them in: the costs here are in every order, pebbles before twigs among them.
+    expect(COSTS.length).toBe(64);
+    expect(new Set(COSTS.map((cost) => cost.join(' '))).size).toBe(COSTS.length);
     expect([...new Set(COSTS.map((cost) => cost.length))].sort()).toEqual([1, 2, 3, 4]);
     expect([...new Set(COSTS.map((cost) => cost[0]))].sort()).toEqual([...RESOURCES].sort());
+    expect(COSTS.filter((cost) => cost.every((resource, turn) => turn === 0 || RESOURCES.indexOf(resource) > RESOURCES.indexOf(cost[turn - 1]!))).length).toBe(15);
     // A critter, and a construction that has every part a board could lie on: the Inn, with the sign OPEN.
     const critter = framed.find((card) => printed.get(card.id)!.type === 'critter')!;
     const construction = framed.find((card) => printed.get(card.id)!.type === 'construction' && printed.get(card.id)!.open)!;
