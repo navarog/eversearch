@@ -26,8 +26,8 @@
 // edition), `machine` and `players`. Of six entries in a row the first has its name from the printed
 // card and its text from a machine, the fourth its name from players and its text from a machine,
 // the second and the fifth are printed throughout, and the third and the sixth are not in the
-// language. The copy counts its visits at a made-up address: no test asks a counter, and a browser
-// of the suite stops every request to another host before it leaves.
+// language. The copy counts its visits and its page views at made-up addresses: no test asks a
+// counter, and a browser of the suite stops every request to another host before it leaves.
 //
 // Nothing of this is in what the site ships: the rules and the words are in this file, which no
 // file of `src/` reads, and they are written into the copy alone.
@@ -48,8 +48,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const MADE_UP = { qaa: "{ fromBrowser: true, locale: 'de-CH' }", qab: "{ dir: 'rtl', locale: 'ar-EG' }" };
 /** The words of the copy's card texts for what a text is from, beside the config's word for the printed edition. */
 export const SOURCES = { machine: 'machine translation', players: "players' wording" };
-/** The address the copy counts its visits at: made up, as `example` is no one's. */
+/** The addresses the copy counts its visits and its page views at: made up, as `example` is no one's. */
 export const COUNTED_AT = 'https://eversearch.counter.example/count';
+export const VIEWED_AT = 'https://views.counter.example/count';
 
 /** What a text keeps as it is: {places}, [icons], [links](and their addresses), line breaks. */
 const KEPT = /(\{\w+\}|\[[^\]]*\]\([^)]*\)|\[[^\]]*\]|\n)/;
@@ -156,9 +157,9 @@ export function copyWithLanguages(folder) {
   );
   replace(folder, 'src/game/config.ts', '  texts: {\n    en: {\n', '  texts: withMadeUp({\n    en: {\n');
   replace(folder, 'src/game/config.ts', "      'es.foot.takedown': TAKE_DOWN,\n    },\n  },\n", "      'es.foot.takedown': TAKE_DOWN,\n    },\n  }),\n");
-  const counted = /  count: \{ visits: '(https:\/\/[^']+\/count)' \},\n/.exec(readFileSync(path.join(folder, 'src/game/config.ts'), 'utf8'));
-  if (!counted) throw new Error('test/languages-copy.mjs: src/game/config.ts names no count address in the form the copy changes');
-  replace(folder, 'src/game/config.ts', counted[0], `  count: { visits: '${COUNTED_AT}' },\n`);
+  const counted = /  count: \{ visits: '(https:\/\/[^']+\/count)', views: '(https:\/\/[^']+\/count)' \},\n/.exec(readFileSync(path.join(folder, 'src/game/config.ts'), 'utf8'));
+  if (!counted) throw new Error('test/languages-copy.mjs: src/game/config.ts names no count addresses in the form the copy changes');
+  replace(folder, 'src/game/config.ts', counted[0], `  count: { visits: '${COUNTED_AT}', views: '${VIEWED_AT}' },\n`);
   const cards = JSON.parse(readFileSync(path.join(folder, 'data/cards.json'), 'utf8')).cards;
   for (const [code, rule] of Object.entries(RULES)) writeFileSync(path.join(folder, `data/cards.${code}.json`), `${JSON.stringify(cardTexts(cards, rule), null, 2)}\n`);
   replace(

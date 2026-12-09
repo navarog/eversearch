@@ -645,12 +645,14 @@ export const game = defineGame({
     },
   },
   offline: true,
-  // Visits are counted without cookies, at the site's own GoatCounter site (docs/KIT.md, "count visits
-  // without cookies"): a page of the published site sends this address one request for a page load, with
-  // nothing of what was looked for, and says so in its footer. It is an address to send to, no secret
-  // and no key. `views`, a second address for page views, is left out. README.md says to a reader what
-  // is sent, and test/publish.test.mjs holds the setting and those sentences together.
-  count: { visits: 'https://navarog-eversearch.goatcounter.com/count' },
+  // Visits and page views are counted without cookies, at GoatCounter (docs/KIT.md, "count visits
+  // without cookies"): a page of the published site sends two requests for a page load, with nothing of
+  // what was looked for, and says so in its footer. The visit goes to `visits`, the site's own GoatCounter
+  // site. A page view goes to `views`, a second one, for the page views of all the owner's card searches:
+  // it names this site and the kind of page that was loaded (a list, a card, the credits, no page), never
+  // which card. Each is an address to send to, no secret and no key. README.md says to a reader what is
+  // sent, and test/publish.test.mjs holds the setting and those sentences together.
+  count: { visits: 'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count' },
   // Google Analytics is off. Whether it ever is on is the owner's to decide: test/publish.test.mjs holds
   // this at null, and CLAUDE.md ("Publishing") has what changes with it, two things in bridge.ts first:
   // the site's own changes of the address would reach Google's tag.
