@@ -23,6 +23,7 @@ import { LOBE_CENTRE, TYPE, bannerSize, crossBar, kindSize, marksOf, nameFit, po
 import { givesOf, type Item } from './frame/forest.ts';
 import { RESOURCES, SHORT_FOR, pictureWords, pieces, splitPrinted, type Printed } from './printed.ts';
 import { byCount, ofPage, ofRecord } from './speak.ts';
+import { telling } from './tell.ts';
 import './frame.css';
 
 /** The widths a card's picture is kept in, and the picture's own size. */
@@ -437,7 +438,7 @@ export function PrintedCard({ card, printed, variant, children }: PrintedCardPro
       </figure>
       {variant === 'full' ? (
         <p className="ec-under">
-          <a className="ec-original" href={printed.page} rel="noreferrer">
+          <a className="ec-original" href={printed.page} rel="noreferrer" {...telling('link-card-page')}>
             {t('frame.original')}
             <span className="ec-sr">{t('frame.original.where', { name: printed.name })}</span>
           </a>

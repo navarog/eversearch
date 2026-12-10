@@ -21,6 +21,7 @@ person or agent.
 | `npm run data:schema` | Regenerate `data/cards.schema.json` after changing the fields. |
 | `npm run data:accept` | Accept today's ids and names as `data/ids.snapshot.json`. |
 | `npm run data:import -- <file.csv>` | Turn a CSV export into `data/cards.json`, by the declared fields. |
+| `npm run count:names` | List every name the count may be told of what is used (`count.uses`), with what each stands for. |
 | `npm run preview:image` | Screenshot the built front page into `public/preview.png` (the link-preview picture). |
 | `npm run measure` | Measure the built site on a phone profile: bytes sent, requests, time to the first cards, the grid while scrolling. It says when the machine was too busy for the frame times to count. |
 | `npm run kit:check` | Fails when a kit file was edited in this site. |
@@ -86,7 +87,9 @@ kit.json        the kit's version and the hash of each of its files
    in place of a picture. An unknown token fails `test:data`; it never renders as a broken image.
 6. **Nothing is counted by default, and nothing is asked of another host.** Fonts are served by the site.
    A site may name a count address (`count`): its published pages then send the counter one request for a
-   page load, without cookies, and say so on the page. A site may set `analytics` (Google Analytics):
+   page load, without cookies, and say so on the page. With a list of its own beside the address
+   (`count.uses`) the counter is told what is used as well, by names of that list and by nothing a visitor
+   typed. A site may set `analytics` (Google Analytics):
    nothing loads before the visitor agrees. The browser tests stop every request to another host before it
    leaves the browser, and fail on it; a test of the count answers in the counter's place.
 7. **Cards are drawn by the site.** Do not add scans of printed cards unless the publisher's rules allow it.
@@ -570,7 +573,8 @@ counted once for a path in eight hours. From then on:
 - **Nothing of what a visitor looks for.** The request is put together from fixed words. Of the address
   bar the sender reads the host name and nothing else: no search text, no filter, no section, no language,
   no fragment, and no title. A search, a filter, a card opened from the list, a change of language, Back
-  and Forward send nothing.
+  and Forward send nothing, in a site that hands the count no list of what is used. With a list they are
+  told by a name of it, and still by no word a visitor typed: "count what is used".
 - **Only the published site counts.** The host name of the page has to be the one of `site.origin`, and
   the page must not stand inside a frame. `npm run dev`, `npm run preview`, a copy of the site under
   another host name and a page that another page shows in a frame send nothing, and say nothing of a
@@ -587,13 +591,16 @@ counted once for a path in eight hours. From then on:
   texts anew in `texts` and may not empty one: `test:data` fails on an empty one, in any of the site's
   languages. A sentence of the site's own has to hold for what is sent, and promises no "only" and no
   "nothing else". The pages as the build writes them, for a visitor without scripts, say nothing of the
-  count: without the script nothing is counted.
+  count: without the script nothing is counted. A site that hands the count a list of what is used says
+  a longer line in the same places ("count what is used").
 
 **A second address, for page views.**
 `count: { visits: '…', views: 'https://<code>.goatcounter.com/count' }` names a second GoatCounter site, one
 with "Sessions" off, where every request is counted. Several sites may share it: with every page load the
 site sends `p=<its folder>-view-<kind of page>&e=true` there, the kind being one of `list`, `card`,
-`credits` and `notfound` (a site with a host of its own is named by the host). The line on the page then
+`credits` and `notfound` (a site with a host of its own is named by the host). The kind is read from the
+address and from nothing the page draws: the address of a card the site does not have is a page view of
+the kind `card`. The line on the page then
 names the page view (`count.said.views`). Left out or empty, no page view is counted, and a second address
 without the first counts nothing.
 
@@ -631,6 +638,170 @@ Three things to know. The count address is in the page's script, as it must be: 
 whoever reads it can send it requests, which the counter's own limits are for. The counter takes four
 requests in a second from one browser, and the sender sends no more than that. And who may see the numbers
 and how long they are kept is set at GoatCounter, not here.
+
+### count what is used
+A site whose visits are counted without cookies ("count visits without cookies") may have the count told
+what is used as well: which of its controls a visitor used and which of its screens were drawn, each by
+a name. It is one more line of the count in `src/game/config.ts`:
+
+```ts
+count: {
+  visits: 'https://<code>.goatcounter.com/count',
+  uses: { filters: 'every', sorts: 'every', cards: 'every', languages: 'every', sites: 'every', own: ['deck-opened'] },
+},
+```
+
+Left out, no name of use is sent and the site sends and says what it did. An empty list (`uses: {}`) is
+a list: the kit's own names are sent, and none of the site's.
+
+**The list is the site's**, written where a reader of the config sees it. Each line may be left out:
+
+| Line | What it lists | The names it gives |
+|---|---|---|
+| `filters` | `'every'`, or the filters by their id: `{ type: 'every', trait: ['swift', 'night'], cost: [] }` | `filter-<id>` for each listed filter, and `filter-<id>-<value>` for the listed values of a chips filter (`[]`: the filter's name alone; a range and a switch have no values). The choice of sections is listed here, by its id |
+| `sorts` | `'every'`, or sort orders by their id | `sort-<id>` |
+| `cards` | `'every'`, or cards by their id | `view-card-<id>` |
+| `languages` | `'every'`, or languages by their code | `language-shown-<code>` and `language-picked-<code>` |
+| `sites` | `'every'`, or sister sites of `site.otherSites` by their folder (by the host, for one with a host of its own) | `link-more-search-<folder>` |
+| `own` | names for what the site's own parts count | each name as it is written |
+
+`'every'` is every one the config or the data has. A member is written, and sent, the way a name says
+it: in small letters, digits and hyphens (`Big_Tree` is `big-tree`, `base:harvester` is
+`base-harvester`, `pt-BR` is `pt-br`). `npm run count:names` lists every name the site can send, with
+what each stands for; `npm run build` says how many there are.
+
+**The check.** `npm run build`, `npm run data:check` and `test:data` stop with a sentence on a list
+that is not sound: a name that is not small letters, digits and hyphens; a name twice, in one line or
+shared by two things (a name of `own` that the kit has, two card ids that come to the same name); a
+member the config or the data does not have (a value of the filter's field, a sort order, a card, a
+language, a sister site); a line that is no line of the list.
+
+**The kit's own names.** Every site with a list sends these, each from the control or the screen it
+names:
+
+| Name | Sent when |
+|---|---|
+| `view-list`, `view-card`, `view-credits`, `view-notfound` | the screen is drawn, whether an address or a press opened it. The address of a card the site does not have is `view-notfound` here, by what is drawn; its page view at the second address is of the kind `card`, by the address |
+| `view-card-<id>` | with `view-card`: the card whose details are drawn, where the list names the cards |
+| `language-shown-<code>` | a page is drawn in that language, where the list names the languages |
+| `list-empty` | a list that shows no card has stood for a second, however it came to be |
+| `error-app` | an error that nothing caught, or a promise's rejection that nothing caught, reached the page: of the kit's code, of a part of the site's own, or whatever else the browser reports to the page. That one did, in this page load, and nothing of the error |
+| `search-typed` | the visitor's keys change the search box, and words are in it. A box that is emptied, by the keys or by its button, is no typed search |
+| `search-typed-text`, `search-typed-nothing` | what a typed search came to once the list has stood for a second: cards, or none |
+| `search-cleared` | the button that empties the search box, whether the search was typed or an address brought it |
+| `filters-opened` | the "Filters" button opens the panel |
+| `filter-group-opened` | a group of filters is opened |
+| `filter-<id>`, `filter-<id>-<value>` | a chip is pressed (on or off), a range is moved, a switch is pressed, a section is chosen: the filter's name, and the value's where the list names it |
+| `filter-reset` | "Clear all", in the bar above the list and in an empty list |
+| `sort-changed`, `sort-<id>` | another order of the list is chosen |
+| `card-opened` | a card is opened from the list |
+| `card-step` | the previous or the next card is asked for in a card's details, by button or arrow key |
+| `card-link-copied` | a card's link was copied |
+| `theme-system`, `theme-light`, `theme-dark` | a choice of the theme is pressed |
+| `language-opened` | the choice of languages is opened |
+| `language-picked-<code>` | a language is picked, there or in the line of a first visit |
+| `note-opened`, `note-original`, `note-correction` | the kit's note under a card is pinned open by a press, the first language's text is asked for, a correction is pressed |
+| `privacy-opened` | the question about Google Analytics is opened again from the footer. The answer is never told |
+| `link-more-search-<folder>` | a link to a sister site in the footer, where the list names the sites |
+| `link-out-source`, `link-out-licence`, `link-out-site`, `link-out-notice` | a link of the footer that leads away: the source, the licence, a link of `site.links`, a link of the notice. The kind, never the address |
+| `link-out-credit`, `link-out-credit-licence`, `link-out-record` | on the credits page: where a file was taken from, a file's licence, the record of a permission |
+
+A name with `<…>` in it is one of a family: the family's name is sent as well where it has one
+(`filter-<id>`, `sort-changed`, `view-card`, `search-typed`), so it goes on counting every use while the
+members say how the uses are shared out.
+
+**With and without a press.** What is drawn is counted without one: the screen, the card, the language,
+an empty list. Everything else is a press of the visitor's. A filter, a sort order, a section or a
+search that an address sets is no use, and tells nothing: a link that someone was sent is not the
+visitor's choice. The screen such an address opens is counted like any other.
+
+**What is sent.** `POST <count.visits>?p=<name>&e=true`, with `b=153` from a browser that says it is
+automated: to the site's own address and never to the second one, which needs not be there. The name
+is bare (no folder before it), there is no field for the page a visitor came from, and the request is
+the visit's in everything else: no body, no cookie, no `Referer` header. The counter reads `e=true` as
+an event of that name. At the site's own address one browser behind one internet address is counted
+once in eight hours for a name, so a number there is visitors who used a thing, not presses.
+
+- **Once for a page load.** A name that was sent is not sent again until the page is loaded anew. What
+  was sent is kept in the page's own memory and nowhere else: nothing is written to a storage and no
+  cookie is set.
+- **After the visit.** No name is sent before the page was seen and the visit has gone; what was drawn
+  meanwhile is told then.
+- **Four requests in a second at the most**, the visit and a page view among them, which is what the
+  counter takes from one browser. A name that finds no room waits: the fixed names go first, then the
+  names that say which one it was, sixteen of each at the most. One more is not kept, and its next use
+  is counted. A visitor who steps through thirty cards as fast as the key repeats is counted for the
+  step and for about twenty of the cards, more or fewer with the speed of the key (measured on the
+  demo); the last ones are those left out.
+- **Only where a visit is counted**: the published host, outside a frame, with a count address. A
+  local build, a preview and a copy under another host name send no name.
+- **Only while the page is there.** A request that has left goes on when the page is left. A name
+  that still waits its turn is in the page's memory and goes with the page: a link that is followed
+  in the same tab within the first second of a page load may not be told. And a link is told by its
+  click: a middle click, a finger held on it and the browser's own menu tell nothing.
+- **A counter that is down or blocked** is sent each name once, as it is sent the visit, and the
+  browser writes a line into its console for each request that failed: a few dozen for a visitor
+  with a blocker who uses the page much, where a site without a list has one or two. Nothing else
+  shows.
+
+**Never in a name:** a word a visitor typed (a search is told by what it came to); a mark of a visitor
+or of a visit; anything the browser keeps (a storage, a cookie); an address, a title, a fragment; the
+answer to the question about Google Analytics. A name is not put together from what the page is
+handed: it is looked up in the list, which is made from the config and the cards as the page starts,
+and what is not in the list sends nothing.
+
+**A part of the site's own** tells its uses through the same door:
+
+```tsx
+import { countEvent } from '../kit/app/count.ts';
+
+<button onClick={() => { countEvent('deck-opened'); openDeck(); }}>Deck</button>   // a name of `own`
+countEvent('filter-has', 'night');   // a filter the site draws itself: the filter's name, and the value's
+```
+
+`countEvent(name, member?)`: `name` is one of `own`, or a family's (`filter-<id>`, `sort-changed`,
+`view-card`, `language-picked`, `link-more-search`); `member` is which one it was, as the config or the
+data has it (a field's value, a sort order's id, a card's id, a language's code, a sister site's `url`).
+A control of the site's own that does what one of the kit's does tells the kit's name for it: a
+button of the site's that clears every filter calls `countEvent('filter-reset')`.
+A name the list does not have sends nothing, and so does every call in a site without a list or
+without a count address: a part need not ask. Hand it no words of a visitor: nothing would be sent,
+and the rule is wider than the check. Before kit 0.10.0 the function took the game first
+(`countEvent(game, name)`) and sent `<folder>-<name>` to the second address every time; a part that
+still calls it so fails the type check of the build.
+
+**The page says so.** In place of the line of a site without a list, the footer and the question about
+Google Analytics say (`count.said.uses`): "Every visit is counted without cookies by GoatCounter: the
+site you came from, your country, your search, filters, sorting, buttons, links, pages, cards and
+language, never what you type. It stores nothing in your browser." With a second address the line
+names the page view in place of the pages (`count.said.views.uses`). Each kind of name has its word:
+the pages are the screen that is drawn, a list that shows no card and a page whose script failed. A
+site may word both anew and may not empty one; its sentence has to hold for what is sent. A site
+whose own names are of a kind the line does not name words the line anew.
+
+**To switch it off:** take `uses` out of the `count` line, `npm run build`, and publish. The visits are
+counted as before, the page says the shorter line again, and nothing else has to change. What was
+counted so far stays at GoatCounter.
+
+**The tests.** `e2e/count.spec.ts` walks the page in either kind of site: every control of the kit the
+page has is used and every kind of screen is opened, under the published address with the stand-in
+for the counter. With a list each control has to tell its name, as the test reads the list from the
+config, once for a page load, in a request that is the name and nothing else; a word typed into the
+search box and into the box of the languages is in no request. With no list the same walk has to send
+the visits and the page views alone. Either way the walk reads when each request left the page, by
+the page's own clock: no five of a page load within a second. For a spec of the site's own, `e2e/fixtures.ts` has `usesFor`
+(the names a call of the door comes to, read from the config), `used` (the names the stand-in was
+sent), `everyUse` and `countsUses`:
+
+```ts
+test.use({ published: true });
+
+test('the deck button tells the count its name', async ({ page, watch }) => {
+  await page.goto(publishedHome + listQuery());
+  await page.locator('[data-deck]').click();
+  await expect.poll(() => used(watch.counted)).toContain('deck-opened');
+});
+```
 
 ### count visits with Google Analytics
 `analytics: { provider: 'ga4', id: 'G-…' }` in the config. Every visitor is then asked; nothing is loaded
@@ -831,6 +1002,9 @@ part is given:
 
 What was asked of one card is not asked of the next, nor of the same card once the visitor has stepped to
 another and back. A part that returns nothing leaves its place empty.
+
+A part whose use is to be counted tells the count through the kit's door, by a name of the site's list
+(`countEvent('deck-opened')`): "count what is used". In a site without such a list the call does nothing.
 
 A part may come after the first draw and may change height later. The kit keeps the visitor's place as a
 distance into the list, so after Back, Forward or a reload the same cards are on screen wherever the list
@@ -1281,7 +1455,8 @@ none). `listed`, `filters` and `sorts` are about that list.
   its required fields, right types, allowed values and known icons; ids match the snapshot; the schema is
   current; the test fixtures exist in the data; the address of the list the browser tests work on, where the
   site names one (`e2e.whole`), turns filters on and nothing else, is written as the site writes it and shows
-  every card.
+  every card; the list of what the count is told of use (`count.uses`), where the site has one, is sound and
+  names cards the data has.
 - `test/assets.test.mjs`: sources ↔ files both ways; every entry names an open licence, or a permission that is
   on record, or the ground a card's picture is shown on without either, and one of the three; `NOTICE` speaks
   of the files that are not open and of those that have no licence; a site with a picture on a ground names
@@ -1334,7 +1509,12 @@ none). `listed`, `filters` and `sorts` are about that list.
   some days, an answer kept under an older name), the count without cookies (what a page load sends and
   where to, the page a visitor came from cut to its host, a hidden page, a frame, another host name, a
   site without an address and the stand-ins it is built from, a counter that fails, no more in a second
-  than the counter takes, what the page says, and the addresses the config check takes), the address a site names for the list the browser tests
+  than the counter takes, what the page says, and the addresses the config check takes), the names of use
+  (the kit's own list, what a site's list comes to from its config and its cards, the check that stops a
+  build, every name through the door by its own control and once for a page load, none before the visit or
+  where no visit is counted, four requests in a second with the rest waiting their turn, what a typed
+  search came to, an error by its fixed name, and the sentence read against everything the list can
+  send), the address a site names for the list the browser tests
   work on (`e2e.whole`), whether a run of the workflow publishes and whether a
   workflow waits for that answer wherever it publishes, and that an answer and the places in the list are one
   site's (two sites on one host). A site's own `src/game/*.test.ts` run with them.
@@ -1387,7 +1567,9 @@ none). `listed`, `filters` and `sorts` are about that list.
   `test.use({ published: true })` shows the build under the site's published address with a stand-in for
   the counter, `watch.counted` is what the stand-in was sent, `standInForCounter` changes how it answers,
   `showBuildAt` shows the build under another host name, `cutOff` has the requests the fixtures stopped and
-  `keptInBrowser` what the browser holds for the page.
+  `keptInBrowser` what the browser holds for the page. For the names of use: `usesFor` (the names a use
+  comes to, as the config's list reads it), `used` (the names the stand-in was sent), `everyUse` and
+  `countsUses`.
 - `e2e/count.spec.ts`: the count without cookies. In a site with a count address, with the build shown as
   the published site and a stand-in for the counter: one request for a page load, with exactly its
   fields, for the list, a card, the credits and an address that leads nowhere; no cookie and no referrer
@@ -1403,7 +1585,12 @@ none). `listed`, `filters` and `sorts` are about that list.
   screen and in every language, and what the question says and how it stands on a first visit where the
   site has Google Analytics. In a site without one: nothing is sent anywhere, the page says nothing of a
   count and the built script holds nothing of the sender. Each has a control that makes the stand-in
-  speak.
+  speak. In a site that hands the count a list of what is used, these tests hold the visit and the page
+  view as before and want every other request to be a name of the list, sent bare to the site's own
+  address; a walk through every control of the kit and every kind of screen wants each to tell its
+  name, once for a page load, and the word that was typed in no request. In a site with no list the
+  same walk wants the visits and the page views and nothing else. In both, no five requests of a
+  page load leave within a second.
 - `e2e/languages.spec.ts`: a site in more than one language (it is skipped in a site with one). The choice of
   languages in the header: by keyboard (reached, opened, a language found by typing and chosen, the focus
   back on the button, Esc with the box empty and with words in it), by touch (a finger's height, a tap

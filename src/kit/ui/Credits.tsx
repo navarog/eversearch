@@ -9,6 +9,7 @@ import type { ReactNode } from 'react';
 import { useKit, type AssetSource } from '../app/context.tsx';
 import { GROUND_TEXTS, creditGroups, groundGroups, madeByModel, onGround, withPermission, type Permission } from '../core/sources.ts';
 import { useInAppLink } from './Chrome.tsx';
+import { told } from './Count.tsx';
 
 const ORDER: readonly AssetSource['kind'][] = ['art', 'icon', 'site', 'font', 'sound', 'software'];
 /** The lists of a site that shows files on a ground: theirs, before every list that names a licence. */
@@ -118,17 +119,17 @@ export function Credits() {
       />
     ) : null;
   };
-  const from = (entry: AssetSource) => (entry.source === 'original' ? t('credits.original') : <a href={entry.source}>{t('credits.source')}</a>);
+  const from = (entry: AssetSource) => (entry.source === 'original' ? t('credits.original') : <a href={entry.source} {...(KIT_COUNT ? told('link-out', 'credit') : {})}>{t('credits.source')}</a>);
   /** Where a permission, or the ruling a model's picture is shown on, is written down. */
   const recorded = ({ record }: Permission, words: string) =>
     record.startsWith('https://') ? (
-      <a href={record} data-permission-record>
+      <a href={record} data-permission-record {...(KIT_COUNT ? told('link-out', 'record') : {})}>
         {words}
       </a>
     ) : (
       // A file of the repository is not served with the site: say where it is, and how to get there.
       <span data-permission-record>
-        {words}: {t('credits.permission.file', { file: record })} (<a href={game.site.sourceUrl}>{t('footer.source')}</a>)
+        {words}: {t('credits.permission.file', { file: record })} (<a href={game.site.sourceUrl} {...(KIT_COUNT ? told('link-out', 'source') : {})}>{t('footer.source')}</a>)
       </span>
     );
   return (
@@ -255,11 +256,11 @@ export function Credits() {
                       {entry.credit}
                     </span>
                     <br />
-                    <a href={entry.licenceUrl}>{entry.licence}</a>
+                    <a href={entry.licenceUrl} {...(KIT_COUNT ? told('link-out', 'credit-licence') : {})}>{entry.licence}</a>
                     {entry.licenceFile ? (
                       <>
                         {' '}
-                        (<a href={base + entry.licenceFile.replace(/^public\//, '')}>{t('credits.licenceText')}</a>)
+                        (<a href={base + entry.licenceFile.replace(/^public\//, '')} {...(KIT_COUNT ? told('link-out', 'credit-licence') : {})}>{t('credits.licenceText')}</a>)
                       </>
                     ) : null}
                   </>

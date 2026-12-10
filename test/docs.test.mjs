@@ -39,3 +39,32 @@ test('"port an existing card face" names what the kit\'s styles hand down to a c
   const missing = handedDown.filter((line) => !section.includes(`\`${line}\``));
   assert.deepEqual(missing, [], 'declarations of kit.css that the section does not name, with their values');
 });
+
+test('"count what is used" names every name the kit sends of its own, and the browser tests know the same list', async () => {
+  const { KIT_NAMES, SEARCH_KINDS, THEME_CHOICES, LINK_KINDS } = await import(path.join(root, 'src/kit/core/uses.ts'));
+  const guide = read('docs/KIT.md');
+  const from = guide.indexOf('### count what is used');
+  assert.notEqual(from, -1, 'docs/KIT.md has no section "count what is used"');
+  const section = guide.slice(from, guide.indexOf('\n### ', from + 4));
+  const head = "**The kit's own names.**";
+  assert.ok(section.includes(head), 'the section has the table of the kit\'s own names');
+  // The first column of the table: the names between backticks.
+  const named = section
+    .slice(section.indexOf(head))
+    .split('\n')
+    .filter((line) => line.startsWith('| `'))
+    .flatMap((row) => [...row.split('|')[1].matchAll(/`([^`]+)`/g)].map((match) => match[1]));
+  const own = [...KIT_NAMES, ...SEARCH_KINDS.map((kind) => `search-typed-${kind}`), ...THEME_CHOICES.map((choice) => `theme-${choice}`), ...LINK_KINDS.map((kind) => `link-out-${kind}`)];
+  assert.equal(new Set(named).size, named.length, 'no name stands in the table twice');
+  assert.deepEqual(own.filter((name) => !named.includes(name)), [], 'names the kit sends that the table does not have');
+  assert.deepEqual(named.filter((name) => !name.includes('<') && !own.includes(name)), [], 'names in the table that the kit does not send');
+  // The names with a place in them are the families a site's list fills.
+  assert.deepEqual(
+    named.filter((name) => name.includes('<')).sort(),
+    ['filter-<id>', 'filter-<id>-<value>', 'language-picked-<code>', 'language-shown-<code>', 'link-more-search-<folder>', 'sort-<id>', 'view-card-<id>'],
+  );
+  // The browser tests read the list from the config with a list of the kit's names of their own.
+  const list = /export const KIT_USES = \[([^\]]+)\] as const;/.exec(read('e2e/fixtures.ts'));
+  assert.ok(list, 'e2e/fixtures.ts has its list of the kit\'s names (KIT_USES)');
+  assert.deepEqual([...list[1].matchAll(/'([^']+)'/g)].map((match) => match[1]), [...KIT_NAMES]);
+});

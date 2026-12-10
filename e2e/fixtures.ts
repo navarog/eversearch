@@ -295,6 +295,105 @@ export async function standInForCounter(context: BrowserContext, answer: Counter
   return kept;
 }
 
+/**
+ * The names of use (`count.uses` in the config): what the site's own count address may be told of
+ * what a visitor uses, each by a name. What follows is the suite's own reading of the list, from
+ * the config and the cards. It is written out here and not taken from the kit's function for it,
+ * so that a test holds the page to the config and not to itself.
+ */
+const usesOnRecord: Readonly<Record<string, unknown>> | undefined =
+  countAt.visits !== '' && typeof game.count?.uses === 'object' && game.count.uses !== null && !Array.isArray(game.count.uses) ? (game.count.uses as Readonly<Record<string, unknown>>) : undefined;
+/** Whether the site hands the count a list of what is used: only then is a name of use sent. */
+export const countsUses = usesOnRecord !== undefined;
+/** The kit's own fixed names, each sent by the control or the screen it names. */
+export const KIT_USES = [
+  'search-typed',
+  'search-cleared',
+  'filters-opened',
+  'filter-group-opened',
+  'filter-reset',
+  'sort-changed',
+  'card-opened',
+  'card-step',
+  'card-link-copied',
+  'view-list',
+  'view-card',
+  'view-credits',
+  'view-notfound',
+  'list-empty',
+  'error-app',
+  'language-opened',
+  'note-opened',
+  'note-original',
+  'note-correction',
+  'privacy-opened',
+] as const;
+/** A member as a name says it: small letters, digits and hyphens. */
+const saidAs = (member: string): string =>
+  member
+    .replace(/([a-z])([A-Z])/g, '$1-$2')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+const namesOfUse = (): { fixed: Set<string>; members: Map<string, Map<string, string>> } => {
+  const fixed = new Set<string>();
+  const members = new Map<string, Map<string, string>>();
+  if (!usesOnRecord) return { fixed, members };
+  const family = (key: string, prefix: string, line: unknown, has: readonly (readonly [raw: string, as: string])[]) => {
+    const named = has.filter(([, as]) => as !== '' && (line === 'every' || (Array.isArray(line) && line.includes(as))));
+    if (named.length > 0) members.set(key, new Map(named.map(([raw, as]) => [raw, `${prefix}-${as}`])));
+  };
+  const plain = (values: readonly string[]) => values.map((value) => [value, saidAs(value)] as const);
+  for (const name of KIT_USES) fixed.add(name);
+  // The kit's own three families: what a typed search came to, the theme, the kind of a link that leads away.
+  family('search-typed', 'search-typed', 'every', plain(['text', 'nothing']));
+  family('theme', 'theme', 'every', plain(['system', 'light', 'dark']));
+  family('link-out', 'link-out', 'every', plain(['source', 'licence', 'site', 'notice', 'credit', 'credit-licence', 'record']));
+  // The site's: its filters (the choice of sections among them), each with the values of its field.
+  const ids = [...game.filters.map((filter) => filter.id), ...(game.sections ? [game.sections.id] : [])];
+  const lines: Readonly<Record<string, unknown>> = usesOnRecord.filters === 'every' ? Object.fromEntries(ids.map((id) => [id, 'every'])) : ((usesOnRecord.filters ?? {}) as Readonly<Record<string, unknown>>);
+  for (const [id, line] of Object.entries(lines)) {
+    const filter = game.filters.find((one) => one.id === id);
+    const field = game.fields[filter ? filter.field : (game.sections?.field ?? '')];
+    const chips = filter === undefined || filter.kind === 'chips';
+    fixed.add(`filter-${id}`);
+    family(`filter-${id}`, `filter-${id}`, line, plain(chips && field && (field.kind === 'oneOf' || field.kind === 'manyOf') ? field.values : []));
+  }
+  family('sort-changed', 'sort', usesOnRecord.sorts, plain(game.sorts.map((sort) => sort.id)));
+  family('view-card', 'view-card', usesOnRecord.cards, plain(cards.map((card) => card.id)));
+  family('language-shown', 'language-shown', usesOnRecord.languages, plain(game.languages));
+  family('language-picked', 'language-picked', usesOnRecord.languages, plain(game.languages));
+  // A sister site by its folder on its host, or by the host where it has none.
+  family(
+    'link-more-search',
+    'link-more-search',
+    usesOnRecord.sites,
+    game.site.otherSites.map((other) => {
+      const url = new URL(other.url);
+      return [other.url, saidAs(url.pathname.split('/').find((part) => part !== '') ?? url.hostname)] as const;
+    }),
+  );
+  for (const name of (usesOnRecord.own ?? []) as readonly string[]) fixed.add(name);
+  return { fixed, members };
+};
+const useNames = namesOfUse();
+/**
+ * The names the count is sent for one use: what a control hands the kit's door (`countEvent`), as
+ * the config's list reads it. `usesFor('filters-opened')` is that name, `usesFor('filter-type',
+ * 'tool')` the filter's name and the value's, `usesFor('language-shown', 'de')` the one name of the
+ * language. Empty for what the list does not have, and in a site that hands the count no list.
+ */
+export function usesFor(name: string, member?: string): string[] {
+  const which = member === undefined ? undefined : useNames.members.get(name)?.get(member);
+  return [...(useNames.fixed.has(name) ? [name] : []), ...(which === undefined ? [] : [which])];
+}
+/** Every name of use the site can send. */
+export const everyUse: readonly string[] = [...useNames.fixed, ...[...useNames.members.values()].flatMap((names) => [...names.values()])];
+/** Whether a request the stand-in was sent is a name of use: an event at the site's own address. The visit there is none. */
+export const isUse = (request: Counted): boolean => request.address === countAt.visits && request.fields.e === 'true';
+/** The names of use the stand-in was sent, as they came. */
+export const used = (counted: readonly Counted[]): string[] => counted.filter(isUse).map((request) => request.fields.p ?? '');
+
 /** What a browser keeps: the cookies of every host, and for the page every name in a storage of its own. */
 export async function keptInBrowser(page: Page): Promise<{ cookies: string[]; documentCookie: string; localStorage: string[]; sessionStorage: string[]; indexedDB: string[]; caches: string[]; workers: number }> {
   return {

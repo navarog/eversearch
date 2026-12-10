@@ -12,6 +12,7 @@ import { Part } from '../ui/Parts.tsx';
 import { Sections } from '../ui/Sections.tsx';
 import { consentNow, loadAnalytics, stopAnalytics, storeConsent } from './consent.ts';
 import { useKit, type ListPartProps } from './context.tsx';
+import { countEvent, countList } from './count.ts';
 import { rememberSection } from './store.ts';
 
 export function App() {
@@ -37,6 +38,9 @@ export function App() {
   const shown = useRef(result.cards);
   useEffect(() => {
     if (shownView !== place.view) return; // the list is still catching up with the address
+    // A site whose uses are counted: the list as it stands now, for what a typed search came to
+    // and for a list that shows no card. How many cards and whether a search is on, no word of it.
+    if (KIT_COUNT && (place.route.name === 'grid' || place.route.name === 'card')) countList(result.cards.length, place.view.q.trim() !== '');
     const before = shown.current;
     shown.current = result.cards;
     if (store.settle() || store.cameBy() === 'history') return;
@@ -95,11 +99,13 @@ export function App() {
     if (mode === 'typing') store.type(next);
     else store.go(route.name === 'card' ? route : { name: 'grid' }, next);
   };
-  const clear = () => change(clearAll(view));
+  const clear = () => (KIT_COUNT && countEvent('filter-reset'), change(clearAll(view)));
   const onCards = route.name === 'grid' || route.name === 'card';
   // Another section: the same words, and the filters that section has. The choice is the visitor's
   // own, so a game that remembers the section keeps this one.
   const choose = (next: string) => {
+    // The choice of sections is counted as a filter is, by its id in the config and the section chosen.
+    if (KIT_COUNT) countEvent(`filter-${game.sections!.id}`, next);
     rememberSection(game, next);
     store.go({ name: 'grid' }, switchSection(prepared.sections, view, next));
   };
@@ -140,7 +146,7 @@ export function App() {
           filtersOpen={filtersOpen}
           filtersOn={activeFilterCount(view, game)}
           onQuery={(q) => store.type({ ...view, q })}
-          onToggleFilters={() => setFiltersOpen((open) => !open)}
+          onToggleFilters={() => (KIT_COUNT && !filtersOpen && countEvent('filters-opened'), setFiltersOpen((open) => !open))}
         />
       ) : null}
       {KIT_MANY ? <FirstVisit /> : null}
@@ -160,7 +166,7 @@ export function App() {
               view={view}
               canClear={!isEmptyView(view)}
               onClear={clear}
-              onSort={(sort) => change({ ...view, sort })}
+              onSort={(sort) => (KIT_COUNT && countEvent('sort-changed', sort ?? undefined), change({ ...view, sort }))}
             />
             {part('aboveList')}
             {result.cards.length > 0 ? <Grid cards={result.cards} view={view} /> : <Empty onClear={clear}>{part('empty')}</Empty>}
@@ -168,7 +174,7 @@ export function App() {
           </>
         ) : null}
       </main>
-      <Footer onPrivacy={game.analytics && consent !== 'off' ? () => setAskedAgain(true) : null} />
+      <Footer onPrivacy={game.analytics && consent !== 'off' ? () => (KIT_COUNT && countEvent('privacy-opened'), setAskedAgain(true)) : null} />
       {openCard ? <CardDialog card={openCard} list={result.cards} view={view} /> : null}
       {askedAgain ? <ConsentDialog onAnswer={answer} onClose={() => setAskedAgain(false)} /> : null}
     </div>

@@ -14,6 +14,8 @@ const core = await loadCore();
 const cards = loadCards();
 
 const problems = [...core.checkGame(game), ...core.checkCards(game, cards)];
+// The list of what the count is told of use names cards too: read once the cards are sound.
+if (problems.length === 0) problems.push(...core.checkUses(game, cards));
 if (problems.length > 0) {
   console.error(problems.join('\n'));
   console.error(`\nbuild stopped: ${problems.length} problem${problems.length === 1 ? '' : 's'} in the game's config or data`);
@@ -157,6 +159,14 @@ if (onGround.length > 0) {
         '"ground: { show: false }" in src/game/build.ts takes them off the site.\n'
       : `\non a ground, switched off ("ground: { show: false }" in src/game/build.ts): ${files}. None of them is shipped, no page asks for one and the credits page lists none.\n`) +
       onGround.map((entry) => `  ${core.groundLine(entry)}`).join('\n'),
+  );
+}
+if (core.listsUses(game)) {
+  // A site that hands the count a list of what is used: how many names its pages can send.
+  const names = core.everyName(core.usesOf(game, cards));
+  console.log(
+    `\nwhat is used is counted by name (count.uses): ${names.length} names can be sent to the site's own count address, each once for a page load. ` +
+      '"npm run count:names" lists them.',
   );
 }
 const robotsNote = core.robotsNote(game);

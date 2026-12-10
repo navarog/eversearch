@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL } from '../src/game/config.ts';
+import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, USES } from '../src/game/config.ts';
 import { fetchedDay, fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { translatorOf } from '../src/game/speak.ts';
@@ -123,40 +123,53 @@ const COUNTED_AT = 'https://navarog-eversearch.goatcounter.com/count';
 /** Where its page views are counted: a second GoatCounter site, for the page views of all the owner's card searches. */
 const VIEWED_AT = 'https://navarog.goatcounter.com/count';
 
-test('visits and page views are counted without cookies, Google Analytics is off, and README.md and CLAUDE.md say what is sent', () => {
-  // The kit has two ways to count (docs/KIT.md). The count without cookies is on: a page of the
-  // published site sends GoatCounter two requests for a page load, the visit and a page view, with
-  // nothing of what a visitor looked for, and the footer says so. Google Analytics is off, and the next
-  // test holds what stands in its way. README.md says both to a reader, and the `count` line is no
-  // setting to change alone. This holds the line and the two documents to each other, both ways:
+test('visits, page views and what is used are counted without cookies, Google Analytics is off, and README.md and CLAUDE.md say what is sent', () => {
+  // The kit has two ways to count (docs/KIT.md). The count without cookies is on: for a page load a
+  // page of the published site sends GoatCounter the visit and a page view, and after them a name for
+  // what is used and what is drawn, each name one of the site's list (`USES` in the config), and the
+  // footer says so. Google Analytics is off, and the next test holds what stands in its way. README.md
+  // says both to a reader, and the `count` line is no setting to change alone. This holds the line and
+  // the two documents to each other, both ways:
   // - with the line, README.md and CLAUDE.md ("Publishing") name the setting with its two addresses
-  //   and quote the footer's line, and neither says that the site counts nothing;
+  //   and its list, and quote the footer's line, and neither says that the site counts nothing;
   // - with the line taken out, or emptied (`count: { visits: '' }`), neither file names GoatCounter:
   //   what they say of the count goes out with the line, and this fails until it has.
-  // Another address, or one of the two alone, fails here whatever the two files say: the addresses
-  // are this test's as well (`COUNTED_AT`, `VIEWED_AT`), and a change of one is made here too. To
-  // count visits alone, `views` goes out of the line and of the setting held here, the footer's line
-  // held here is the kit's `count.said`, the config names one host of the counter's, and the README's
-  // sentences below, CLAUDE.md ("Publishing") and e2e/everdell.spec.ts say one request for a page load.
+  // Another address, one of the two alone, or the line without its list fails here whatever the two
+  // files say: the addresses are this test's as well (`COUNTED_AT`, `VIEWED_AT`), and a change of the
+  // line is made here too. To count the visits and the page views and no name of use, `uses: USES`
+  // goes out of the line and of the setting held here, the footer's line held here is the kit's
+  // `count.said.views`, and the README's sentences below and CLAUDE.md ("Publishing") say nothing of
+  // names. To count visits alone, `views` goes out as well, the line is the kit's `count.said`, the
+  // config names one host of the counter's, and e2e/everdell.spec.ts says one request for a page load.
   assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that Google Analytics is off: CLAUDE.md, "Publishing", has what changes with it');
   const counted = countAddresses(game).visits !== '';
   assert.deepEqual(
     game.count ?? { visits: '' },
-    counted ? { visits: COUNTED_AT, views: VIEWED_AT } : { visits: '' },
-    'count in src/game/config.ts is neither the two addresses, for visits and for page views, nor left out: this test names both (COUNTED_AT, VIEWED_AT), and README.md and CLAUDE.md ("Publishing") say what a page sends to each',
+    counted ? { visits: COUNTED_AT, views: VIEWED_AT, uses: USES } : { visits: '' },
+    'count in src/game/config.ts is neither the two addresses with the list of what is used (USES), nor left out: this test names both addresses (COUNTED_AT, VIEWED_AT), and README.md and CLAUDE.md ("Publishing") say what a page sends to each',
   );
-  // The line of the footer is the kit's sentence for a site with both addresses, which the kit holds
-  // to what is sent. The site words none in its place, and both files quote the kit's word for word.
-  for (const key of ['count.said', 'count.said.views']) assert.equal(game.texts.en[key], undefined, `the site words the line of the footer itself (${key}): README.md and CLAUDE.md quote the kit's`);
-  const said = countTexts['count.said.views'];
-  assert.equal(said, 'Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your country. That count stores nothing in your browser.');
+  // The line of the footer is the kit's sentence for a site with both addresses and a list, which the
+  // kit holds to what is sent. The site words none in its place, and both files quote the kit's word
+  // for word. Its words for what is used are kinds of thing, and the site's own names are of two of
+  // them: a control that is opened is a button, and every other one is a link.
+  for (const key of ['count.said', 'count.said.views', 'count.said.uses', 'count.said.views.uses']) assert.equal(game.texts.en[key], undefined, `the site words the line of the footer itself (${key}): README.md and CLAUDE.md quote the kit's`);
+  const said = countTexts['count.said.views.uses'];
+  assert.equal(
+    said,
+    'Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your country, your search, filters, sorting, buttons, links, cards and language, never what you type. It stores nothing in your browser.',
+  );
+  for (const name of USES.own) assert.match(name, /-opened$|^link-|^credits-|^card-(related|with-list)$/, `${name}: a name of the site's own that is neither a button that opens something nor a link, and the footer's line names buttons and links`);
   const readme = read('README.md').replace(/\s+/g, ' ');
   const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
   for (const [file, words] of [['README.md', readme], ['CLAUDE.md', notes]]) {
     if (counted) {
-      assert.ok(words.includes(`count: { visits: '${COUNTED_AT}', views: '${VIEWED_AT}' }`), `${file}, "Publishing", names the setting with its two addresses`);
+      assert.ok(words.includes(`count: { visits: '${COUNTED_AT}', views: '${VIEWED_AT}', uses: USES }`), `${file}, "Publishing", names the setting with its two addresses and its list`);
       assert.ok(words.includes(`"${said}"`), `${file}, "Publishing", quotes the line of the footer word for word`);
       assert.doesNotMatch(words, /counts no visits|visits are not counted|visit counting is off/i, `${file} says that the site counts nothing`);
+      // A sentence that holds for a site that sends the visit and the page view alone ("two requests
+      // for a page load", nothing told of a change of the address) is untrue of one that sends names
+      // of use: such a sentence in either file fails here.
+      assert.doesNotMatch(words, /sends (the counter )?two requests for a page load|Nothing of what a visitor looked for is in either request|a change of the address tells it nothing|send no third/i, `${file} says that a page load sends two requests and nothing after them`);
     } else {
       // No count line: nothing is sent, and no page has the footer's line. A file that still names
       // the counter tells a reader of a count that is not there.
@@ -166,14 +179,22 @@ test('visits and page views are counted without cookies, Google Analytics is off
   for (const sentence of counted
     ? [
         // "What it shows of the games, and what it does not"
-        'The site is free and has no advertising. Its visits and page views are counted at GoatCounter, without cookies: a page of the published site sends the counter two requests for a page load, the visit with the site a visitor came from and a page view with the kind of page, and the counter works out the country.',
-        'Nothing of what a visitor looked for is in either request, and nobody is asked, because the count keeps nothing in the browser',
+        'The site is free and has no advertising. Its visits, its page views and what is used on it are counted at GoatCounter, without cookies: for a page load a page of the published site sends the counter the visit with the site a visitor came from and a page view with the kind of page, and the counter works out the country.',
+        'After the visit the page sends a name for each control that is used and each screen that is drawn, a filter\'s value, a sort order and an opened entry among them, each name once for a page load.',
+        'No word a visitor typed is in a request: a search is told as one that found entries or found none. Nobody is asked, because the count keeps nothing in the browser',
         // "Publishing"
-        'A page of the published site sends two requests for a page load, once the page is seen, each with no body, no cookie and no `Referer` header: the visit to the first address, `POST …/count?p=/`, and a page view to the second, `POST …/count?p=eversearch-view-list&e=true`.',
+        'A page of the published site sends the visit and a page view for a page load, once the page is seen, each with no body, no cookie and no `Referer` header: the visit to the first address, `POST …/count?p=/`, and a page view to the second, `POST …/count?p=eversearch-view-list&e=true`.',
         'The page view\'s `p` names this site and the kind of page that was loaded, in one of four fixed words (`list`, `card`, `credits`, `notfound`), and nothing else of the page: not which entry.',
         'This site\'s own host is passed on: a page whose address holds a game or a search names its host alone to the next page, so an entry opened in a new tab from a list, and a reload of that tab, is counted with `r=https://navarog.github.io`.',
+        'After the visit the first address is sent a name for what a visitor uses and for what is drawn: `POST …/count?p=<name>&e=true`, with `b=153` from an automated browser and nothing else.',
+        'A name is a fixed word of a list that is made from the config and `data/cards.json` as the page starts, and `npm run count:names` prints the list',
+        '"Works with" is told as `filter-with` and never by what was picked.',
+        'Each name is sent once for a page load and none before the visit. No more than four requests leave in a second, the visit and the page view among them',
+        'a number there is visitors who used a thing, not presses.',
         'Of the page\'s address the sender reads the host name, to tell the published site from a copy of it, and nothing else.',
+        'No word that was typed is in a request, no address, no title, nothing that the browser keeps, and no mark of a visitor or of a visit.',
         'an entry or the credits opened from a list, Back and Forward load no page.',
+        '**To switch the names of what is used off** and keep the visits and the page views, take `uses: USES` out of the `count` line',
         '**To switch the page views off** and keep the visits, take `views` out of the `count` line',
       ]
     : []) {
@@ -279,7 +300,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/ai.spec.ts', 'e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/ai.spec.ts', 'e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts', 'e2e/uses.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -789,12 +810,16 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * is timed anew). And e2e/ai.spec.ts on 10 Dec 2026, the same way on a machine busy with other work,
  * with 42 pictures on 51 entries: 11.3 seconds a test on the phone, where the one test it skips on a
  * screen is counted as a test. Its tests walk the lists and open every entry with a picture, so it is
- * timed anew when the list is much longer.
+ * timed anew when the list is much longer. And e2e/uses.spec.ts and e2e/count.spec.ts on the same
+ * day, the same way on a machine busy with other work, with the list of what the count is told of
+ * use in the config: 3.6 and 1.8 seconds a test on the phone, where the tests that the kit's spec
+ * skips in this site are counted as tests. The walk of the kit's spec steps through the entries of
+ * a list and waits after each use, so it is timed anew when the kit's walk grows.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'ai.spec.ts': 7.1,
   'cards.spec.ts': 9,
-  'count.spec.ts': 0.6,
+  'count.spec.ts': 1.2,
   'everdell.spec.ts': 1.4,
   'first-visit.spec.ts': 1.2,
   'kind-order.spec.ts': 1.7,
@@ -802,6 +827,7 @@ const SLOWEST_SECONDS_A_TEST_OF = {
   'second-language.spec.ts': 0.7,
   'site.spec.ts': 0.6,
   'theme.spec.ts': 9.6,
+  'uses.spec.ts': 2.3,
 };
 
 /** The minutes a part of the list takes at the slowest pace measured: every test at the pace of its file. */

@@ -23,6 +23,7 @@
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useKit, type NotePartProps } from '../app/context.tsx';
+import { countEvent } from '../app/count.ts';
 import type { TranslatedText } from '../core/i18n.ts';
 import { correctionAddress, noteRows } from '../core/note.ts';
 import { Icon } from './CardParts.tsx';
@@ -237,6 +238,7 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
         }}
         onClick={() => {
           const pin = !pinned.current;
+          if (KIT_COUNT && pin) countEvent('note-opened');
           show(pin, true);
           pinned.current = pin;
         }}
@@ -253,7 +255,7 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
             <li key={row.field} data-note-row={row.field}>
               <span className="kit-note__what">{t('note.row', { label: labelOf(row.field), from: fromOf(row) })}</span>
               {corrections ? (
-                <button type="button" className="kit-note__action" data-note-correct={row.field} aria-label={t('note.correct.for', { label: labelOf(row.field) })} onClick={() => correct(row.field)}>
+                <button type="button" className="kit-note__action" data-note-correct={row.field} aria-label={t('note.correct.for', { label: labelOf(row.field) })} onClick={() => (KIT_COUNT && countEvent('note-correction'), correct(row.field))}>
                   {t('note.correct')}
                 </button>
               ) : null}
@@ -262,7 +264,7 @@ function Note({ card, original, language, rows, printed, inOriginal, showOrigina
         </ul>
         <p>{t('note.sentence', { language: first })}</p>
         {printed ? <p className="kit-note__rest">{t('note.printed')}</p> : null}
-        <button type="button" className="kit-note__action" data-note-original={inOriginal.length > 0 ? 'shown' : 'hidden'} onClick={() => showOriginal(inOriginal.length > 0 ? [] : fields)}>
+        <button type="button" className="kit-note__action" data-note-original={inOriginal.length > 0 ? 'shown' : 'hidden'} onClick={() => (KIT_COUNT && inOriginal.length === 0 && countEvent('note-original'), showOriginal(inOriginal.length > 0 ? [] : fields))}>
           {inOriginal.length > 0 ? t('note.original.hide', { language: first }) : t('note.original.show', { language: first })}
         </button>
       </div>

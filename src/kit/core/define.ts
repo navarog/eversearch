@@ -347,6 +347,47 @@ export interface CountConfig {
    * the page does not speak of page views.
    */
   readonly views?: string;
+  /**
+   * What the count is told of what a visitor uses: see `CountUses`. Left out: no name of use is
+   * sent, and the page says of the count what it says without one.
+   */
+  readonly uses?: CountUses;
+}
+
+/**
+ * Which of a family the count is told: `'every'` one the config or the data has, or the ones the
+ * list names, each as its name says it (small letters, digits and hyphens).
+ */
+export type CountMembers = 'every' | readonly string[];
+
+/**
+ * The list of what the count without cookies is told of use (`src/kit/core/uses.ts` has what each
+ * line comes to, and `src/kit/app/count.ts` sends it). The kit has fixed names for its own controls
+ * and screens (`filters-opened`, `view-list`): a site that hands a list, an empty one too, has those
+ * counted. Each line here adds which one of the site's own things it was, read from the config and
+ * the data and from nowhere else: a name is sent only if this list comes to it.
+ *
+ * Every name goes to `count.visits`, the site's own address, once for a page load at the most. There
+ * one browser behind one internet address is counted once in eight hours for each name: a count is
+ * visitors who used a thing, not presses.
+ */
+export interface CountUses {
+  /**
+   * The filters, by the config's id of each (`filter-<id>`), and for a filter with chips which of
+   * its values (`filter-<id>-<value>`). The choice of sections is named here by its id as well.
+   * `'every'`: every filter with every value. A range and a switch have a name and no values.
+   */
+  readonly filters?: 'every' | Readonly<Record<string, CountMembers>>;
+  /** The sort orders (`sort-<id>`). */
+  readonly sorts?: CountMembers;
+  /** The cards whose details are drawn, by the data's own id of each (`view-card-<id>`). */
+  readonly cards?: CountMembers;
+  /** The languages, by the site's own code of each (`language-shown-<code>`, `language-picked-<code>`). */
+  readonly languages?: CountMembers;
+  /** The sister sites of `site.otherSites`, by the folder of each on its host (`link-more-search-<site>`). */
+  readonly sites?: CountMembers;
+  /** Fixed names for the site's own parts, each sent by the part that calls `countEvent` with it. */
+  readonly own?: readonly string[];
 }
 
 /**
@@ -357,6 +398,15 @@ export function countAddresses(game: { readonly count?: Partial<CountConfig> | n
   const visits = typeof game.count?.visits === 'string' ? game.count.visits : '';
   const views = typeof game.count?.views === 'string' ? game.count.views : '';
   return { visits, views: visits === '' ? '' : views };
+}
+
+/**
+ * Whether a game hands the count a list of what is used (`count.uses`), where its visits are
+ * counted: a list without a count address counts nothing.
+ */
+export function listsUses(game: { readonly count?: Partial<CountConfig> | null }): boolean {
+  const uses: unknown = game.count?.uses;
+  return countAddresses(game).visits !== '' && typeof uses === 'object' && uses !== null && !Array.isArray(uses);
 }
 
 /** How the workflow in `.github/workflows/` publishes the site. Left out: from `main`, by hand only. */

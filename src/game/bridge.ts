@@ -232,9 +232,11 @@ export const getSnapshot = (): Snapshot => snapshot;
 /**
  * Goes to an address of the site and lets the kit know. The two History methods are called as they are
  * at this moment: whatever was put around them after this file hears the address. Nothing is: the
- * count of visits (`count` in config.ts) loads no script, puts nothing around them and is sent nothing
- * by a change of the address. The tag of Google Analytics would be put around them, and has to hear
- * nothing (CLAUDE.md, "Publishing").
+ * count without cookies (`count` in config.ts) loads no script, puts nothing around them and reads no
+ * address. What it is told of a change is the kit's store's to say: the kind of the screen that is
+ * then drawn, and the id of an entry whose details are (docs/KIT.md, "count what is used"). The
+ * control that was pressed tells its own name before it calls this (tell.ts). The tag of Google
+ * Analytics would be put around them, and has to hear nothing (CLAUDE.md, "Publishing").
  */
 export function navigate(href: string, mode: 'push' | 'replace' = 'push'): void {
   if (mode === 'push') history.pushState(null, '', href);

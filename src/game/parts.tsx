@@ -34,6 +34,7 @@ import { useInAppLink } from '../kit/ui/Chrome.tsx';
 import { TextsNote } from '../kit/ui/Note.tsx';
 import { starredInList } from './players.ts';
 import { toPlayersLists } from './Site.tsx';
+import { tell, telling, type OwnUse } from './tell.ts';
 
 /**
  * The button and what it opens. A press opens and closes it. Esc closes it and the focus is on the
@@ -73,7 +74,7 @@ function Info() {
 
   return (
     <div className="es-info" data-info ref={box}>
-      <button type="button" className="es-info__button" ref={button} aria-label={t('es.info.title')} aria-expanded={open} aria-controls={about} onClick={() => setOpen(!open)}>
+      <button type="button" className="es-info__button" ref={button} aria-label={t('es.info.title')} aria-expanded={open} aria-controls={about} onClick={() => (open || tell('info-opened'), setOpen(!open))}>
         <span aria-hidden="true">i</span>
       </button>
       <div className="es-info__about" id={about} hidden={!open} data-info-about>
@@ -92,9 +93,10 @@ function Info() {
  * A line of the footer: a text of the table as one paragraph, in the footer's own type. Words in
  * square brackets with an address behind them are a link, as in the notice, and a plain one as the
  * kit's own are: what the page it leads to is told is the kit's to say (docs/KIT.md, "know what a
- * link tells the next page").
+ * link tells the next page"). A click on a link of the line is told to the count by the name the
+ * line is given for it (`tells`; tell.ts).
  */
-function FootLine({ name, text }: { name: string; text: string }) {
+function FootLine({ name, text, tells }: { name: string; text: string; tells: OwnUse }) {
   return (
     <p className="es-foot" data-foot={name}>
       {noticeParagraphs(text)
@@ -103,7 +105,7 @@ function FootLine({ name, text }: { name: string; text: string }) {
           piece.href ? (
             // The pieces of one text, in its order: nothing to tell them apart by but their place.
             // oxlint-disable-next-line react/no-array-index-key
-            <a key={at} href={piece.href}>
+            <a key={at} href={piece.href} {...telling(tells)}>
               {piece.text}
             </a>
           ) : (
@@ -131,7 +133,7 @@ function Foot() {
       delete body.dataset.esAiSaid;
     };
   }, []);
-  return <FootLine name="take-down" text={t('es.foot.takedown')} />;
+  return <FootLine name="take-down" text={t('es.foot.takedown')} tells="link-say-so" />;
 }
 
 /**

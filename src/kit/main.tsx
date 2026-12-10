@@ -18,7 +18,7 @@ import { game as config } from '../game/config.ts';
 import { translations } from '../game/data.ts';
 import { App } from './app/App.tsx';
 import { KitContext, type AssetSource, type CardFaceProps, type Kit, type Parts } from './app/context.tsx';
-import { PAGE_KINDS, countVisit } from './app/count.ts';
+import { PAGE_KINDS, countDrawn, countEvent, countUses, countVisit } from './app/count.ts';
 import { referrerGuard } from './app/leaving.ts';
 import { createStore } from './app/store.ts';
 import type { AnyCard, AnyGame } from './core/define.ts';
@@ -120,7 +120,9 @@ function Root() {
       language,
       languageCame,
       browserLanguage: store.browserLanguage(),
-      setLanguage: store.setLanguage,
+      // A language picked by the visitor, in the choice of languages or on the line of a first
+      // visit: a site whose uses are counted tells the count which, by the site's own code for it.
+      setLanguage: KIT_COUNT ? (code: string) => (countEvent('language-picked', code), store.setLanguage(code)) : store.setLanguage,
       cards,
       cardTexts: settled,
       originalOf,
@@ -150,7 +152,20 @@ createRoot(document.getElementById('root')!).render(
 
 // The count without cookies, in a site that names an address for it: the visit, once for this
 // page load, by the kind of page the address opened. Nothing of the address itself is read for it.
-if (KIT_COUNT) countVisit(game, PAGE_KINDS[store.get().route.name]);
+// A site that hands the count a list of what is used has its screens counted as well, by the kind
+// of each as the store has it, a card's details by the card's id, and the language shown: what the
+// address opened, and what follows it. The names are looked up in that list (app/count.ts).
+if (KIT_COUNT) {
+  countUses(game, baseCards);
+  const idAt = new Map([...slugOf].map(([id, slug]) => [slug, id]));
+  const drawn = () => {
+    const { route } = store.get();
+    countDrawn(PAGE_KINDS[route.name], route.name === 'card' ? idAt.get(route.slug) : undefined, store.language());
+  };
+  store.subscribe(drawn);
+  drawn();
+  countVisit(game, PAGE_KINDS[store.get().route.name]);
+}
 
 // Offline after the first visit (scripts/build-pages.mjs writes sw.js).
 if (import.meta.env.PROD && game.offline && 'serviceWorker' in navigator) {

@@ -14,7 +14,7 @@ import { DOCUMENTS } from '../src/game/generated.ts';
 import { SHEET_HEIGHT, tallList } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, countAddressList, countAt, expect, game, listQuery, onGround, openFilters, openGrid, openList, publishedHome, resultCount, sources, whole as ALL_THREE } from './fixtures.ts';
+import { ANALYTICS, basePath, cardById, cardPath, cards, countAddressList, countAt, countsUses, everyUse, expect, game, isUse, listQuery, onGround, openFilters, openGrid, openList, publishedHome, resultCount, sources, used, usesFor, whole as ALL_THREE, type Counted } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -1796,21 +1796,32 @@ test.describe('what the page a visitor goes on to is told', () => {
   }
 
   /**
-   * What the count was sent while a test walked the site under its live name: for a page load two
-   * requests at the most, the visit and a page view, each with the mark of an automated browser. The
-   * visit has the fixed word for a page and at the most the page a visitor came from: by its host and
-   * no more, or, where it is one of the owner's other card searches, by that site's folder. The page
-   * view has this site's name with the kind of a page that was loaded, and the word that it is no
-   * path. Nothing of what was looked for is a field of either, and no header names the page: the
-   * requests have no `Referer`. The two tests that use this open every page of the site by its
-   * address, so none of their requests names a page a visitor came from: the one that this site's own
-   * pages pass on is held by the test of an entry in a new tab, below.
+   * What the count was sent while a test walked the site under its live name: for a page load one
+   * visit and one page view at the most, each with the mark of an automated browser, and beside
+   * them names of what was used. The visit has the fixed word for a page and at the most the page a
+   * visitor came from: by its host and no more, or, where it is one of the owner's other card
+   * searches, by that site's folder. The page view has this site's name with the kind of a page that
+   * was loaded, and the word that it is no path. A name of use is one of the site's list
+   * (`count.uses` in the config), sent bare to the site's own address: in a site that hands the
+   * count no list there is none. No header names the page: the requests have no `Referer`. The two
+   * tests that use this open every page of the site by its address, so none of their requests names
+   * a page a visitor came from: the one that this site's own pages pass on is held by the test of an
+   * entry in a new tab, below.
    */
   function expectTheCountAlone(counted: { url: string; referer: string | undefined }[], loads: { pages: number; kinds: string[] }) {
     const sisters = game.site.otherSites.map((other) => other.url);
-    const visits = counted.filter(({ url }) => url.startsWith(`${countAt.visits}?`));
+    const toOwn = counted.filter(({ url }) => url.startsWith(`${countAt.visits}?`));
+    const names = toOwn.filter(({ url }) => new URL(url).searchParams.get('e') === 'true');
+    const visits = toOwn.filter((request) => !names.includes(request));
     const views = counted.filter(({ url }) => url.startsWith(`${countAt.views}?`));
-    expect(visits.length + views.length, 'every request went to one of the two count addresses').toBe(counted.length);
+    expect(toOwn.length + views.length, 'every request went to one of the two count addresses').toBe(counted.length);
+    for (const { url, referer } of names) {
+      const fields = Object.fromEntries(new URL(url).searchParams);
+      expect(Object.keys(fields).sort().join(), url).toBe('b,e,p');
+      expect(everyUse, `${url}: a name of the site's list`).toContain(fields.p);
+      expect(referer, `${url}: its Referer header`).toBeUndefined();
+    }
+    if (!countsUses) expect(names, 'names of use from a site that hands the count no list').toEqual([]);
     for (const { url, referer } of visits) {
       const fields = Object.fromEntries(new URL(url).searchParams);
       expect(Object.keys(fields).sort().join(), url).toMatch(/^b,p(,r)?$/);
@@ -2022,20 +2033,29 @@ test.describe('what the page a visitor goes on to is told', () => {
 });
 
 test.describe('the count of visits without cookies, as this site meets it', () => {
-  // The kit counts a visit of the published site at GoatCounter, and a page view with it (`count` in
-  // the config; docs/KIT.md, "count visits without cookies"), and its own spec walks the kit's page.
-  // Two things are this site's.
+  // The kit counts a visit of the published site at GoatCounter, a page view with it, and by name
+  // what is used (`count` in the config; docs/KIT.md, "count visits without cookies" and "count what
+  // is used"), and its own spec walks the kit's page. Two things are this site's.
   // It changes the address itself: the game and the box that the plain address is given on a first
   // visit, the switch between the games, "works with", "Reset" (src/game/bridge.ts). And its footer is
   // its own: a board of wood, with a line of the site's in the kit's place for one. So the build is
   // shown under its published address, which this machine's server answers, and a stand-in answers for
   // the counter and keeps what it is sent (`published`, the kit's fixture). Neither host is asked.
+  // These tests hold the visit and the page view; e2e/uses.spec.ts holds the names of what is used,
+  // control by control.
   test.use({ published: true });
 
   const VISITS = countAt.visits;
   const VIEWS = countAt.views;
-  /** The line of the footer, word for word. It is the kit's sentence for a site that counts page views: the site words none of its own. */
-  const COUNT_WORDS = 'Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your country. That count stores nothing in your browser.';
+  /**
+   * The line of the footer, word for word. It is the kit's sentence for a site that counts page views:
+   * the one for a site that hands the count a list of what is used, and without the list the one that
+   * names the page view alone. The site words none of its own. Which of the two the config asks for is
+   * held by test/publish.test.mjs, with the setting.
+   */
+  const COUNT_WORDS = countsUses
+    ? 'Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your country, your search, filters, sorting, buttons, links, cards and language, never what you type. It stores nothing in your browser.'
+    : 'Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your country. That count stores nothing in your browser.';
   /**
    * What a page load sends from the browser of the tests, which says that it is automated (`b=153`):
    * the visit to the first address, and to the second a page view, named by the site and the kind of
@@ -2045,6 +2065,21 @@ test.describe('the count of visits without cookies, as this site meets it', () =
   const aView = (kind: 'list' | 'card' | 'credits' | 'notfound') => `POST ${VIEWS}?p=eversearch-view-${kind}&e=true&b=153`;
   /** What the counter was sent by page loads of these kinds: nothing, in a site that names no count address. */
   const loadsOf = (...kinds: Parameters<typeof aView>[0][]) => (VISITS === '' ? [] : kinds.flatMap((kind) => [A_VISIT, aView(kind)]).sort());
+  /** The visits and the page views among what the counter was sent: everything that is no name of use. */
+  const loadsIn = (counted: readonly Counted[]) => counted.filter((request) => !isUse(request));
+  /**
+   * Every name of use among what the counter was sent is one of the site's list, sent bare to the
+   * site's own address: the name, that it is an event, the mark of an automated browser, no body
+   * and no `Referer` header. In a site that hands the count no list there is none.
+   */
+  const expectNames = (counted: readonly Counted[]) => {
+    for (const request of counted.filter(isUse)) {
+      expect(everyUse, `${request.url}: a name of the site's list`).toContain(request.fields.p);
+      expect(request.url).toBe(`${VISITS}?p=${request.fields.p}&e=true&b=153`);
+      expect([request.method, request.body, request.headers.referer], `${request.url}: a POST with no body and no Referer header`).toEqual(['POST', null, undefined]);
+    }
+    if (!countsUses) expect(used(counted), 'names of use from a site that hands the count no list').toEqual([]);
+  };
   const frames = (page: Page) => page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   /**
    * The count keeps no cookie and sends none, and no header of it names the page. It says something
@@ -2055,11 +2090,11 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     expect((await page.context().cookies()).map((cookie) => `${cookie.name} (${cookie.domain})`), 'the cookies the browser holds').toEqual([]);
   };
 
-  test('a first visit is counted once, with nothing of the address, and what the site does with the address after it sends nothing: the games, "works with", a search, an entry, "Reset", Back and Forward', async ({ page, watch }) => {
+  test('a first visit is counted once, with nothing of the address; what the site does with the address after it sends no visit and no page view again, and of what was used a name of the list each: the games, "works with", a search, an entry, "Reset", Back and Forward', async ({ page, watch }) => {
     // The page's timers are Playwright's from here on, so that what the page would send in the next ten
     // seconds can be run at once.
     await page.clock.install();
-    const sent = () => watch.counted.map(({ method, url }) => `${method} ${url}`).sort();
+    const sent = () => loadsIn(watch.counted).map(({ method, url }) => `${method} ${url}`).sort();
     const loaded = (times: number) => loadsOf(...Array.from({ length: times }, () => 'list' as const));
 
     // A first visit at the plain address: before the kit starts, the site writes the game and the box
@@ -2069,12 +2104,13 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await expect(page.locator('.kit-grid__item').first()).toBeVisible();
     await expect(page).toHaveURL(`${publishedHome}?game=everdell&box=base`);
     await expect.poll(sent, { message: 'what the counter was sent by a first visit' }).toEqual(loaded(1));
-    for (const request of watch.counted) {
+    for (const request of loadsIn(watch.counted)) {
       expect(request.fields, request.url).toEqual(request.address === VISITS ? { p: '/', b: '153' } : { p: 'eversearch-view-list', e: 'true', b: '153' });
       expect([request.body, request.headers.referer], 'no body, no Referer header').toEqual([null, undefined]);
-      // What the browser adds by itself names the host, never the page.
-      expect(JSON.stringify(request.headers), 'the headers of the request').not.toMatch(/everdell|game=|box=|eversearch\//);
     }
+    // What the browser adds by itself names the host, never the page: in the visit, the page view and
+    // the names of what was drawn, which follow the visit.
+    for (const request of watch.counted) expect(JSON.stringify(request.headers), 'the headers of the request').not.toMatch(/everdell|game=|box=|eversearch\//);
 
     // The site's own changes of the address, and the kit's: each is a new address, none a page load.
     await page.locator('.es-with select').selectOption('base-farm');
@@ -2094,6 +2130,7 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await page.locator('.kit-grid__item').first().locator('.kit-card').click();
     await expect(dialog(page)).toBeVisible();
     await expect(page).toHaveURL(/\/card\//);
+    const opened = (await dialog(page).getAttribute('data-card-id')) ?? '';
     await page.keyboard.press('Escape');
     await expect(dialog(page)).toHaveCount(0);
     await expect(page).toHaveURL(`${publishedHome}?find=harvester&game=duo`);
@@ -2103,7 +2140,25 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await expect(page).toHaveURL(`${publishedHome}?game=everdell&box=base`);
     await page.clock.runFor(10_000);
     await frames(page);
-    expect(sent(), 'what the counter was sent, after all of it and ten seconds on').toEqual(loaded(1));
+    expect(sent(), 'the visits and the page views the counter was sent, after all of it and ten seconds on').toEqual(loaded(1));
+    // What was used is told by name, where the site hands the count its list (e2e/uses.spec.ts has
+    // each control): every name one of the list and sent bare, none twice in this page load. The
+    // entry is named by its id of the data; of the search nothing is told but that one was typed.
+    expectNames(watch.counted);
+    const names = used(watch.counted);
+    expect(new Set(names).size, `no name twice in one page load: ${names.join(' ')}`).toBe(names.length);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        ...usesFor('view-list'),
+        ...usesFor('filter-with'),
+        ...usesFor('filter-game', 'duo'),
+        ...usesFor('filter-game', 'emerland'),
+        ...usesFor('search-typed'),
+        ...usesFor('card-opened'),
+        ...usesFor('view-card', opened),
+        ...usesFor('filter-reset'),
+      ]),
+    );
 
     // The control: the stand-in does hear a page load. A reload is one, and is counted as the first was.
     await page.reload();
@@ -2112,6 +2167,7 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await page.clock.runFor(10_000);
     await frames(page);
     expect(sent(), 'and ten seconds after the reload').toEqual(loaded(2));
+    expectNames(watch.counted);
 
     // No cookie. The first request of a browser can carry none, so this is looked at here: the
     // stand-in's answers to the first visit offered a cookie (the kit's fixture), and a count that took
@@ -2125,9 +2181,9 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     // page (docs/KIT.md, "know what a link tells the next page"), and the count is told what the page
     // is told. The host is no page of this site, which is a folder of it, so it is passed on: the
     // visit of such a tab names `https://navarog.github.io`, and nothing of the list it was opened
-    // from; its page view names the kind of page, an entry, and no page a visitor came from.
-    // README.md and CLAUDE.md ("Publishing") say so.
-    const fields = () => watch.counted.map((request) => JSON.stringify(request.fields)).sort();
+    // from; its page view names the kind of page, an entry, and no page a visitor came from. A name
+    // of use has no field for that page at all. README.md and CLAUDE.md ("Publishing") say so.
+    const fields = () => loadsIn(watch.counted).map((request) => JSON.stringify(request.fields)).sort();
     const loaded = (...requests: Record<string, string>[]) => (VISITS === '' ? [] : requests.map((request) => JSON.stringify(request)).sort());
     const first: Record<string, string>[] = [{ p: '/', b: '153' }, { p: 'eversearch-view-list', e: 'true', b: '153' }];
     const fromThisHost: Record<string, string>[] = [{ p: '/', r: game.site.origin, b: '153' }, { p: 'eversearch-view-card', e: 'true', b: '153' }];
@@ -2147,7 +2203,10 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     await expect(dialog(tab)).toBeVisible();
     await expect.poll(fields, { message: 'what the counter was sent, after a reload of that tab' }).toEqual(loaded(...first, ...fromThisHost, ...fromThisHost));
     // Each request went to its own address: the visits to the first, the page views to the second.
-    for (const request of watch.counted) expect(request.address, request.url).toBe('e' in request.fields ? VIEWS : VISITS);
+    for (const request of loadsIn(watch.counted)) expect(request.address, request.url).toBe('e' in request.fields ? VIEWS : VISITS);
+    // The names of use beside them: the list and the entry as they were drawn, each a name of the
+    // site's list with no field for the page a visitor came from.
+    expectNames(watch.counted);
     await noCookie(tab, watch.counted);
     await tab.close();
   });
@@ -2224,10 +2283,15 @@ test.describe('the count of visits without cookies, as this site meets it', () =
     // Each of those page loads was counted once as a visit, as `/`: the entry, the credits and the
     // address that leads nowhere as the list is. And once as a page view, by the kind of page it is:
     // which entry, which game and the address that leads nowhere are in neither.
-    const sent = () => watch.counted.map(({ method, url }) => `${method} ${url}`).sort();
+    const sent = () => loadsIn(watch.counted).map(({ method, url }) => `${method} ${url}`).sort();
     const counted = loadsOf(...loads);
     await expect.poll(sent, { message: 'what the counter was sent by those page loads' }).toEqual(counted);
-    for (const request of watch.counted) expect(request.url, 'nothing of an address in a request').not.toMatch(/harvester|emerland|everdell|no-such-page/);
+    for (const request of loadsIn(watch.counted)) expect(request.url, 'nothing of an address in a visit or a page view').not.toMatch(/harvester|emerland|everdell|no-such-page/);
+    // Beside them, what was drawn is told by name: the kind of screen, the language, and the entry
+    // that an address opened by its id of the data. No name has the game of an address or an address
+    // that leads nowhere.
+    expectNames(watch.counted);
+    for (const request of watch.counted) expect(request.url, 'nothing of a list\'s address or of an address that leads nowhere').not.toMatch(/emerland|everdell|no-such-page/);
     // And each without a cookie, though the stand-in's answer to every one before it offered one.
     await noCookie(page, watch.counted);
 

@@ -42,6 +42,7 @@ import { entryIndex, isClassToken } from './index.ts';
 import { START, START_VIEW, isStart } from './kept.ts';
 import { PLAYERS_BOXES, PLAYERS_FIELDS, PLAYERS_LISTS, type PlayersBox } from './players.ts';
 import { apart, linkWords, ofRecord, spoken, subscribeLanguage, wordsOf, type Words } from './speak.ts';
+import { tell, tellGame, telling } from './tell.ts';
 import { GAMES } from './transform.ts';
 
 const cards = (cardData as unknown as { cards: readonly Card[] }).cards;
@@ -131,6 +132,7 @@ function Switch({ chosen }: { chosen: GameId | null }) {
           // The game is shown with every box, and that is what the browser keeps: the visitor chose it here.
           const view = (): ViewState => ({ ...EMPTY_VIEW, ...inLanguage(), q: currentView().q, chips: { game: [id] } });
           const chose = () => {
+            tellGame(id);
             keep({ game: id, boxes: [] });
             window.scrollTo(0, 0);
           };
@@ -181,6 +183,8 @@ function Reset({ view }: { view: ViewState }) {
         onClick={() => {
           // The search box may hold words the address does not have yet.
           if (isStart(currentView(), boxesOf, first)) return;
+          // It clears every filter, as the kit's "Clear all" does, and is counted by that name.
+          tell('filter-reset');
           keep(START);
           navigate(listHref({ ...START_VIEW, ...inLanguage() }));
           window.scrollTo(0, 0);
@@ -248,6 +252,8 @@ function WorksWith({ chosen, view }: { chosen: GameId | null; view: ViewState })
         <select
           value={current}
           onChange={(event) => {
+            // Counted by the filter's name where something is picked, and never by what was picked.
+            if (event.target.value !== '') tell('filter-with');
             navigate(listHref(withToken(event.target.value)));
             window.scrollTo(0, 0);
           }}
@@ -293,7 +299,12 @@ function Missing({ chosen }: { chosen: GameId | null }) {
   const { t, say } = useWords();
   return (
     <details className="es-missing" data-missing>
-      <summary>
+      <summary
+        onClick={(event) => {
+          // A press on the summary of the closed note opens it.
+          if (event.currentTarget.parentElement?.hasAttribute('open') === false) tell('missing-opened');
+        }}
+      >
         <span>{t('es.missing.summary')}</span>
       </summary>
       <div className="es-missing__body">
@@ -308,7 +319,7 @@ function Missing({ chosen }: { chosen: GameId | null }) {
         <p className="es-missing__data" data-read-on>
           {say('es.missing.data', { entries: entries.all, when: readOn(t) })}
           {t('es.gap')}
-          <a data-documents-link {...inApp(documentsHref, () => ask(DOCUMENTS_ID))}>
+          <a data-documents-link {...inApp(documentsHref, () => (tell('credits-documents'), ask(DOCUMENTS_ID)))}>
             {say('es.missing.documents', { count: documents.length })}
           </a>
         </p>
@@ -381,7 +392,7 @@ function ask(id: string): void {
 }
 
 /** The mark of a value that is from players' card lists leads here: a link for CardFace.tsx. */
-export const toPlayersLists = () => inApp(playersHref, () => ask(PLAYERS_ID));
+export const toPlayersLists = () => inApp(playersHref, () => (tell('credits-players'), ask(PLAYERS_ID)));
 
 /**
  * A box as the page names it where it speaks of the values from players' card lists: by its name, and
@@ -452,7 +463,7 @@ function Documents({ on }: { on: boolean }) {
               <div>
                 <dt>{t('es.documents.address')}</dt>
                 <dd>
-                  <a href={doc.url} rel="noreferrer" data-documents-address {...ofRecord(t)}>
+                  <a href={doc.url} rel="noreferrer" data-documents-address {...ofRecord(t)} {...telling('link-document')}>
                     {doc.url}
                   </a>
                 </dd>
@@ -505,7 +516,7 @@ function Players({ on }: { on: boolean }) {
       <ul className="es-documents__list">
         {PLAYERS_LISTS.map((list) => (
           <li key={list.repository} data-players-list={list.repository}>
-            <a href={list.address} rel="noreferrer">
+            <a href={list.address} rel="noreferrer" {...telling('link-players-list')}>
               <strong {...ofRecord(t)}>{list.repository}</strong>
             </a>
             <p>
@@ -559,7 +570,7 @@ function Doc({ id, label, page }: { id: string; label: string; page?: number }) 
   const doc = DOCUMENTS[id];
   if (!doc) return <>{label}</>;
   return (
-    <a href={page ? `${doc.url}#page=${page}` : doc.url} rel="noreferrer" data-document={id}>
+    <a href={page ? `${doc.url}#page=${page}` : doc.url} rel="noreferrer" data-document={id} {...telling('link-rulebook')}>
       {label}
     </a>
   );

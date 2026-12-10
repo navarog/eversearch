@@ -18,6 +18,14 @@
  * page says nothing of a count. Each claim has a control beside it that makes the stand-in speak,
  * so that a silent one cannot pass.
  *
+ * A site may hand the count a list of what is used (`count.uses`). Then the site's own address is
+ * told, by name, which controls a visitor used and which screens were drawn, and the tests of the
+ * visit hold what they held: the visit and the page view are compared as before, and every other
+ * request has to be a name of the site's list, sent bare. The last group walks the page, control
+ * by control, in either kind of site: with a list each control tells its name, once for a page
+ * load, and nothing a visitor typed is in any request; with no list the same walk sends nothing.
+ * The page says the sentence of what it sends.
+ *
  * What the tests expect comes from the config (the count addresses, the site's address and its
  * folder, the names of the view's parameters) and from the table of the kit's texts, never from
  * the kit's own functions for them. A site has one of the two groups, by whether its config names
@@ -29,25 +37,33 @@ import type { Locator, Page } from '@playwright/test';
 import { count as countTexts } from '../src/kit/i18n/count.ts';
 import { en } from '../src/kit/i18n/en.ts';
 import {
+  KIT_USES,
   STAND_IN_COOKIE,
   basePath,
   cardById,
   cardPath,
   cardTranslations,
   countAt,
+  countsUses,
   cutOff,
+  everyUse,
   expect,
   game,
+  isUse,
   keptInBrowser,
   listQuery,
+  listed,
   missedAtTheMiddle,
   openFilters,
   pickLanguage,
   prepareContext,
   publishedHome,
   showBuildAt,
+  sources,
   standInForCounter,
   test,
+  used,
+  usesFor,
   type Counted,
   type Watch,
 } from './fixtures.ts';
@@ -68,8 +84,11 @@ const first = game.languages[0]!;
 
 /** A text of the count as the page shows it in a language: the site's own wording, else the kit's. */
 const textIn = (language: string, key: keyof typeof countTexts): string => game.texts[language]?.[key] ?? game.texts[first]?.[key] ?? countTexts[key];
-/** What the page says is counted, in the first language: with the page view where there is a second address. */
-const SAID_KEY = VIEWS ? 'count.said.views' : 'count.said';
+/**
+ * What the page says is counted, in the first language: with the page view where there is a second
+ * address, and with what is used where the site hands the count a list of it.
+ */
+const SAID_KEY = countsUses ? (VIEWS ? 'count.said.views.uses' : 'count.said.uses') : VIEWS ? 'count.said.views' : 'count.said';
 const SAID = textIn(first, SAID_KEY);
 
 type Sent = [method: string, address: string, fields: Record<string, string>];
@@ -82,6 +101,32 @@ const load = (kind = 'list', visit: Sent = VISIT): Sent[] => (VIEWS ? [visit, vi
 const sentAs = ([, address, fields]: Sent): string => `${address}?${new URLSearchParams(fields)}`;
 
 const short = (counted: readonly Counted[]): Sent[] => counted.map(({ method, address, fields }) => [method, address, { ...fields }]);
+/**
+ * The visits and the page views among what the counter was sent: everything that is no name of
+ * use. In a site that hands the count no list nothing is left out, so a name of use sent there
+ * stands in the comparison and fails it.
+ */
+const visits = (counted: readonly Counted[]): Counted[] => (countsUses ? counted.filter((request) => !isUse(request)) : [...counted]);
+const plain = (counted: readonly Counted[]): Sent[] => short(visits(counted));
+/** A name of use as it is sent, from the suite's own browser. */
+const sentAsUse = (name: string): string => `${VISITS}?p=${name}&e=true&b=153`;
+/**
+ * Every name of use among what the counter was sent is one of the site's list, sent bare to the
+ * site's own address: the name, that it is an event, the mark of an automated browser, and no
+ * other field; no body, no cookie and no referrer header.
+ */
+function expectNames(counted: readonly Counted[]): void {
+  for (const request of counted.filter(isUse)) {
+    expect(everyUse, `${request.url} is a name of the site's list`).toContain(request.fields.p);
+    expect(request.url).toBe(sentAsUse(request.fields.p!));
+    expect([request.method, request.body, request.headers.referer, request.headers.cookie]).toEqual(['POST', null, undefined, undefined]);
+  }
+}
+/**
+ * What a page load tells of what is drawn, with no press: the screen and the language, and for a
+ * card's own address the card. Empty in a site that hands the count no list.
+ */
+const drawn = (kind = 'list', card?: string, language = first): string[] => [...(kind === 'card' ? usesFor('view-card', card) : usesFor(`view-${kind}`)), ...usesFor('language-shown', language)];
 /**
  * Everything a request tells, as one text: its query as sent and as read, its headers and its body.
  * The count address itself is left out: it is the site's own, a line of its config, and may hold
@@ -104,15 +149,27 @@ async function open(page: Page, address = HOME, options?: { referer?: string }):
 }
 
 /**
- * The counter has heard exactly `expected`, also once everything the page would send later has been
- * sent: the timers the page has set for the next ten seconds of its own time are run at once.
+ * The counter has heard exactly `expected` of visits and page views, also once everything the page
+ * would send later has been sent: the timers the page has set for the next ten seconds of its own
+ * time are run at once. Whatever else it heard is a name of the site's list (`expectNames`); in a
+ * site without a list there is nothing else.
  */
 async function expectCounted(page: Page, watch: Watch, expected: Sent[]): Promise<void> {
-  await expect.poll(() => short(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
+  await expect.poll(() => plain(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
   await page.clock.runFor(10_000);
   await frames(page);
-  expect(short(watch.counted), 'what the counter was sent, ten seconds on').toEqual(expected);
+  expect(plain(watch.counted), 'what the counter was sent, ten seconds on').toEqual(expected);
+  expectNames(watch.counted);
 }
+
+/** A card with a text that is not the printed edition's, in a language that is not the first: where the kit's note shows. */
+const noted = (() => {
+  const printed: readonly string[] = game.note?.printed ?? [];
+  return game.languages
+    .slice(1)
+    .flatMap((code) => Object.entries(cardTranslations(code) as unknown as Readonly<Record<string, Readonly<Record<string, unknown>>>>).map(([id, own]) => ({ code, id, own })))
+    .find(({ own }) => Object.keys(own).some((field) => field !== '$from' && !printed.includes(((own.$from ?? {}) as Readonly<Record<string, string>>)[field] ?? '')));
+})();
 
 /** The built script and style sheets, as one text each. */
 const builtFiles = (ending: string): string => {
@@ -142,6 +199,10 @@ if (VISITS !== '') {
       // The request for the visit, letter for letter: a POST without a body.
       expect(watch.counted[0]).toMatchObject({ method: 'POST', url: `${VISITS}?p=%2F&b=153`, body: null });
       if (VIEWS) expect(watch.counted[1]).toMatchObject({ method: 'POST', url: sentAs(view('list')), body: null });
+      // What was drawn is told after them, where the site hands the count a list of what is used:
+      // the screen and the language, each by a name. A site with no list is told nothing more.
+      expect(watch.counted.slice(load().length).map((request) => request.url)).toEqual(drawn().map(sentAsUse));
+      expect(drawn().length > 0).toBe(countsUses);
       // Only the site and its count addresses were asked for anything, and nothing had to be stopped.
       expect([...asked].sort()).toEqual([...new Set([LIVE, ...load().map(([, address]) => new URL(address).origin)])].sort());
       expect(cutOff(context)).toEqual({ analytics: [], counter: [], elsewhere: [] });
@@ -154,12 +215,12 @@ if (VISITS !== '') {
       const before = await lines.evaluate((line) => line.previousElementSibling?.tagName ?? '');
       expect(before, 'it follows a paragraph of the notice').toBe('P');
       // Its type is the footer's own.
-      const plain = await lines.evaluate((line) => {
+      const asTheNotice = await lines.evaluate((line) => {
         const own = getComputedStyle(line);
         const other = getComputedStyle(line.previousElementSibling!);
         return own.fontSize === other.fontSize && own.color === other.color && own.fontWeight === other.fontWeight;
       });
-      expect(plain).toBe(true);
+      expect(asTheNotice).toBe(true);
     });
 
     test('a card, the credits and an address that leads nowhere count the visit the same way, and nothing of the address is in it', async ({ page, watch }) => {
@@ -172,19 +233,26 @@ if (VISITS !== '') {
         ['notfound', `${publishedHome}${WORD}/${WORD}/`, '[data-not-found]'],
       ];
       const expected: Sent[] = [];
+      const names: string[] = [];
       for (const [kind, address, shown] of pages) {
         await page.goto(address);
         await expect(page.locator(shown).first()).toBeVisible();
         expected.push(...load(kind));
         await expectCounted(page, watch, expected);
         await expect(page.locator('.kit-footer [data-count-said]')).toHaveText(SAID);
+        // Which screen it was, and for the card which card by the id the data has, where the list names them.
+        names.push(...drawn(kind, card.id));
+        expect(used(watch.counted)).toEqual(names);
       }
       // Control: the card's own address and the tab's title name the card.
       expect(pages[0]![1]).toContain(slug);
       expect(slug.length).toBeGreaterThan(2);
+      // A card is told by the id the data has for it, where the list names the cards, and by
+      // nothing else of it: not its address and not its name, where those are other words.
+      const told = usesFor('view-card', card.id).join(' ');
       for (const request of watch.counted) {
-        expect(wholeOf(request)).not.toContain(slug);
-        expect(wholeOf(request)).not.toContain(String(card.name));
+        if (!told.includes(slug)) expect(wholeOf(request)).not.toContain(slug);
+        if (!told.includes(String(card.name))) expect(wholeOf(request)).not.toContain(String(card.name));
         expect(wholeOf(request)).not.toContain(WORD);
       }
     });
@@ -197,8 +265,11 @@ if (VISITS !== '') {
       const failed: [string, string][] = [];
       page.on('requestfailed', (request) => failed.push([request.url(), request.failure()?.errorText ?? '']));
       await open(page);
-      const expected = load().map(sentAs);
-      await expect.poll(() => cutOff(context).counter, { message: 'requests stopped by the suite' }).toEqual(expected);
+      // The visit, its page view, and the names of what was drawn where the site lists what is used.
+      const expected = [...load().map(sentAs), ...drawn().map(sentAsUse)];
+      await expect.poll(() => cutOff(context).counter.slice(0, load().length), { message: 'requests stopped by the suite' }).toEqual(expected.slice(0, load().length));
+      await page.clock.runFor(10_000);
+      await expect.poll(() => cutOff(context).counter, { message: 'requests stopped by the suite, ten seconds on' }).toEqual(expected);
       await page.clock.runFor(10_000);
       expect(cutOff(context).counter).toEqual(expected);
       // Stopped by the suite itself, not by a network that could not be reached.
@@ -282,10 +353,18 @@ if (VISITS !== '') {
       const ids = [...new Set([...game.filters.map((filter) => filter.id), ...(game.sections ? [game.sections.id] : [])])];
       const query = new URLSearchParams([['find', WORD], ...ids.map((id): [string, string] => [id, WORD]), ['sort', WORD], ['lang', WORD], ['utm_source', WORD], ['q', WORD]]);
       const from = `https://forum.example/thread/${WORD}?find=${WORD}#${WORD}`;
-      // The address as the page was opened with it, noted before any script of the page runs.
-      await page.addInitScript(() => {
-        (window as unknown as { opened: string }).opened = window.location.href;
-      });
+      // The address as the page was opened with it, noted before any script of the page runs. And
+      // the word in what the browser keeps for the page: under each name the kit reads there, in a
+      // name of nobody's, and in a cookie.
+      const keptNames = [...['language', 'section', 'groups'].map((name) => `kit:${basePath}:${name}`), 'kit:theme', `kit:${basePath}:${WORD}`];
+      await page.addInitScript(
+        ({ names, word }) => {
+          (window as unknown as { opened: string }).opened = window.location.href;
+          for (const storage of [localStorage, sessionStorage]) for (const name of names) storage.setItem(name, word);
+          document.cookie = `${word}=${word}; path=/`;
+        },
+        { names: keptNames, word: WORD },
+      );
       await page.goto(`${publishedHome}?${query}#${WORD}`, { referer: from });
       await expect(page.locator('#kit-search')).toHaveValue(WORD);
       await expectCounted(page, watch, load('list', visitFrom('https://forum.example')));
@@ -303,6 +382,17 @@ if (VISITS !== '') {
       expect(there.search).toContain(`find=${WORD}`);
       expect(there.referrer).toBe(from.split('#')[0]);
       expect(there.title.length).toBeGreaterThan(0);
+      const kept = await page.evaluate((names) => ({ local: names.map((name) => localStorage.getItem(name)), cookie: document.cookie }), keptNames);
+      expect(kept.local.filter((value) => value === WORD).length, 'the word is still kept under a name the kit does not write').toBeGreaterThanOrEqual(1);
+      expect(kept.cookie).toContain(WORD);
+      // The page is used as well: where the site lists what is used, the names of that are sent
+      // from a page whose address, storage and cookie hold the word, and none of them has it.
+      await page.locator('[data-theme-choice]').first().click();
+      await page.locator('#kit-search').pressSequentially('x');
+      await page.clock.runFor(10_000);
+      await frames(page);
+      expectNames(watch.counted);
+      expect(used(watch.counted).length > 0).toBe(countsUses);
       for (const request of watch.counted) {
         expect(wholeOf(request)).not.toContain(WORD);
         expect(wholeOf(request)).not.toContain(there.title);
@@ -366,7 +456,7 @@ if (VISITS !== '') {
       const card = await inNewTab(page.locator('.kit-grid__item .kit-card__title a').first(), '.kit-dialog');
       expect(card.told, 'what a card in a new tab is told, from a list with a search').toBe(`${LIVE}/`);
       expected.push(...load('card', FOLDER === '' ? VISIT : visitFrom(LIVE)));
-      await expect.poll(() => short(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
+      await expect.poll(() => plain(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
       await card.close();
 
       // The credits have no view in their address: the next page is told the whole address, which
@@ -379,7 +469,7 @@ if (VISITS !== '') {
       const list = await inNewTab(page.locator('[data-credits] a').first(), '.kit-grid__item');
       expect(list.told, 'what the list in a new tab is told, from the credits').toBe(credits);
       expected.push(...load());
-      await expect.poll(() => short(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
+      await expect.poll(() => plain(watch.counted), { message: 'what the counter was sent' }).toEqual(expected);
       await list.close();
       await expectCounted(page, watch, expected);
     });
@@ -406,7 +496,11 @@ if (VISITS !== '') {
     test.describe('what a visitor does', () => {
       test.use({ consent: 'ask' });
 
-      test('nothing a visitor does on the page is counted: a search, a filter, a card, Back and Forward, a language, the question and both answers', async ({ page, watch }) => {
+      // In a site that hands the count a list of what is used, what a visitor does is told by a name
+      // of that list and by nothing else; the walk at the end of this file holds which name. In a site
+      // with no list nothing is told at all.
+      const done = 'a search, a filter, a card, Back and Forward, a language, the question and both answers';
+      test(countsUses ? `what a visitor does on the page sends no visit and no page view again, and nothing but names of the list: ${done}` : `nothing a visitor does on the page is counted: ${done}`, async ({ page, watch }) => {
         await open(page);
         await expectCounted(page, watch, load());
 
@@ -454,14 +548,24 @@ if (VISITS !== '') {
           await expect(page.locator('[data-consent]')).toHaveCount(0);
         }
 
-        // The counter has what the page load sent, letter for letter, and no more.
+        // The counter has what the page load sent, letter for letter, and of visits and page views no more.
         await expectCounted(page, watch, load());
-        expect(watch.counted.map((request) => request.url)).toEqual(load().map(sentAs));
+        expect(visits(watch.counted).map((request) => request.url)).toEqual(load().map(sentAs));
         for (const request of watch.counted) expect([request.body, request.headers.referer, request.headers.cookie]).toEqual([null, undefined, undefined]);
+        // Of what was done it has names where the site lists what is used, each once, and none where it does not.
+        const names = used(watch.counted);
+        expect(new Set(names).size, names.join(' ')).toBe(names.length);
+        expect(names.length > 0).toBe(countsUses);
+        // No answer to the question is ever told: not that it was given, and not which.
+        for (const name of names) expect(name).not.toMatch(/consent|agree|answer|yes|no-thanks|denied|granted/);
       });
     });
 
-    test('the count learns nothing of the language: not the one a visit begins in or is offered, not a press on the line of a first visit, not the note under a card, the text of the first language or a correction', async ({ page, watch }) => {
+    // In a site that hands the count a list of what is used, the language a page is shown in and a
+    // language that is picked are told by the language's code, where the list names the languages,
+    // and the note by its three fixed names: no text of a card, no address of a correction.
+    const spoken = 'not the one a visit begins in or is offered, not a press on the line of a first visit, not the note under a card, the text of the first language or a correction';
+    test(countsUses ? `of the language the count learns a name of the list and no more: ${spoken.replaceAll('not ', '')}` : `the count learns nothing of the language: ${spoken}`, async ({ page, watch }) => {
       test.skip(game.languages.length < 2, 'the game has one language');
       const others = game.languages.slice(1);
       // A browser that asks for another language of the site: one the site begins a visit in, where it has one.
@@ -495,10 +599,6 @@ if (VISITS !== '') {
       }
       // The note under a card whose texts are not all the printed edition's, where the site takes the kit's:
       // opened, the first language's text shown, and a correction pressed.
-      const printed: readonly string[] = game.note?.printed ?? [];
-      const noted = others
-        .flatMap((code) => Object.entries(cardTranslations(code) as unknown as Readonly<Record<string, Readonly<Record<string, unknown>>>>).map(([id, own]) => ({ code, id, own })))
-        .find(({ own }) => Object.keys(own).some((field) => field !== '$from' && !printed.includes(((own.$from ?? {}) as Readonly<Record<string, string>>)[field] ?? '')));
       if (game.note !== undefined && noted) {
         await page.goto(`${LIVE}${cardPath(noted.id)}?lang=${noted.code}`);
         await expect(page.locator(`.kit-page[data-card-texts="${noted.code}"]`)).toHaveCount(1);
@@ -521,13 +621,20 @@ if (VISITS !== '') {
         await page.keyboard.press('Escape');
         await expect(page.locator('dialog.kit-dialog')).toHaveCount(0);
       }
-      // The counter has what the page loads sent, letter for letter, and no more: no field for a language, no text of a card.
+      // The counter has what the page loads sent, letter for letter, and of visits and page views
+      // no more: no field for a language, no text of a card.
       await expectCounted(page, watch, expected);
-      expect(watch.counted.map((request) => request.url)).toEqual(expected.map(sentAs));
+      expect(visits(watch.counted).map((request) => request.url)).toEqual(expected.map(sentAs));
       for (const request of watch.counted) {
         expect([request.body, request.headers.referer, request.headers.cookie]).toEqual([null, undefined, undefined]);
         expect(wholeOf(request)).not.toMatch(/lang=|issues|translation/);
       }
+      // Where the site lists what is used: a language is told by its code and by nothing else, and
+      // only one the list names. Where it does not: nothing of this was told.
+      const names = used(watch.counted);
+      const codes = game.languages.flatMap((code) => [...usesFor('language-shown', code), ...usesFor('language-picked', code)]);
+      for (const name of names.filter((one) => /^language-(shown|picked)-/.test(one))) expect(codes).toContain(name);
+      expect(names.length > 0).toBe(countsUses);
     });
 
     const fails: [how: 'refused' | 429 | 500 | 'hanging', errors: number][] = [
@@ -552,7 +659,10 @@ if (VISITS !== '') {
         // console, one for a request, which no page can keep out; a counter that does not answer
         // leaves none. Every problem names a count address, and no other.
         const consoleErrors = watch.problems.filter((problem) => problem.startsWith('console error'));
-        expect(consoleErrors).toHaveLength(errors * load().length);
+        // One line for a request: for the visit, its page view, and each name of use where the site lists them.
+        expect(watch.counted.length).toBeGreaterThanOrEqual(load().length);
+        expect(new Set(watch.counted.map((request) => request.url)).size, 'each request is tried once').toBe(watch.counted.length);
+        expect(consoleErrors).toHaveLength(errors * watch.counted.length);
         for (const problem of consoleErrors) expect(problem).toContain('Failed to load resource');
         expect(watch.problems.filter((problem) => problem.startsWith('page error'))).toEqual([]);
         expect(watch.problems.filter((problem) => !ABOUT_THE_COUNT.test(problem))).toEqual([]);
@@ -570,12 +680,21 @@ if (VISITS !== '') {
       });
       const becomes = (state: string) => page.evaluate((next) => (window as unknown as { becomes: (next: string) => void }).becomes(next), state);
       await open(page);
+      // The page is used while nobody sees it (a script can): nothing is sent, no name of use either.
+      await page.locator('[data-theme-choice]').first().click();
       await expectCounted(page, watch, []);
+      expect(watch.counted).toEqual([]);
       await becomes('visible');
       await expectCounted(page, watch, load());
+      // The visit goes first. What was drawn and used meanwhile is told after it, where the site
+      // lists what is used: once, and not again when the page is hidden and seen once more.
+      expect(short(watch.counted.slice(0, 1))).toEqual([load()[0]]);
+      const names = used(watch.counted);
+      expect([...names].sort()).toEqual([...drawn(), ...usesFor('theme', await page.locator('[data-theme-choice]').first().getAttribute('data-theme-choice') ?? '')].sort());
       await becomes('hidden');
       await becomes('visible');
       await expectCounted(page, watch, load());
+      expect(used(watch.counted)).toEqual(names);
     });
 
     const outers: [name: string, outer: string][] = [
@@ -596,6 +715,8 @@ if (VISITS !== '') {
         await expect(inside.locator('.kit-grid__item').first()).toBeVisible();
         await expect(inside.locator('.kit-footer')).toHaveCount(1);
         await expect(inside.locator('[data-count-said]')).toHaveCount(0);
+        // The page in the frame is used: no name of that is sent either.
+        await inside.locator('[data-theme-choice]').first().click();
         await page.clock.runFor(10_000);
         expect(watch.counted).toEqual([]);
         expect(cutOff(context).counter).toEqual([]);
@@ -611,8 +732,11 @@ if (VISITS !== '') {
       const { b: _automated, ...visit } = VISIT[2];
       await expect.poll(() => short(watch.counted)[0]).toEqual(['POST', VISITS, visit]);
       expect(watch.counted[0]!.url).toBe(`${VISITS}?p=%2F`);
+      await page.clock.runFor(10_000);
       for (const request of watch.counted) expect(request.fields).not.toHaveProperty('b');
-      expect(watch.counted).toHaveLength(load().length);
+      expect(visits(watch.counted)).toHaveLength(load().length);
+      // A name of use from such a browser is the name and that it is an event.
+      expect(watch.counted.filter(isUse).map((request) => request.url)).toEqual(drawn().map((name) => `${VISITS}?p=${name}&e=true`));
     });
 
     const copies = ['https://copy.example', `https://www.${new URL(LIVE).hostname}`, `https://${new URL(LIVE).hostname}.example`];
@@ -624,6 +748,9 @@ if (VISITS !== '') {
         await open(page, place);
         await expect(page.locator('.kit-footer')).toHaveCount(1);
         await expect(page.locator('[data-count-said]'), place).toHaveCount(0);
+        // The page is used there: no name of that is sent either.
+        await page.locator('[data-theme-choice]').first().click();
+        await page.locator('#kit-search').pressSequentially('x');
         await page.clock.runFor(10_000);
         await frames(page);
         expect(watch.counted, place).toEqual([]);
@@ -634,7 +761,7 @@ if (VISITS !== '') {
       await expect.poll(() => short(watch.counted)).toEqual([['POST', VISITS, { p: 'control' }]]);
       // And the published site is counted in the same browser.
       await open(page);
-      await expect.poll(() => short(watch.counted).slice(1)).toEqual(load());
+      await expect.poll(() => plain(watch.counted).slice(1)).toEqual(load());
     });
 
     test('a request still on its way when its browser closes does not fail the test', async ({ browser }) => {
@@ -865,10 +992,346 @@ if (VISITS !== '') {
         await expect(line).toHaveText(textIn(language, SAID_KEY));
         expect(textIn(language, SAID_KEY).trim()).not.toBe('');
       }
-      // The language is no part of what is counted.
+      // The language is no part of a visit or a page view, and no request has a field for it. Where
+      // the site lists what is used and names its languages, the language shown is told by its code.
       await expectCounted(page, watch, languages.flatMap(() => load()));
-      for (const request of watch.counted) expect(request.url).not.toMatch(/lang|[?&](?!p=|e=|b=)/);
+      for (const request of visits(watch.counted)) expect(request.url).not.toMatch(/lang/);
+      for (const request of watch.counted) expect(request.url).not.toMatch(/lang=|[?&](?!p=|e=|b=)/);
+      expect(used(watch.counted)).toEqual(languages.flatMap((language) => drawn('list', undefined, language)));
     });
+
+    // ---- What is used
+    //
+    // One walk for both kinds of site: every control of the kit that the page has is used, and every
+    // kind of screen is opened. A site that hands the count a list of what is used tells the name of
+    // each, as the list reads it, once for a page load; a site with no list tells nothing. The names
+    // the walk expects are the suite's own reading of the config (`usesFor` in the fixtures).
+    test(
+      countsUses
+        ? "a walk through the page: each control and each screen tells the site's own address its name, once for a page load, and nothing that was typed"
+        : 'a walk through the page, control by control and screen by screen, sends the visits and the page views and nothing of what was used',
+      async ({ page, watch }) => {
+        test.setTimeout(240_000);
+        // A press that copies puts nothing on this machine's clipboard, and a correction opens no tab.
+        await page.addInitScript(() => {
+          Object.defineProperty(Navigator.prototype, 'clipboard', { get: () => ({ writeText: () => Promise.resolve() }), configurable: true });
+          window.open = () => null;
+        });
+        // When each request to a count address left the page, by the page's own clock: the second
+        // in which the counter takes four is counted on that clock.
+        await page.addInitScript((addresses) => {
+          const at: number[] = [];
+          Object.defineProperty(window, 'kitCountedAt', { value: at });
+          const own = window.fetch.bind(window);
+          window.fetch = (input, init) => {
+            if (addresses.some((address) => String(input).startsWith(address))) at.push(Date.now());
+            return own(input, init);
+          };
+        }, [VISITS, VIEWS].filter((address) => address !== ''));
+        watch.allow(/404/);
+        watch.allow(new RegExp(WORD));
+
+        const loads: Sent[] = [];
+        /** Where this page load's requests begin in what the counter was sent, and the names it should have told so far. */
+        let from = 0;
+        const expected = new Set<string>();
+        const everyTold = new Set<string>();
+        /** The names of the kit's own that this site, or this screen, has no control for. */
+        const without = new Set<string>();
+        const names = () => used(watch.counted.slice(from));
+        /** After a use: the page's next second and a half is run, and the counter has the names so far and no other. */
+        const told = async (add: string[], what: string): Promise<void> => {
+          for (const name of add) expected.add(name);
+          await page.clock.runFor(1500);
+          await frames(page);
+          await expect.poll(() => [...names()].sort(), { message: `the names of use after ${what}` }).toEqual([...expected].sort());
+        };
+        /** The end of a page load: no name went twice, and no five requests left within a second. */
+        const left = async (): Promise<void> => {
+          await page.clock.runFor(10_000);
+          await frames(page);
+          const sent = names();
+          expect(new Set(sent).size, `no name twice in one page load: ${sent.join(' ')}`).toBe(sent.length);
+          for (const name of sent) everyTold.add(name);
+          const at = await page.evaluate(() => (window as unknown as { kitCountedAt: number[] }).kitCountedAt);
+          // The control: the page's record is of the requests the counter was sent, each of them.
+          await expect.poll(() => watch.counted.length - from, { message: 'every request of this page load is in the record of when it left' }).toBe(at.length);
+          for (let fifth = 4; fifth < at.length; fifth++) {
+            expect(at[fifth]! - at[fifth - 4]!, `request ${fifth + 1} of this page load left within a second of the fourth before it (${at.join(' ')})`).toBeGreaterThanOrEqual(1000);
+          }
+        };
+        const arrive = async (address: string, shown: string, kind: string, tells: string[]): Promise<void> => {
+          if (loads.length > 0) await left();
+          from = watch.counted.length;
+          expected.clear();
+          await page.goto(address);
+          await expect(page.locator(shown).first()).toBeVisible();
+          loads.push(...load(kind));
+          await told(tells, `a page load (${kind})`);
+        };
+        /** A link that leads away is pressed and not followed: the press is what is counted. */
+        const stay = () =>
+          page.evaluate(() => {
+            document.addEventListener(
+              'click',
+              (event) => {
+                if (event.target instanceof Element && event.target.closest('a[href]')) event.preventDefault();
+              },
+              true,
+            );
+          });
+        const linkTo = async (scope: string, href: string): Promise<Locator | null> => {
+          const links = page.locator(`${scope} a[href]`);
+          const at = await links.evaluateAll((found, wanted) => found.findIndex((link) => link.getAttribute('href') === wanted), href);
+          return at < 0 ? null : links.nth(at);
+        };
+
+        // ---- The list
+        await arrive(HOME, '.kit-grid__item', 'list', drawn());
+        await expect(page.locator('.kit-footer [data-count-said]')).toHaveText(SAID);
+
+        // The search: typed letter by letter, a word that finds nothing, and the button that empties the box.
+        const search = page.locator('#kit-search');
+        await search.pressSequentially(e2e.search.query);
+        await expect(page.locator(`.kit-grid__item[data-card-id="${e2e.search.id}"]`)).toBeVisible();
+        await told(usesFor('search-typed', 'text'), 'a search that finds cards');
+        await search.fill(WORD);
+        await expect(page.locator('[data-empty]')).toBeVisible();
+        await told([...usesFor('search-typed', 'nothing'), ...usesFor('list-empty')], 'a search that finds none');
+        await page.locator('[data-empty] > button').first().click();
+        await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+        await told(usesFor('filter-reset'), 'the button that clears the question of an empty list');
+        await search.fill(e2e.search.query);
+        await page.locator('.kit-search__clear').click();
+        await expect(search).toHaveValue('');
+        await told(usesFor('search-cleared'), 'the button that empties the search box');
+
+        // The choice of sections, where the site has one: each list, and back to the first.
+        if (game.sections) {
+          const choices = await page.locator('[data-sections] [data-section]').evaluateAll((found) => found.map((choice) => choice.getAttribute('data-section') ?? ''));
+          for (const section of [...choices.slice(1), choices[0]!]) {
+            await page.locator(`[data-sections] [data-section="${section}"]`).click();
+            await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+            await told(usesFor(`filter-${game.sections.id}`, section), `the section "${section}"`);
+          }
+        }
+
+        // The "Filters" button, each group of filters, and every filter of the panel: each chip the
+        // list offers, a range from the keyboard, a switch.
+        const filtersButton = page.locator('[aria-controls="kit-filters"]');
+        if ((await filtersButton.getAttribute('aria-expanded')) === 'true') await filtersButton.click();
+        await filtersButton.click();
+        await expect(page.locator('#kit-filters')).toBeVisible();
+        await told(usesFor('filters-opened'), 'the "Filters" button');
+        const groups = page.locator('#kit-filters .kit-group__button');
+        if ((await groups.count()) === 0) without.add('filter-group-opened');
+        for (let at = 0; at < (await groups.count()); at++) {
+          if ((await groups.nth(at).getAttribute('aria-expanded')) === 'true') await groups.nth(at).click();
+          await groups.nth(at).click();
+          await told(usesFor('filter-group-opened'), 'a group of filters opened');
+        }
+        /** The filters the panel draws here with something to choose, and how many of them the walk used. */
+        const panel = { drawn: 0, used: 0 };
+        for (const filter of game.filters.filter((one) => !one.hidden)) {
+          const box = page.locator(`#kit-filters [data-filter="${filter.id}"]`);
+          // Not a filter of this list, or one the site's own styles keep out of the panel (a site
+          // that draws a control of its own for it): there is nothing here for a visitor to press.
+          if ((await box.count()) === 0 || !(await box.isVisible())) continue;
+          if (filter.kind !== 'chips' || (await box.locator('[data-value]:enabled:visible').count()) > 0) panel.drawn++;
+          if (filter.kind === 'chips') {
+            const chips = box.locator('[data-value]');
+            // A chip that is switched off or not drawn is not offered.
+            const values = await chips.evaluateAll((found) => found.map((chip) => ((chip as HTMLButtonElement).disabled || chip.getClientRects().length === 0 ? null : chip.getAttribute('data-value'))));
+            for (const [at, value] of values.entries()) {
+              if (value === null) continue;
+              await chips.nth(at).click();
+              await told(usesFor(`filter-${filter.id}`, value), `the value "${value}" of the filter "${filter.id}"`);
+              await chips.nth(at).click();
+            }
+            if (values.some((value) => value !== null)) panel.used++;
+          } else if (filter.kind === 'range') {
+            const low = page.locator(`[data-range="${filter.id}-low"]`);
+            await low.focus();
+            await page.keyboard.press('ArrowRight');
+            await told(usesFor(`filter-${filter.id}`), `the range "${filter.id}"`);
+            await page.keyboard.press('ArrowLeft');
+            panel.used++;
+          } else {
+            const toggle = page.locator(`[data-toggle="${filter.id}"]`);
+            await toggle.check();
+            await told(usesFor(`filter-${filter.id}`), `the switch "${filter.id}"`);
+            await toggle.uncheck();
+            panel.used++;
+          }
+        }
+        await told([], 'every filter turned off again');
+        // The control: every filter the panel draws with something to choose was used. The two
+        // numbers are read two ways, so a walk that passes a drawn filter by does not pass.
+        expect(panel.used, 'the filters of the panel that the walk used').toBe(panel.drawn);
+
+        // Each order of the list: the others, then the first again.
+        const orders = (await page.locator('.kit-results__sort option').evaluateAll((found) => found.map((option) => (option as HTMLOptionElement).value))).filter((order) => order !== '');
+        if (orders.length < 2) without.add('sort-changed');
+        else {
+          for (const order of [...orders.slice(1), orders[0]!]) {
+            await page.locator('.kit-results__sort select').selectOption(order);
+            await told(usesFor('sort-changed', order), `the order "${order}"`);
+          }
+        }
+
+        // A card opened from the list, then the next one and the next, as far as the list goes
+        // (a hundred and twenty at the most), and the link of the last one copied.
+        const dialog = page.locator('dialog.kit-dialog');
+        const shownCard = async () => (await dialog.getAttribute('data-card-id')) ?? '';
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.locator('.kit-grid__item a').first().click();
+        await expect(dialog).toBeVisible();
+        const opened = [await shownCard()];
+        await told([...usesFor('card-opened'), ...usesFor('view-card', opened[0])], 'a card opened from the list');
+        const next = dialog.locator('.kit-dialog__steps button').last();
+        if (listed.length < 2) without.add('card-step');
+        while (opened.length < Math.min(listed.length, 120) && (await next.isEnabled())) {
+          await next.click();
+          await expect(dialog).not.toHaveAttribute('data-card-id', opened.at(-1)!);
+          opened.push(await shownCard());
+          await told([...usesFor('card-step'), ...usesFor('view-card', opened.at(-1))], `a step to the card "${opened.at(-1)}"`);
+        }
+        expect(new Set(opened).size, 'each step led to another card').toBe(opened.length);
+        const copy = dialog.locator('.kit-dialog__foot button');
+        await copy.click();
+        await told(usesFor('card-link-copied'), "the button that copies a card's link");
+        await page.keyboard.press('Escape');
+        await expect(dialog).toHaveCount(0);
+
+        // The theme: each choice, and each once more, which tells nothing new.
+        const themes = await page.locator('[data-theme-choice]').evaluateAll((found) => found.map((choice) => choice.getAttribute('data-theme-choice') ?? ''));
+        for (const theme of [...themes, ...themes]) {
+          await page.locator(`[data-theme-choice="${theme}"]`).click();
+          await told(usesFor('theme', theme), `the theme "${theme}"`);
+        }
+
+        // The choice of languages: opened, a word typed into its box, another language picked, and the first again.
+        if (game.languages.length > 1) {
+          const other = game.languages[1]!;
+          await page.locator('[data-language-button]').click();
+          await expect(page.locator('dialog[data-languages]')).toBeVisible();
+          await told(usesFor('language-opened'), 'the choice of languages opened');
+          await page.locator('dialog[data-languages] .kit-languages__search').fill(WORD);
+          await page.locator('dialog[data-languages] .kit-languages__search').fill('');
+          const row = page.locator(`dialog[data-languages] [data-languages-group="all"] a[data-language="${other}"]`);
+          await row.scrollIntoViewIfNeeded();
+          await row.click();
+          await expect(page.locator('html')).toHaveAttribute('lang', other);
+          await told([...usesFor('language-picked', other), ...usesFor('language-shown', other)], `the language "${other}" picked`);
+          await pickLanguage(page, first);
+          await told(usesFor('language-picked', first), 'the first language picked again');
+        } else without.add('language-opened');
+
+        // The question about Google Analytics opened again from the footer, and left as it was.
+        if (game.analytics) {
+          await page.locator('.kit-footer [data-consent-again]').click();
+          await expect(page.locator('dialog[data-consent]')).toBeVisible();
+          await told(usesFor('privacy-opened'), 'the question opened again from the footer');
+          await page.keyboard.press('Escape');
+          await expect(page.locator('dialog[data-consent]')).toHaveCount(0);
+        } else without.add('privacy-opened');
+
+        // The links of the footer that lead away: a sister site by its name, the others by their kind.
+        await stay();
+        const away: [href: string, tells: string[], what: string][] = [
+          ...game.site.otherSites.map((other): [string, string[], string] => [other.url, usesFor('link-more-search', other.url), `the link to ${other.name}`]),
+          [game.site.sourceUrl, usesFor('link-out', 'source'), 'the link to the source'],
+          [game.site.licence.url, usesFor('link-out', 'licence'), 'the link to the licence'],
+          ...(game.site.links ?? []).map((own): [string, string[], string] => [own.url, usesFor('link-out', 'site'), `the site's own link "${own.name}"`]),
+        ];
+        for (const [href, tells, what] of away) {
+          const link = await linkTo('.kit-footer', href);
+          expect(link, what).not.toBeNull();
+          await link!.click();
+          await told(tells, what);
+        }
+        const inNotice = page.locator('.kit-footer .kit-footer__notice a[href]');
+        for (let at = 0; at < (await inNotice.count()); at++) {
+          await inNotice.nth(at).click();
+          await told(usesFor('link-out', 'notice'), 'a link of the notice');
+        }
+        await expect(page).toHaveURL(new RegExp(`^${escaped(publishedHome)}`));
+
+        // An error that the page's script does not catch: that there was one, and nothing of it.
+        await page.evaluate((word) => {
+          // Thrown where no script of the page catches it: in the listener of an element of nobody's.
+          const thrower = document.createElement('button');
+          thrower.addEventListener('click', () => {
+            throw new Error(word);
+          });
+          document.body.append(thrower);
+          thrower.click();
+          thrower.remove();
+        }, WORD);
+        await told(usesFor('error-app'), "an error the page's script did not catch");
+        expect(watch.problems.some((problem) => problem.includes(WORD)), 'the control: the page did throw').toBe(true);
+
+        // ---- A search that an address brought, and the button that empties the box with nothing
+        // typed in this page load: the address tells nothing of the search, and the press tells
+        // the button's own name and no typed search.
+        await arrive(publishedHome + listQuery(`?find=${encodeURIComponent(e2e.search.query).replace(/%20/g, '+')}`), `.kit-grid__item[data-card-id="${e2e.search.id}"]`, 'list', drawn());
+        await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
+        await page.locator('.kit-search__clear').click();
+        await expect(page.locator('#kit-search')).toHaveValue('');
+        await told(usesFor('search-cleared'), 'the button that empties a search an address brought, with nothing typed');
+
+        // ---- The credits: the screen, and a link of each kind the page has.
+        await arrive(`${publishedHome}credits/`, '[data-credits]', 'credits', drawn('credits'));
+        await stay();
+        const taken = sources.find((entry) => /^https?:/.test(entry.source));
+        const licensed = sources.find((entry) => typeof entry.licenceUrl === 'string' && entry.licenceUrl !== '');
+        for (const [href, kind] of [[taken?.source, 'credit'], [licensed?.licenceUrl, 'credit-licence']] as const) {
+          const link = href === undefined ? null : await linkTo('[data-credits]', href);
+          if (link === null) continue;
+          await link.click();
+          await told(usesFor('link-out', kind), `a link of the credits (${kind})`);
+        }
+        const record = page.locator('[data-credits] a[data-permission-record]');
+        if ((await record.count()) > 0) {
+          await record.first().click();
+          await told(usesFor('link-out', 'record'), 'the record of a permission');
+        }
+
+        // ---- An address that leads nowhere, and the address of a card the site does not have.
+        await arrive(`${publishedHome}${WORD}/${WORD}/`, '[data-not-found]', 'notfound', drawn('notfound'));
+        await arrive(`${publishedHome}card/${WORD}/`, '[data-not-found]', 'card', drawn('notfound'));
+
+        // ---- A card by its own address, and the note under a card where the site takes the kit's.
+        const own = cardById(e2e.search.id);
+        await arrive(`${LIVE}${cardPath(own.id)}`, '.kit-dialog', 'card', drawn('card', own.id));
+        if (game.note !== undefined && noted) {
+          await arrive(`${LIVE}${cardPath(noted.id)}?lang=${noted.code}`, `.kit-page[data-card-texts="${noted.code}"]`, 'card', drawn('card', noted.id, noted.code));
+          const note = page.locator('dialog.kit-dialog [data-note]');
+          await note.locator('.kit-note__button').click();
+          await expect(note.locator('.kit-note__panel')).toBeVisible();
+          await told(usesFor('note-opened'), 'the note under a card opened');
+          await note.locator('[data-note-original]').click();
+          await told(usesFor('note-original'), "the first language's text asked for");
+          if (game.note.corrections) {
+            await note.locator('[data-note-correct]').first().click();
+            await told(usesFor('note-correction'), 'a correction');
+          } else without.add('note-correction');
+        } else for (const name of ['note-opened', 'note-original', 'note-correction']) without.add(name);
+        await left();
+
+        // Of visits and page views the counter has one for each page load and no more; every other
+        // request is a name of the list; and the word that was typed, into the search box and the
+        // box of the languages, and that stood in two addresses and an error, is in none.
+        await expectCounted(page, watch, loads);
+        for (const request of watch.counted) expect(wholeOf(request)).not.toContain(WORD);
+        if (countsUses) {
+          // Every fixed name of the kit was told by its control or its screen, but for the ones
+          // this site has no control for.
+          expect(KIT_USES.filter((name) => !everyTold.has(name)).sort()).toEqual([...without].sort());
+          expect(everyTold.size).toBeGreaterThan(KIT_USES.length - without.size);
+        } else expect(used(watch.counted)).toEqual([]);
+      },
+    );
   });
 } else {
   test.describe('a site without a count address', () => {
@@ -882,6 +1345,7 @@ if (VISITS !== '') {
         await open(page, place);
         await page.fill('#kit-search', e2e.search.query);
         await expect(page.locator(`.kit-grid__item[data-card-id="${e2e.search.id}"]`)).toBeVisible();
+        await page.locator('[data-theme-choice]').first().click();
         await page.clock.runFor(10_000);
         await frames(page);
         page.off('request', note);
