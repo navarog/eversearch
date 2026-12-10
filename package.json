@@ -26,6 +26,7 @@
     "icons:make": "node src/game/make-signs.mjs",
     "frame:make": "node src/game/make-frame.mjs",
     "art:make": "node src/game/make-art.mjs",
+    "ai:take": "node src/game/take-ai.mjs",
     "printed:pull": "node src/game/import-printed.mjs",
     "players:pull": "node src/game/import-players.mjs",
     "drawn:make": "node src/game/make-drawn.mjs",

@@ -22,8 +22,21 @@ import { ANALYTICS, basePath, cardPath, expect, game, openGrid, openList, prepar
 import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
-/** The sentence as the owner worded it. The page has it from `es.info.sentence`; this is the wording that text is held to. */
-const SENTENCE = 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.';
+/**
+ * The one sentence about what a model made. The page has it from `es.info.sentence`; these are the
+ * wordings that text is held to. The first is the owner's, for a site whose pictures for cards are the
+ * printed cards' art alone. While the site holds a picture that a model made for a card (data/ai.json),
+ * the sentence names those pictures as well: their files are in the built site and their lines on the
+ * credits page, whatever the setting that takes them off the cards.
+ */
+const SENTENCES = {
+  plain: 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.',
+  cards: 'The background, the ornaments and the pictures for cards beyond Everdell\'s base game are AI-made for this site. None of them is the game\'s art.',
+};
+/** The pictures a model made for cards, as the step that takes a list wrote them down. */
+const forCards = JSON.parse(readFileSync(new URL('../data/ai.json', import.meta.url), 'utf8')) as { model: string; pictures: Record<string, { files: Record<string, unknown> }> };
+const FOR_CARDS = Object.values(forCards.pictures).flatMap((picture) => Object.keys(picture.files).map((name) => `public/ai/${name}`));
+const SENTENCE = FOR_CARDS.length > 0 ? SENTENCES.cards : SENTENCES.plain;
 const drawn = JSON.parse(readFileSync(new URL('../data/drawn.json', import.meta.url), 'utf8')) as {
   model: string;
   /** `where`: in the page, named by the style sheet, or in the browser's tab, as the site's icon. */
@@ -581,12 +594,17 @@ test.describe('what a model made is said on the page', () => {
       await expect(footerLine(page), name).toHaveCount(1);
       await expect(footerLine(page), name).toBeVisible();
       expect(await footerLine(page).innerText(), name).toBe(above);
-      // "AI-made" as the page shows it: once, in the notice. (The note on what is missing has a sentence
-      // of its own about the background, and is closed here: what is folded away is not counted.) The
-      // credits have it in their intro and in the credit lines under "Made by an AI model" as well.
+      // "AI-made" as the page shows it: once, in the notice, and once under each picture that a model
+      // made for a card, where a list shows such pictures (e2e/ai.spec.ts holds those words to their
+      // pictures). (The note on what is missing has a sentence of its own about the background, and is
+      // closed here: what is folded away is not counted.) The credits have it in their intro and in the
+      // credit lines under "Made by an AI model" as well.
       const said = await page.locator('body').evaluate((body) => (body as HTMLElement).innerText.split('AI-made').length - 1);
+      const under = await page.locator('.es-pic[data-pic="ai"] figcaption').filter({ hasText: 'AI-made' }).count();
       if (path === 'credits/') expect(said, `${name}: "AI-made" on the page`).toBeGreaterThan(1);
-      else expect(said, `${name}: "AI-made" on the page`).toBe(1);
+      else expect(said, `${name}: "AI-made" on the page, with ${under} under pictures that a model made`).toBe(1 + under);
+      // The list of a first visit, a card of the base game and the page "not found" show no such picture.
+      if (name !== 'a game' && path !== 'credits/') expect(under, name).toBe(0);
     }
     // The sentence is the last paragraph of the notice: in the foot's ink, and no smaller than the others.
     const sizes = await page.locator('.kit-footer').evaluate((footer) => {
@@ -880,8 +898,13 @@ test.describe('every picture of the page is on a record', () => {
       // The credits show every file once more, each as it comes into view.
       await page.goto(`${basePath}credits/`);
       await expect(page.locator('[data-credits]')).toBeVisible();
-      // The cards' art is 166 small pictures of one kind there: the first few are walked (the kit's spec walks the whole page).
-      const some = [...(await page.locator('[data-credits] img:not([data-ground] img)').all()), ...(await page.locator('[data-credits] [data-ground] img').all()).slice(0, 4)];
+      // The cards' art is 166 small pictures of one kind there, and the pictures a model made for cards
+      // are many of one kind as well: of each the first few are walked (the kit's spec walks the whole page).
+      const some = [
+        ...(await page.locator('[data-credits] img:not([data-ground] img):not([src*="/ai/"])').all()),
+        ...(await page.locator('[data-credits] img[src*="/ai/"]').all()).slice(0, 4),
+        ...(await page.locator('[data-credits] [data-ground] img').all()).slice(0, 4),
+      ];
       for (const picture of some) {
         await picture.scrollIntoViewIfNeeded();
         await picture.evaluate((image: HTMLImageElement) => image.decode().catch(() => undefined));
@@ -901,17 +924,27 @@ test.describe('every picture of the page is on a record', () => {
     const drawings = Object.values(drawn.drawings).map((drawing) => basePath + drawing.file.replace(/^public\//, ''));
     expect(drawings.filter((path) => !all.has(path)), 'a drawing of the record that no page asked for').toEqual([]);
     // The page asked for no picture of public/ but the symbols, the drawings, the art of the cards it
-    // showed (each a file with an entry on its ground: e2e/cards.spec.ts) and, on the credits, the link preview.
+    // showed (each a file with an entry on its ground: e2e/cards.spec.ts), the pictures that a model made
+    // for cards (each a file of the list, with an entry that names the model: e2e/ai.spec.ts) and, on the
+    // credits, the link preview.
     const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
-    expect([...all].filter((path) => !path.startsWith(`${basePath}icons/`) && !art.has(path)).sort(), 'the credits show the link preview, and no page another picture').toEqual([...drawings, `${basePath}${game.site.previewImage}`].sort());
+    const forCard = new Set(FOR_CARDS.map((file) => basePath + file.replace(/^public\//, '')));
+    expect([...all].filter((path) => !path.startsWith(`${basePath}icons/`) && !art.has(path) && !forCard.has(path)).sort(), 'the credits show the link preview, and no page another picture').toEqual([...drawings, `${basePath}${game.site.previewImage}`].sort());
     expect([...all].filter((path) => path.startsWith(`${basePath}art/`) && !art.has(path)), 'a file of art/ that is not on the record on a ground').toEqual([]);
+    // A file of ai/ is asked for only as a picture of the list, whose entry says that the model made it and names no ground.
+    const listed = sources.filter((entry) => FOR_CARDS.includes(entry.file ?? ''));
+    expect(listed.length).toBe(FOR_CARDS.length);
+    for (const entry of listed) expect([entry.madeByModel?.model, entry.ground], entry.file).toEqual([forCards.model, undefined]);
+    expect([...all].filter((path) => path.startsWith(`${basePath}ai/`) && !forCard.has(path)), 'a file of ai/ that is not a picture of the list').toEqual([]);
+    // The views of this test hold no entry with such a picture: the credits alone asked for one.
+    expect([...all].some((path) => forCard.has(path)), 'the credits show the pictures a model made for cards').toBe(FOR_CARDS.length > 0);
     // The link-preview picture is a file of public/, named with the site's whole address.
     for (const one of seen) expect(one.preview, 'the picture a link to the page is shown with').toBe(`${game.site.origin}${basePath}${game.site.previewImage}`);
 
     // The credits name what a model made first, under a heading of its own: the drawings, the link
-    // preview, the symbols, the two ornaments and the frame of a card, each with the model, its credit
-    // line and the owner's ruling. A line of a symbol or of the frame ends with what it holds nothing
-    // of; every other line with what it is not.
+    // preview, the symbols, the two ornaments, the frame of a card and the pictures for cards, each with
+    // the model, its credit line and the owner's ruling. A line of a symbol or of the frame ends with
+    // what it holds nothing of; every other line with what it is not.
     const made = page.locator('[data-credits] [data-model]');
     await expect(made).toHaveCount(1);
     await expect(made.locator('h2, h3').first()).toHaveText(text('credits.model.title'));
@@ -925,9 +958,21 @@ test.describe('every picture of the page is on a record', () => {
     expect(byModel.filter((entry) => marks.includes(entry.file ?? ''))).toEqual([]);
     const frame = byModel.filter((entry) => entry.ornament?.styleSheet === 'src/game/frame.css');
     expect(frame.length).toBe(1);
-    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length + frame.length);
+    expect(byModel.length).toBe(Object.keys(drawn.drawings).length + 3 + symbols.length + frame.length + listed.length);
     for (const entry of byModel) await expect(made.locator(`[data-credit="${entry.file ?? entry.title}"]`), entry.title).toHaveCount(1);
     await expect(made.locator('[data-model-by]').first()).toHaveText(`written as code by the AI model ${drawn.model}`);
+    // The pictures for cards stand together, with the model that generated them said once, and never as written in code.
+    const generated = made.locator('[data-credit-group]').filter({ has: page.locator('[data-credit^="public/ai/"]') });
+    await expect(generated).toHaveCount(FOR_CARDS.length > 0 ? 1 : 0);
+    if (FOR_CARDS.length > 0) {
+      await expect(generated.locator('[data-credit^="public/ai/"]')).toHaveCount(FOR_CARDS.length);
+      await expect(generated.locator('[data-model-by]')).toHaveText(`generated by the AI model ${forCards.model}`);
+      await expect(generated.locator('[data-credit-line]')).toHaveText(text('es.ai.credit'));
+      // Each is whole in its small box of the list, which the kit has a picture fill: nothing cuts into one.
+      const cut = await generated.locator('[data-credit^="public/ai/"] img').evaluateAll((images) => images.filter((image) => getComputedStyle(image).objectFit !== 'contain').length);
+      expect(cut, 'small pictures of the credits page that are cut').toBe(0);
+      await expect(generated.locator('[data-credit^="public/ai/"] img')).toHaveCount(FOR_CARDS.length);
+    }
     const lines = await made.locator('[data-credit-line]').allInnerTexts();
     for (const line of lines) expect(line).toMatch(/AI-made for this site.* (Not the game's art|No file of the game is in it)\.$/);
     for (const credit of new Set(symbols.map((entry) => entry.credit))) expect(lines.filter((line) => line === credit), 'a line of the symbols, said once for those that share it').toHaveLength(1);

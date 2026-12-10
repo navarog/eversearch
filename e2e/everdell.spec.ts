@@ -8,7 +8,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { AI_MADE, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
+import { AI_FILES, AI_ON } from '../src/game/ai-list.ts';
+import { AI_MADE, AI_ON_CARDS, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { SHEET_HEIGHT, tallList } from '../src/game/place.ts';
 import { siteKey } from '../src/kit/core/storage.ts';
@@ -1076,23 +1077,41 @@ test.describe('the publisher\'s documents on the credits page', () => {
 });
 
 test.describe('the look', () => {
-  test('a page shows no picture but the symbols, the drawings and the art of a framed card: the games, the note and an empty search are words', async ({ page }) => {
+  test('a page shows no picture but the symbols, the drawings, the art of a framed card and, on an entry of the list\'s names, the picture a model made for it: the games, the note and an empty search are words', async ({ page }) => {
     // Every picture a page asks for, by its address. The symbols of a text and the signs of a card's
     // frame are files of public/icons, the drawings are files of public/drawn (e2e/theme.spec.ts holds
-    // each to its record), and a card's own art is a file of public/art with its entry
-    // (e2e/cards.spec.ts). public/ has no other picture that a page shows.
+    // each to its record), a card's own art is a file of public/art with its entry
+    // (e2e/cards.spec.ts), and a picture that a model made for an entry beyond the base game is a file
+    // of public/ai with its entry, inside the figure that says so (e2e/ai.spec.ts). public/ has no
+    // other picture that a page shows.
     const asked: string[] = [];
     page.on('request', (request) => {
       const { pathname } = new URL(request.url());
       if (request.resourceType() === 'image' || /\.(svg|png|jpe?g|webp|avif|gif)$/.test(pathname)) asked.push(pathname);
     });
     await openGrid(page, '?game=everdell');
-    /** The pictures inside cards that are neither a symbol of a text nor a file of the two folders a frame draws from. */
+    /**
+     * The pictures inside cards that are neither a symbol of a text, nor a file of the two folders a
+     * frame draws from, nor a model's picture in its own figure on an entry that the list names.
+     */
     const others = (within: Locator) =>
-      within.locator('img:not(.kit-icon)').evaluateAll((images, base) => images.map((image) => new URL((image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src).pathname).filter((path) => !path.startsWith(`${base}icons/`) && !path.startsWith(`${base}art/`)), basePath);
-    expect(await others(page.locator('.kit-card'))).toEqual([]);
-    // A card of words has no picture at all.
-    await expect(page.locator('.kit-card:not([data-tone="frame"]) img:not(.kit-icon)')).toHaveCount(0);
+      within.locator('img:not(.kit-icon)').evaluateAll(
+        (images, [base, on]) =>
+          images
+            .filter((image) => {
+              const path = new URL((image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src).pathname;
+              if (path.startsWith(`${base}icons/`) || path.startsWith(`${base}art/`)) return false;
+              const id = image.closest<HTMLElement>('[data-card-id]')?.dataset.cardId ?? '';
+              return !(path.startsWith(`${base}ai/`) && image.closest('figure.es-pic[data-pic="ai"]') !== null && on.includes(id));
+            })
+            .map((image) => (image as HTMLImageElement).currentSrc || (image as HTMLImageElement).src),
+        [basePath, AI_ON_CARDS ? Object.keys(AI_ON) : []] as const,
+      );
+    expect(await others(page.locator('.kit-grid__item'))).toEqual([]);
+    // A card of words has no picture at all, but the one a model made for its name.
+    await expect(page.locator('.kit-card:not([data-tone="frame"]) img:not(.kit-icon):not(figure.es-pic[data-pic="ai"] img)')).toHaveCount(0);
+    // And a framed card none of that kind: its picture is its printed card's.
+    await expect(page.locator('.kit-card[data-tone="frame"] figure.es-pic')).toHaveCount(0);
     // The games are their names and their counts; the note is its words.
     for (const id of ['everdell', 'duo', 'emerland']) {
       await expect(tile(page, id)).toBeVisible();
@@ -1104,7 +1123,10 @@ test.describe('the look', () => {
     await page.goto(`${cardPath('base:historian')}?game=everdell`);
     await expect(dialog(page)).toBeVisible();
     expect(await others(dialog(page))).toEqual([]);
-    await page.goto(`${cardPath('pearlbrook:ferry-ferret')}?game=everdell`);
+    // An entry beyond the base game whose name the list does not have: words, and no picture.
+    const beyond = cards.filter((card) => card.game === 'everdell' && card.box !== 'base' && !(card.id in AI_ON));
+    const plain = beyond.find((card) => card.id === 'pearlbrook:ferry-ferret') ?? beyond.find((card) => card.kind === 'critter' || card.kind === 'construction') ?? beyond[0]!;
+    await page.goto(`${cardPath(plain.id)}?game=everdell`);
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator('img:not(.kit-icon)')).toHaveCount(0);
     // A search that finds nothing: its words, and nothing drawn before them.
@@ -1115,9 +1137,17 @@ test.describe('the look', () => {
     await page.waitForLoadState('networkidle');
     expect(asked.length).toBeGreaterThan(0);
     const art = new Set(sources.flatMap((entry) => (entry.ground && entry.file ? [basePath + entry.file.replace(/^public\//, '')] : [])));
-    expect(asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`) && !art.has(path)), 'pictures asked for beside the drawings, the symbols and the art on the record').toEqual([]);
-    // The build has no folder of pictures.
-    expect(existsSync(join(dirname(fileURLToPath(import.meta.url)), '../dist/art'))).toBe(onGround.length > 0);
+    // A model's picture for a card: a file of public/ai whose entry says that a model made it, asked for only while cards show such pictures.
+    const forCards = new Set(AI_ON_CARDS ? sources.flatMap((entry) => (entry.madeByModel && entry.file?.startsWith('public/ai/') ? [basePath + entry.file.replace(/^public\//, '')] : [])) : []);
+    expect(
+      asked.filter((path) => !path.startsWith(`${basePath}drawn/`) && !path.startsWith(`${basePath}icons/`) && !art.has(path) && !forCards.has(path)),
+      'pictures asked for beside the drawings, the symbols, the art on the record and the pictures a model made for the list\'s names',
+    ).toEqual([]);
+    // The build has a folder of pictures for each kind it holds, and no other: the cards' art while it is
+    // shown, the pictures a model made for cards while the list holds one.
+    const built = (folder: string) => existsSync(join(dirname(fileURLToPath(import.meta.url)), `../dist/${folder}`));
+    expect(built('art')).toBe(onGround.length > 0);
+    expect(built('ai')).toBe(Object.keys(AI_FILES).length > 0);
   });
 
   test('the script ships the documents, the days and the count of the data, and not the record around them', () => {
@@ -1231,6 +1261,20 @@ test.describe('the look', () => {
     await expect(page.locator('[data-credits] [data-open="site"]')).toHaveCount(0);
     const made = page.locator('[data-credits] [data-model]');
     await expect(made).toHaveCount(1);
+    // The pictures that a model made for cards beyond the base game stand there, each file with its
+    // entry, and never among the cards' own art: the page says of them what they are while the site
+    // holds one, and nothing without.
+    const forCards = sources.filter((entry) => entry.madeByModel && entry.file?.startsWith('public/ai/'));
+    expect(forCards.length).toBe(Object.values(AI_FILES).reduce((sum, files) => sum + files.length, 0));
+    await expect(page.locator('[data-credit^="public/ai/"]')).toHaveCount(forCards.length);
+    await expect(made.locator('[data-credit^="public/ai/"]')).toHaveCount(forCards.length);
+    await expect(art.locator('[data-credit^="public/ai/"]')).toHaveCount(0);
+    if (forCards.length > 0) {
+      await expect(page.locator('[data-credits]')).toContainText('The pictures for cards beyond Everdell\'s base game stand there as well: an image model generated them for this site, and they are not the game\'s art.');
+      await expect(made).toContainText('generated by an image model from words alone: no printed card was read for them. No person drew any of these.');
+      // Nobody compared a picture with a printed card: the page says neither that one shows what the card shows nor that it does not.
+      await expect(page.locator('[data-credits]')).not.toContainText(/what (a|the|its) printed card shows/);
+    } else await expect(page.locator('[data-credits]')).not.toContainText(/image model|pictures for cards/);
     // The site's icon, which every page names: the sprig on a tile.
     await expect(made.locator(`[data-credit="public/${game.site.icon}"]`)).toHaveCount(1);
     // The picture a link to the site is shown with: AI-made, and not the game's art (e2e/theme.spec.ts holds it to its record).
@@ -1334,7 +1378,12 @@ test.describe('the look', () => {
     await expect(page.locator('[data-missing] [data-symbols]')).toHaveText(text('es.missing.symbols'));
     expect(text('es.missing.symbols')).toBe('The symbols are drawings that an AI model wrote as code after the look of the game\'s own symbols, which are the publisher\'s design; the spider of the Nightweave is this site\'s own figure. No file of the game is in them; the credits page names each one.');
     await expect(page.locator('[data-missing] [data-drawn]')).toHaveText(text('es.missing.drawn'));
-    expect(text('es.missing.drawn')).toBe('The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.');
+    // While cards show pictures that a model made (the list holds one, and the setting is on), the sentence names them too.
+    expect(text('es.missing.drawn')).toBe(
+      AI_ON_CARDS
+        ? 'The background, the ornaments and the pictures on some cards beyond Everdell\'s base game are AI-made for this site and are not the game\'s art; the credits page names them.'
+        : 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
+    );
     // And of the 48 cards in the printed card's frame: where the frame's values were read, and, while the art is shown, whose the pictures are.
     await expect(page.locator('[data-missing] [data-frame]')).toHaveText(onGround.length > 0 ? `${text('es.missing.frame')} ${text('es.missing.art')}` : text('es.missing.frame'));
     // And of the values from players' card lists, in one sentence (e2e/players.spec.ts has its words).

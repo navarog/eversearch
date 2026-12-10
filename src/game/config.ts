@@ -16,9 +16,10 @@
  * as it is.
  */
 import { defineGame, field, type CardOf } from '../kit/core/define.ts';
+import { AI_ON } from './ai-list.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from './generated.ts';
 import { placeHeight } from './place.ts';
-import { ART_SHOWN } from './shown.ts';
+import { AI_SHOWN, ART_SHOWN } from './shown.ts';
 import { BOXES, COLOURS, GAMES, KINDS, PROMO, TRAITS, UNKNOWN } from './transform.ts';
 
 export const fields = {
@@ -183,11 +184,27 @@ export const SAY_SO = 'https://github.com/navarog/eversearch/issues/new';
 export const TAKE_DOWN = `Tabletop Tycoon: if you want anything here changed or removed, or the site taken down, [say so](${SAY_SO}) and it is done the same day.`;
 
 /**
+ * Whether the site holds pictures that an AI model made for cards (the list that `npm run ai:take`
+ * writes), and whether the cards show them (shown.ts). While the list holds one, its files are in
+ * the built site and on the credits page, whatever the setting: what is said of the site's pictures
+ * as a whole goes by the list, what is said of the cards by both.
+ */
+export const AI_ANY = Object.keys(AI_ON).length > 0;
+export const AI_ON_CARDS = AI_ANY && AI_SHOWN;
+
+/**
  * What the site says of the pictures a model made, in one sentence, in two places: the round button
  * above the search box opens it (`es.info.sentence`), and the kit's notice says it on every page
- * (`footer.model`). The link preview has it inside the picture (`PREVIEW` in make-drawn.mjs).
+ * (`footer.model`). The link preview has it inside the picture (`PREVIEW` in make-drawn.mjs). It is
+ * the first of the two while the site holds no picture that a model made for a card, and the second
+ * while it holds one.
  */
-export const AI_MADE = "The background and the ornaments are AI-made for this site. None of them is the game's art.";
+export const AI_MADE_PLAIN = "The background and the ornaments are AI-made for this site. None of them is the game's art.";
+export const AI_MADE_WITH_CARDS = "The background, the ornaments and the pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's art.";
+export const AI_MADE = AI_ANY ? AI_MADE_WITH_CARDS : AI_MADE_PLAIN;
+
+/** The line under a picture that a model made for a card, where it has the room: the credit line of its entry, word for word. */
+export const AI_CREDIT = "AI-made for this site. Not the game's art.";
 
 export const game = defineGame({
   site: {
@@ -314,7 +331,9 @@ export const game = defineGame({
       'notFound.back': 'Show all entries',
       'credits.back': 'Back to the entries',
       'credits.intro':
-        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them. The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum. After them stand the card lists made by players that some printed values of cards beyond the base game are from.',
+        'Where the pictures, the symbols, the fonts and the software of this site come from. The background and the ornaments are AI-made for this site and are not the game\'s art: they stand first, under “Made by an AI model”, with the picture that a link to this site is shown with, which is made of them.' +
+        (AI_ANY ? ' The pictures for cards beyond Everdell\'s base game stand there as well: an image model generated them for this site, and they are not the game\'s art.' : '') +
+        ' The symbols and the frame of a card stand there too: each is a drawing that an AI model wrote as code, all but the spider of the Nightweave after the look of the game\'s own, which is the publisher\'s design, and no file of the game is in it. Under these lists stand the publisher\'s documents, each with its checksum. After them stand the card lists made by players that some printed values of cards beyond the base game are from.',
       // The cards' own art on the credits page: the heading and the sentence are the site's (the kit has
       // no words for a picture shown with neither a licence nor a permission). They say what is the case.
       'credits.ground.title': 'The cards\' own art: shown without a licence',
@@ -322,8 +341,13 @@ export const game = defineGame({
         'The pictures on the cards of Everdell\'s base game are the art of the printed cards, by Andrew Bosley, and belong to Tabletop Tycoon, Inc. No licence was given for them and nobody was asked. They are shown on this fan site by its owner\'s decision of 5 December 2026, and are removed the same day if the publisher asks. The middle of each picture is the printed picture, cut out by a program; around it the picture is extended for this site, by an image-editing model from the printed picture or by mirroring and blurring the card\'s own art. Nobody may take them from here as free to use.',
       // What a search engine and a link preview say of the credits page: true with the art shown and with it off.
       'credits.description': 'The pictures, symbols, fonts and software used by {site}: who made each, and where it comes from.',
-      'credits.model.intro':
-        'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
+      // What stands under "Made by an AI model": drawings written as code and, while the site holds
+      // them, the pictures an image model generated for cards. True with those shown on the cards and
+      // with them taken off the cards, which leaves their files and their lines here (shown.ts).
+      'credits.model.intro': AI_ANY
+        ? 'AI models made these pictures for this site, and none of them is the game\'s art. The drawings, the symbols and the frame of a card were written as code. The pictures for cards beyond Everdell\'s base game were generated by an image model from words alone: no printed card was read for them. No person drew any of these. The owner of this site decided to show them. They are not offered for reuse.' +
+          (AI_SHOWN ? '' : ' The pictures for cards stand on no card at present.')
+        : 'An AI model wrote these pictures as code for this site; no person drew them, and none of them is the game\'s art. The owner of this site decided to show them. They are not offered for reuse.',
       // An entry's author stands after its title, as a name in brackets.
       'credits.by': '({author})',
       'footer.notice': NOTICE,
@@ -620,17 +644,27 @@ export const game = defineGame({
       'es.players.field.base': 'the card of the base game it goes with',
       'es.players.adds':
         'The numbers of cards in the deck add up to {sum}, as many cards as the publisher\'s rulebook counts for the box ({counted}).',
+      // ---- a picture that an AI model made for a card (CardFace.tsx): what a screen reader is told in
+      // its place, the line under it, and the two words under the small picture of a low place
+      'es.ai.alt': 'A picture made by an AI model for this site.',
+      'es.ai.credit': AI_CREDIT,
+      'es.ai.mark': 'AI-made',
+      // The kit's line under a picture that a model made, which an opened entry says after the credit line.
+      'card.picture.model': 'Made by an AI model.',
       'es.info.title': 'About the pictures',
       'es.info.sentence': AI_MADE,
       // Under it while a card's own art is shown: what the pictures on the cards are.
-      'es.info.art': 'The pictures on the cards are the printed cards\' own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; their edges are extended for this site.',
+      'es.info.art':
+        'The pictures on the 48 critters and constructions of Everdell\'s base game are the printed cards\' own art, by Andrew Bosley, © Tabletop Tycoon, Inc., shown without a licence; their edges are extended for this site.',
       'es.about.title': 'What goes together',
       'es.about.combine':
         'What goes together: Everdell\'s expansions all add to the base game, and the rulebook recommends only one of Pearlbrook, Spirecrest or Newleaf per game ({gilded}). Everdell Duo and Everdell Emerland are games of their own: their rulebooks list how they differ from Everdell ({duo}; {emerland}) and give no rule for combining them with it.',
       'es.ref.gilded': 'The Gilded Book, PDF page {page}',
       'es.ref.duo': 'Everdell Duo rulebook, PDF page {page}',
       'es.ref.emerland': 'Everdell Emerland rulebook, PDF page {page}',
-      'es.missing.drawn': 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
+      'es.missing.drawn': AI_ON_CARDS
+        ? 'The background, the ornaments and the pictures on some cards beyond Everdell\'s base game are AI-made for this site and are not the game\'s art; the credits page names them.'
+        : 'The background and the ornaments are AI-made for this site and are not the game\'s art; the credits page names them.',
       'es.missing.frame':
         'The 48 critters and constructions of Everdell\'s base game are drawn in the frame of the printed card. What the frame shows and the Archive leaves out (card colour, cost, points, Unique or Common, pairing, the number in the deck) was read from each card\'s page on the rules site Dized; it is not in the search or the filters.',
       'es.missing.art':

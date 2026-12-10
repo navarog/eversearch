@@ -177,7 +177,11 @@ test('one switch takes the art off: the build reads it, the notice follows it, a
   assert.equal(groundShown(await loadBuild()), ART_SHOWN);
   assert.match(text('src/game/build.ts'), /ground: \{ show: ART_SHOWN \}/);
   assert.match(text('src/game/shown.ts'), /^export const ART_SHOWN = (true|false);$/m);
-  assert.equal(text('src/game/shown.ts').match(/^export /gm).length, 1, 'shown.ts holds the switch and nothing else');
+  // The file holds the two settings for the pictures on the cards and nothing else: this switch, and
+  // the setting for the pictures a model made, which is another thing (test/ai.test.mjs). Neither
+  // is read where the other decides.
+  assert.deepEqual(text('src/game/shown.ts').match(/^export const \w+/gm), ['export const ART_SHOWN', 'export const AI_SHOWN'], 'shown.ts holds the switch for the art and the setting for the pictures a model made, and nothing else');
+  assert.doesNotMatch(text('src/game/build.ts'), /AI_SHOWN/, 'the build takes off what stands on a ground by the switch for the art alone');
   // The notice says the art while it is shown, and nothing of it once it is off: every page has it.
   assert.equal(ART_SAID, "The site shows the art of each card's picture panel, by Andrew Bosley, © Tabletop Tycoon, Inc., on the site owner's decision and without the publisher's permission; the publisher can have it removed the same day. The middle of each picture is the printed picture; its edges are extended for this site.");
   assert.equal(FRAME_SAID, "The frame and the symbols are drawn in code by an AI model after the look of the games' own symbols, which are the publisher's design.");
@@ -190,7 +194,7 @@ test('one switch takes the art off: the build reads it, the notice follows it, a
   // With the switch off the kit builds the page without the entries, and a test of the built script
   // looks for their lines. So no file the page loads repeats them: they stand in make-art.mjs, which
   // the page does not import, and reach the page through the entries alone.
-  for (const file of ['config.ts', 'parts.tsx', 'Site.tsx', 'PrintedCard.tsx', 'CardFace.tsx', 'printed.ts', 'shown.ts']) {
+  for (const file of ['config.ts', 'parts.tsx', 'Site.tsx', 'PrintedCard.tsx', 'CardFace.tsx', 'printed.ts', 'shown.ts', 'here.ts', 'shows.ts', 'ai-list.ts']) {
     const code = text(`src/game/${file}`);
     for (const line of [CREDIT, WORDS, FACE_CREDIT]) assert.ok(!code.includes(line), `src/game/${file} repeats a line of the entries: "${line}"`);
     assert.doesNotMatch(code, /make-art/, `src/game/${file} imports the script of the record`);

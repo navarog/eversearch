@@ -17,16 +17,24 @@
  * players agree on it (data/players.json), and never without its mark: the
  * words "from players' card lists (two agree)", which under an opened card are
  * the link to what the credits page says of those lists.
+ *
+ * An entry that is words on a sheet may have a picture on that sheet (`SheetPicture` below). Which
+ * entry shows what is one rule (shows.ts): beyond the 48 a picture that an AI model made for this
+ * site, where a list names one for the entry's name, always with the words that say so; and never on
+ * an entry of Duo or Emerland that carries the name of a base card, which shows printed art where
+ * the record holds it, and words otherwise.
  */
-import { Fragment, useLayoutEffect, type ReactNode } from 'react';
+import { Fragment, useLayoutEffect, useState, type ReactNode } from 'react';
 import type { CardFaceProps } from '../kit/app/context.tsx';
 import { useKit } from '../kit/app/context.tsx';
 import type { Route } from '../kit/core/url.ts';
 import { placeHref } from '../kit/core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../kit/core/view.ts';
 import { CardBand, CardFoot, CardFrame, CardText, CardTitle, CardTraits, Icon, IconText, useCardText } from '../kit/ui/CardParts.tsx';
+import { AI_FILES } from './ai-list.ts';
 import { PRINTS_COPIES, type Card } from './config.ts';
 import { DOCUMENTS } from './generated.ts';
+import { ownWords, showsHere } from './here.ts';
 import { entryIndex } from './index.ts';
 import { byCount, linkWords, written } from './speak.ts';
 import { cardToken } from './relations.ts';
@@ -37,7 +45,8 @@ import { ensurePlaced } from './mount.ts';
 import { ForestBoard, PrintedCard } from './PrintedCard.tsx';
 import { BOARD_KIND, tallHere } from './place.ts';
 import { PLAYERS_FIELDS, playersOf, type PlayersValues } from './players.ts';
-import { RESOURCES, printedOf, type Printed } from './printed.ts';
+import { RESOURCES, pictureWords, printedOf, type Printed } from './printed.ts';
+import type { Shows } from './shows.ts';
 import { toPlayersLists } from './Site.tsx';
 
 /**
@@ -109,6 +118,92 @@ function useLinkName(): (token: string) => string {
   return (token) => linkWords(t, token, index.byToken.get(token)?.name);
 }
 
+/** Where a picture stands on a sheet: on an opened entry, in a list whose places have the printed card's height, in a list of low places. */
+type Place = 'opened' | 'tall' | 'low';
+
+/**
+ * How wide the picture is drawn, for the browser's choice among its files. In a list the browser
+ * reads it off the page, where it can; else the widths the style sheet gives it (theme.css).
+ */
+const PICTURE_SIZES: Readonly<Record<Place, string>> = {
+  opened: '(max-width: 555px) calc(100vw - 34px), 522px',
+  tall: 'auto, (max-width: 575px) 272px, 190px',
+  low: 'auto, 84px',
+};
+/** The widths the art of a printed card is kept in, and its height for its width. */
+const ART_WIDTHS = [280, 400, 733] as const;
+const ART_RATIO = 1024 / 733;
+
+/**
+ * The picture on an entry's sheet, by what the entry shows (shows.ts).
+ *
+ * A picture that an AI model made is a file of public/ai/ in three sizes, with its entry among the
+ * credits: without the entry nothing is drawn. It is shown whole, never cut, and the words that say
+ * what it is stand with it wherever it stands: its credit line where there is room for a line, two
+ * words under the small picture of a low place, and under an opened entry the kit's line for a
+ * picture made by a model as well. A screen reader is told that it is a picture made by an AI model
+ * for this site, and nothing of what it shows: no printed card was read for it.
+ *
+ * The art of a printed card, the entry's own or the base card's, is a file of public/art/ on a
+ * ground: its entry has the credit line, and under an opened entry the ground's sentence follows.
+ * The build takes those entries out while the art is switched off, and nothing is drawn then.
+ *
+ * A picture that does not load is left out, and the sheet is words.
+ */
+function SheetPicture({ card, what, place }: { card: Card; what: Shows; place: Place }) {
+  const { game, sources, cards, t } = useKit();
+  const [lost, setLost] = useState(false);
+  if (lost) return null;
+  const base = game.site.basePath;
+  const frame = (kind: 'ai' | 'art', picture: { src: string; srcSet?: string; width?: number; height?: number; alt: string }, lines: readonly (string | undefined)[]) => (
+    <figure className="es-pic" data-pic={kind} data-place={place}>
+      <img
+        src={picture.src}
+        srcSet={picture.srcSet}
+        sizes={picture.srcSet ? PICTURE_SIZES[place] : undefined}
+        width={picture.width}
+        height={picture.height}
+        alt={picture.alt}
+        decoding="async"
+        loading={place === 'opened' ? undefined : 'lazy'}
+        draggable={false}
+        onError={() => setLost(true)}
+      />
+      <figcaption>{lines.filter((line) => line !== undefined && line !== '').join(t('es.gap'))}</figcaption>
+    </figure>
+  );
+  if (what.as === 'ai') {
+    const files = AI_FILES[what.picture] ?? [];
+    const widest = files.at(-1);
+    const file = (width: number) => `ai/${what.picture}-${width}.webp`;
+    if (!widest || !sources.some((entry) => entry.file === `public/${file(widest[0])}`)) return null;
+    return frame(
+      'ai',
+      { src: `${base}${file(widest[0])}`, srcSet: files.map(([width]) => `${base}${file(width)} ${width}w`).join(', '), width: widest[0], height: widest[1], alt: t('es.ai.alt') },
+      place === 'low' ? [t('es.ai.mark')] : [t('es.ai.credit'), place === 'opened' ? t('card.picture.model') : undefined],
+    );
+  }
+  if (what.as === 'base') {
+    // The base card's art, in its three widths. With the art switched off the card has no picture and the record no entry.
+    const picture = cards.find((one) => one.id === what.of)?.picture;
+    const source = typeof picture === 'string' ? sources.find((entry) => entry.file === `public/art/${picture}`) : undefined;
+    if (typeof picture !== 'string' || !source) return null;
+    const at = (width: number) => `${base}art/${picture.replace(/-\d+\.webp$/, `-${width}.webp`)}`;
+    const widest = ART_WIDTHS.at(-1)!;
+    return frame(
+      'art',
+      { src: at(widest), srcSet: ART_WIDTHS.map((width) => `${at(width)} ${width}w`).join(', '), width: widest, height: Math.round(widest * ART_RATIO), alt: pictureWords(what.of) ?? '' },
+      [source.credit, place === 'opened' ? source.ground?.words : undefined],
+    );
+  }
+  if (what.as === 'own') {
+    const source = sources.find((entry) => entry.file === what.file);
+    if (!source) return null;
+    return frame('art', { src: `${base}${what.file.replace(/^public\//, '')}`, alt: ownWords(card.id) }, [source.credit, place === 'opened' ? source.ground?.words : undefined]);
+  }
+  return null;
+}
+
 export function CardFace({ card, variant }: CardFaceProps<Card>) {
   const { t } = useKit();
   const name = useLinkName();
@@ -150,19 +245,33 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
 
   // What two card lists made by players agree on, for an entry beyond the base game (players.ts).
   const players = playersOf(card.id);
+  // The picture on the sheet, where the entry shows one (shows.ts).
+  const what = showsHere(card);
+  const pictured = what.as === 'ai' || what.as === 'own' || what.as === 'base';
   if (variant === 'grid') {
     const linked = card.with?.length ?? 0;
+    // In a place with the printed card's height the picture stands in the room the sheet leaves, above
+    // the name; in a low place it is small, beside the text, and the name keeps its line.
+    const place: Place = tallHere() ? 'tall' : 'low';
     return (
       <CardFrame tone={toneOf(card)} variant={variant}>
         <CardBand label={kind}>
           <span className="es-band__box">{box}</span>
         </CardBand>
+        {pictured && place === 'tall' ? <SheetPicture card={card} what={what} place={place} /> : null}
         <CardTitle>
           <span className="es-name" data-length={card.name.length > 27 ? 'longest' : card.name.length > 22 ? 'long' : undefined}>
             {card.name}
           </span>
         </CardTitle>
-        <CardText text={text} />
+        {pictured && place === 'low' ? (
+          <div className="es-beside">
+            <CardText text={text} />
+            <SheetPicture card={card} what={what} place={place} />
+          </div>
+        ) : (
+          <CardText text={text} />
+        )}
         <CardFoot>
           {colour ? (
             <span className="es-colour">
@@ -198,6 +307,7 @@ export function CardFace({ card, variant }: CardFaceProps<Card>) {
       <CardBand label={kind}>
         <span className="es-band__box">{box}</span>
       </CardBand>
+      {pictured ? <SheetPicture card={card} what={what} place="opened" /> : null}
       <CardTitle>{card.name}</CardTitle>
       <Details card={card} text={text} />
     </CardFrame>

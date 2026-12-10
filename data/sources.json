@@ -522,6 +522,3030 @@
       "credit": "cardsearch-kit, Copyright (c) 2026 Matej Cief, MIT License. Its files are in this repository under src/kit/"
     },
     {
+      "file": "public/ai/academy-537.webp",
+      "kind": "art",
+      "title": "Academy",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An academy of pale stone with a porch of columns and a small dome, wide steps and two clipped trees beside the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1652333474
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/academy-293.webp",
+      "kind": "art",
+      "title": "Academy, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An academy of pale stone with a porch of columns and a small dome, wide steps and two clipped trees beside the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1652333474
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/academy-205.webp",
+      "kind": "art",
+      "title": "Academy, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An academy of pale stone with a porch of columns and a small dome, wide steps and two clipped trees beside the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1652333474
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/air-balloon-537.webp",
+      "kind": "art",
+      "title": "Air Balloon",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A hot-air balloon of red and cream stripes, a wicker basket hanging from it by ropes, floating over treetops. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1501013834
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/air-balloon-293.webp",
+      "kind": "art",
+      "title": "Air Balloon, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A hot-air balloon of red and cream stripes, a wicker basket hanging from it by ropes, floating over treetops. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1501013834
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/air-balloon-205.webp",
+      "kind": "art",
+      "title": "Air Balloon, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A hot-air balloon of red and cream stripes, a wicker basket hanging from it by ropes, floating over treetops. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1501013834
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/autumn-farm-i-537.webp",
+      "kind": "art",
+      "title": "Autumn Farm I",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in autumn with a thatched roof, sheaves of grain standing in a mown field beside it, trees in red and gold leaf. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 907430713
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/autumn-farm-i-293.webp",
+      "kind": "art",
+      "title": "Autumn Farm I, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in autumn with a thatched roof, sheaves of grain standing in a mown field beside it, trees in red and gold leaf. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 907430713
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/autumn-farm-i-205.webp",
+      "kind": "art",
+      "title": "Autumn Farm I, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in autumn with a thatched roof, sheaves of grain standing in a mown field beside it, trees in red and gold leaf. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 907430713
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bank-537.webp",
+      "kind": "art",
+      "title": "Bank",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone bank building with two columns, a plain front and a heavy door bound with iron, a round window above the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1108117314
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bank-293.webp",
+      "kind": "art",
+      "title": "Bank, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone bank building with two columns, a plain front and a heavy door bound with iron, a round window above the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1108117314
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bank-205.webp",
+      "kind": "art",
+      "title": "Bank, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone bank building with two columns, a plain front and a heavy door bound with iron, a round window above the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1108117314
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/barn-537.webp",
+      "kind": "art",
+      "title": "Barn",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A red wooden barn with a wide double door and a hay loft, baskets of berries by the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 916199686
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/barn-293.webp",
+      "kind": "art",
+      "title": "Barn, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A red wooden barn with a wide double door and a hay loft, baskets of berries by the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 916199686
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/barn-205.webp",
+      "kind": "art",
+      "title": "Barn, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A red wooden barn with a wide double door and a hay loft, baskets of berries by the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 916199686
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/base-camp-537.webp",
+      "kind": "art",
+      "title": "Base Camp",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A base camp of three canvas tents around a small fire in a forest clearing, a stack of plain crates and a lantern on a pole. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2044840755
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/base-camp-293.webp",
+      "kind": "art",
+      "title": "Base Camp, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A base camp of three canvas tents around a small fire in a forest clearing, a stack of plain crates and a lantern on a pole. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2044840755
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/base-camp-205.webp",
+      "kind": "art",
+      "title": "Base Camp, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A base camp of three canvas tents around a small fire in a forest clearing, a stack of plain crates and a lantern on a pole. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2044840755
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bridge-537.webp",
+      "kind": "art",
+      "title": "Bridge",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A humpbacked stone bridge over a stream, reeds on both banks and a willow beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1410258387
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bridge-293.webp",
+      "kind": "art",
+      "title": "Bridge, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A humpbacked stone bridge over a stream, reeds on both banks and a willow beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1410258387
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/bridge-205.webp",
+      "kind": "art",
+      "title": "Bridge, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A humpbacked stone bridge over a stream, reeds on both banks and a willow beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1410258387
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-highway-537.webp",
+      "kind": "art",
+      "title": "Canopy Highway",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A highway of wooden walkways with rope rails in the canopy, running from one great tree to the next high above the ground, small platforms around the trunks. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1023427838
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-highway-293.webp",
+      "kind": "art",
+      "title": "Canopy Highway, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A highway of wooden walkways with rope rails in the canopy, running from one great tree to the next high above the ground, small platforms around the trunks. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1023427838
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-highway-205.webp",
+      "kind": "art",
+      "title": "Canopy Highway, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A highway of wooden walkways with rope rails in the canopy, running from one great tree to the next high above the ground, small platforms around the trunks. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1023427838
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-stadium-537.webp",
+      "kind": "art",
+      "title": "Canopy Stadium",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round wooden stadium built on a platform high in the canopy of giant trees, tiers of benches around a small round field. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 979012156
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-stadium-293.webp",
+      "kind": "art",
+      "title": "Canopy Stadium, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round wooden stadium built on a platform high in the canopy of giant trees, tiers of benches around a small round field. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 979012156
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/canopy-stadium-205.webp",
+      "kind": "art",
+      "title": "Canopy Stadium, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round wooden stadium built on a platform high in the canopy of giant trees, tiers of benches around a small round field. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 979012156
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/carnival-537.webp",
+      "kind": "art",
+      "title": "Carnival",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A carnival with a merry-go-round under a striped canopy, stalls with striped awnings on each side, strings of lanterns hanging from poles. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 65906044
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/carnival-293.webp",
+      "kind": "art",
+      "title": "Carnival, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A carnival with a merry-go-round under a striped canopy, stalls with striped awnings on each side, strings of lanterns hanging from poles. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 65906044
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/carnival-205.webp",
+      "kind": "art",
+      "title": "Carnival, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A carnival with a merry-go-round under a striped canopy, stalls with striped awnings on each side, strings of lanterns hanging from poles. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 65906044
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-field-537.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Field",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A field of ripe golden corn behind a low hedge and a wooden gate, berry bushes along one side. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 267255979
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-field-293.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Field, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A field of ripe golden corn behind a low hedge and a wooden gate, berry bushes along one side. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 267255979
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-field-205.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Field, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A field of ripe golden corn behind a low hedge and a wooden gate, berry bushes along one side. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 267255979
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-path-537.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Path",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow earth path through old woods, winding out of sight between mossy trunks, ferns on both sides. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1941401161
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-path-293.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Path, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow earth path through old woods, winding out of sight between mossy trunks, ferns on both sides. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1941401161
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/corrin-evertails-path-205.webp",
+      "kind": "art",
+      "title": "Corrin Evertail's Path, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow earth path through old woods, winding out of sight between mossy trunks, ferns on both sides. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1941401161
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/darkdeep-prison-537.webp",
+      "kind": "art",
+      "title": "Darkdeep Prison",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A dark prison of rough stone at the bottom of a deep pit, one small barred window and an iron door, a single lantern on the wall. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2019605134
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/darkdeep-prison-293.webp",
+      "kind": "art",
+      "title": "Darkdeep Prison, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A dark prison of rough stone at the bottom of a deep pit, one small barred window and an iron door, a single lantern on the wall. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2019605134
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/darkdeep-prison-205.webp",
+      "kind": "art",
+      "title": "Darkdeep Prison, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A dark prison of rough stone at the bottom of a deep pit, one small barred window and an iron door, a single lantern on the wall. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2019605134
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/everflame-tomb-537.webp",
+      "kind": "art",
+      "title": "Everflame Tomb",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone tomb with a domed roof and a plain bronze door, a flame burning in a wide bowl on a pillar beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1485676013
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/everflame-tomb-293.webp",
+      "kind": "art",
+      "title": "Everflame Tomb, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone tomb with a domed roof and a plain bronze door, a flame burning in a wide bowl on a pillar beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1485676013
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/everflame-tomb-205.webp",
+      "kind": "art",
+      "title": "Everflame Tomb, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone tomb with a domed roof and a plain bronze door, a flame burning in a wide bowl on a pillar beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1485676013
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/ferry-537.webp",
+      "kind": "art",
+      "title": "Ferry",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A flat wooden ferry boat crossing a wide river along a rope stretched from bank to bank, a small landing stage on the near bank. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 238020300
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/ferry-293.webp",
+      "kind": "art",
+      "title": "Ferry, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A flat wooden ferry boat crossing a wide river along a rope stretched from bank to bank, a small landing stage on the near bank. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 238020300
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/ferry-205.webp",
+      "kind": "art",
+      "title": "Ferry, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A flat wooden ferry boat crossing a wide river along a rope stretched from bank to bank, a small landing stage on the near bank. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 238020300
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fountain-537.webp",
+      "kind": "art",
+      "title": "Fountain",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round stone fountain in a paved square, water rising from a carved bowl on a short pillar and falling into a wide basin. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1424584889
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fountain-293.webp",
+      "kind": "art",
+      "title": "Fountain, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round stone fountain in a paved square, water rising from a carved bowl on a short pillar and falling into a wide basin. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1424584889
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fountain-205.webp",
+      "kind": "art",
+      "title": "Fountain, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round stone fountain in a paved square, water rising from a carved bowl on a short pillar and falling into a wide basin. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1424584889
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/freight-car-537.webp",
+      "kind": "art",
+      "title": "Freight Car",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden railway goods wagon on a track, loaded with plain sacks and bundles of twigs. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2055838283
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/freight-car-293.webp",
+      "kind": "art",
+      "title": "Freight Car, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden railway goods wagon on a track, loaded with plain sacks and bundles of twigs. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2055838283
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/freight-car-205.webp",
+      "kind": "art",
+      "title": "Freight Car, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden railway goods wagon on a track, loaded with plain sacks and bundles of twigs. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2055838283
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fruit-market-537.webp",
+      "kind": "art",
+      "title": "Fruit Market",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A fruit market stall of plain wood under a green awning, sloping trays of figs, oranges and melons, a pair of brass scales on the counter. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1520837330
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fruit-market-293.webp",
+      "kind": "art",
+      "title": "Fruit Market, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A fruit market stall of plain wood under a green awning, sloping trays of figs, oranges and melons, a pair of brass scales on the counter. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1520837330
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/fruit-market-205.webp",
+      "kind": "art",
+      "title": "Fruit Market, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A fruit market stall of plain wood under a green awning, sloping trays of figs, oranges and melons, a pair of brass scales on the counter. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1520837330
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/gazette-537.webp",
+      "kind": "art",
+      "title": "Gazette",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden printing press with a big iron screw, a neat stack of blank sheets of paper beside it, in a small workshop. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1347866211
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/gazette-293.webp",
+      "kind": "art",
+      "title": "Gazette, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden printing press with a big iron screw, a neat stack of blank sheets of paper beside it, in a small workshop. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1347866211
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/gazette-205.webp",
+      "kind": "art",
+      "title": "Gazette, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wooden printing press with a big iron screw, a neat stack of blank sheets of paper beside it, in a small workshop. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1347866211
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/hidden-spring-537.webp",
+      "kind": "art",
+      "title": "Hidden Spring",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small spring of clear water running from a cleft in a mossy rock, hidden among ferns and trailing ivy in a hollow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1184909183
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/hidden-spring-293.webp",
+      "kind": "art",
+      "title": "Hidden Spring, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small spring of clear water running from a cleft in a mossy rock, hidden among ferns and trailing ivy in a hollow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1184909183
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/hidden-spring-205.webp",
+      "kind": "art",
+      "title": "Hidden Spring, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small spring of clear water running from a cleft in a mossy rock, hidden among ferns and trailing ivy in a hollow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1184909183
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/king-norths-treasury-537.webp",
+      "kind": "art",
+      "title": "King North's Treasury",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A treasury in a stone vault with a heavy iron door standing open, a chest of gold with its lid raised, plain gold coins heaped around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1759870162
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/king-norths-treasury-293.webp",
+      "kind": "art",
+      "title": "King North's Treasury, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A treasury in a stone vault with a heavy iron door standing open, a chest of gold with its lid raised, plain gold coins heaped around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1759870162
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/king-norths-treasury-205.webp",
+      "kind": "art",
+      "title": "King North's Treasury, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A treasury in a stone vault with a heavy iron door standing open, a chest of gold with its lid raised, plain gold coins heaped around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1759870162
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/locomotive-537.webp",
+      "kind": "art",
+      "title": "Locomotive",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small green steam locomotive with a plain round boiler, a brass dome and a funnel puffing white smoke, on a track through a meadow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1240837163
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/locomotive-293.webp",
+      "kind": "art",
+      "title": "Locomotive, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small green steam locomotive with a plain round boiler, a brass dome and a funnel puffing white smoke, on a track through a meadow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1240837163
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/locomotive-205.webp",
+      "kind": "art",
+      "title": "Locomotive, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small green steam locomotive with a plain round boiler, a brass dome and a funnel puffing white smoke, on a track through a meadow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1240837163
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/novelty-shop-537.webp",
+      "kind": "art",
+      "title": "Novelty Shop",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small crooked novelty shop with a plain front, a round window full of spinning tops, kites and coloured lanterns, a striped door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1094140609
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/novelty-shop-293.webp",
+      "kind": "art",
+      "title": "Novelty Shop, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small crooked novelty shop with a plain front, a round window full of spinning tops, kites and coloured lanterns, a striped door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1094140609
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/novelty-shop-205.webp",
+      "kind": "art",
+      "title": "Novelty Shop, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small crooked novelty shop with a plain front, a round window full of spinning tops, kites and coloured lanterns, a striped door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1094140609
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/oleanders-opera-house-537.webp",
+      "kind": "art",
+      "title": "Oleander's Opera House",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An opera house with a plain curved front of columns and a wide stair, lit windows and two big lamps at the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1021475769
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/oleanders-opera-house-293.webp",
+      "kind": "art",
+      "title": "Oleander's Opera House, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An opera house with a plain curved front of columns and a wide stair, lit windows and two big lamps at the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1021475769
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/oleanders-opera-house-205.webp",
+      "kind": "art",
+      "title": "Oleander's Opera House, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "An opera house with a plain curved front of columns and a wide stair, lit windows and two big lamps at the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1021475769
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/pirate-ship-537.webp",
+      "kind": "art",
+      "title": "Pirate Ship",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A pirate ship under full sail, seen from a distance on a rough sea, with two masts, patched sails and a plain black flag. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 107831898
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/pirate-ship-293.webp",
+      "kind": "art",
+      "title": "Pirate Ship, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A pirate ship under full sail, seen from a distance on a rough sea, with two masts, patched sails and a plain black flag. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 107831898
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/pirate-ship-205.webp",
+      "kind": "art",
+      "title": "Pirate Ship, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A pirate ship under full sail, seen from a distance on a rough sea, with two masts, patched sails and a plain black flag. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 107831898
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/road-537.webp",
+      "kind": "art",
+      "title": "Road",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow dirt road with two wheel ruts, winding between hedges and wild flowers, a wooden gate at a bend. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 5358070
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/road-293.webp",
+      "kind": "art",
+      "title": "Road, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow dirt road with two wheel ruts, winding between hedges and wild flowers, a wooden gate at a bend. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 5358070
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/road-205.webp",
+      "kind": "art",
+      "title": "Road, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A narrow dirt road with two wheel ruts, winding between hedges and wild flowers, a wooden gate at a bend. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 5358070
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sacred-site-537.webp",
+      "kind": "art",
+      "title": "Sacred Site",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sacred ring of seven standing stones in a forest glade, the site lit by a shaft of sunlight, flowers laid on a flat stone in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 650454773
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sacred-site-293.webp",
+      "kind": "art",
+      "title": "Sacred Site, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sacred ring of seven standing stones in a forest glade, the site lit by a shaft of sunlight, flowers laid on a flat stone in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 650454773
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sacred-site-205.webp",
+      "kind": "art",
+      "title": "Sacred Site, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sacred ring of seven standing stones in a forest glade, the site lit by a shaft of sunlight, flowers laid on a flat stone in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 650454773
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sanctuary-537.webp",
+      "kind": "art",
+      "title": "Sanctuary",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sanctuary in a quiet walled garden, a small round stone hall with a domed roof and an open arched door, a still pond beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 786244343
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sanctuary-293.webp",
+      "kind": "art",
+      "title": "Sanctuary, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sanctuary in a quiet walled garden, a small round stone hall with a domed roof and an open arched door, a still pond beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 786244343
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sanctuary-205.webp",
+      "kind": "art",
+      "title": "Sanctuary, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A sanctuary in a quiet walled garden, a small round stone hall with a domed roof and an open arched door, a still pond beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 786244343
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/silver-scale-spring-537.webp",
+      "kind": "art",
+      "title": "Silver Scale Spring",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A spring of clear water welling up among mossy rocks into a round pool, two silver fish swimming side by side in the pool. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1423533386
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/silver-scale-spring-293.webp",
+      "kind": "art",
+      "title": "Silver Scale Spring, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A spring of clear water welling up among mossy rocks into a round pool, two silver fish swimming side by side in the pool. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1423533386
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/silver-scale-spring-205.webp",
+      "kind": "art",
+      "title": "Silver Scale Spring, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A spring of clear water welling up among mossy rocks into a round pool, two silver fish swimming side by side in the pool. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1423533386
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sky-bridge-537.webp",
+      "kind": "art",
+      "title": "Sky Bridge",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A covered wooden bridge between two platforms in the crowns of two great trees, high above the forest floor, open sky behind it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 101078414
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sky-bridge-293.webp",
+      "kind": "art",
+      "title": "Sky Bridge, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A covered wooden bridge between two platforms in the crowns of two great trees, high above the forest floor, open sky behind it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 101078414
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/sky-bridge-205.webp",
+      "kind": "art",
+      "title": "Sky Bridge, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A covered wooden bridge between two platforms in the crowns of two great trees, high above the forest floor, open sky behind it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 101078414
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/spring-farm-i-537.webp",
+      "kind": "art",
+      "title": "Spring Farm I",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in spring, blossom on the fruit trees around it, a freshly ploughed field and a wooden plough at its edge. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1159662036
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/spring-farm-i-293.webp",
+      "kind": "art",
+      "title": "Spring Farm I, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in spring, blossom on the fruit trees around it, a freshly ploughed field and a wooden plough at its edge. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1159662036
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/spring-farm-i-205.webp",
+      "kind": "art",
+      "title": "Spring Farm I, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in spring, blossom on the fruit trees around it, a freshly ploughed field and a wooden plough at its edge. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1159662036
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/statue-537.webp",
+      "kind": "art",
+      "title": "Statue",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone statue of a sitting hare on a plain square pedestal in a small paved square, moss on its base and flower beds around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 523080665
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/statue-293.webp",
+      "kind": "art",
+      "title": "Statue, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone statue of a sitting hare on a plain square pedestal in a small paved square, moss on its base and flower beds around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 523080665
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/statue-205.webp",
+      "kind": "art",
+      "title": "Statue, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A stone statue of a sitting hare on a plain square pedestal in a small paved square, moss on its base and flower beds around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 523080665
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/steamboat-537.webp",
+      "kind": "art",
+      "title": "Steamboat",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small white steamboat with a plain hull, a paddle wheel at its stern and one funnel trailing smoke, on a wide green river. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1052438766
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/steamboat-293.webp",
+      "kind": "art",
+      "title": "Steamboat, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small white steamboat with a plain hull, a paddle wheel at its stern and one funnel trailing smoke, on a wide green river. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1052438766
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/steamboat-205.webp",
+      "kind": "art",
+      "title": "Steamboat, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small white steamboat with a plain hull, a paddle wheel at its stern and one funnel trailing smoke, on a wide green river. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1052438766
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/strongroot-castle-537.webp",
+      "kind": "art",
+      "title": "Strongroot Castle",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone castle among great tree roots, its two towers built against the trunk of a giant oak, seen from a distance. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2141706110
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/strongroot-castle-293.webp",
+      "kind": "art",
+      "title": "Strongroot Castle, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone castle among great tree roots, its two towers built against the trunk of a giant oak, seen from a distance. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2141706110
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/strongroot-castle-205.webp",
+      "kind": "art",
+      "title": "Strongroot Castle, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small stone castle among great tree roots, its two towers built against the trunk of a giant oak, seen from a distance. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2141706110
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tea-house-537.webp",
+      "kind": "art",
+      "title": "Tea House",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small round tea house with a pointed roof and open sides, a low table inside set with a teapot and cups, a garden path leading to it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1779732751
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tea-house-293.webp",
+      "kind": "art",
+      "title": "Tea House, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small round tea house with a pointed roof and open sides, a low table inside set with a teapot and cups, a garden path leading to it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1779732751
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tea-house-205.webp",
+      "kind": "art",
+      "title": "Tea House, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A small round tea house with a pointed roof and open sides, a low table inside set with a teapot and cups, a garden path leading to it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1779732751
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tomb-537.webp",
+      "kind": "art",
+      "title": "Tomb",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A tomb cut into a rock face, a doorway between two carved pillars, closed by a plain round stone, ferns and fallen leaves on its steps. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 453993923
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tomb-293.webp",
+      "kind": "art",
+      "title": "Tomb, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A tomb cut into a rock face, a doorway between two carved pillars, closed by a plain round stone, ferns and fallen leaves on its steps. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 453993923
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tomb-205.webp",
+      "kind": "art",
+      "title": "Tomb, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A tomb cut into a rock face, a doorway between two carved pillars, closed by a plain round stone, ferns and fallen leaves on its steps. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 453993923
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/trade-gate-537.webp",
+      "kind": "art",
+      "title": "Trade Gate",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wide stone gateway in a town wall, its two wooden doors standing open, a loaded handcart of plain sacks and baskets standing under the arch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1495173291
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/trade-gate-293.webp",
+      "kind": "art",
+      "title": "Trade Gate, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wide stone gateway in a town wall, its two wooden doors standing open, a loaded handcart of plain sacks and baskets standing under the arch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1495173291
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/trade-gate-205.webp",
+      "kind": "art",
+      "title": "Trade Gate, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A wide stone gateway in a town wall, its two wooden doors standing open, a loaded handcart of plain sacks and baskets standing under the arch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1495173291
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/travel-center-537.webp",
+      "kind": "art",
+      "title": "Travel Center",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round timber hall at a crossroads, a center of travel, with a covered wagon and a row of trunks and bags under its wide porch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 172321212
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/travel-center-293.webp",
+      "kind": "art",
+      "title": "Travel Center, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round timber hall at a crossroads, a center of travel, with a covered wagon and a row of trunks and bags under its wide porch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 172321212
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/travel-center-205.webp",
+      "kind": "art",
+      "title": "Travel Center, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A round timber hall at a crossroads, a center of travel, with a covered wagon and a row of trunks and bags under its wide porch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 172321212
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tunnel-network-537.webp",
+      "kind": "art",
+      "title": "Tunnel Network",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A cutaway view of a hillside showing a network of round earth tunnels that join small lit chambers, roots running down between them. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 391632090
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tunnel-network-293.webp",
+      "kind": "art",
+      "title": "Tunnel Network, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A cutaway view of a hillside showing a network of round earth tunnels that join small lit chambers, roots running down between them. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 391632090
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/tunnel-network-205.webp",
+      "kind": "art",
+      "title": "Tunnel Network, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A cutaway view of a hillside showing a network of round earth tunnels that join small lit chambers, roots running down between them. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 391632090
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/wall-537.webp",
+      "kind": "art",
+      "title": "Wall",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A high wall of grey stone blocks with battlements, seen from the front, ivy at its foot and an arched wooden gate in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 736784028
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/wall-293.webp",
+      "kind": "art",
+      "title": "Wall, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A high wall of grey stone blocks with battlements, seen from the front, ivy at its foot and an arched wooden gate in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 736784028
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/wall-205.webp",
+      "kind": "art",
+      "title": "Wall, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A high wall of grey stone blocks with battlements, seen from the front, ivy at its foot and an arched wooden gate in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 736784028
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/waypoint-537.webp",
+      "kind": "art",
+      "title": "Waypoint",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A waypoint at a fork of a mountain path, marked by a stone cairn with a lit lantern on top, a small roofed bench beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1200290017
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/waypoint-293.webp",
+      "kind": "art",
+      "title": "Waypoint, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A waypoint at a fork of a mountain path, marked by a stone cairn with a lit lantern on top, a small roofed bench beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1200290017
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/waypoint-205.webp",
+      "kind": "art",
+      "title": "Waypoint, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A waypoint at a fork of a mountain path, marked by a stone cairn with a lit lantern on top, a small roofed bench beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 1200290017
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/winter-farm-ii-537.webp",
+      "kind": "art",
+      "title": "Winter Farm II",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in winter in snow, firewood stacked high under a lean-to against its wall, a chopping block with an axe in it, lit windows. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2081055760
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/winter-farm-ii-293.webp",
+      "kind": "art",
+      "title": "Winter Farm II, 293 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in winter in snow, firewood stacked high under a lean-to against its wall, a chopping block with an axe in it, lit windows. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2081055760
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
+      "file": "public/ai/winter-farm-ii-205.webp",
+      "kind": "art",
+      "title": "Winter Farm II, 205 px wide",
+      "author": "Qwen/Qwen-Image-2512",
+      "source": "original",
+      "madeByModel": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": {
+          "name": "Qwen/Qwen-Image-2512",
+          "licence": "Apache-2.0",
+          "licenceUrl": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md"
+        },
+        "day": "2026-12-09",
+        "prompt": "A farmhouse in winter in snow, firewood stacked high under a lean-to against its wall, a chopping block with an axe in it, lit windows. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "seed": 2081055760
+      },
+      "permission": {
+        "by": "Matej Cief",
+        "record": "docs/rulings/2026-12-04-pictures.md",
+        "terms": "Made for this site. Shown here by the owner's ruling; not offered for reuse."
+      },
+      "credit": "AI-made for this site. Not the game's art."
+    },
+    {
       "file": "public/art/architect-733.webp",
       "kind": "art",
       "title": "Architect",
