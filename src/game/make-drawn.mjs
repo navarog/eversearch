@@ -280,8 +280,20 @@ const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
  * sentence, each word in a font of the site, and saves what it shows.
  *
  * The name and the sentence are the ones of config.ts (`site.name`, `es.info.sentence`), written out
- * here because this script reads no TypeScript; test/pictures.test.mjs holds the two together.
+ * here because this script reads no TypeScript; test/pictures.test.mjs holds the two together. The
+ * sentence is one of two, as in config.ts: the second while the site holds a picture that a model made
+ * for a card (data/ai.json, which `npm run ai:take` writes), the first while it holds none. So after
+ * the first such picture is taken, and after the last one has gone, this script is run again.
  */
+export const SENTENCES = {
+  plain: "The background and the ornaments are AI-made for this site. None of them is the game's art.",
+  cards: "The background, the ornaments and the pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's art.",
+};
+/** Whether the site holds a picture that a model made for a card. */
+function cardsToo() {
+  const list = path.join(root, 'data/ai.json');
+  return existsSync(list) && Object.keys(JSON.parse(readFileSync(list, 'utf8')).pictures ?? {}).length > 0;
+}
 export const PREVIEW = {
   file: 'public/preview.jpg',
   width: 1200,
@@ -290,7 +302,7 @@ export const PREVIEW = {
   backdrop: 'backdrop-light.svg',
   sprig: 'sprig-light.svg',
   name: { text: 'Eversearch', font: 'public/fonts/fraunces-latin-wght-normal.woff2' },
-  sentence: { text: "The background and the ornaments are AI-made for this site. None of them is the game's art.", font: 'public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2' },
+  sentence: { text: cardsToo() ? SENTENCES.cards : SENTENCES.plain, font: 'public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2' },
 };
 
 /** The page a browser is shown for the link preview. Everything it needs is in it: nothing is asked for. */
@@ -298,7 +310,7 @@ export function previewPage({ trees, leaves, page, ink, nameFont, sentenceFont }
   const data = (type, bytes) => `data:${type};base64,${Buffer.from(bytes).toString('base64')}`;
   const escaped = (words) => words.replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const { width, height, name, sentence } = PREVIEW;
-  // The sentence is two: each has a line of its own.
+  // The sentence is two: each begins a line of its own, and the longer first one runs into a second line.
   const lines = sentence.text.split(/(?<=\.) /).map((line) => `<span>${escaped(line)}</span>`).join('');
   return [
     '<!doctype html>',

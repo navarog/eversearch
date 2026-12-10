@@ -53,6 +53,21 @@ card, and data/sources.json names each file with the ground it is shown on.
 The MIT License does not cover them, and nobody may take them from here as
 free to use.
 
+The pictures in public/ai/ were made by an AI model for this site
+(Qwen/Qwen-Image-2512, whose weights came under Apache-2.0), from words
+alone: no picture went into the model, and no printed card was read for
+them. They stand on entries beyond Everdell's base game, each with the words
+that say a model made it, and never on an entry that carries the name of a
+card of the base game. None of them is the game's art. A program cut, scaled
+and encoded each; nothing else was done to it. src/game/take-ai.mjs writes
+the files, their list data/ai.json (the prompt, the seed and the day of
+each) and their entries in data/sources.json, which names each of them as
+made by a model. They are shown on the ruling of the site's owner
+(docs/rulings/2026-12-04-pictures.md); src/game/shown.ts has the setting
+that takes them off the cards, and README.md the steps that take the files
+out of the site. They are not offered for reuse: the MIT License of this
+repository does not cover them.
+
 The frame of a card and the board of a forest location are a drawing that an
 AI model wrote as code (Claude Fable 5.2; src/game/frame.css, which
 src/game/make-frame.mjs writes), after the look of the printed card, which
@@ -112,9 +127,10 @@ texts are beside the font files in public/fonts/. The MIT License of this
 repository does not cover them.
 
 Every file in public/ is listed with its source and its author in
-data/sources.json, and with its licence or, for the cards' pictures, with
-the plain statement that no licence was given; the site's credits page is
-generated from that list.
+data/sources.json, and with its licence, or for what a model made with the
+ruling it is shown on, or for the cards' own art with the plain statement
+that no licence was given; the site's credits page is generated from that
+list.
 
 The site ships React (Copyright (c) Meta Platforms, Inc. and affiliates,
 MIT License). It is built with cardsearch-kit (MIT License, Copyright (c)

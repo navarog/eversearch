@@ -197,6 +197,104 @@ body[data-es-ai-said] {
   background: var(--kit-surface);
 }
 
+/* ------------------------------------------------------------------ a picture on a sheet */
+
+/* An entry that is words on a sheet may show a picture on it (CardFace.tsx): beyond the 48 a picture
+   that an AI model made for this site, with the words that say so under it. It is shown whole
+   wherever it stands: no rule here cuts into it. A picture that does not load is not drawn, and the
+   sheet is words. */
+.es-pic {
+  flex: none;
+  margin: 0;
+}
+
+.es-pic img {
+  display: block;
+  border-radius: 6px;
+}
+
+.es-pic figcaption {
+  color: var(--kit-ink-soft);
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+/* Opened: above the name, as wide as the sheet. */
+.es-pic[data-place='opened'] img {
+  width: 100%;
+  height: auto;
+  border-radius: 0;
+}
+
+.es-pic[data-place='opened'] figcaption {
+  padding: 4px 12px 0;
+  font-size: 0.75rem;
+}
+
+/* In a list whose places have the printed card's height (place.ts): the sheet needs what a low place
+   has, 232 px, and the picture stands in the rest, above the name, with its line under it. The line
+   takes the rows its words need (one in English, more in a language of longer words) and the picture
+   the room that is left: as high as that room and as wide as its own shape makes it, whole. */
+.es-pic[data-place='tall'] {
+  height: calc(100% - 232px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px 0;
+  text-align: center;
+}
+
+.es-pic[data-place='tall'] img {
+  flex: 1 1 0;
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.es-pic[data-place='tall'] figcaption {
+  flex: none;
+  padding-top: 3px;
+}
+
+/* In a low place: small, beside the text, under the name's line. The text keeps its five lines and
+   stands in the room the picture leaves; the picture with its two words is no higher than they are. */
+.es-beside {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+}
+
+.es-beside .kit-card__text {
+  flex: 1 1 0;
+  min-width: 0;
+  margin-inline-end: 8px;
+}
+
+.es-pic[data-place='low'] {
+  width: 84px;
+  margin-block: 8px 0;
+  margin-inline: auto 12px;
+  text-align: center;
+}
+
+.es-pic[data-place='low'] img {
+  width: 84px;
+  height: auto;
+}
+
+.es-pic[data-place='low'] figcaption {
+  padding-top: 2px;
+  white-space: nowrap;
+}
+
+/* The credits page lists every file of the record with a small picture, in a box that the kit has
+   the picture fill (kit.css, `.kit-credits__thumb`), which cuts it. A picture that a model made for
+   a card is whole there as well. */
+.kit-credits__thumb[src*='/ai/'] {
+  object-fit: contain;
+}
+
 /* The band of a card: its colour where the official list gives one, else its kind. White text on each passes AA. */
 .kit-card[data-tone='tan'] {
   --tone: #7a5c2e;

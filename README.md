@@ -33,6 +33,11 @@ rules, icons and art belong to the publisher.
   A forest location is a board on its post, named by what it gives: opened, in a list of forest
   locations and in a list with the base game's cards. Every other entry is words on a sheet, and so is
   a forest location in the list of a box that has only a few of them (Pearlbrook, Bellfaire, Newleaf).
+- **A picture on other critters and constructions, marked AI-made.** An entry beyond the base game whose
+  name is on the site's list of such pictures has a picture on its sheet that an AI model made for this
+  site: small beside the text in the list of a box, larger in a list with the base game's cards and in
+  the opened entry, each time with the words that say so. It is not the game's art: no printed card
+  was read for it.
 - **A page per entry** with its own address, and a link to the page of the official document it comes from.
 - **Honest gaps.** The publisher's card reference for Everdell leaves out what is printed on the cards (cost,
   base points, card colour, Unique or Common, most pairings), and so does the index of Everdell Duo. An entry
@@ -75,6 +80,12 @@ Counted from `data/cards.json`:
   2026), every page says so, and the publisher can have them removed the same day ("How to take the
   cards' art off" below). The middle of each picture is the picture panel of the printed card; around it
   the picture is extended for this site, and a record says how for each card ("The pictures" below).
+- **Pictures that an AI model made, on entries beyond the base game.** A critter or a construction whose
+  name is on the list in `data/ai.json` shows a picture that an image model generated for this site from
+  words alone. No printed card was read for it: it is not the game's art, and "AI-made" stands with
+  it wherever it is shown. An entry of Everdell Duo or
+  Everdell Emerland that carries the name of one of those 48 cards never shows such a picture ("The
+  pictures" below).
 - **No whole card face, no logo, and no file of the publisher's as an icon.** The frame of a card, the
   board of a forest location and the symbols are drawings that an AI model wrote as code after the look
   of the games' own, which are the publisher's design, and the page's background and ornaments are
@@ -232,8 +243,9 @@ in what is printed on their own cards is planned and not built.
 
 The site shows three kinds of picture, each on a record and each told to the visitor: the cards' own art;
 drawings that an AI model wrote as code after the look of the game's own (the frame of a card and the
-symbols); and what is AI-made for this site and follows nothing of the game (the background and the
-ornaments). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. Two
+symbols); and what is AI-made for this site and follows nothing of the game (the background, the
+ornaments, and the pictures on entries beyond the base game whose names are on the site's list of
+them). It shows no whole card face and no logo, and uses no file of the publisher's as an icon. Two
 icons of an open set are in the repository beside them, as the marks of a second language (the last
 point below). The site has no other picture: the three games, the note on what is missing and a search
 that finds nothing are words.
@@ -256,6 +268,38 @@ that finds nothing are words.
   names a licence and never as shown with someone's permission. One setting takes them all off
   ("How to take the cards' art off" below); a card then shows a tinted area with the words of what its
   picture shows.
+- **The pictures a model made for entries beyond the base game** (`public/ai/`). An entry that is a
+  critter or a construction, is none of the 48, and whose name is on the list of `data/ai.json` shows
+  the picture of that name on its sheet; the entries of one name in two games share its files. An image
+  model generated each picture for this site from words alone (Qwen/Qwen-Image-2512, whose weights came
+  under Apache-2.0): no picture went into the model and no printed card was read for it. So a picture is
+  not the game's art. It is 1024 by 1024 px as the
+  model gave it; that file is not in the repository, and the list has its SHA-256 with the prompt, the
+  seed and the day. A program cut out of it the columns that the open part of a printed card's frame
+  would show, every row of them, scaled the cut to three heights (223, 319 and 584 px) and wrote each as
+  a WebP file. Nothing was painted, retouched or enlarged.
+  42 pictures on 51 entries, each in three WebP files; the 126 files of the folder are 3,841,356 bytes.
+  The entries are 21 of Everdell (6 of Legends and More Legends, 5 of Newleaf, 3 of Pearlbrook, 3 of
+  Through Every Season, 2 of Corrin Evertail, 2 of Extra! Extra!), 14 of Everdell Duo and 16 of Everdell
+  Emerland.
+  In the list of a box the picture is small, beside the text, with "AI-made" under it. In a list that
+  holds the base game's cards, where every card has the printed card's height, it stands between the
+  band and the name with "AI-made for this site. Not the game's art." under it. The opened entry has it
+  above the name, as wide as the sheet, with that line and "Made by an AI model." A screen reader is
+  told "A picture made by an AI model for this site." and nothing of what it shows. The credits page
+  lists the files under "Made by an AI model", with the model and the owner's ruling. A setting takes
+  them off the cards and one command takes them out of the site ("How to take the AI-made pictures off"
+  below).
+- **An entry that carries the name of a card of the base game shows no such picture.** 45 entries of
+  Everdell Duo and Everdell Emerland carry the name of one of the 48; Duo's Clocktower is among them,
+  because a line of `data/prints.json` (`same`) names it as the base game's Clock Tower. The printed
+  card of such an entry has art under that name, and a model's picture beside the name would pass for
+  it. Such an entry shows the art of its own printed card where the record holds one (`own`: the file,
+  on the record as the cards' own art is, and what it shows); else the art of the base game's card where
+  the record holds a check that the two printed cards have the same picture (`checks`: the two cards
+  that were looked at side by side, by whom, on which day, from what); else words. Both lists of the
+  record are empty, so each of the 45 is words on a sheet. The step that takes a list refuses a row for
+  such a name, and the page would show none that a list named.
 - **The frame of a card and the board of a forest location** are one style sheet (`src/game/frame.css`):
   a drawing that an AI model wrote as code after the look of the printed card, which is the publisher's
   design. The places of its parts and the colours named as the print's own were measured on pictures of
@@ -292,13 +336,17 @@ it ("The symbols" below).
 
 **What a model made is said on every page.** The site shows such pictures on its owner's ruling, which
 is written down in `docs/rulings/2026-12-04-pictures.md`, and it says so in three places. A round button
-with the letter i, at the top of the list, opens the sentence "The background and the ornaments are
-AI-made for this site. None of them is the game's art." and the way to the credits. The notice has the
+with the letter i, at the top of the list, opens one sentence and the way to the credits. While the site
+holds a picture that a model made for a card, the sentence is "The background, the ornaments and the
+pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's
+art."; without one it is "The background and the ornaments are AI-made for this site. None of them is
+the game's art." The notice has the
 same sentence as its last paragraph, in the footer and at the end of every page written at build time,
 which is what a visitor without scripts reads; the paragraph before it says what the site shows of the
 cards' art, and that the frame and the symbols are drawn in code by an AI model after the look of the
-games' own symbols. While the art is shown, the button has a second line: that the pictures on the cards
-are the printed cards' own art, shown without a licence. And the credits page lists each of them first, under "Made
+games' own symbols. While the art is shown, the button has a second line: that the pictures on the 48
+critters and constructions of the base game are the printed cards' own art, shown without a licence. A
+picture that a model made for a card says so itself, under the picture. And the credits page lists each of them first, under "Made
 by an AI model", with the model, the owner's ruling and what may be done with them: they are not offered
 for reuse. On a screen from 480 px the button stands in the header's row, beside the choice of the theme;
 on a narrower one it stands at the end of the row above the search box.
@@ -327,6 +375,26 @@ goes onto the record first: a drawing as an entry of `drawings` in that script, 
 of `ORNAMENTS`. The kit's `npm run preview:image` (a screenshot of the front page) is not used here: it
 would write a picture that no record describes.
 
+**The pictures for cards come in by one step, with a list.** `npm run ai:take -- <the list> <the folder
+of the pictures> <the records>` (`src/game/take-ai.mjs`) reads a list with a row for each picture (the
+card's name, the part of its id after the colon, and which picture of the folder is the one for it),
+the pictures with the record that lies beside each, and the records of all of them. It takes a row only
+when everything agrees: the picture is the file its record and its line name (SHA-256), 1024 by 1024 px,
+made by Qwen/Qwen-Image-2512 with weights under Apache-2.0, from words alone, with no picture that went
+into the model. It refuses a row for the name of a card of the base game and for an entry that
+`data/prints.json` names as one, for a name that no critter or construction of the site has, and for a
+second row of one card. When a row fails it says every fault and writes nothing. Else it cuts, scales
+and encodes with ImageMagick, stops when the files are past their budget (no file above 92,000 bytes,
+the three files of a picture at most 150,000, all files at most 4,500,000), and writes the files of
+`public/ai/`, the list `data/ai.json`, their entries in `data/sources.json` and `src/game/ai-list.ts`,
+which is what the page reads. Whatever the list held before, the site then has the pictures of the
+list and no other: a name that left it loses its files and its entries, and run again with the same
+list the step changes nothing. `npm run ai:take -- --none` is the list without a row. Nothing of the
+run that made a picture is kept: no id of a job, no path of a machine. The one sentence about what a
+model made names these pictures while the site holds one: after the first picture came or the last
+one went, `npm run drawn:make` sets the sentence into the link-preview picture again, and the step
+says so.
+
 The kit's data tests hold who made each picture: they fail for a file in `public/` without an author who
 is someone else or a model on record, for an entry that names not exactly one of an open licence, a
 permission and the ground a card's picture is shown on without either, for a picture file anywhere else in the repository that no entry
@@ -343,6 +411,13 @@ asks for neither the trees nor the sprig, says the sentence and names the site's
 as it is served is what a browser shows of the recorded page (a changed word, one changed letter or an
 ink a shade off is past the limits of that comparison), the round button opens and closes with the
 keyboard and lies on no other control at any width, and its sentence is word for word the notice's.
+For the pictures a model made for cards, `src/game/shows.test.ts` holds what an entry shows, branch by
+branch; `test/ai.test.mjs` holds the files to the list, the entries to the step, the one model, the
+budget, the record of own prints and checks, the two settings, and each refusal of the step with a row
+made up for it; and `e2e/ai.spec.ts` walks the list of every box that has such a picture, the lists of
+Duo and Emerland and the list of all of Everdell, card by card on both test screens, and opens every
+entry of the list: the picture is loaded and whole inside its card, its words stand under it, the name
+and the text are clear of it, and an entry with a base card's name asks for none.
 
 **Words on the trees.** The page's ink and its soft ink read on every colour the two drawings are drawn
 in, 4.5:1 or more; `test/theme.test.mjs` works that out from the colours as they are written, with every
@@ -364,6 +439,8 @@ npm run frame:make                   # the style sheet of a card's frame, and it
 npm run icons:make                   # the symbols, from the drawings in src/game/signs.mjs
 npm run drawn:make                   # the AI-made drawings, the link-preview picture and their record
 npm run drawn:make -- --no-browser   # the same without a browser: the link-preview picture is left as it is
+npm run ai:take -- <the list> <the folder of the pictures> <the records>   # the AI-made pictures for cards
+npm run ai:take -- --none            # no such picture: the files, the list and the entries go
 ```
 
 **The symbols.** `src/game/signs.mjs` holds each drawing as SVG shapes, with what it shows in words.
@@ -398,8 +475,9 @@ was done to the file, and in the place of a licence the ground the file is shown
 has the form of a permission: nobody gave one. `test/art.test.mjs` holds the folder, the record and the
 entries to each other, and `e2e/cards.spec.ts` the cards on the built page, with the art shown and with
 it off. The symbols are written by `icons:make`, the frame by `frame:make`, the drawings and the link
-preview by `drawn:make`. The fonts came from their npm packages, which their entries in
-`data/sources.json` name.
+preview by `drawn:make`. The pictures of `public/ai/` were taken from nowhere: a model made them for
+this site, and `ai:take` wrote their files from the pictures it was handed. The fonts came from their
+npm packages, which their entries in `data/sources.json` name.
 
 ## Publishing
 
@@ -530,7 +608,52 @@ What the commit does not gain:
   cache of a search engine, a visitor's download. "How to take this site down" says what is known of
   each.
 
-The switch brings the art back the same way (`true`), on the owner's word alone.
+The switch brings the art back the same way (`true`), on the owner's word alone. It takes off the cards'
+own art and nothing else: the pictures that a model made for entries beyond the base game stay, and
+have a setting of their own (below).
+
+## How to take the AI-made pictures off
+
+For the day the owner decides that the pictures a model made for cards go, all of them or a few. There
+are two steps, and the first is enough to have no card show one.
+
+1. **Turn the setting.** In `src/game/shown.ts` change the line to `export const AI_SHOWN = false;`.
+   Nothing else changes: the tests hold with the setting on and off. It is one commit, small enough to
+   make on the repository's page from a phone.
+2. **Test, where there is time.** `npm test` on a branch. Without it the run that the push starts is the
+   test, and a run that fails publishes nothing.
+3. **Push the commit to `main`.** A few minutes later no card shows such a picture and no list and no
+   opened entry asks for one: every entry beyond the 48 is words on a sheet, as it is where the list
+   has no picture for its name.
+4. **Take the files out**, where they are to leave the site and not only the cards:
+   `npm run ai:take -- --none` removes the files of `public/ai/`, the list and the entries, and
+   `npm run drawn:make` sets the sentence about what a model made into the link-preview picture
+   without them (it starts a browser). `npm test` then names, one at each run, what still speaks of
+   such pictures: the paragraph of `NOTICE` on `public/ai/`, and the numbers of the list in this file
+   and in `CLAUDE.md`. With those out, `npm test` passes, and the commit goes to `main`. The built site
+   then has no such file, the credits page lists none, the notice names the background and the
+   ornaments alone, and the page asks for no address under `ai/` (one typed in by hand answers "404").
+
+To take off some and keep the others, run the step with a list that leaves those rows out
+(`npm run ai:take -- <the list> <the folder of the pictures> <the records>`): the files and the
+entries of a name that left the list go, and the others stay as they are.
+
+What the two do not gain:
+
+- **The setting does not take the files out of the built site.** With `AI_SHOWN` off the build still
+  ships `public/ai/`, the credits page still lists and shows each file under "Made by an AI model", and
+  the notice still names the pictures for cards: the kit ships every file of `public/` and lists every
+  entry of `data/sources.json`, and it has a switch for the cards' own art alone. So the credits page
+  says that the pictures stand on no card at present, and step 4 is what takes them out. A setting that
+  did both in one line would need a place for it in cardsearch-kit.
+- **The files do not come back from the repository.** The pictures as the model gave them are not kept
+  here. After step 4 the pictures return by reverting that commit, or by running the step again with
+  the list, the pictures and their records.
+- **A file of an earlier commit stays reachable**, a build of the last day stays a file of its run, a
+  visitor's browser keeps what it saved, and copies are outside the owner's reach: what "How to take
+  the cards' art off" above says of each holds here as well.
+
+`ART_SHOWN` and `AI_SHOWN` are apart: each takes off its own kind and leaves the other.
 
 ## How to take this site down
 
@@ -684,10 +807,12 @@ the copy: run it after a change to the site's own parts, to the header or to a t
 The code is MIT (see `LICENSE`). Everdell, its names, card names, texts, rules, icons and art belong to
 Tabletop Tycoon, Inc.; they are not covered by the MIT licence (see `NOTICE`). Every picture, icon and font on
 the site is listed with its author and source in `data/sources.json` and on the site's credits page: with
-its licence or, for the cards' pictures, with the plain statement that no licence was given. The pictures
+its licence, or for what a model made with the ruling it is shown on, or for the cards' own art with the
+plain statement that no licence was given. The pictures
 in `public/art/` are the publisher's art and are in this repository without a licence: nobody may take
 them from here as free to use. The fonts are under the SIL Open Font License. The two marks of a second
 language are icons of the game-icons.net set under the Creative Commons Attribution 3.0 licence, by Lorc
-and by Delapouite, and stay under it. The symbols, the frame of a card, the background, the ornaments
-and the link-preview picture were made by an AI model for this site and are shown on its owner's
-ruling: they are not offered for reuse, and the MIT licence does not cover them.
+and by Delapouite, and stay under it. The symbols, the frame of a card, the background, the ornaments,
+the link-preview picture and every picture of `public/ai/` were made by an AI model for this site and
+are shown on its owner's ruling: they are not offered for reuse, and the MIT licence does not cover
+them.

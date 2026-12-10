@@ -279,7 +279,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/ai.spec.ts', 'e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -786,9 +786,13 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * test on the phone. So was e2e/second-language.spec.ts, on the same day and the same machine: 1.1
  * seconds a test on the wide screen, where the tests it skips in a site in one language are counted
  * as tests (the tests of the site as it ships run there; with a second language the others run, and it
- * is timed anew).
+ * is timed anew). And e2e/ai.spec.ts on 10 Dec 2026, the same way on a machine busy with other work,
+ * with 42 pictures on 51 entries: 11.3 seconds a test on the phone, where the one test it skips on a
+ * screen is counted as a test. Its tests walk the lists and open every entry with a picture, so it is
+ * timed anew when the list is much longer.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
+  'ai.spec.ts': 7.1,
   'cards.spec.ts': 9,
   'count.spec.ts': 0.6,
   'everdell.spec.ts': 1.4,

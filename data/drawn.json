@@ -145,9 +145,9 @@
       "public/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2": "18b2a1a39a2fa298b0ba5390aca68462669826c90925656f1c1f6796e0e1bbaf"
     },
     "name": "Eversearch",
-    "sentence": "The background and the ornaments are AI-made for this site. None of them is the game's art.",
-    "page": "b6b429da0b14b4eb120de1b5f821ded1bc7c6637c16fc4ecbe33015845fd7923",
-    "bytes": 62647,
-    "sha256": "a6c571cd33bd118e16e07fc7be05f90bfaa163ed8978a18478ffa482a448d99e"
+    "sentence": "The background, the ornaments and the pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's art.",
+    "page": "8fb12475df7f73307cb44423960889eac918eeeebb9ef82965a0fb99598e7693",
+    "bytes": 71163,
+    "sha256": "174231ea3f7a9159aeb08ecca7cc770dc9ba5cf40896a59839e2eeed1356418b"
   }
 }

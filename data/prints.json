@@ -1,0 +1,8 @@
+{
+  "note": "What an entry of Everdell Duo or Everdell Emerland shows when it carries the name of one of the 48 critters and constructions of Everdell's base game. Such an entry never shows a picture that a model made. It shows its own printed art where `own` has a line for it, else the art of the base game's card where `checks` has a line for it, else words on a sheet (src/game/shows.ts). `same` names an entry that is a card of the base game in another spelling: it is held as the others are. `own`: the entry, and the file of public/art/ that is the art of its own printed card; that file has its entry in data/sources.json on a ground, as the art of the 48 has (docs/KIT.md, \"show a picture that has neither a licence nor a permission\"), with the address it was taken from. `checks`: the entry, the card of the base game whose art it shows, and that someone held the two printed cards against each other and found the same picture: which two cards were held (`held`), by whom (`by`), on which day (`day`, as YYYY-MM-DD), and from what (`from`: the printed cards themselves, or the pages of a source the site may use). A rulebook, a shop and a card database are no source for either list. Both lists are empty: no printed card of Duo or Emerland was read for this site.",
+  "same": [
+    { "entry": "duo:clocktower", "base": "base:clock-tower" }
+  ],
+  "own": [],
+  "checks": []
+}

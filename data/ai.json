@@ -1,0 +1,1939 @@
+{
+  "note": "The pictures that an AI model made for this site, for entries beyond Everdell's base game: for each picture the entries that show it, its files in public/ai/ with their size, bytes and SHA-256, and how it was made. Written by src/game/take-ai.mjs (npm run ai:take), which reads a list of pictures, checks each against its record and writes the files, this list, their entries in data/sources.json and src/game/ai-list.ts. Do not edit. A picture is 1024 by 1024 px as the model gave it; that file is not kept here, and `record` has its SHA-256, its size and its bytes with the model, the weights and their licence, the prompt, the seed, the steps and the day. No picture is changed: what is shown of one is `cut`, the columns that the open part of a printed card's frame would show (`cuts`: from which column, how many; every row), scaled to the heights of `heights` and written as WebP at `quality`, with no metadata (`encoder`: the tool that did the three steps). None of them is the game's art: no printed card was read for them. They are shown on the ruling of the site's owner and are not offered for reuse.",
+  "model": "Qwen/Qwen-Image-2512",
+  "licence": "Apache-2.0",
+  "side": 1024,
+  "cuts": {
+    "construction": {
+      "left": 41,
+      "width": 942
+    },
+    "critter": {
+      "left": 32,
+      "width": 959
+    }
+  },
+  "heights": [
+    223,
+    319,
+    584
+  ],
+  "quality": 82,
+  "budget": {
+    "file": 92000,
+    "picture": 150000,
+    "all": 4500000
+  },
+  "counts": {
+    "pictures": 42,
+    "entries": 51,
+    "files": 126
+  },
+  "bytes": {
+    "223": 493234,
+    "319": 908236,
+    "584": 2439886,
+    "all": 3841356
+  },
+  "pictures": {
+    "academy": {
+      "name": "Academy",
+      "entries": [
+        "emerland:academy"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "academy-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9120,
+          "sha256": "8a729f5f273d3e5348e5972f2ce1eb434f626ff6f4ee3038fb1b8883af8bc0b2"
+        },
+        "academy-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 16494,
+          "sha256": "f3e73e646c91303d2a0644fb4748403cf0da695cda9556ae260e26fd2b5f7afa"
+        },
+        "academy-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 45124,
+          "sha256": "2fc11a5115c705612ed18106cb6536b3e1e613b0597ba4d234c5e7cd67a56b5b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "An academy of pale stone with a porch of columns and a small dome, wide steps and two clipped trees beside the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1652333474,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "06b2cce257db314a10097f433dfc4cb20626c1ead424629cbaf675c2268786a6",
+        "bytes": 1477013,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "air-balloon": {
+      "name": "Air Balloon",
+      "entries": [
+        "newleaf:air-balloon",
+        "duo:air-balloon"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "air-balloon-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9074,
+          "sha256": "f0003d9173376dc0fd90ad5700d141e690c1ea174f3ae063a6ec11d884a7b4a5"
+        },
+        "air-balloon-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 16646,
+          "sha256": "eccd94c4e3433740079dcfca648a5fa320bb1376b679a5e42aae42e681404f71"
+        },
+        "air-balloon-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 44980,
+          "sha256": "399ad5e7b1cff78fbf4ef85bc3388d4a3decbe6e72995e2c548a7e27f0cf17bd"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A hot-air balloon of red and cream stripes, a wicker basket hanging from it by ropes, floating over treetops. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1501013834,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "c3f6749d8d4fe1d59bf69ff79bd5230504c811be0c60455a7f97f5e67e59efab",
+        "bytes": 1525915,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "autumn-farm-i": {
+      "name": "Autumn Farm I",
+      "entries": [
+        "through-every-season:autumn-farm-i"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "autumn-farm-i-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13232,
+          "sha256": "ce56342f7e831eddbedc305d2a34d68da27cf44fc5a08740210dc4f0c10fbfe3"
+        },
+        "autumn-farm-i-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 25146,
+          "sha256": "54729beb9dd8783198b4437151a6cdcb64a71c6b5bfe89395c52df02849a56d3"
+        },
+        "autumn-farm-i-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 71944,
+          "sha256": "b13d2d08a568030c8070f7c1b9cd9ee02c1c2c7da2228cb712412ee0739709c8"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A farmhouse in autumn with a thatched roof, sheaves of grain standing in a mown field beside it, trees in red and gold leaf. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 907430713,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "de2a3b2a1b28b6122cc58e5b437b13dd4d3916cb56c6529de207819acb0aa8af",
+        "bytes": 1724538,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "bank": {
+      "name": "Bank",
+      "entries": [
+        "newleaf:bank",
+        "duo:bank"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "bank-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10714,
+          "sha256": "ba367b1b707953235df4f9947a9ed9eb7703c64c852c555ba39e12ac36e6ae4b"
+        },
+        "bank-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 19916,
+          "sha256": "c7b21e614eee574d5f03a29ea837e56c26939a736e0b0565c2ea886be8ffb78c"
+        },
+        "bank-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54784,
+          "sha256": "4a06e6fa82485526217c8ce854c6d68b98cf0d0b60a0e249e81c2c268cb2c43a"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small stone bank building with two columns, a plain front and a heavy door bound with iron, a round window above the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1108117314,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "9972f761eca838187d643c0eec65e258160eaa44a3a518c7eb66fcaab4483fa2",
+        "bytes": 1559857,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "barn": {
+      "name": "Barn",
+      "entries": [
+        "duo:barn"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "barn-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9628,
+          "sha256": "df1a1f6bc6c04d7c7cf89ea09c1a27f70825d0d9fe64a2e788166da946f65a9d"
+        },
+        "barn-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 17916,
+          "sha256": "17c2c73ebec994b4b40639af92fc6cc1cc1776a297a6d6a7cf581988605c6f16"
+        },
+        "barn-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 49646,
+          "sha256": "87bb29bac464495e236ecdd7507e465df2bfbd5b883a8e0b194d987d7a74a33b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A red wooden barn with a wide double door and a hay loft, baskets of berries by the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 916199686,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "d712488088c0239b2c48a6b271edf64d312f099d94fd9ca896da00b7ee62463b",
+        "bytes": 1512247,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "base-camp": {
+      "name": "Base Camp",
+      "entries": [
+        "emerland:base-camp"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "base-camp-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11778,
+          "sha256": "01285d57c5f3807457e76c4b9a96b0393c566444ed4b7078983055ad49dbb714"
+        },
+        "base-camp-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 21354,
+          "sha256": "69a227e263289acbe780386af417e93a1e2654354f42f431c643991eaf7dad52"
+        },
+        "base-camp-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 55722,
+          "sha256": "189e73a722ee1d3668abc3e80908866590fb2da20a11cdca4b94bb2a710f56f3"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A base camp of three canvas tents around a small fire in a forest clearing, a stack of plain crates and a lantern on a pole. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 2044840755,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "5b481892861abc9f148c0e97eb0b1922b5ee8053a32e50a6f3d957f1412b196e",
+        "bytes": 1545438,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "bridge": {
+      "name": "Bridge",
+      "entries": [
+        "pearlbrook:bridge",
+        "duo:bridge"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "bridge-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12612,
+          "sha256": "feb35210a9db96d57e88752a39b53af1145c5a4eb7d206e6a20acec051b46ff2"
+        },
+        "bridge-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 23932,
+          "sha256": "c7b289a865f3dc6a529fcaafba91ef0b1fbf3715ddcf216b43bcb04996ea3939"
+        },
+        "bridge-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 65400,
+          "sha256": "68b6234de8e202a495d450482dc62d42061954e366db996fcddfaa5076114226"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A humpbacked stone bridge over a stream, reeds on both banks and a willow beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1410258387,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "04608d4efdf30bfbb81b75417b854a01ec291e59a7bc7bc5d986d59ce349df49",
+        "bytes": 1659078,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "canopy-highway": {
+      "name": "Canopy Highway",
+      "entries": [
+        "emerland:canopy-highway"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "canopy-highway-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13380,
+          "sha256": "0d5390e94a75befe78162254b359c547703c675ca9e9390e31fc9bee8fbd697f"
+        },
+        "canopy-highway-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 24378,
+          "sha256": "9d3b72de384e64c0bfdf8b8bc43e195aa342493c610792aec9fe87983016dfcb"
+        },
+        "canopy-highway-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 64082,
+          "sha256": "e998f98df22f5a6e31a15ede39c4be437dbbae075a0352d0502dea9723c4bad6"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A highway of wooden walkways with rope rails in the canopy, running from one great tree to the next high above the ground, small platforms around the trunks. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1023427838,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "3db4e61c03f467a22060b5a43d4dd3c40f9ccb399ede81bdde2332d324206965",
+        "bytes": 1604182,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "canopy-stadium": {
+      "name": "Canopy Stadium",
+      "entries": [
+        "emerland:canopy-stadium"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "canopy-stadium-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11656,
+          "sha256": "b90e0ca633c9ade7aa314c5cc702eade5e1607a9b6bb69d84b11eaf16ec3174f"
+        },
+        "canopy-stadium-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 21476,
+          "sha256": "636a3aa303123e288a36c23690602302c4a737a55215c3896121d8ac8b7b8563"
+        },
+        "canopy-stadium-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 55716,
+          "sha256": "cda257b80ee20327bb12182750413a58b0c7942d11584fdb2945163e1647b316"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A round wooden stadium built on a platform high in the canopy of giant trees, tiers of benches around a small round field. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 979012156,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "795cb67683b6b7780b5f74f90eb4770dddd5a964fad86fcc464ddfbdcf1331b9",
+        "bytes": 1539864,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "carnival": {
+      "name": "Carnival",
+      "entries": [
+        "extra-extra:carnival",
+        "duo:carnival"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "carnival-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11160,
+          "sha256": "7419a5d76f143acaafbfa8f9e2563ebd94ba5388847f521141c553e9d28c9642"
+        },
+        "carnival-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20602,
+          "sha256": "a062fb620eac9846c6aadb541826bcdf300346d3455b5e248d55be89f6ecf7b1"
+        },
+        "carnival-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54092,
+          "sha256": "ce8e87409e0764dc0678518c2045a31a0c2470c5e94a1c1d51c037a97739beaa"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A carnival with a merry-go-round under a striped canopy, stalls with striped awnings on each side, strings of lanterns hanging from poles. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 65906044,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "9b0c8af48773aa8000d64a3563d4895c57accaa3456fa4eaa638b590d05c3ad5",
+        "bytes": 1445921,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "corrin-evertails-field": {
+      "name": "Corrin Evertail's Field",
+      "entries": [
+        "corrin-evertail:corrin-evertails-field"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "corrin-evertails-field-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 15438,
+          "sha256": "8f9d6b550defb33b2ab19e50c3b8da9994d941cabc7e98cbb6ef3a2e5bf33061"
+        },
+        "corrin-evertails-field-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 29840,
+          "sha256": "f576f448347c323b5e00f637aed85592caa7bc198d14633882eb54ea7f126a4d"
+        },
+        "corrin-evertails-field-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 83374,
+          "sha256": "204b6dfd4d5a0371dadfe25c6f4b97ea2702f162a5d215c78f1984152de03d3c"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A field of ripe golden corn behind a low hedge and a wooden gate, berry bushes along one side. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 267255979,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "58e65384ecc61956c3c240ba30d4ca05c525c90df37d8fa5407929c6df99dcfd",
+        "bytes": 1813633,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "corrin-evertails-path": {
+      "name": "Corrin Evertail's Path",
+      "entries": [
+        "corrin-evertail:corrin-evertails-path"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "corrin-evertails-path-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 15602,
+          "sha256": "315b8acaf83098178f411567c9c0f15accf96af53141ef53781f25f891bcd766"
+        },
+        "corrin-evertails-path-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 29498,
+          "sha256": "f99b9375e79c6f558ad7265ed482ceb9c704440d389d80eafd77cbc796e85076"
+        },
+        "corrin-evertails-path-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 80942,
+          "sha256": "9a76167500311c5846f2525d379a3d43c7fae8a2a13f0eb2fb270a17803609dc"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A narrow earth path through old woods, winding out of sight between mossy trunks, ferns on both sides. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1941401161,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "ce205df60f4d87c6907992097229d5e9f4250886ef0314caed8758dbe9a069ba",
+        "bytes": 1826796,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "darkdeep-prison": {
+      "name": "Darkdeep Prison",
+      "entries": [
+        "legends:darkdeep-prison"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "darkdeep-prison-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10646,
+          "sha256": "16a3671da0bf384fb3e571085ee5bc2025454c251ac275a5eccb82090db4685f"
+        },
+        "darkdeep-prison-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 19442,
+          "sha256": "6348bc2a0523fe1e28658e703964fe2974b6c4dccb2836275a51c25f8b0ac30a"
+        },
+        "darkdeep-prison-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 52126,
+          "sha256": "47c3e3e1d4eb209aa7039d9b71837dc8b76e3714a796208a040fec234857836d"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A dark prison of rough stone at the bottom of a deep pit, one small barred window and an iron door, a single lantern on the wall. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 2019605134,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "14a48aa8bfa81b92832fc5caa52bcd5ecf028e4de69b476829ab446e955cd8a0",
+        "bytes": 1485744,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "everflame-tomb": {
+      "name": "Everflame Tomb",
+      "entries": [
+        "legends:everflame-tomb"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "everflame-tomb-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 8486,
+          "sha256": "8f1fc4aed24d32a9439cf5a7f09f35ae91969fc23d8481847a008e42e41bbdba"
+        },
+        "everflame-tomb-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 15284,
+          "sha256": "38664114365277bd2252df3034d1bea20a37eee954bf06c1bfa558cd2492c272"
+        },
+        "everflame-tomb-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 42340,
+          "sha256": "2fafafda9874bfc3c7c31b73cdb06e29c9807805321c4e5ec77a638fd723143d"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A stone tomb with a domed roof and a plain bronze door, a flame burning in a wide bowl on a pillar beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1485676013,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "978854154d6d8c39be9b52444b5ff18525a858cfd6ff1d8d5fb0a31e77ed947f",
+        "bytes": 1435547,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "ferry": {
+      "name": "Ferry",
+      "entries": [
+        "pearlbrook:ferry",
+        "duo:ferry"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "ferry-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9942,
+          "sha256": "6bfcfcd5061f2ca7f9d651d9cbe7c150bacb6d2cf3b266cf0ce967a943d2c1bc"
+        },
+        "ferry-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 18618,
+          "sha256": "125fe9ee1c100d6dd34174675a409f78b060616cfb729a5ed1b7e05952c40867"
+        },
+        "ferry-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 51346,
+          "sha256": "b274fce9bde33f5075ac769b06d23ade5f84fab69a634a268e6166316e6702d3"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A flat wooden ferry boat crossing a wide river along a rope stretched from bank to bank, a small landing stage on the near bank. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 238020300,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "4b74e1129c9af3b26dc9d55f9faaf4c25974dc655306995d8168ad877de76811",
+        "bytes": 1534932,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "fountain": {
+      "name": "Fountain",
+      "entries": [
+        "emerland:fountain"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "fountain-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11448,
+          "sha256": "c202f3332d6d1a52c9027a130faf18f4bc8580c5ac604efb3f96ee2f49f93112"
+        },
+        "fountain-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20526,
+          "sha256": "5ffc8e24e37a0636d278e9ec41a24b004b9776bba26acd4b30fac381f4e762f4"
+        },
+        "fountain-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54616,
+          "sha256": "dd98e2a904219c11ec51836cd9f890ecf9939f1a147cbb21081920f63b92de80"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A round stone fountain in a paved square, water rising from a carved bowl on a short pillar and falling into a wide basin. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1424584889,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "575e5a67e70c6059b602a19d607730b85e2ee79a92cc76def9b870cb94019f5f",
+        "bytes": 1589980,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "freight-car": {
+      "name": "Freight Car",
+      "entries": [
+        "newleaf:freight-car"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "freight-car-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12434,
+          "sha256": "958e674046df003a57f5e3faadfa2e0211a42c2ac056e6f5766d669ccb0b2dc0"
+        },
+        "freight-car-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 23142,
+          "sha256": "19845eb7ee5040e404dae11cff6e555c11494c2d4dafd72179ee093eb3b5e0b4"
+        },
+        "freight-car-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 61670,
+          "sha256": "d16431096da1f0d1349a68d23b6dad2fa416974f076399277fab9f25fd603c57"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A wooden railway goods wagon on a track, loaded with plain sacks and bundles of twigs. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 2055838283,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "f724ed45c305c32af92b7fc9a5b7c5e8629ecccdd4db2586aee7a80a82dfabbf",
+        "bytes": 1598237,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "fruit-market": {
+      "name": "Fruit Market",
+      "entries": [
+        "emerland:fruit-market"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "fruit-market-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10584,
+          "sha256": "ee990b045f0018f3618ecb791520e0fd91aa1986251438d5ec96d8403430cc50"
+        },
+        "fruit-market-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 18572,
+          "sha256": "e71125da2d2eabc3e7849f168dca1d8c0bf72681d4762be12b821fdfe43b9cad"
+        },
+        "fruit-market-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 47422,
+          "sha256": "075898468b8c55c3b290ff8c76a2dc1794a2974a1d0f24526ab9fdcc7bd91aa7"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A fruit market stall of plain wood under a green awning, sloping trays of figs, oranges and melons, a pair of brass scales on the counter. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1520837330,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "c31386587a598673267eae004455519d63678834998b43fbff23f2065c0a9533",
+        "bytes": 1393983,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "gazette": {
+      "name": "Gazette",
+      "entries": [
+        "extra-extra:gazette",
+        "duo:gazette"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "gazette-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 7836,
+          "sha256": "31ca47675e6151d2588d15d201fbb09a8b9700d29640d86d393dd7e5f0f40727"
+        },
+        "gazette-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 14042,
+          "sha256": "217649bf902a54e5273e67f5855e84b142b597c015f95f1c77a71da41f6482ce"
+        },
+        "gazette-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 36272,
+          "sha256": "726c7b64487c06d88dc3199b0d91ec9d5e3ccbcff43844fe898acd0430a8b360"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A wooden printing press with a big iron screw, a neat stack of blank sheets of paper beside it, in a small workshop. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1347866211,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "d5b4d48da2356419e3a3a8863783aa7b63213d72b2ad520f6702cc46be253641",
+        "bytes": 1357334,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "hidden-spring": {
+      "name": "Hidden Spring",
+      "entries": [
+        "duo:hidden-spring"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "hidden-spring-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 15954,
+          "sha256": "2c6d485e5660ce66636e2db12c787fd50f669f4eb4e4f96610cd6ae904aa25fa"
+        },
+        "hidden-spring-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 29134,
+          "sha256": "c1bed220b8d7c2f2dd32951af49ac7e98bfe92400b097f38578b67ae194e71a1"
+        },
+        "hidden-spring-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 76542,
+          "sha256": "fd6d5f6c49863c3b068b6e1e17d545d4aede028e9be93337d2214982d46d061c"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small spring of clear water running from a cleft in a mossy rock, hidden among ferns and trailing ivy in a hollow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1184909183,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "3d211a283e12be03bc2b6995d0df68702f4b0133516377865caeb508b337d98d",
+        "bytes": 1774651,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "king-norths-treasury": {
+      "name": "King North's Treasury",
+      "entries": [
+        "legends:king-norths-treasury"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "king-norths-treasury-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13222,
+          "sha256": "ec22b1f2f5572d46dbefade85f29f7e2fcd474f181314dd940dfebc01dc636c1"
+        },
+        "king-norths-treasury-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 23710,
+          "sha256": "12fc38037b7de46d9af2971630ac41df43b107688e4a6583ee1efb99760ae74d"
+        },
+        "king-norths-treasury-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 62932,
+          "sha256": "d8b7da26e619f7c55837e6c6062ed927b8deea94ae63961f598ec88f1e2ea1b4"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A treasury in a stone vault with a heavy iron door standing open, a chest of gold with its lid raised, plain gold coins heaped around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1759870162,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "7df26cbf0c9104e2d5b358734cc16b66e4da095770c32c23346c2a360ec23a07",
+        "bytes": 1569045,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "locomotive": {
+      "name": "Locomotive",
+      "entries": [
+        "newleaf:locomotive",
+        "duo:locomotive"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "locomotive-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12170,
+          "sha256": "d630c4eaad866b2524a544508b6fe2cb146b27f957c5041d633de470b5f48c1b"
+        },
+        "locomotive-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 21874,
+          "sha256": "30a3de309067a2a104b0fff8cba66d2fc52debf151a15e3ecc8295a9bd119086"
+        },
+        "locomotive-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 56338,
+          "sha256": "86cf748b86f0c0e48a75fd6480b116c72153ab4462a923aacf0db7d3b5f8e27b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small green steam locomotive with a plain round boiler, a brass dome and a funnel puffing white smoke, on a track through a meadow. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1240837163,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "eb27343d27c6c16793092160ca356f4be2d8f7dcdec16aefb6a2c85e6a57e6fc",
+        "bytes": 1568707,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "novelty-shop": {
+      "name": "Novelty Shop",
+      "entries": [
+        "emerland:novelty-shop"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "novelty-shop-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10440,
+          "sha256": "40f1efce5ffb9c0075371fff9b3a51201ea9d0449bbb9b539e1bc46d0e992456"
+        },
+        "novelty-shop-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 19454,
+          "sha256": "de77a77904dc5d264612e403b6563192e4b4ebe94a880b14833df20843e21b43"
+        },
+        "novelty-shop-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 53972,
+          "sha256": "14c77bb3be42bd6e698a7daa6a72656ba2174558384648ebca7cf9e432a96aa8"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small crooked novelty shop with a plain front, a round window full of spinning tops, kites and coloured lanterns, a striped door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1094140609,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "94d167f497ef7958368f0bf50e09aa035f62268d7ce7d36cf3c6aef3b2b0a4a3",
+        "bytes": 1518778,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "oleanders-opera-house": {
+      "name": "Oleander's Opera House",
+      "entries": [
+        "legends:oleanders-opera-house"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "oleanders-opera-house-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9354,
+          "sha256": "e73f41517c3f46a4a2c9848ce491383bd0d54397f50438ebae786508bd989679"
+        },
+        "oleanders-opera-house-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 17304,
+          "sha256": "46211344c82c59272f6f3acf9bc8f2edd6a4c5fcfc1517ffc7b3d84aa1846806"
+        },
+        "oleanders-opera-house-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 45742,
+          "sha256": "b12c57ad917117acebd7e3f9ecf532d35daf61df54b2e8d12eb282d339ba557f"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "An opera house with a plain curved front of columns and a wide stair, lit windows and two big lamps at the door. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1021475769,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "a354b5d021b81042f10465184a19e9a44ffb99c5561fa0bb50bab3bc4350d7f6",
+        "bytes": 1400518,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "pirate-ship": {
+      "name": "Pirate Ship",
+      "entries": [
+        "pearlbrook:pirate-ship",
+        "duo:pirate-ship"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "pirate-ship-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9740,
+          "sha256": "5f1424b1f3300d3a301999199827d1e62ba9b3f1e0390bbbdf28ea6bff92da3a"
+        },
+        "pirate-ship-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 17794,
+          "sha256": "216ed0aeb3fa56abc0df522802f063ef87a498e8c401150c401d08010472e02a"
+        },
+        "pirate-ship-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 49794,
+          "sha256": "cdbe08a9dfd544cf179ece46a124bc4f5a607426ab6fd57e0520b8db35dc0ebc"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A pirate ship under full sail, seen from a distance on a rough sea, with two masts, patched sails and a plain black flag. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 107831898,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "2cc91a7e2751073adcdf73f610a998cb063174e72f743a084fa5647260789cc9",
+        "bytes": 1576256,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "road": {
+      "name": "Road",
+      "entries": [
+        "duo:road"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "road-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12898,
+          "sha256": "93a29aabc2da4cfc44ff344b067f18bd7b0d2b83d1d6fa7df66d35527b5e86db"
+        },
+        "road-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 25312,
+          "sha256": "7d39c148779d6a95cdc711f6bf88103b9a12a34f99110fb73914c8cd5711f340"
+        },
+        "road-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 72762,
+          "sha256": "a9169ef4910dbe6619a24408ee64e17b5f9101de975cf85c190c29f32ef4b1ec"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A narrow dirt road with two wheel ruts, winding between hedges and wild flowers, a wooden gate at a bend. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 5358070,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "90b0e42718c5d9b947e4c7a36baa8d141855086f99f5aba24a6722465e8371bc",
+        "bytes": 1777465,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "sacred-site": {
+      "name": "Sacred Site",
+      "entries": [
+        "emerland:sacred-site"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "sacred-site-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11454,
+          "sha256": "f3810ebe12e45dcc3d63dd94ff51a40adf6a63a75f36669b231720e806f70ad7"
+        },
+        "sacred-site-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20356,
+          "sha256": "cdaa09db0f9565bc7df685d78b92820cff7446c1c7a567aa1cd8b208002fa888"
+        },
+        "sacred-site-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 51738,
+          "sha256": "5d81466b7be22a505fa85578e1b0a71eca6fc0c7827676739fe01f9afba7a181"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A sacred ring of seven standing stones in a forest glade, the site lit by a shaft of sunlight, flowers laid on a flat stone in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 650454773,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "d5b4fbc8ce63ab0b43a7f7f4d468d8a9dfe1ebbf1c26319b407a0286c7fe2da8",
+        "bytes": 1518149,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "sanctuary": {
+      "name": "Sanctuary",
+      "entries": [
+        "emerland:sanctuary"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "sanctuary-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 14250,
+          "sha256": "ddb409b2b7929ff1622ff534710c801d0dda60dc98fc779fd7ee38380a336926"
+        },
+        "sanctuary-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 25952,
+          "sha256": "218b1c22175934d74062f19cdb92bbd2f2b6532033389784bcc5a409bf452ed8"
+        },
+        "sanctuary-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 67538,
+          "sha256": "88feb20f311462a9f1e1f993200550120aea03652ce00bf93cc21fdff8f84d0b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A sanctuary in a quiet walled garden, a small round stone hall with a domed roof and an open arched door, a still pond beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 786244343,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "3ff549889322d86c1bd2aef30747db4aabb828b12384c831d63542bce36f1308",
+        "bytes": 1682608,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "silver-scale-spring": {
+      "name": "Silver Scale Spring",
+      "entries": [
+        "legends:silver-scale-spring"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "silver-scale-spring-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13224,
+          "sha256": "b1cbeec0924a640506e8a99bb93bf69288efb68754e9e38b955611abea10e83f"
+        },
+        "silver-scale-spring-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 24480,
+          "sha256": "e7962fd570d9e69bbad20d9ea26c711bc570890d2b4c6439083bc0f445a034a8"
+        },
+        "silver-scale-spring-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 65340,
+          "sha256": "e279e090e91464bb7f709de2206d7a1b4eca0fdd1fcdbcbd14eb01af1fc16a3c"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A spring of clear water welling up among mossy rocks into a round pool, two silver fish swimming side by side in the pool. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1423533386,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "3c767e16e81ff50219daa2375e29e7f73f6335a46e6ca04e9357766da6859b0a",
+        "bytes": 1699391,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "sky-bridge": {
+      "name": "Sky Bridge",
+      "entries": [
+        "duo:sky-bridge"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "sky-bridge-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 14882,
+          "sha256": "9f12e755008173eafad4b9a313af06958279215a2ad7fb4bf7f793416241c8f5"
+        },
+        "sky-bridge-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 27302,
+          "sha256": "b7611d56082b3abeed2accb4a2d2f2033223b52f41473dd6c626bd978109d576"
+        },
+        "sky-bridge-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 70036,
+          "sha256": "53a87bf7814a077eca3b0eeb59c51b98ce50b502910e9947c62ae0de09711769"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A covered wooden bridge between two platforms in the crowns of two great trees, high above the forest floor, open sky behind it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 101078414,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "7adda72ef84ca5752931fd5ce158d62e43d44a4f3f42284efa91bca618a852e9",
+        "bytes": 1663719,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "spring-farm-i": {
+      "name": "Spring Farm I",
+      "entries": [
+        "through-every-season:spring-farm-i"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "spring-farm-i-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12812,
+          "sha256": "4081e1323a1848c92735156718b9e005833ba82830aad9400c776d011bd74ba2"
+        },
+        "spring-farm-i-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 24906,
+          "sha256": "4ec4689c5f5e1f3d7819dd72bd00076e3d31098f3ed0ba28edc03f356aa4a3e1"
+        },
+        "spring-farm-i-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 70012,
+          "sha256": "cfa5a2116fb37e2c90f470e3f1d7553a2d406d1774dd3eece021613343caca5b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A farmhouse in spring, blossom on the fruit trees around it, a freshly ploughed field and a wooden plough at its edge. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1159662036,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "8d922c9d149b81c75b2a5b3abf2d25706e34f69d6bc9391ed6c13efdde247179",
+        "bytes": 1711083,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "statue": {
+      "name": "Statue",
+      "entries": [
+        "emerland:statue"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "statue-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 14278,
+          "sha256": "1f2926fc0972f255998efcec3e9e0349701089ecb253f1ca20573d8115cd9228"
+        },
+        "statue-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 25720,
+          "sha256": "d31e10fd18b9b0663b85f584d5bf509c186372d44089ce52d3c5c3e43382be8e"
+        },
+        "statue-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 66674,
+          "sha256": "aa066c003b83041d6ad3c74662f43228c387bdf544f75f338dd48a92b189b73b"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A stone statue of a sitting hare on a plain square pedestal in a small paved square, moss on its base and flower beds around it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 523080665,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "050f2e5eea5e423ef319853958f491ea79bf065cce9765e4c9150631c72ff859",
+        "bytes": 1669138,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "steamboat": {
+      "name": "Steamboat",
+      "entries": [
+        "emerland:steamboat"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "steamboat-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 8310,
+          "sha256": "c41df392809178ee5040769e7fe2a394491c4a54b5a3232214ff26c7d98947c4"
+        },
+        "steamboat-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 15426,
+          "sha256": "11b9cff359570660f594d5cde5e1cf5c322776ef4638013755ee3e3a8de2b5db"
+        },
+        "steamboat-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 42052,
+          "sha256": "38a3e7af1c9b527f507b06ba93b773c397018884f7f2e00580606a03ff1a7487"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small white steamboat with a plain hull, a paddle wheel at its stern and one funnel trailing smoke, on a wide green river. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1052438766,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "869a094288d779b59bbb01b0ed40ccecbf313c856aab56a5724eb24316b81ccb",
+        "bytes": 1386242,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "strongroot-castle": {
+      "name": "Strongroot Castle",
+      "entries": [
+        "legends:strongroot-castle"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "strongroot-castle-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13648,
+          "sha256": "02ca1c672dc3780d6d5eb208bc8930733be230478fc7a490c5dcca23b9ff7a39"
+        },
+        "strongroot-castle-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 24732,
+          "sha256": "586cad17975ae4b87875e34e47e0784e9e0f498393ddbc2bd4b380995d38f085"
+        },
+        "strongroot-castle-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 64110,
+          "sha256": "f0862873cfeca74b7b213bf141c4bd21219e2d3d7c4102aaba7ce652a5fd2af2"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small stone castle among great tree roots, its two towers built against the trunk of a giant oak, seen from a distance. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 2141706110,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "e00a15135e45fca37d765dd4f4a5b7b0e08920bcf9f94fa5300674a3924c5d6e",
+        "bytes": 1703836,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "tea-house": {
+      "name": "Tea House",
+      "entries": [
+        "newleaf:tea-house",
+        "duo:tea-house"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "tea-house-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11446,
+          "sha256": "af8746bafa7b00ac7780a2a4d32edac0897738d0b715aa54af8747d641a28a56"
+        },
+        "tea-house-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20484,
+          "sha256": "748bec67d21a4e604eec8244b4ae991dda8a8e116c1a346c77fbbcacc7d7e23b"
+        },
+        "tea-house-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 57034,
+          "sha256": "6c05c70fa54db2d41c30330635707d65204ac8e0d9ac76ffb45116b61e94517e"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A small round tea house with a pointed roof and open sides, a low table inside set with a teapot and cups, a garden path leading to it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1779732751,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "2261234633a30d589a5784bf2c9ee87fac8950607122295e6cf737b977efbb82",
+        "bytes": 1629979,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "tomb": {
+      "name": "Tomb",
+      "entries": [
+        "emerland:tomb"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "tomb-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 13630,
+          "sha256": "f9a4cb8838e713fd3c1f4e130b49327d76322f665509792c47228ae8a775b245"
+        },
+        "tomb-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 24400,
+          "sha256": "824947f6fb990e36ca44e3d337e4bb7a71629558d3419742bea762e41040f449"
+        },
+        "tomb-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 66294,
+          "sha256": "c9f3dcf31db529db26e5427e6473a856d9b9ab54e974943db28463b52e0c812c"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A tomb cut into a rock face, a doorway between two carved pillars, closed by a plain round stone, ferns and fallen leaves on its steps. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 453993923,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "b55a54f7a571711f6fcd926ae2a7daecfbff73f7b11b66b2ca0a174936b8cd37",
+        "bytes": 1659304,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "trade-gate": {
+      "name": "Trade Gate",
+      "entries": [
+        "emerland:trade-gate"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "trade-gate-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10990,
+          "sha256": "6bf64b873885fa08de636186d834e1aed3f4cdb16c0aeca3a26880e4f69a2ea8"
+        },
+        "trade-gate-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20312,
+          "sha256": "1c57b978aea1db7387241840b7ce46d6d9bd7df54039c47b4544a921c8c72789"
+        },
+        "trade-gate-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54456,
+          "sha256": "1cf935c56e04f69b966e7a3d8452afd84e0ab883c683c837c4e4b1db1058b448"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A wide stone gateway in a town wall, its two wooden doors standing open, a loaded handcart of plain sacks and baskets standing under the arch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1495173291,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "d5790c1c55111015c535147ca4a2ff08e9e2b308bef7e5894e983bb89101e676",
+        "bytes": 1552086,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "travel-center": {
+      "name": "Travel Center",
+      "entries": [
+        "emerland:travel-center"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "travel-center-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10736,
+          "sha256": "79cb5b7c1a8410a33be7968a491827a30a2522c39ef4dc05bdde5cda63904b5c"
+        },
+        "travel-center-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20084,
+          "sha256": "fef36b8502d4d77c2c0dcb7f31e95664c982e85e1353ef081e3ed1b167948b89"
+        },
+        "travel-center-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54938,
+          "sha256": "f7dd6f515ec23c9f7b38acc18dacaf8022e8c65eedc1d2df515111975e93bfa1"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A round timber hall at a crossroads, a center of travel, with a covered wagon and a row of trunks and bags under its wide porch. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 172321212,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "4fc364977ecede83e1b007f32a73e3f6eb02b9797e3dbd2b7c8a767183e781f0",
+        "bytes": 1580831,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "tunnel-network": {
+      "name": "Tunnel Network",
+      "entries": [
+        "emerland:tunnel-network"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "tunnel-network-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 9870,
+          "sha256": "5b219d6ee7f8b513347899ff3e953768dd370d013c0b0fb70d4ea128107de101"
+        },
+        "tunnel-network-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 18104,
+          "sha256": "33ef2fce2af2dec8b8af5383c261439974bf0c06507bd783d3782f888e8c8c65"
+        },
+        "tunnel-network-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 48146,
+          "sha256": "87a844668b5a75b92e912bf2c4662976b8949be78dfb596ac75c7cdad50a8945"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A cutaway view of a hillside showing a network of round earth tunnels that join small lit chambers, roots running down between them. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 391632090,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "09c8fefb0c17a2c23a96e2d2e6e8dd90ce916a66429f48dd05200cfd1a614e1d",
+        "bytes": 1498942,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "wall": {
+      "name": "Wall",
+      "entries": [
+        "duo:wall"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "wall-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 12940,
+          "sha256": "1557ec8ae1caac4eb15fb4253465d5a178595cf452a96d186c72315d9302300c"
+        },
+        "wall-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 23990,
+          "sha256": "e0ff931b11f927aee1bf556046e1d1d3a1ed3b3b12cfdb91f3402a18cb7ac97f"
+        },
+        "wall-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 64572,
+          "sha256": "66466a2f8d2fc4dfc86dabeed706e9297449aab1f7fd5a59d47e1d8a04962e1f"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A high wall of grey stone blocks with battlements, seen from the front, ivy at its foot and an arched wooden gate in the middle. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 736784028,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "a990a2f9e75a36307b2fe8d1d8d09993424e0686d779f876e88cc989101951fe",
+        "bytes": 1618667,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "waypoint": {
+      "name": "Waypoint",
+      "entries": [
+        "emerland:waypoint"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "waypoint-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 10854,
+          "sha256": "28ca0cf4a64398dcd2737d7051479a76fd0752d2a01d1364c5c913875d442a85"
+        },
+        "waypoint-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20000,
+          "sha256": "ba9ce522a13554d11f1c2180d31cf6bc5e0842a6e1c2e96b38b83ca78d4ae48a"
+        },
+        "waypoint-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 52726,
+          "sha256": "dc63edb8bd0798abab6ebb4bdab5b00755e8084e835a2df5e7701c74df6965ab"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A waypoint at a fork of a mountain path, marked by a stone cairn with a lit lantern on top, a small roofed bench beside it. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 1200290017,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "6ff3d047eb29ae96ee66619721e415a10159bbc6b559a21957573801bb31b8ad",
+        "bytes": 1607536,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    },
+    "winter-farm-ii": {
+      "name": "Winter Farm II",
+      "entries": [
+        "through-every-season:winter-farm-ii"
+      ],
+      "cut": "construction",
+      "encoder": "ImageMagick 6.9.13-60, libwebp 1.2.4",
+      "files": {
+        "winter-farm-ii-205.webp": {
+          "width": 205,
+          "height": 223,
+          "bytes": 11362,
+          "sha256": "7860f1745d8ba67ed25af5d43caa19487b92d1d37ca45fdd8efbfc5b51cf4585"
+        },
+        "winter-farm-ii-293.webp": {
+          "width": 293,
+          "height": 319,
+          "bytes": 20582,
+          "sha256": "935cca10f573f47a868c8785337eca92a7721aee840bc168b12380d1b62d8581"
+        },
+        "winter-farm-ii-537.webp": {
+          "width": 537,
+          "height": 584,
+          "bytes": 54540,
+          "sha256": "06da8b3eb5e75e94c50d044508f0847d1f360d64de5aec85cbffeb23f19cd9ae"
+        }
+      },
+      "record": {
+        "model": "Qwen/Qwen-Image-2512",
+        "weights": "Qwen/Qwen-Image-2512",
+        "license": "apache-2.0",
+        "prompt": "A farmhouse in winter in snow, firewood stacked high under a lean-to against its wall, a chopping block with an axe in it, lit windows. The subject is seen whole in the middle of the picture, and the top quarter and the bottom quarter of the picture hold only background. The subject is small: it fills no more than the middle half of the picture's height. Simple, clear shapes. A gouache painting: opaque matte paint, broad visible brush strokes and simple rounded shapes in warm evening light, the painted background filling the picture to every edge in deep greens, warm ochre and brick red.",
+        "negative_prompt": "text, letters, numbers, signature, watermark, logo, frame, card, person, human, man, woman",
+        "seed": 2081055760,
+        "steps": 40,
+        "width": 1024,
+        "height": 1024,
+        "sha256": "1f4be30c466891c75e97c90476a56cbfea652f199980fcaa6810b334bc486ebe",
+        "bytes": 1564938,
+        "day": "2026-12-09",
+        "licence_name": "Apache-2.0",
+        "licence_read_at": "https://huggingface.co/Qwen/Qwen-Image-2512/raw/25468b98e3276ca6700de15c6628e51b7de54a26/README.md",
+        "licence_read_on": "2026-12-05"
+      }
+    }
+  }
+}

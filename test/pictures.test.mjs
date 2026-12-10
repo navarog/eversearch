@@ -16,7 +16,8 @@
 //   - the trees and the sprig stand on the page the kit's script draws and on no other: the site's
 //     part in the footer marks the page's body, and the style sheet names the two for a marked body;
 //   - the sentence about what a model made is one sentence in two places, the round button and the
-//     kit's notice;
+//     kit's notice, and names the pictures for cards while the site holds one (test/ai.test.mjs
+//     holds those pictures themselves, which `npm run ai:take` writes);
 //   - the colour marks stand out from their ground.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -28,7 +29,9 @@ import { test } from 'node:test';
 import { loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
 import { cardBody, creditsBody, homeBody } from '../src/kit/core/pages.ts';
 import { noticeCounts } from '../src/kit/core/sources.ts';
-import { AUTHOR, DAY, FOLDER, MODEL, ORNAMENTS, PREVIEW, RULING, STYLE_SHEET, isDrawn, made } from '../src/game/make-drawn.mjs';
+import { AI_ANY } from '../src/game/config.ts';
+import { AUTHOR, DAY, FOLDER, MODEL, ORNAMENTS, PREVIEW, RULING, SENTENCES, STYLE_SHEET, isDrawn, made } from '../src/game/make-drawn.mjs';
+import { isAi } from '../src/game/take-ai.mjs';
 import {
   AFTER_PRINT,
   CREDIT,
@@ -384,9 +387,12 @@ test('the drawings are the files drawn:make writes, each on the record as writte
   }
   assert.deepEqual(ornaments.map((entry) => entry.ornament), ORNAMENTS.map(({ selector }) => ({ styleSheet: STYLE_SHEET, selectors: [selector] })));
   assert.match(RULING.terms, /^Made for this site\. Shown here by the owner's ruling; not offered for reuse\.$/);
-  // No entry beside these, the signs (icons:make) and the frame of a card (frame:make; test/cards.test.mjs
-  // holds it) says that a model made it: a new one is written by a script of the site, with its record.
-  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset) && !isSign(asset) && !isFrame(asset)), []);
+  // No entry beside these, the signs (icons:make), the frame of a card (frame:make; test/cards.test.mjs
+  // holds it) and the pictures for cards beyond the base game (ai:take; test/ai.test.mjs holds each)
+  // says that a model made it: a new one is written by a script of the site, with its record.
+  assert.deepEqual(sources.filter((asset) => asset.madeByModel !== undefined && !isDrawn(asset) && !isSign(asset) && !isFrame(asset) && !isAi(asset)), []);
+  // And none of those pictures passes for a drawing, a sign or the frame: each kind has its own script and its own record.
+  assert.deepEqual(sources.filter((asset) => isAi(asset) && (isDrawn(asset) || isSign(asset) || isFrame(asset))), []);
 
   // The site's icon is the drawing made for the tab, a file of public/ that every page names.
   const tab = Object.values(lines).filter((drawing) => drawing.where === 'tab').map((drawing) => drawing.file);
@@ -396,13 +402,21 @@ test('the drawings are the files drawn:make writes, each on the record as writte
 
   // The page says so, in one sentence in two places: the round button (parts.tsx) and the kit's notice,
   // in the footer and at the end of every page written at build time (e2e/theme.spec.ts reads both).
-  assert.equal(game.texts.en['es.info.sentence'], 'The background and the ornaments are AI-made for this site. None of them is the game\'s art.');
+  // It is one of two, by what the site holds: with a picture that a model made for a card it names those
+  // pictures too, and without one it says nothing of them.
+  assert.equal(
+    game.texts.en['es.info.sentence'],
+    AI_ANY
+      ? "The background, the ornaments and the pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's art."
+      : "The background and the ornaments are AI-made for this site. None of them is the game's art.",
+  );
+  assert.equal(AI_ANY, sources.some(isAi), 'the sentence names the pictures for cards exactly while an entry of one is on the record');
   assert.equal(game.texts.en['footer.model'], game.texts.en['es.info.sentence'], 'the notice says the sentence of the button, word for word');
   const parts = text('src/game/parts.tsx');
   assert.equal((parts.match(/t\('es\.info\.sentence'\)/g) ?? []).length, 1, 'parts.tsx shows the sentence above the search box');
   assert.match(parts, /aboveSearch: Info,\n {2}footer: Foot,/);
   const counts = noticeCounts(sources);
-  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length + sources.filter(isSign).length + sources.filter(isFrame).length });
+  assert.deepEqual(counts, { permitted: 0, model: entries.length + ornaments.length + sources.filter(isSign).length + sources.filter(isFrame).length + sources.filter(isAi).length });
   const credits = creditsBody(game, sources);
   const written = [['the front page and 404.html', homeBody(game, counts.permitted, counts.model)], ['the credits', credits], ...loadCards().map((card) => [`the page of ${card.id}`, cardBody(game, card, counts.permitted, counts.model)])];
   const said = game.texts.en['footer.model'].replace(/'/g, '&#39;');
@@ -423,7 +437,8 @@ test('drawn:make writes what is in the repository, takes away a drawing it does 
   const sentinel = `${FOLDER}/icon.svg`;
   try {
     for (const folder of ['src/game', FOLDER, 'data', 'public/fonts']) mkdirSync(at(folder), { recursive: true });
-    for (const file of ['src/game/make-drawn.mjs', STYLE_SHEET, 'data/drawn.json', PREVIEW.file, PREVIEW.name.font, PREVIEW.sentence.font]) cpSync(path.join(root, file), at(file));
+    // The list of the pictures for cards goes with them: the sentence in the link preview is the one for a site with such pictures or without, by that list.
+    for (const file of ['src/game/make-drawn.mjs', STYLE_SHEET, 'data/drawn.json', 'data/ai.json', PREVIEW.file, PREVIEW.name.font, PREVIEW.sentence.font]) cpSync(path.join(root, file), at(file));
     const { files, entries, ornaments } = made(css);
     const others = sources.filter((asset) => !isDrawn(asset)).slice(0, 2);
     const stale = { file: `${FOLDER}/owl.svg`, kind: 'site', title: 'A drawing of another day', author: MODEL, source: 'original', credit: 'Gone.' };
@@ -506,6 +521,12 @@ test('the link preview is the picture its record describes: set from the drawing
   // The words in the picture: the name of the site, and the sentence of the round button and the footer.
   assert.equal(PREVIEW.name.text, game.site.name);
   assert.equal(PREVIEW.sentence.text, game.texts.en['es.info.sentence']);
+  // The script has both sentences written out, and takes the one config.ts takes: by the list of the pictures for cards.
+  assert.deepEqual(SENTENCES, {
+    plain: "The background and the ornaments are AI-made for this site. None of them is the game's art.",
+    cards: "The background, the ornaments and the pictures for cards beyond Everdell's base game are AI-made for this site. None of them is the game's art.",
+  });
+  assert.equal(PREVIEW.sentence.text, AI_ANY ? SENTENCES.cards : SENTENCES.plain);
   assert.deepEqual({ name: preview.name, sentence: preview.sentence }, { name: game.site.name, sentence: game.texts.en['es.info.sentence'] });
   const words = page.replace(/<style>[\s\S]*?<\/style>/, '').replace(/<title>[^<]*<\/title>/, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   assert.equal(words, `${game.site.name} ${game.texts.en['es.info.sentence']}`, 'the picture holds the name and the sentence, and no other word');

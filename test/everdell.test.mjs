@@ -9,7 +9,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
 import { hasFile, loadCards, loadGame, readJson, root } from '../scripts/lib/game.mjs';
-import { PRINTS_COPIES } from '../src/game/config.ts';
+import { AI_ON } from '../src/game/ai-list.ts';
+import { AI_ANY, AI_ON_CARDS, PRINTS_COPIES } from '../src/game/config.ts';
 import { fetchedDays, fetchedWhen } from '../src/game/fetched.ts';
 import { DOCUMENTS, LINK_NAMES, NAMES_TOKENS, OF_TOKENS, WITH_TOKENS } from '../src/game/generated.ts';
 import { translatorOf } from '../src/game/speak.ts';
@@ -303,7 +304,7 @@ test('with the data repository at hand: each number of cards in the deck goes by
   }
 });
 
-test('a card\'s picture is the art of its own printed card: only a critter or a construction of the base game has one', () => {
+test('a card\'s `picture` is the art of its own printed card: only a critter or a construction of the base game has the field, and no picture that a model made is ever in it', () => {
   // One field holds it, and the entries it is in are the ones drawn in the printed card's frame
   // (test/cards.test.mjs has the 48, test/art.test.mjs what the picture is and what is said under it).
   const pictures = Object.entries(game.fields).filter(([, def]) => def.kind === 'picture').map(([name]) => name);
@@ -312,6 +313,15 @@ test('a card\'s picture is the art of its own printed card: only a critter or a 
     if (card.picture === undefined) continue;
     assert.ok(card.game === 'everdell' && card.box === 'base' && ['critter', 'construction'].includes(card.kind), `${card.id} has a picture`);
   }
+  // A picture that a model made for an entry beyond the base game is no value of the data: it stands
+  // in a list of its own, which a script writes (data/ai.json; test/ai.test.mjs holds which entries
+  // show one). So the field names the printed card's art and nothing else, and its switch takes
+  // exactly that.
+  for (const card of cards) {
+    if (AI_ON[card.id] === undefined) continue;
+    assert.equal(card.picture, undefined, `${card.id} shows a picture a model made and has the field of the printed card's art`);
+  }
+  for (const card of cards) assert.ok(card.picture === undefined || !hasFile(`public/ai/${card.picture}`), `${card.id}: its picture is a file of public/ai/`);
 });
 
 test('every entry cites a document of the publisher, and a page that document has', () => {
@@ -585,16 +595,31 @@ test('the pictures the site ships are the symbols, what is on the record as made
   // A picture of the page is a symbol (public/icons/) or a drawing of the page, and a model made both:
   // each is on its record and said on the page (test/pictures.test.mjs holds both). Or it is the art
   // of a printed card (public/art/), which nobody licensed: each such file is on the record with the
-  // ground it is shown on (test/art.test.mjs). An entry of kind "art" that names a licence or a
-  // permission would be a picture that neither rule covers.
-  assert.deepEqual(sources.filter((asset) => asset.kind === 'art' && (asset.ground === undefined || asset.licence !== undefined || asset.permission !== undefined)).map((asset) => asset.file), []);
+  // ground it is shown on (test/art.test.mjs). Or it is a picture that a model made for an entry
+  // beyond the base game (public/ai/), on the record as a model's with the owner's ruling as its
+  // permission (test/ai.test.mjs). An entry of kind "art" is one of the two, by its folder: the art
+  // of a printed card with a licence, a permission or a model's name would be a picture that no rule
+  // covers, and so would a model's picture on a ground.
+  const made = (asset) => asset.file.startsWith('public/ai/');
+  const art = sources.filter((asset) => asset.kind === 'art');
+  assert.deepEqual(art.filter((asset) => !made(asset) && (asset.ground === undefined || asset.licence !== undefined || asset.permission !== undefined || asset.madeByModel !== undefined)).map((asset) => asset.file), []);
+  assert.deepEqual(art.filter((asset) => made(asset) && (asset.ground !== undefined || asset.licence !== undefined || asset.permission === undefined || asset.madeByModel === undefined)).map((asset) => asset.file), []);
   assert.deepEqual(sources.filter((asset) => asset.ground !== undefined && !asset.file.startsWith('public/art/')).map((asset) => asset.file), []);
-  // What public/ holds, by its entries: the cards' art, the drawings, the fonts, the symbols, the link preview.
+  assert.deepEqual(sources.filter((asset) => asset.file && made(asset) && asset.kind !== 'art').map((asset) => asset.file), []);
+  // What public/ holds, by its entries: the pictures a model made for cards, the cards' art, the drawings, the fonts, the symbols, the link preview.
   const places = [...new Set(sources.flatMap((asset) => (asset.file ? [asset.file.split('/').slice(0, 2).join('/')] : [])))].sort();
-  assert.deepEqual(places, [...(hasFile('public/art') ? ['public/art'] : []), 'public/drawn', 'public/fonts', 'public/icons', 'public/preview.jpg']);
+  assert.deepEqual(places, [...(hasFile('public/ai') ? ['public/ai'] : []), ...(hasFile('public/art') ? ['public/art'] : []), 'public/drawn', 'public/fonts', 'public/icons', 'public/preview.jpg']);
+  assert.equal(hasFile('public/ai'), AI_ANY, 'the folder is there while the list holds a picture, and not without one');
   assert.match(game.texts.en['credits.intro'], /The background and the ornaments are AI-made for this site and are not the game's art/);
-  // The note on what is missing says the same of the background.
-  assert.equal(game.texts.en['es.missing.drawn'], "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.");
+  // While the site holds pictures a model made for cards, the page's first sentences say where they stand, and that they are not the game's art.
+  assert.equal(/The pictures for cards beyond Everdell's base game stand there as well: an image model generated them for this site, and they are not the game's art\./.test(game.texts.en['credits.intro']), AI_ANY);
+  // The note on what is missing says the same of the background, and of the pictures on cards while cards show them.
+  assert.equal(
+    game.texts.en['es.missing.drawn'],
+    AI_ON_CARDS
+      ? "The background, the ornaments and the pictures on some cards beyond Everdell's base game are AI-made for this site and are not the game's art; the credits page names them."
+      : "The background and the ornaments are AI-made for this site and are not the game's art; the credits page names them.",
+  );
 });
 
 // What holds for the site as a public one (the notice on every page, how visits are counted, from

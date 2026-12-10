@@ -9,7 +9,8 @@
  * The others run where the site has more than one language, which today is the copy that
  * test/languages-copy.mjs builds, with its two made-up languages: the site's own parts beside the
  * kit's page in the language shown, their numbers and days, the language carried on by the site's own
- * links, the page from right to left, and the controls a second language brings on a first visit.
+ * links, the page from right to left, the words under a picture that a model made for a card, and the
+ * controls a second language brings on a first visit.
  * What the kit brings (the choice of languages, the line of a first visit, the note under a card and
  * its button for a correction) is tested for any site in e2e/languages.spec.ts, which runs in the
  * same copy.
@@ -18,6 +19,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Locator, Page } from '@playwright/test';
+import { AI_ON } from '../src/game/ai-list.ts';
+import { AI_ON_CARDS } from '../src/game/config.ts';
 import { costBoards } from '../src/game/frame/geometry.ts';
 import { RESOURCES } from '../src/game/frame/text.ts';
 import { languageDir, languageLocale } from '../src/kit/core/language.ts';
@@ -526,6 +529,54 @@ test.describe('the site in more than one language', () => {
         await mark.click();
         await expect.poll(() => words.evaluate((element) => element.hasAttribute('data-marked')), `${entry!.id}: the board's text is tinted while the note names it`).toBe(true);
       }
+    }
+  });
+
+  test('a picture that a model made for a card says so in the language shown: under it in the list of a box, in a list with the base game\'s cards and in the opened entry, whole and inside the card, and to a screen reader', async ({ page }) => {
+    // The box of Everdell with the fewest entries among those that have such a picture: its list is short.
+    const pictured = cards.filter((card) => card.game === 'everdell' && card.box !== 'base' && card.id in AI_ON);
+    test.skip(!AI_ON_CARDS || pictured.length === 0, 'no card shows a picture that a model made');
+    test.setTimeout(120_000);
+    const size = (box: unknown) => cards.filter((card) => card.game === 'everdell' && card.box === box).length;
+    const entry = pictured.toSorted((a, b) => size(a.box) - size(b.box))[0]!;
+    /** The card of the entry in the list, brought into the page: only the rows near the screen are in it. */
+    const inList = async (): Promise<Locator> => {
+      const card = page.locator(`.kit-grid__item[data-card-id="${entry.id}"]`);
+      for (let steps = 0; steps < 80 && (await card.count()) === 0; steps += 1) {
+        await page.evaluate(() => window.scrollBy(0, Math.round(window.innerHeight * 0.8)));
+        await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+      }
+      await card.scrollIntoViewIfNeeded();
+      return card;
+    };
+    /** The words under the picture and for a screen reader, and whether the words are whole and inside the card. */
+    const said = (within: Locator) =>
+      within.locator('figure.es-pic[data-pic="ai"]').evaluate((figure) => {
+        const caption = figure.querySelector('figcaption')!;
+        const words = document.createRange();
+        words.selectNodeContents(caption);
+        const [line, card] = [words.getBoundingClientRect(), figure.closest('.kit-card')!.getBoundingClientRect()];
+        return {
+          caption: caption.textContent ?? '',
+          alt: figure.querySelector('img')!.alt,
+          cut: caption.scrollWidth - caption.clientWidth,
+          inside: line.left >= card.left - 0.75 && line.right <= card.right + 0.75 && line.top >= card.top - 0.75 && line.bottom <= card.bottom + 0.75,
+          over: figure.closest<HTMLElement>('.kit-card')!.scrollHeight - figure.closest<HTMLElement>('.kit-card')!.clientHeight,
+        };
+      });
+    for (const code of others) {
+      const t = (key: string) => textIn(code, key);
+      // Each of the picture's texts is the language's own: none is left to the first language's words.
+      for (const key of ['es.ai.alt', 'es.ai.credit', 'es.ai.mark', 'card.picture.model']) expect(t(key), `${code}: ${key}`).not.toBe(textIn(first, key));
+      // The list of the entry's box, a low place: the two words under the small picture.
+      await openIn(page, code, `game=everdell&box=${entry.box}`);
+      expect(await said(await inList()), `${code}: the list of the box`).toEqual({ caption: t('es.ai.mark'), alt: t('es.ai.alt'), cut: 0, inside: true, over: 0 });
+      // The list of the base game and that box, a place as high as a printed card: the credit line.
+      await openIn(page, code, `game=everdell&box=base,${entry.box}&kind=${entry.kind}`);
+      expect(await said(await inList()), `${code}: a list with the base game's cards`).toEqual({ caption: t('es.ai.credit'), alt: t('es.ai.alt'), cut: 0, inside: true, over: 0 });
+      // Opened: the credit line and the kit's line for a picture made by a model.
+      const details = await openEntryIn(page, code, entry.id);
+      expect(await said(details), `${code}: opened`).toEqual({ caption: `${t('es.ai.credit')}${t('es.gap')}${t('card.picture.model')}`, alt: t('es.ai.alt'), cut: 0, inside: true, over: 0 });
     }
   });
 

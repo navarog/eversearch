@@ -12,17 +12,18 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 ## This site
 
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
-  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `publish.test.mjs`, `takedown.test.mjs`,
+  `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `ai.test.mjs`, `publish.test.mjs`,
+  `takedown.test.mjs`,
   `theme.test.mjs`, `players.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
   `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`,
-  `players.spec.ts`, `second-language.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `players.spec.ts`, `second-language.spec.ts`, `ai.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone),
   `.github/ISSUE_TEMPLATE/translation.yml` (the form for a better wording of a card's text), this file,
   `README.md` and `NOTICE`.
   Everything listed in `kit.json` belongs to the kit: `npm run kit:check` fails when it is edited. A fix to
   shared code is made in cardsearch-kit and arrives with `npm run kit:update -- <path to cardsearch-kit>`.
   In `package.json` only add script names of your own (`data:pull`, `icons:make`, `drawn:make`,
-  `frame:make`, `printed:pull`, `players:pull`, `art:make`, `test:languages`):
+  `frame:make`, `printed:pull`, `players:pull`, `art:make`, `ai:take`, `test:languages`):
   `kit:update` sets the kit's scripts back.
 - Game data comes from the publisher's own material only, with two exceptions on the owner's word (ruled
   by the site's owner, 5 Dec 2026). The first: what is printed on the 48 base cards and the publisher's lists leave
@@ -54,13 +55,17 @@ written as code by an AI model after the look of the game's own symbols, which a
 design; no pixel and no path of a publisher's file is in them. (3) A picture a model made stands in only
 where a card's own art cannot be shown, and says so on the picture. Never: a whole card face, a logo, a
 publisher's file used as an icon, anything from a host that refused us. One setting takes every picture
-off the same day (ruled by the site's owner, 5 Dec 2026).
+of the publisher's off the same day (ruled by the site's owner, 5 Dec 2026), and a second one takes the
+pictures of the third kind off the cards.
 
 As it is built: the art is on the 48 critters and constructions of Everdell's base game ("The cards' own
-art" below), no card has a picture of the third kind, and the one setting is `ART_SHOWN` in
-`src/game/shown.ts`. It takes off the cards' art, which is every picture here that is the publisher's;
-the frame and the signs, which are drawings of this site's own, stay. Beside the cards, the page has a
-background and ornaments that a model made. Whatever a model made is shown on the owner's ruling
+art" below). A picture of the third kind is on the critters and constructions beyond the base game whose
+names are on the list of `data/ai.json`, and never on an entry that carries the name of one of the 48
+("The pictures a model made for entries beyond the base game" below). The two settings are in
+`src/game/shown.ts`. `ART_SHOWN` takes off the cards' art, which is every picture here that is the
+publisher's. `AI_SHOWN` takes the pictures of the third kind off the cards, and one command takes their
+files out of the site. The frame and the signs, which are drawings of this site's own, stay with both
+off. Beside the cards, the page has a background and ornaments that a model made. Whatever a model made is shown on the owner's ruling
 (`docs/rulings/2026-12-04-pictures.md`), in one way only: it is on the record as made by a model and
 every page says so (the background and the ornaments, below; the link preview, which is shown where no
 page is, says it in the picture). The publisher was not asked before the site went up. What the
@@ -138,14 +143,20 @@ wants that (`README.md`, "How to take this site down").
     `public/drawn/`, and not `public/preview.jpg`. The trees end in the page's colour and the words of
     the link preview are in its ink, which the script reads from `theme.css`: run it again when
     `--kit-bg`, `--kit-ink` or `--kit-line` changes;
-  - the page saying so, in one sentence (`AI_MADE` in `config.ts`): "The background and the ornaments
-    are AI-made for this site. None of them is the game's art." It stands in two places: a round button
+    - the page saying so, in one sentence (`AI_MADE` in `config.ts`). While the site holds no picture
+    that a model made for a card, it is: "The background and the ornaments are AI-made for this site.
+    None of them is the game's art." While the list of `data/ai.json` holds one, the sentence names
+    those pictures too (`AI_MADE_WITH_CARDS`): "The background, the ornaments and the pictures for cards
+    beyond Everdell's base game are AI-made for this site. None of them is the game's art." It goes by
+    the list and not by the setting `AI_SHOWN`: with the setting off the files are still in the built
+    site and on the credits page. It stands in two places: a round button
     with the letter i above the search box opens it with the way to the credits (`es.info.sentence`,
     `src/game/parts.tsx`), and the kit's notice has it as its last paragraph (`footer.model`), in the
     footer and at the end of every page written at build time. The credits page lists what a model
-    made first, under a heading of its own. The wording is the owner's. It is true of every drawing
-    and ornament of the record, and stays so: what is drawn next is a background or an ornament, or
-    the sentence changes with it, in the text, in `PREVIEW` of `make-drawn.mjs` and in
+    made first, under a heading of its own. The first wording is the owner's; the second adds the
+    pictures for cards to it, and is the owner's to word anew. The sentence is true of every drawing,
+    ornament and picture for a card of the records, and stays so: what is drawn next is one of those,
+    or the sentence changes with it, in the text, in `SENTENCES` of `make-drawn.mjs` and in
     `e2e/theme.spec.ts`. The site's icon is the sprig, an ornament; the link preview is the
     background, the sprig and words.
 
@@ -162,7 +173,9 @@ wants that (`README.md`, "How to take this site down").
     `where: "tab"` on the record). No code of the site changes the icon a page names;
   - the link preview is shown by other sites, where no line of this one stands. The sentence is set
     into the picture, word for word, under the name: `PREVIEW` in `make-drawn.mjs` has the words,
-    `test/pictures.test.mjs` holds them to `site.name` and `es.info.sentence`. A browser is shown a
+    `test/pictures.test.mjs` holds them to `site.name` and `es.info.sentence`. The script reads
+    `data/ai.json` for which of the two wordings holds: run it again after the first picture for a
+    card came or the last one went (`npm run ai:take` says so). A browser is shown a
     page that holds the two drawings of the light page and two fonts of the site, and what it shows is
     saved as a JPEG of 1200 by 630; the record has the SHA-256 of each part, of that page and of the
     JPEG. The data tests run before a browser is installed (`site.yml`): they hold the page's SHA-256
@@ -289,12 +302,15 @@ wants that (`README.md`, "How to take this site down").
   whole, by up to 16 of 255. The test of the rim hides the rim's drawing, so it has the card
   painted anew before each picture. A limit there is coarse, and a place that
   fails is pictured again before it counts.
-- Beside the cards' art, the symbols, the two marks of a second language and the drawings, the site has
-  no picture: the three games, the note on what is missing and a search that finds nothing are words.
-  Only a critter or a construction of Everdell's base game has a `picture`; `test/everdell.test.mjs`
-  fails for another, and for a folder of `public/` that is none of the four the site has, and
-  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol, a drawing nor the art
-  of a framed card.
+- Beside the cards' art, the pictures a model made for entries beyond the base game, the symbols, the
+  two marks of a second language and the drawings, the site has no picture: the three games, the note on
+  what is missing and a search that finds nothing are words. Only a critter or a construction of
+  Everdell's base game has a `picture`, the field of `data/cards.json`: it is the art of the card's own
+  printed card, and a picture that a model made is never in it (the list of `data/ai.json` names the
+  entries of each). `test/everdell.test.mjs` fails for another, and for a folder of `public/` that is
+  none of the five the site has (`public/ai/` is there while the list holds a picture), and
+  `e2e/everdell.spec.ts` when a page asks for a picture that is neither a symbol, a drawing, the art of
+  a framed card nor a model's picture in its own figure on an entry of the list.
 
 ## The data: never by hand
 
@@ -664,8 +680,9 @@ follows is how that works:
 
 The 48 critters and constructions of Everdell's base game are drawn in the frame of the printed card,
 in the list and opened, and a forest location (22 entries, in four boxes) as a board on its post:
-opened, and in a list that has the room for one. Every other entry is words on a sheet
-(`CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
+opened, and in a list that has the room for one. Every other entry is words on a sheet, with a picture
+on that sheet where the entry shows one ("The pictures a model made for entries beyond the base game"
+below; `CardFace.tsx` chooses; `place.ts` has the boxes and kinds).
 
 - The frame is a style sheet, `src/game/frame.css`, which `npm run frame:make`
   (`src/game/make-frame.mjs`) writes from numbers: the places of the parts as shares of the card's
@@ -767,6 +784,82 @@ opened, and in a list that has the room for one. Every other entry is words on a
 - `test/cards.test.mjs` holds the style sheet and its entry to the script, the record of the 48 to
   its checksum and to the entries, the texts taken apart, the inks of the frame against their parts,
   the forest names, and which addresses get the taller place.
+
+## The pictures a model made for entries beyond the base game
+
+A critter or a construction beyond the base game shows a picture that an AI model made for this site
+where a list names one for its name, with the words that say so: the third kind of "What may be shown"
+above. As built: 42 pictures on 51 entries (21 of Everdell, 14 of Everdell Duo, 16 of Everdell Emerland).
+
+- What an entry shows is one function, `shows` in `src/game/shows.ts`, with nothing of the page in it.
+  One of the 48: the printed card. An entry that carries the name of one of the 48: the art of its own
+  printed card where the record holds one, else the base card's art where the record holds a check that
+  the two printed cards have the same picture, else words. An entry of the list: its picture. Every
+  other entry: words. `src/game/here.ts` hands it the site's records, `CardFace.tsx` draws what it
+  answers, and `src/game/shows.test.ts` holds every branch with records of its own.
+- An entry that carries the name of a card of the base game never shows a model's picture: the printed
+  card has art under that name, and the picture would pass for it. Such an entry is one of Duo or
+  Emerland with the id part of one of the 48 (44 entries), or one that `data/prints.json` names as a
+  base card in another spelling (`same`: Duo's Clocktower). No code names a card. The step that takes a
+  list refuses a row for such a name, and the function shows none that a list named. `own` and `checks`
+  of that record are empty. A line of `own` names the entry, a file of `public/art/` whose entry stands
+  on a ground as the cards' art does, and what the picture shows. A line of `checks` names the entry,
+  the base card with its name, the two printed cards that were looked at side by side, by whom, on which
+  day and from what; a rulebook, a shop and a card database are no source. `test/ai.test.mjs` holds the
+  form with lines made up there. Who may make such a check is the owner's to say.
+- `npm run ai:take -- <the list> <the folder of the pictures> <the records>` (`src/game/take-ai.mjs`)
+  is the one step, never by hand. It checks every row: the picture against its record and its line by
+  SHA-256, 1024 by 1024 px, the one model `Qwen/Qwen-Image-2512` with weights under Apache-2.0, made from
+  words alone. It refuses the name of a base card. It cuts, scales and encodes with ImageMagick (the
+  columns 41 to 982 of a construction's picture and 32 to 990 of a critter's, every row; heights of 223,
+  319 and 584 px; WebP at quality 82, no metadata), holds the budget, and writes `public/ai/`,
+  `data/ai.json`, the entries of `data/sources.json` and `src/game/ai-list.ts`, which the page reads.
+  Edit none of the four. An entry has the kit's form for a picture made by a model: the model in an
+  author's place, `madeByModel` with the weights and their licence, the day, the prompt and the seed,
+  the ruling as its permission, no licence and no `original`. The site then has the pictures of the list
+  and no other; `-- --none` is the list without a row. The picture as the model gave it is never
+  committed, and nothing of the run that made it comes into the repository: no id of a job, no number
+  of a try, no path of a machine (`test/ai.test.mjs` reads every file of `data/` for such a field).
+- No picture is changed: cut, scale and encode are the only steps, and no rule of the style sheet cuts
+  into one. That holds on the credits page as well, where the kit has the small picture of a file fill
+  its box: a rule of `theme.css` shows these whole there. No file and no test of the repository holds
+  a list of names that have no picture, or says why a name has none.
+- A model's picture is in no field of `data/cards.json`: the kit holds a card's `picture` to
+  `public/art/`, and that folder is the printed cards' art alone.
+- Where it stands (`SheetPicture` in `CardFace.tsx`, the rules of `.es-pic` in `theme.css`). In a low
+  place: 84 px wide beside the text, under the name's line, with "AI-made" under it (`es.ai.mark`). In a
+  place with the printed card's height: between the band and the name, as high as the room the sheet
+  leaves (the place less `SHEET_HEIGHT`), with its credit line under it (`es.ai.credit`: "AI-made for
+  this site. Not the game's art."). Opened: above the name, as wide as the sheet, with that line and the
+  kit's "Made by an AI model." (`card.picture.model`). Its alternative text is `es.ai.alt`, "A picture
+  made by an AI model for this site.". Nothing says what a picture shows, because no printed card was
+  read for it, and no sentence calls it the card's art, the game's art or an illustration of the card.
+  For the same reason no sentence compares a picture with its printed card, one way or the other:
+  "it does not show what the printed card shows" claims as much as "it shows it", and nobody
+  compared the two (`test/ai.test.mjs` reads the texts, `NOTICE`, `README.md` and the list's note for
+  either).
+  It is drawn only while its entry is among the credits.
+- `AI_SHOWN` in `src/game/shown.ts`, off: no entry shows such a picture, and no list and no opened
+  entry asks for one. The files stay in the built site, the credits page lists them and says that they
+  stand on no card at present, and the notice keeps naming them: the kit ships every file of `public/`
+  and lists every entry of the record, and its switch (`ground.show`) reaches a picture on a ground
+  alone. `npm run ai:take -- --none` and `npm run drawn:make` take the files, the list, the entries and
+  the words out. `ART_SHOWN` leaves these pictures, and `AI_SHOWN` the cards' art. `README.md`, "How to
+  take the AI-made pictures off", has the steps; keep it true.
+- `test/ai.test.mjs` holds which entries show a picture (the 48, and exactly the list's), the files
+  with their bytes and SHA-256 and that the folder holds no other, the entries in the kit's form with
+  the one model, the budget, what the list never keeps, what the words that went into the model never
+  name (a game of the site, the publisher, its imprint, the artist of the printed cards, Dized) and
+  what the model was told to leave out (writing, a mark, a frame, a person), the record of prints and
+  checks, the words, the settings, each refusal of the step with a row made up for it, and what
+  `NOTICE`, `README.md` and this file say. The step itself does not read a prompt for those names:
+  a record that has one is taken, and the data test fails. `e2e/ai.spec.ts` holds the built page on both test screens: every card of the list of each
+  box with such a picture, of Duo, of Emerland and of all of Everdell, and every opened entry of the
+  list (the picture loaded and whole inside its card, its words under it and whole, the name and the
+  text clear of it, no card higher than its place); that an entry with a base card's name and the
+  Clocktower ask for none; and that each of the three sizes is asked for by a view at one or at two
+  device pixels a CSS pixel. With the setting off, or with an empty list, the same tests find no such
+  picture and no request for one.
 
 ## The look: two pages, the trees, the wood
 
