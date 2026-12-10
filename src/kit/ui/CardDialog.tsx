@@ -5,6 +5,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CardTextsContext, CardTitleIdContext, useKit, type CardTexts } from '../app/context.tsx';
+import { countEvent } from '../app/count.ts';
 import type { AnyCard } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import type { ViewState } from '../core/view.ts';
@@ -61,6 +62,7 @@ export function CardDialog({ card, list, view }: CardDialogProps) {
   const next = position >= 0 && position < list.length - 1 ? list[position + 1] : undefined;
   const step = (to: AnyCard | undefined) => {
     if (!to) return;
+    if (KIT_COUNT) countEvent('card-step');
     setCopied(false);
     // Stepping rewrites the entry: one Back still closes the details.
     store.go({ name: 'card', slug: slugOf.get(to.id)! }, view, 'replace');
@@ -70,6 +72,7 @@ export function CardDialog({ card, list, view }: CardDialogProps) {
     const href = placeHref(game, { name: 'card', slug: slugOf.get(card.id)! });
     try {
       await navigator.clipboard.writeText(new URL(href, location.origin).href);
+      if (KIT_COUNT) countEvent('card-link-copied');
       setCopied(true);
     } catch {
       setCopied(false);

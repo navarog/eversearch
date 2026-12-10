@@ -309,7 +309,7 @@ test('the mark is the owner\'s words, and no value is shown without it', () => {
   // The link leads to the paragraph of the credits page, which the address names.
   const site = text('src/game/Site.tsx');
   assert.ok(site.includes("const PLAYERS_ID = 'players-lists';"));
-  assert.ok(site.includes('export const toPlayersLists = () => inApp(playersHref, () => ask(PLAYERS_ID));'));
+  assert.ok(site.includes("export const toPlayersLists = () => inApp(playersHref, () => (tell('credits-players'), ask(PLAYERS_ID)));"));
   // The entries, the filters and the orders have none of these values: data/cards.json is the publisher's documents'.
   for (const card of record.cards) {
     const entry = entryOf.get(card.id);

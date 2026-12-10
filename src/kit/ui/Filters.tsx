@@ -4,6 +4,7 @@
  */
 import { useId, useState } from 'react';
 import { useKit } from '../app/context.tsx';
+import { countEvent } from '../app/count.ts';
 import type { AnyFilter, AnyGame, ChipsFilter, FilterGroup, RangeFilter, ToggleFilter } from '../core/define.ts';
 import { valueLabel } from '../core/i18n.ts';
 import { siteKey } from '../core/storage.ts';
@@ -42,6 +43,7 @@ export function Filters({ filters, values, view, counts, bounds, onChange }: Fil
   const [kept, setKept] = useState(() => keptGroups(game));
   const isOpen = (group: FilterGroup) => groupOpen(group, kept, wide);
   const toggle = (group: FilterGroup) => {
+    if (KIT_COUNT && !isOpen(group)) countEvent('filter-group-opened');
     const next = { ...kept, [group.id]: !isOpen(group) };
     setKept(next);
     try {
@@ -151,7 +153,7 @@ function Chips({
               data-value={value}
               aria-pressed={on}
               disabled={!on && count === 0}
-              onClick={() => onChange(toggleChip(view, filter, value, values))}
+              onClick={() => (KIT_COUNT && countEvent(`filter-${filter.id}`, value), onChange(toggleChip(view, filter, value, values)))}
             >
               {filter.icons && game.icons[value] ? <Icon token={value} /> : null}
               <span>{valueLabel(t, filter.field, value)}</span>
@@ -182,7 +184,7 @@ function Range({
   const span = max - min;
   const narrowed = low > min || high < max;
   // The cards follow the thumb; the address follows when it rests.
-  const move = (range: readonly [number, number]) => onChange(setRange(view, filter.id, range, bounds), 'typing');
+  const move = (range: readonly [number, number]) => (KIT_COUNT && countEvent(`filter-${filter.id}`), onChange(setRange(view, filter.id, range, bounds), 'typing'));
 
   return (
     <fieldset className="kit-filter" data-filter={filter.id}>
@@ -255,7 +257,7 @@ function Toggle({
         className="kit-switch"
         data-toggle={filter.id}
         checked={on}
-        onChange={(event) => onChange(setToggle(view, filter.id, event.target.checked))}
+        onChange={(event) => (KIT_COUNT && countEvent(`filter-${filter.id}`), onChange(setToggle(view, filter.id, event.target.checked)))}
       />
       <label htmlFor={id}>{t(`filter.${filter.id}`)}</label>
     </div>

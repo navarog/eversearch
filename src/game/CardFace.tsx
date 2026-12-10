@@ -48,6 +48,7 @@ import { PLAYERS_FIELDS, playersOf, type PlayersValues } from './players.ts';
 import { RESOURCES, pictureWords, printedOf, type Printed } from './printed.ts';
 import type { Shows } from './shows.ts';
 import { toPlayersLists } from './Site.tsx';
+import { tell, telling } from './tell.ts';
 
 /**
  * A text of the card that the site draws in an element of its own: the foil text, the note, a cost,
@@ -496,14 +497,19 @@ function playersValue(field: (typeof PLAYERS_FIELDS)[number], values: PlayersVal
   return String(values[field]!.is);
 }
 
-/** A link that stays in the app on a plain click, and is a real address for everything else. */
+/**
+ * A link that stays in the app on a plain click, and is a real address for everything else. The plain
+ * click is told to the count by the link's name (`told`; tell.ts): a link opened some other way is a
+ * page load of its own, which is counted by what it draws.
+ */
 function useGo() {
   const { store, game } = useKit();
-  return (route: Route, view: ViewState, top: boolean) => ({
+  return (route: Route, view: ViewState, top: boolean, told: () => void) => ({
     href: placeHref(game, route, view),
     onClick(event: React.MouseEvent<HTMLAnchorElement>) {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      told();
       store.go(route, view);
       if (top) window.scrollTo(0, 0);
     },
@@ -520,13 +526,17 @@ function Links({ card }: { card: Card }) {
   const view = store.get().view;
   // A list of its own, in the language of this one where the address carries the language.
   const listOf = (token: string): ViewState => ({ ...EMPTY_VIEW, ...(view.lang === undefined ? {} : { lang: view.lang }), chips: { game: [card.game], with: [token] } });
+  // What the count is told of a press: a link to another entry by its name; a link to a list of what
+  // works with something by its name and by the filter's, which it sets as the picker above a list does.
+  const toEntry = () => tell('card-related');
+  const toList = () => (tell('card-with-list'), tell('filter-with'));
 
   const link = (token: string) => {
     const other = index.byToken.get(token);
     // A card opens in place, over the same list; a kind or a colour is a list of its own.
     const target = other
-      ? go({ name: 'card', slug: slugOf.get(other.id)! }, view, false)
-      : go({ name: 'grid' }, listOf(token), true);
+      ? go({ name: 'card', slug: slugOf.get(other.id)! }, view, false, toEntry)
+      : go({ name: 'grid' }, listOf(token), true, toList);
     return (
       <li key={token}>
         <a className="es-link" data-link={token} {...target}>
@@ -557,7 +567,7 @@ function Links({ card }: { card: Card }) {
       {row('versions', t('card.versions'), versions)}
       {count > 1 ? (
         <p className="es-links__all">
-          <a data-link-all={own} {...go({ name: 'grid' }, listOf(own), true)}>
+          <a data-link-all={own} {...go({ name: 'grid' }, listOf(own), true, toList)}>
             {byCount(t, 'card.all', count, { name: card.name })}
           </a>
         </p>
@@ -589,7 +599,7 @@ function Source({ card }: { card: Card }) {
   return (
     <p className="es-source" data-source>
       {t('es.labelled', { label: t('card.source') })}
-      <a href={card.page !== undefined ? `${doc.url}#page=${card.page}` : doc.url} rel="noreferrer">
+      <a href={card.page !== undefined ? `${doc.url}#page=${card.page}` : doc.url} rel="noreferrer" {...telling('link-card-source')}>
         {card.page !== undefined ? t('card.source.page', written(t, { title, page: card.page })) : title}
       </a>
     </p>

@@ -157,9 +157,12 @@ export function copyWithLanguages(folder) {
   );
   replace(folder, 'src/game/config.ts', '  texts: {\n    en: {\n', '  texts: withMadeUp({\n    en: {\n');
   replace(folder, 'src/game/config.ts', "      'es.foot.takedown': TAKE_DOWN,\n    },\n  },\n", "      'es.foot.takedown': TAKE_DOWN,\n    },\n  }),\n");
-  const counted = /  count: \{ visits: '(https:\/\/[^']+\/count)', views: '(https:\/\/[^']+\/count)' \},\n/.exec(readFileSync(path.join(folder, 'src/game/config.ts'), 'utf8'));
+  // The copy keeps the site's list of what the count is told of use: the tests of the count walk the
+  // choice of languages and the note under a card there, whose names no control of a site in one
+  // language can send.
+  const counted = /  count: \{ visits: '(https:\/\/[^']+\/count)', views: '(https:\/\/[^']+\/count)', uses: USES \},\n/.exec(readFileSync(path.join(folder, 'src/game/config.ts'), 'utf8'));
   if (!counted) throw new Error('test/languages-copy.mjs: src/game/config.ts names no count addresses in the form the copy changes');
-  replace(folder, 'src/game/config.ts', counted[0], `  count: { visits: '${COUNTED_AT}', views: '${VIEWED_AT}' },\n`);
+  replace(folder, 'src/game/config.ts', counted[0], `  count: { visits: '${COUNTED_AT}', views: '${VIEWED_AT}', uses: USES },\n`);
   const cards = JSON.parse(readFileSync(path.join(folder, 'data/cards.json'), 'utf8')).cards;
   for (const [code, rule] of Object.entries(RULES)) writeFileSync(path.join(folder, `data/cards.${code}.json`), `${JSON.stringify(cardTexts(cards, rule), null, 2)}\n`);
   replace(

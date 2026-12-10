@@ -1,10 +1,11 @@
 /** The parts of the page around the cards: header, search box, results bar, footer. */
 import { useKit } from '../app/context.tsx';
+import { countEvent, countTyped } from '../app/count.ts';
 import { useTheme, type ThemeChoice } from '../app/theme.ts';
 import type { SortDef } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import { EMPTY_VIEW, type ViewState } from '../core/view.ts';
-import { CountLine } from './Count.tsx';
+import { CountLine, told } from './Count.tsx';
 import { LanguagePicker } from './Languages.tsx';
 import { Notice, Part } from './Parts.tsx';
 
@@ -41,7 +42,7 @@ export function Header() {
           className="kit-theme__choice"
           data-theme-choice={choice}
           aria-pressed={theme === choice}
-          onClick={() => setTheme(choice)}
+          onClick={() => (KIT_COUNT && countEvent('theme', choice), setTheme(choice))}
         >
           {t(`theme.${choice}`)}
         </button>
@@ -93,7 +94,7 @@ export function SearchBar({ query, total, filtersOpen, filtersOn, onQuery, onTog
           autoCapitalize="none"
           spellCheck={false}
           enterKeyHint="search"
-          onChange={(event) => onQuery(event.target.value)}
+          onChange={(event) => (KIT_COUNT && countTyped(event.target.value !== ''), onQuery(event.target.value))}
           onKeyDown={(event) => {
             // On a phone, "search" on the keyboard puts the keyboard away.
             if (event.key === 'Enter') event.currentTarget.blur();
@@ -105,6 +106,7 @@ export function SearchBar({ query, total, filtersOpen, filtersOn, onQuery, onTog
             className="kit-search__clear"
             aria-label={t('search.clear')}
             onClick={() => {
+              if (KIT_COUNT) countEvent('search-cleared');
               onQuery('');
               document.getElementById('kit-search')?.focus();
             }}
@@ -222,7 +224,9 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
           <ul>
             {site.otherSites.map((other) => (
               <li key={other.url}>
-                <a href={other.url}>{other.name}</a>
+                <a href={other.url} {...(KIT_COUNT ? told('link-more-search', other.url) : {})}>
+                  {other.name}
+                </a>
               </li>
             ))}
           </ul>
@@ -235,17 +239,23 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
       ) : null}
       <ul className="kit-footer__links">
         <li>
-          <a href={site.sourceUrl}>{t('footer.source')}</a>
+          <a href={site.sourceUrl} {...(KIT_COUNT ? told('link-out', 'source') : {})}>
+            {t('footer.source')}
+          </a>
         </li>
         <li>
-          <a href={site.licence.url}>{t('footer.licence', { name: site.licence.name })}</a>
+          <a href={site.licence.url} {...(KIT_COUNT ? told('link-out', 'licence') : {})}>
+            {t('footer.licence', { name: site.licence.name })}
+          </a>
         </li>
         <li>
           <a {...link({ name: 'credits' })}>{t('footer.credits')}</a>
         </li>
         {(site.links ?? []).map((own) => (
           <li key={own.url} data-site-link>
-            <a href={own.url}>{own.name}</a>
+            <a href={own.url} {...(KIT_COUNT ? told('link-out', 'site') : {})}>
+              {own.name}
+            </a>
           </li>
         ))}
         {onPrivacy ? (

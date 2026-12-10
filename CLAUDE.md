@@ -14,9 +14,9 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
 - Edit only `src/game/`, `data/`, `public/`, `docs/rulings/`, your own files in `test/` and `e2e/` (`everdell.test.mjs`,
   `relations.test.mjs`, `pictures.test.mjs`, `cards.test.mjs`, `art.test.mjs`, `ai.test.mjs`, `publish.test.mjs`,
   `takedown.test.mjs`,
-  `theme.test.mjs`, `players.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
+  `theme.test.mjs`, `players.test.mjs`, `uses.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
   `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`,
-  `players.spec.ts`, `second-language.spec.ts`, `ai.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `players.spec.ts`, `second-language.spec.ts`, `ai.spec.ts`, `uses.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone),
   `.github/ISSUE_TEMPLATE/translation.yml` (the form for a better wording of a card's text), this file,
   `README.md` and `NOTICE`.
@@ -116,7 +116,8 @@ wants that (`README.md`, "How to take this site down").
   would have to draw the place there. The kit's script draws the part: the pages written at build time
   have no place for one, and there the line is missing until the kit has such a place. Its link is a plain
   link, as the kit's own are: no `rel`, no `referrerpolicy`, so the kit's word decides what GitHub is told
-  ("Publishing" below), which is what the link "Source code" tells it. Its two words stay on one row
+  ("Publishing" below), which is what the link "Source code" tells it. A click on it is told to the count
+  by the name `link-say-so` (`tell.ts`; "Publishing" below). Its two words stay on one row
   (`theme.css`): a link that ends one row and begins the next is two boxes, and a press at the middle of
   the box around both meets no link. `test/takedown.test.mjs` holds the words, the address and what
   `README.md` and this file say of the line; `e2e/everdell.spec.ts` holds it on a list, on an opened
@@ -970,58 +971,112 @@ the light page's colours and no trees ("What may be shown" above).
     stays above its steps' limits together). A new spec file gets its pace in that table.
 - Work on a branch. A commit on `main` is public once its run has passed, so the tests are the last look
   anyone gets: run `npm test` before a merge.
-- Visits and page views are counted without cookies, at GoatCounter (`docs/KIT.md`, "count visits
-  without cookies"): `count: { visits: 'https://navarog-eversearch.goatcounter.com/count', views:
-  'https://navarog.goatcounter.com/count' }` in `config.ts`. `visits` is the address of the site's own
-  GoatCounter site, which keeps "Sessions" on; `views` is the address of a second one, with "Sessions"
-  off, for the page views of all the owner's card searches. Nothing in the repository can check either
-  setting. The addresses are no secret and no key, and the count needs none.
-  - A page of the published site sends two requests for a page load, once the page is seen, each with no
-    body, no cookie and no `Referer` header. To `visits`: `POST …/count?p=/`, and with it at the most
-    `r`, the host of the page a visitor came from (a sister site by its folder). To `views`:
-    `POST …/count?p=eversearch-view-<kind>&e=true`, the kind of page that was loaded in one of four
-    fixed words (`list`, `card`, `credits`, `notfound`), and no `r`. Both have `b=153` from an
+- Visits, page views and what is used are counted without cookies, at GoatCounter (`docs/KIT.md`,
+  "count visits without cookies" and "count what is used"): `count: { visits:
+  'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count',
+  uses: USES }` in `config.ts`. `visits` is the address of the site's own GoatCounter site, which
+  keeps "Sessions" on; `views` is the address of a second one, with "Sessions" off, for the page views
+  of all the owner's card searches; `USES`, in the same file, is the list of the names that `visits`
+  is told of what is used. Nothing in the repository can check either setting of the counter. The
+  addresses are no secret and no key, and the count needs none.
+  - A page of the published site sends the visit and a page view for a page load, once the page is
+    seen, each with no body, no cookie and no `Referer` header. To `visits`: `POST …/count?p=/`, and
+    with it at the most `r`, the host of the page a visitor came from (a sister site by its folder).
+    To `views`: `POST …/count?p=eversearch-view-<kind>&e=true`, the kind of page that was loaded in one
+    of four fixed words (`list`, `card`, `credits`, `notfound`), and no `r`. Both have `b=153` from an
     automated browser. Every address of a list holds a view here (the game), and a page with a view
     names its host alone to the next page: an entry opened in a new tab, and a reload of that tab, is
     counted with `r=https://navarog.github.io`.
+  - After the visit, `visits` is sent a name for what is used and for what is drawn:
+    `POST …/count?p=<name>&e=true`, with `b=153` and no other field, no body, no cookie and no
+    `Referer` header. Each name once for a page load, no more than four requests in a second (a name
+    that finds no room waits its turn), none before the page was seen. At that address the counter
+    counts one browser behind one internet address once in eight hours for a name: a number is
+    visitors who used a thing, not presses. A name is looked up in a list that is made from the config
+    and `data/cards.json` as the page starts, and what is not in the list sends nothing
+    (`npm run count:names` prints it):
+    - the kit's names for its controls and screens (`docs/KIT.md` has the table): the search
+      (`search-typed`, and `search-typed-text` or `search-typed-nothing` for what it came to), the
+      filters, the order, an entry opened, stepped to or copied, the screens, an empty list, an error;
+    - which one it was, as `USES` lists it: every filter with its values (`filter-kind-critter`), but
+      "works with" by its name alone (`filter-with`, never what was picked); every sort order
+      (`sort-points`); every entry whose details are drawn, by its id of `data/cards.json` and nothing
+      else (`view-card-base-farm`); the language (`language-shown-en`); each of the other card searches
+      (`link-more-search-wingsearch`). With one language in the list the choice of languages and the
+      note under a card are not drawn, and their names (`language-opened`, `language-picked-en`,
+      `note-opened`, `note-original`, `note-correction`) have no control to send them;
+    - the names of the site's own controls (`own` in `USES`, each said in the comment there), which
+      the kit cannot know: the round button, the note on what is missing, the marks that lead to the
+      credits, the links of an entry's details, and each kind of link that leads away.
+
+    A control of the site's own tells its use through `src/game/tell.ts`, at a press of the visitor's
+    and with a name written out at the call: the games tell `filter-game` with the game, "Reset" tells
+    `filter-reset` as the kit's "Clear all" does, "works with" tells `filter-with` where something is
+    picked and nothing where it is taken off again (the picker set back to "anything", the link "Show
+    everything again"). A name goes once for a page load, so a step that wants a control to tell
+    nothing stands in a page load in which that name has not gone: after it, nothing would show a
+    second one. A new control gets
+    a name in `own` (small letters, digits and hyphens; a link by its kind, never by its address), its
+    line in the comment there, a call at its press and a step in `e2e/uses.spec.ts`. Never hand the
+    door a word a visitor typed, an address, a title or anything the browser keeps, and never put a
+    name together: a name that is not in the list is not sent, and the rule is wider than that check.
+    What an address sets, or what the browser has kept for an address without a game, is no press and
+    tells nothing; the screen it opens is told by the kit.
   - Of the address the sender reads the host name and nothing else. It loads no script of the
     counter's, wraps no History method and listens for no `popstate`. So the site's own changes of the
-    address send nothing: the game that an address without one is given on arrival, the switch between
-    the games, "Reset", "works with". Neither does an entry or the credits opened from a list: a page
-    view is sent with the visit, for the kind of page the address opened, and for nothing after it.
-    The two things in `bridge.ts` that Google Analytics waits for (next point) are no condition for
-    this count.
+    address send no visit and no page view: the game that an address without one is given on arrival,
+    the switch between the games, "Reset", "works with". Neither does an entry or the credits opened
+    from a list: a page view is sent with the visit, for the kind of page the address opened, and for
+    nothing after it. Of such a change the count is told what the kit's store draws then (the kind of
+    screen, and an entry by its id), and by the control that was pressed its name. The two things in
+    `bridge.ts` that Google Analytics waits for (next point) are no condition for this count.
   - Only the published site counts: the page's host name is the one of `site.origin`, and the page
     stands in no frame. A local build, `npm run preview` and a copy under another host name send
-    nothing and say nothing of a count.
-  - The page says so in one line of the footer, the kit's (`count.said.views`): "Every visit is counted
-    without cookies by GoatCounter: a page view, the site you came from, your country. That count stores
+    nothing, no name of use either, and say nothing of a count.
+  - The page says so in one line of the footer, the kit's (`count.said.views.uses`): "Every visit is
+    counted without cookies by GoatCounter: a page view, the site you came from, your country, your
+    search, filters, sorting, buttons, links, cards and language, never what you type. It stores
     nothing in your browser." It stands after the paragraphs of the notice and before the row "More
     card searches", in the notice's type and the foot's ink, and only where a count is sent. So a spec
     that opens the build on this machine sees the footer without it, and a page written at build time
     does not have it: without the script nothing is counted. It is no paragraph of the notice, and the
-    site words no sentence of its own in its place.
-  - `views` is no setting to change alone. Without it a page load sends the visit alone and the
-    footer's line is the kit's sentence without the page view (`count.said`). It goes out in one
-    commit with the second address and what it is sent in `test/publish.test.mjs` and in
-    `e2e/everdell.spec.ts`, and with what `README.md` and this point say of the page views.
+    site words no sentence of its own in its place. The site's own names are buttons and links, which
+    the sentence names: a control of another kind gets its word there first.
+  - `views` and `uses` are no settings to change alone. Without `views` a page load sends no page
+    view and the footer's line is the kit's sentence without it (`count.said.uses`). Without `uses` no
+    name of use is sent and the line is the kit's `count.said.views`. Either goes out in one commit
+    with what `test/publish.test.mjs` holds of the setting and of the line, and with what `README.md`
+    and this point say of it; `views` with the second address in `e2e/everdell.spec.ts` as well.
 
   `README.md` says it to a reader in two places ("What it shows of the games, and what it does not",
   "Publishing"). `test/publish.test.mjs` holds the line and the two files to each other, both ways.
-  With the line: the two addresses, the README's sentences and the footer's line as both files quote it.
-  With the line out, or emptied (`count: { visits: '' }`): that neither file names GoatCounter. Another
-  address, or one of the two alone, fails it whatever the files say: the test names both (`COUNTED_AT`,
-  `VIEWED_AT`). `e2e/everdell.spec.ts` shows the build under its live name with a stand-in for the
-  counter: a first visit at the plain address sends the two requests, each with its fields and nothing
-  else; the switch between the games, "works with", a search, an opened entry, "Reset", Back, Forward
-  and ten seconds of the page's timers send no third; a reload sends the two again, without a cookie,
+  With the line: the two addresses and the list, the README's sentences and the footer's line as both
+  files quote it. With the line out, or emptied (`count: { visits: '' }`): that neither file names
+  GoatCounter. Another address, one of the two alone, or the line without its list fails it whatever
+  the files say: the test names both addresses (`COUNTED_AT`, `VIEWED_AT`) and the list.
+  `test/uses.test.mjs` holds the list: what it comes to, that an entry's name is its id of the data,
+  that every name of `own` has a control that tells it, that every call in `src/game/` hands the door
+  a name written out there and nothing else, and what the two files say of the names.
+  `e2e/everdell.spec.ts` shows the build under its live name with a stand-in for the
+  counter: a first visit at the plain address sends the visit and the page view, each with its fields
+  and nothing else; the switch between the games, "works with", a search, an opened entry, "Reset",
+  Back, Forward and ten seconds of the page's timers send neither again, and beside them names of the
+  list alone; a reload sends the two again, without a cookie,
   though the stand-in's answers to the first two offered one, and the browser holds none; an entry
   opened in a new tab from the list of a first visit, and a reload of that tab, is counted with the
   site's host in `r` and as a page view of the kind `card`; the footer has the line on a list, an opened
   entry, the credits and the page "not found", in both themes, and each of those page loads is a page
   view of its kind; and the two tests of what the next page is told keep the count's requests apart from
   the ones they refuse, and hold what each was sent (they refuse the request, so no cookie is on offer
-  there). No test and no command of this repository asks the counter. To switch the count off, take
+  there). `e2e/uses.spec.ts` holds the names the same way, on both test screens: each control of the
+  site's own tells its name, once for a page load; no word that was typed is in a request, a space
+  alone is no kind of search and a box emptied by the keys tells nothing; what an address sets and
+  what the browser has kept tell nothing, neither does "works with" taken off again where an address
+  had set it, and no address is in a request; no cookie is sent or kept
+  and the browser's storage has the names it has on a build that counts nothing; a page that nobody
+  sees tells nothing, and the visit goes first; two browsers that do the same send the same. The
+  kit's own spec walks the kit's controls (`e2e/count.spec.ts`). No test and no command of this
+  repository asks the counter. To switch the count off, take
   the line out of the config (`docs/KIT.md` has the steps) and, in the same commit, what `README.md`
   and this point say of the count: until both are out `npm run test:data` fails, and a run that fails
   publishes nothing. With the line, and with the line and those words out, every test passes.

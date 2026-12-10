@@ -15,6 +15,7 @@
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useKit } from '../app/context.tsx';
+import { countEvent } from '../app/count.ts';
 import { languageDir, matchLanguage } from '../core/language.ts';
 import { fold } from '../core/text.ts';
 import { placeHref } from '../core/url.ts';
@@ -67,7 +68,7 @@ export function LanguagePicker() {
         data-language-button
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen(true)}
+        onClick={() => (KIT_COUNT && countEvent('language-opened'), setOpen(true))}
       >
         {mark ? (
           // The mark says what the words beside it say: it is not read out a second time.

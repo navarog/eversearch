@@ -8,6 +8,7 @@
  */
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { CardLinkContext, CardTextsContext, useKit, type CardLink, type CardTexts } from '../app/context.tsx';
+import { countEvent } from '../app/count.ts';
 import { GRID_GAP as GAP, gridCardHeight, gridColumns, type AnyCard } from '../core/define.ts';
 import { placeHref } from '../core/url.ts';
 import type { ViewState } from '../core/view.ts';
@@ -138,6 +139,7 @@ const GridItem = memo(function GridItem({ card, view, position, total, x, y, wid
           return;
         }
         event.preventDefault();
+        if (KIT_COUNT) countEvent('card-opened');
         store.openCard(slug);
       },
     }),

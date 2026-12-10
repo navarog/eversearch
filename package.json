@@ -34,7 +34,8 @@
     "preview:image": "node scripts/preview-image.mjs",
     "measure": "node scripts/measure.mjs",
     "kit:check": "node scripts/kit.mjs check",
-    "kit:update": "node scripts/kit.mjs update"
+    "kit:update": "node scripts/kit.mjs update",
+    "count:names": "node scripts/data.mjs names"
   },
   "dependencies": {
     "react": "^19.3.1",

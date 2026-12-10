@@ -12,8 +12,9 @@
  *
  * Each stand-in has every name its module exports, and does what the module does where nothing
  * is counted: it sends nothing and says nothing. A part of the site's own that calls `countEvent`
- * is built in both sites, and counts in the one with an address. A test holds the names and what
- * they answer (uncounted.test.ts); a new export of one of the modules gets its line here.
+ * is built in both sites, and counts in the one with an address and a list of what is used. A test
+ * holds the names and what they answer (uncounted.test.ts); a new export of one of the modules gets
+ * its line here.
  *
  * Keyed by the module's file, as a path from the site's root.
  */
@@ -30,9 +31,14 @@ export const countName = (game) => {
   }
 };
 export const counting = () => ({ visits: false, views: false });
+export const countingUses = () => false;
 export const countSaid = () => null;
 export const countView = () => {};
+export const countUses = () => {};
 export const countEvent = () => {};
+export const countTyped = () => {};
+export const countList = () => {};
+export const countDrawn = () => {};
 export const countVisit = () => {};
 `,
   // The sentences about a count are not sent to a site that has none.
@@ -41,6 +47,7 @@ export const count = {};
 `,
   // Neither is drawn in such a site: the footer has no line, and the question keeps its own words.
   'src/kit/ui/Count.tsx': `
+export const told = () => ({});
 export const CountLine = () => null;
 export const QuestionWords = () => null;
 `,

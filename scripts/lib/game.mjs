@@ -73,7 +73,7 @@ export function loadCards() {
 
 export async function loadCore() {
   const at = (name) => path.join(root, 'src/kit/core', name);
-  const [define, validate, schema, slugs, text, view, url, search, pages, i18n, sources, drawings] = await Promise.all([
+  const [define, validate, schema, slugs, text, view, url, search, pages, i18n, sources, drawings, uses] = await Promise.all([
     import(at('define.ts')),
     import(at('validate.ts')),
     import(at('schema.ts')),
@@ -86,6 +86,7 @@ export async function loadCore() {
     import(at('i18n.ts')),
     import(at('sources.ts')),
     import(at('drawings.ts')),
+    import(at('uses.ts')),
   ]);
-  return { ...define, ...validate, ...schema, ...slugs, ...text, ...view, ...url, ...search, ...pages, ...i18n, ...sources, ...drawings };
+  return { ...define, ...validate, ...schema, ...slugs, ...text, ...view, ...url, ...search, ...pages, ...i18n, ...sources, ...drawings, ...uses };
 }

@@ -206,6 +206,55 @@ export const AI_MADE = AI_ANY ? AI_MADE_WITH_CARDS : AI_MADE_PLAIN;
 /** The line under a picture that a model made for a card, where it has the room: the credit line of its entry, word for word. */
 export const AI_CREDIT = "AI-made for this site. Not the game's art.";
 
+/**
+ * What the count without cookies is told of what is used (`count.uses` below; docs/KIT.md, "count
+ * what is used"). The kit has names of its own for its controls and screens. This list adds which one
+ * of the site's own things it was, each read from this config and from data/cards.json and from
+ * nowhere else: a filter and its value, a sort order, an entry by its id of the data, the language,
+ * one of the other card searches. "Works with" is told by its name alone, never by what was picked
+ * (`with: []`). `own` has a name for each control of the site's own that the kit has none for; tell.ts
+ * has the calls, and each name stands for:
+ *
+ *   info-opened         the round button about what a model made is opened
+ *   missing-opened      the note on what is missing is opened
+ *   credits-documents   the note's link to the list of the publisher's documents on the credits
+ *   credits-players     the mark of a value from players' card lists, followed to the credits
+ *   card-related        in an entry's details, a link to another entry
+ *   card-with-list      in an entry's details, a link to the list of what works with a kind, a
+ *                       colour or the entry
+ *   link-card-page      "Original card": the page of a card of the base game on the rules site
+ *   link-card-source    the source under an entry: its document, at its page
+ *   link-rulebook       a page of a rulebook, under "what goes together"
+ *   link-document       the address of a document in the list on the credits
+ *   link-players-list   a card list made by players, on the credits
+ *   link-say-so         "say so" in the footer's line for the publisher
+ *
+ * A name says which control or which kind of link, never the address it leads to. `npm run
+ * count:names` lists every name this comes to; test/uses.test.mjs and e2e/uses.spec.ts hold the list,
+ * its callers and what a page sends.
+ */
+export const USES = {
+  filters: { game: 'every', box: 'every', kind: 'every', colour: 'every', trait: 'every', with: [] },
+  sorts: 'every',
+  cards: 'every',
+  languages: 'every',
+  sites: 'every',
+  own: [
+    'info-opened',
+    'missing-opened',
+    'credits-documents',
+    'credits-players',
+    'card-related',
+    'card-with-list',
+    'link-card-page',
+    'link-card-source',
+    'link-rulebook',
+    'link-document',
+    'link-players-list',
+    'link-say-so',
+  ],
+} as const;
+
 export const game = defineGame({
   site: {
     name: 'Eversearch',
@@ -679,14 +728,17 @@ export const game = defineGame({
     },
   },
   offline: true,
-  // Visits and page views are counted without cookies, at GoatCounter (docs/KIT.md, "count visits
-  // without cookies"): a page of the published site sends two requests for a page load, with nothing of
-  // what was looked for, and says so in its footer. The visit goes to `visits`, the site's own GoatCounter
-  // site. A page view goes to `views`, a second one, for the page views of all the owner's card searches:
-  // it names this site and the kind of page that was loaded (a list, a card, the credits, no page), never
-  // which card. Each is an address to send to, no secret and no key. README.md says to a reader what is
-  // sent, and test/publish.test.mjs holds the setting and those sentences together.
-  count: { visits: 'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count' },
+  // Visits, page views and what is used are counted without cookies, at GoatCounter (docs/KIT.md, "count
+  // visits without cookies", "count what is used"), and the page says so in its footer. The visit goes
+  // to `visits`, the site's own GoatCounter site. A page view goes to `views`, a second one, for the
+  // page views of all the owner's card searches: it names this site and the kind of page that was
+  // loaded (a list, a card, the credits, no page), never which card. `uses` is the list of the names
+  // that the site's own address is told of what is used (`USES` above): each name once for a page load,
+  // none with a word that was typed. Each address is one to send to, no secret and no key. The line
+  // out, nothing is sent and no page says anything of a count; `uses: USES` out of it, no name of use
+  // is sent. README.md says to a reader what is sent, and test/publish.test.mjs holds the setting and
+  // those sentences together.
+  count: { visits: 'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count', uses: USES },
   // Google Analytics is off. Whether it ever is on is the owner's to decide: test/publish.test.mjs holds
   // this at null, and CLAUDE.md ("Publishing") has what changes with it, two things in bridge.ts first:
   // the site's own changes of the address would reach Google's tag.

@@ -364,7 +364,7 @@ test('the count without cookies: an address a browser can be sent to, on another
   assert.match(counted(visits), /count is "https:\/\/fixture\.counter\.example\/count": \{ visits: /);
   assert.match(counted(null), /count is null: \{ visits: /);
   assert.match(counted([visits]), /count is a list/);
-  assert.match(counted({ visits, id: 'G-TEST123' }), /count: "id" is no setting of the count \(there are: visits, views\)/);
+  assert.match(counted({ visits, id: 'G-TEST123' }), /count: "id" is no setting of the count \(there are: visits, views, uses\)/);
   assert.match(counted({ views }), /count\.visits is undefined: a count address is like/);
   // An address is one a request can be sent to as it stands.
   const wrong: [string, RegExp][] = [

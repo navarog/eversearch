@@ -10,6 +10,7 @@
 import { useKit } from '../app/context.tsx';
 import { noticeCounts } from '../core/sources.ts';
 import { noticeParagraphs } from '../core/text.ts';
+import { told } from './Count.tsx';
 
 export function Notice({ className }: { className?: string }) {
   const { game, sources, t } = useKit();
@@ -24,7 +25,7 @@ export function Notice({ className }: { className?: string }) {
           {pieces.map((piece, at) =>
             piece.href ? (
               // oxlint-disable-next-line react/no-array-index-key
-              <a key={at} href={piece.href}>
+              <a key={at} href={piece.href} {...(KIT_COUNT ? told('link-out', 'notice') : {})}>
                 {piece.text}
               </a>
             ) : (

@@ -136,3 +136,9 @@ test('the list the browser tests work on is the whole one, where the site names 
   // them all; the tests open that one. A site that names none has nothing to check here.
   noProblems(core.checkWhole(game, cards));
 });
+
+test('the list of what the count is told of use names cards the data has (count.uses)', () => {
+  // The config's part of the list is checked with the config, above. A site that hands the count
+  // no list has nothing to check here.
+  noProblems(core.checkUses(game, cards));
+});

@@ -109,11 +109,14 @@ Counted from `data/cards.json`:
   begin the paragraph above), who designed the games, that their names, texts and art belong to the
   publisher, links to the publisher's documents, and what the site shows of the cards' art: on its
   owner's decision and without the publisher's permission.
-- The site is free and has no advertising. Its visits and page views are counted at GoatCounter, without
-  cookies: a page of the published site sends the counter two requests for a page load, the visit with
-  the site a visitor came from and a page view with the kind of page, and the counter works out the
-  country. Nothing of what a visitor looked for is in either request, and nobody is asked, because the
-  count keeps nothing in the browser ("Publishing" below has the requests). What a visitor looked for is
+- The site is free and has no advertising. Its visits, its page views and what is used on it are
+  counted at GoatCounter, without cookies: for a page load a page of the published site sends the
+  counter the visit with the site a visitor came from and a page view with the kind of page, and the
+  counter works out the country. After the visit the page sends a name for each control that is used
+  and each screen that is drawn, a filter's value, a sort order and an opened entry among them, each
+  name once for a page load. No word a visitor typed is in a request: a search is told as one that
+  found entries or found none. Nobody is asked, because the count keeps nothing in the browser
+  ("Publishing" below has the requests and the names). What a visitor looked for is
   in the page's address, and the page they go on to is not told it: while the address holds a search, a
   game or a filter, a link names only the host a visitor came from ("Publishing" below). Its code is
   under the MIT licence; the publisher's names and texts are not (see `NOTICE`).
@@ -494,14 +497,16 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
 - The repository's Pages setting has to be "GitHub Actions" (Settings, Pages, "Build and deployment",
   "Source"): the workflow hands the built site to GitHub with `actions/upload-pages-artifact` and puts it out
   with `actions/deploy-pages`.
-- Visits and page views are counted without cookies, at GoatCounter: `count: { visits:
-  'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count' }`
-  in `src/game/config.ts` (`docs/KIT.md`, "count visits without cookies"). `visits` is the address of
-  this site's own GoatCounter site, `views` of a second one, for the page views of all its owner's card
-  searches. The addresses are no secret, and the count needs no key.
-  - **What is sent.** A page of the published site sends two requests for a page load, once the page is
-    seen, each with no body, no cookie and no `Referer` header: the visit to the first address,
-    `POST …/count?p=/`, and a page view to the second, `POST …/count?p=eversearch-view-list&e=true`.
+- Visits, page views and what is used are counted without cookies, at GoatCounter: `count: { visits:
+  'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count', uses: USES }`
+  in `src/game/config.ts` (`docs/KIT.md`, "count visits without cookies" and "count what is used").
+  `visits` is the address of this site's own GoatCounter site, `views` of a second one, for the page
+  views of all its owner's card searches, and `USES`, in the same file, is the list of the names that
+  the first address is told of what is used. The addresses are no secret, and the count needs no key.
+  - **What a page load sends.** A page of the published site sends the visit and a page view for a page
+    load, once the page is seen, each with no body, no cookie and no `Referer` header: the visit to the
+    first address, `POST …/count?p=/`, and a page view to the second,
+    `POST …/count?p=eversearch-view-list&e=true`.
     In the visit `p` is `/` for every page. `r` comes with it where the browser names the page a visitor
     came from, and is that page's host and no more: `https://forum.example`, one of the four other card
     searches by its folder on this host, and never a page of this site. This site's own host is passed
@@ -513,25 +518,66 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
     the counter leaves out of its numbers. The browser adds what it adds to a request of this kind (its
     name and system, the languages it asks for, `Origin: https://navarog.github.io`), and the counter
     works out the country from the internet address the request comes from.
+  - **What is used.** After the visit the first address is sent a name for what a visitor uses and for
+    what is drawn: `POST …/count?p=<name>&e=true`, with `b=153` from an automated browser and nothing
+    else. It has no `r`, no body, no cookie and no `Referer` header. A name is a fixed word of a list
+    that is made from the config and `data/cards.json` as the page starts, and `npm run count:names`
+    prints the list:
+    - the kit's names for its controls and screens, among them `search-typed`, `search-cleared`,
+      `filters-opened`, `filter-reset`, `sort-changed`, `card-opened`, `card-step`, `card-link-copied`,
+      `view-list`, `view-card`, `view-credits`, `view-notfound`, `list-empty` and `error-app`
+      (`docs/KIT.md` has the table);
+    - which one it was, read from the site's own data: a filter with its value (`filter-game-duo`,
+      `filter-box-pearlbrook`, `filter-kind-critter`, `filter-colour-green`, `filter-trait-legendary`),
+      a sort order (`sort-points`), the entry whose details are drawn, by its id in the data
+      (`view-card-base-farm`), the theme (`theme-dark`), the language (`language-shown-en`), one of the
+      other card searches (`link-more-search-wingsearch`) and the kind of a link that leads away
+      (`link-out-source`);
+    - the names of this site's own controls (`own` in `USES`, where each is said): `info-opened`,
+      `missing-opened`, `credits-documents`, `credits-players`, `card-related`, `card-with-list`,
+      `link-card-page`, `link-card-source`, `link-rulebook`, `link-document`, `link-players-list` and
+      `link-say-so`. A link is named by its kind, never by its address.
+
+    A search is told as `search-typed` and, once the list has stood for a second, as
+    `search-typed-text` (entries were found) or `search-typed-nothing`. "Works with" is told as
+    `filter-with` and never by what was picked. "Reset" is told as `filter-reset`, the name of the
+    kit's "Clear all". Each name is sent once for a page load and none before the visit. No more than
+    four requests leave in a second, the visit and the page view among them: a name that finds no room
+    waits its turn, sixteen fixed names and sixteen of the others at the most. One more is not kept,
+    and its next use is counted. At the site's own address the counter counts one browser behind one
+    internet address once in eight hours for a name: a number there is visitors who used a thing, not
+    presses.
   - **What is not.** Of the page's address the sender reads the host name, to tell the published site
-    from a copy of it, and nothing else. The game, a search, a filter, "works with", the sort order and
-    the entry that is open are in no request, and a change of them sends none: the switch between the
+    from a copy of it, and nothing else. No word that was typed is in a request, no address, no title,
+    nothing that the browser keeps, and no mark of a visitor or of a visit. A game, a filter, "works
+    with", a sort order or a search that an address brings is no use and tells nothing, and neither
+    does the game that the browser has kept for an address without one: the screen that is drawn is
+    told, like any other. A change of the address sends no visit and no page view: the switch between the
     games, "Reset", a search, an entry or the credits opened from a list, Back and Forward load no
     page. A local build, `npm run preview` and a copy under another host name send nothing.
   - **Nobody is asked**, because the count loads no script of the counter's and keeps nothing in the
     browser. The footer of every page of the published site says it in one line, after the notice:
     "Every visit is counted without cookies by GoatCounter: a page view, the site you came from, your
-    country. That count stores nothing in your browser." The pages written at build time, which a
-    visitor without scripts reads, do not have the line: without the script nothing is counted.
+    country, your search, filters, sorting, buttons, links, cards and language, never what you type.
+    It stores nothing in your browser." The pages written at build time, which a visitor without
+    scripts reads, do not have the line: without the script nothing is counted.
   - **No test asks the counter.** The browser tests show the build under its published name on this
     machine. A stand-in answers for the counter, or the request is refused, and what was sent is kept
     and looked at.
+  - **To switch the names of what is used off** and keep the visits and the page views, take
+    `uses: USES` out of the `count` line and, in the same commit, what is said of the names here, in
+    the sentence under "What it shows of the games, and what it does not" and in `CLAUDE.md`
+    ("Publishing"), with the setting and the footer's line as `test/publish.test.mjs` holds them. A
+    page load then sends the visit and a page view and nothing after them, and the footer's line is
+    the kit's sentence without what is used. With `uses` out and the rest as it is,
+    `npm run test:data` fails, and a run that fails publishes nothing.
   - **To switch the page views off** and keep the visits, take `views` out of the `count` line and, in
     the same commit, what is said of the page views here and in `CLAUDE.md` ("Publishing"), and the
     second address with what it is sent in the two tests that name it (`test/publish.test.mjs`,
-    `e2e/everdell.spec.ts`). A page load then sends the visit alone, and the footer's line is the
-    kit's sentence without the page view. With `views` out and the rest as it is, `npm run test:data`
-    and the browser tests of the count fail, and a run that fails publishes nothing.
+    `e2e/everdell.spec.ts`). A page load then sends the visit and no page view,
+    and the footer's line is the kit's sentence without the page view. With `views` out and the rest
+    as it is, `npm run test:data` and the browser tests of the count fail, and a run that fails
+    publishes nothing.
   - **To switch the count off**, take the `count` line out of the config and, in the same commit, what
     is said of the count: this point, the sentence about it under "What it shows of the games, and what
     it does not", and the point about it in `CLAUDE.md` ("Publishing"). While the line is out and
@@ -544,8 +590,9 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
   Analytics"). This site changes the address as well, with its switch between the games, with "Reset"
   and with "works with", and that code is not ready for such a tag, which hears every change of the
   address: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps `analytics` at `null`
-  until it has. The count without cookies waits for neither: it loads no tag, and a change of the
-  address tells it nothing. Whether this site ever has Google Analytics is its owner's decision.
+  until it has. The count without cookies waits for neither: it loads no tag and reads no address.
+  A control tells it its name, and the kit the kind of screen that is drawn. Whether this site ever
+  has Google Analytics is its owner's decision.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
   to where the visitor came from; to a page of the same host it gives the whole address, and here the
   address holds the search, the game, the filters and the sort order. The four other card searches in
@@ -788,8 +835,9 @@ that visit and kept nowhere.
 puts the address of a new issue of this repository together and opens it in a new tab (`noopener`):
 the form `translation.yml`, with the language's code, the card's id, the label of the text and the
 text as it is shown filled in, and the suggestion left empty for the visitor. No element of the page
-holds that address, the page itself sends nothing, and the count of visits learns nothing of it or of
-the language (`e2e/count.spec.ts`). The form asks where the wording is from ("the printed edition" and
+holds that address, and the page itself sends nothing of it. The count without cookies is told that a
+correction was pressed, by a fixed name, and the language by its code; of the text and of the address
+it learns nothing (`e2e/count.spec.ts`). The form asks where the wording is from ("the printed edition" and
 which one, or "my own wording") and has a box to tick for "This is the printed wording, word for
 word.". What GitHub does with the address (that it fills the fields of the form by their `id`) was not
 tried: nothing here asks GitHub.

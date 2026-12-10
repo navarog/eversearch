@@ -11,6 +11,7 @@ import { count as countTexts } from '../i18n/count.ts';
 import { en } from '../i18n/en.ts';
 import { cardSlugs } from './slugs.ts';
 import { iconTokens } from './text.ts';
+import { cardUsesProblems, usesProblems } from './uses.ts';
 import { parseView, viewQuery } from './url.ts';
 import { prepare, rangeBounds, runView } from './view.ts';
 
@@ -287,8 +288,8 @@ export function checkGame(game: AnyGame): string[] {
     if (typeof count !== 'object' || count === null || Array.isArray(count)) {
       problems.push(`count is ${describe(count)}: { visits: 'https://<code>.goatcounter.com/count' }, or leave it out and nothing is counted`);
     } else {
-      const { visits, views, ...more } = count as Record<string, unknown>;
-      for (const name of Object.keys(more)) problems.push(`count: "${name}" is no setting of the count (there are: visits, views)`);
+      const { visits, views, uses: _uses, ...more } = count as Record<string, unknown>;
+      for (const name of Object.keys(more)) problems.push(`count: "${name}" is no setting of the count (there are: visits, views, uses)`);
       // The setting is named whole here, and not put together from `count.` and a name: a text of
       // the count has a key that begins that way, and the test of the texts reads such a line as
       // one that shows every one of them.
@@ -310,6 +311,9 @@ export function checkGame(game: AnyGame): string[] {
           }
         }
       }
+      // The list of what the count is told of use: its form, and every member the config has.
+      // (The cards' ids are checked with the cards: `checkUses`.)
+      problems.push(...usesProblems(game));
     }
   }
   if (site.links !== undefined) {
@@ -581,6 +585,16 @@ export function checkTranslations(game: AnyGame, cards: readonly { id: string }[
     }
   }
   return problems;
+}
+
+/**
+ * Checks the cards that `count.uses` names (the list of what the count without cookies is told of
+ * use): an id the data does not have, two ids a name would say the same way. The rest of the list
+ * is the config's, and `checkGame` has looked at it. Nothing to check for a game that hands no list.
+ */
+export function checkUses(game: AnyGame, cards: unknown): string[] {
+  if (!Array.isArray(cards) || !cards.every((card) => typeof card === 'object' && card !== null && typeof (card as { id?: unknown }).id === 'string')) return [];
+  return cardUsesProblems(game, cards as AnyCard[]);
 }
 
 /**
