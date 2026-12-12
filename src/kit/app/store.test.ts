@@ -4,7 +4,6 @@ import type { AnyGame } from '../core/define.ts';
 import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from '../core/fixture.ts';
 import { placeHref } from '../core/url.ts';
 import { EMPTY_VIEW, sectionFacts } from '../core/view.ts';
-import { consentNow, consentState, readConsent, storeConsent } from './consent.ts';
 import { createStore, rememberSection } from './store.ts';
 
 /** An event as the fake window sends it: what the store asks of one. */
@@ -1232,64 +1231,10 @@ test('a remembered section that is no more, or a browser without storage: the de
   assert.equal(sectioned(bare.win, remembering).get().view.section, 'toy');
 });
 
-test('Google Analytics: off without a config, never before a yes, never against the privacy signal', () => {
-  const analytics = { provider: 'ga4', id: 'G-TEST123' } as const;
-  assert.equal(consentState(null, 'granted', false), 'off');
-  assert.equal(consentState(analytics, null, false), 'ask');
-  assert.equal(consentState(analytics, 'granted', false), 'granted');
-  assert.equal(consentState(analytics, 'denied', false), 'denied');
-  assert.equal(consentState(analytics, 'something else', false), 'ask');
-  assert.equal(consentState(analytics, 'granted', true), 'denied');
-});
-
-test('Google Analytics: a yes is a yes to one site, not to the others on the same host', () => {
-  // GitHub Pages serves every site of an account from one host, and local storage belongs to the host.
-  const analytics = { provider: 'ga4', id: 'G-TEST123' } as const;
-  const otherGame = { ...fixtureGame, site: { ...fixtureGame.site, basePath: '/another/' } };
-  const host = new Map<string, string>();
-  const storage = {
-    getItem: (key: string) => host.get(key) ?? null,
-    setItem: (key: string, value: string) => void host.set(key, value),
-  };
-  storeConsent(fixtureGame, 'granted', storage);
-  assert.equal(readConsent(fixtureGame, storage), 'granted');
-  assert.equal(readConsent(otherGame, storage), null);
-  assert.equal(consentState(analytics, readConsent(otherGame, storage), false), 'ask', 'the other site asks for itself');
-  storeConsent(otherGame, 'denied', storage);
-  assert.equal(readConsent(fixtureGame, storage), 'granted', 'a no there is no answer here');
-  assert.deepEqual([...host.keys()].sort(), [
-    'kit:/another/:consent',
-    'kit:/another/:consent-date',
-    'kit:/fixture/:consent',
-    'kit:/fixture/:consent-date',
-  ]);
-  // An answer under the name that kit 0.1.0 used, with no site in it, is nobody's.
-  host.clear();
-  host.set('kit:consent', 'granted');
-  assert.equal(consentState(analytics, readConsent(fixtureGame, storage), false), 'ask');
-});
-
-test('Google Analytics: without storage the answer is asked for again, and nothing breaks', () => {
-  const broken = {
-    getItem(): string | null {
-      throw new Error('storage is off');
-    },
-    setItem(): void {
-      throw new Error('storage is off');
-    },
-  };
-  storeConsent(fixtureGame, 'granted', broken);
-  assert.equal(readConsent(fixtureGame, broken), null);
-  storeConsent(fixtureGame, 'granted', null);
-  assert.equal(readConsent(fixtureGame, null), null);
-});
-
-// ---- what Google Analytics may learn of an address
-
-const counting: AnyGame = { ...fixtureGame, analytics: { provider: 'ga4', id: 'G-TEST123' } };
+// ---- what a site's own code hears of the address
 
 /**
- * What Google's tag does on a page to learn of every address, played after the store has started:
+ * What a site's own code may do on a page to follow the address, played after the store has started:
  * it wraps the two methods that change the address, and listens for Back, Forward, a link to a place
  * in the page and a page shown again. `seen` is every address it was shown.
  */
@@ -1307,47 +1252,7 @@ function listening(fake: ReturnType<typeof fakeWindow>) {
   return seen;
 }
 
-test('Google Analytics is told the address without the view; what else the address held on arrival is passed on', () => {
-  const fake = fakeWindow('/fixture/card/hammer/?utm_source=a%20b&find=ham&kind=tool&sort=size');
-  const store = createStore(counting, fake.win);
-  // Scheme, host name and path, as the tag puts an address together itself: no port.
-  assert.equal(store.counted(), 'https://example.org/fixture/card/hammer/?utm_source=a%20b');
-  // The store writes its own addresses without the mark; Google Analytics still learns where the visit came from.
-  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum' });
-  assert.equal(fake.url(), '/fixture/?find=drum');
-  assert.equal(store.counted(), 'https://example.org/fixture/?utm_source=a%20b');
-  // The old name of the search text is the view as well, and so is the section of a game that has them.
-  assert.equal(createStore(counting, fakeWindow('/fixture/?q=ham').win).counted(), 'https://example.org/fixture/');
-  // A game that remembers the section rewrites the address of its door: the mark is gone from the
-  // address bar, as before, and is told to Google Analytics all the same.
-  const door = arrive('/fixture/?from=newsletter');
-  const remembered = sectioned(door.win, { ...remembering, analytics: counting.analytics });
-  assert.equal(door.url(), '/fixture/?shelf=toy');
-  assert.equal(remembered.counted(), 'https://example.org/fixture/?from=newsletter');
-  assert.equal(sectioned(arrive('/fixture/?shelf=tool&tag=loud').win, { ...sectionedGame, analytics: counting.analytics }).counted(), 'https://example.org/fixture/');
-});
-
-test("in a game with Google Analytics the address changes by the browser's own methods: what wraps them afterwards hears nothing", () => {
-  const fake = fakeWindow('/fixture/');
-  const store = createStore(counting, fake.win);
-  const seen = listening(fake);
-  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
-  store.type({ ...store.get().view, q: 'ball' });
-  fake.runTimers();
-  store.openCard('rubber-ball');
-  store.go({ name: 'card', slug: 'drum' }, store.get().view, 'replace');
-  assert.equal(fake.url(), '/fixture/card/drum/?find=ball&kind=toy');
-  assert.equal(fake.length(), 3, 'the entries are the same as ever');
-  assert.deepEqual(seen, []);
-  // What is in `history.state` is as before: the name of the entry, and that a card was opened from the list.
-  assert.equal(typeof (fake.win.history.state as { kitEntry?: string }).kitEntry, 'string');
-  assert.equal((fake.win.history.state as { kitOpened?: boolean }).kitOpened, true);
-  // The wrap does hear a change that goes through it.
-  fake.win.history.replaceState(fake.win.history.state, '', '/fixture/?seen=yes');
-  assert.deepEqual(seen, ['replaceState /fixture/?seen=yes']);
-});
-
-test('a game without Google Analytics calls the history as before: a wrap of the site hears every change', () => {
+test('the store calls the history as the page has it: a wrap of the site hears every change, and a listener hears Back, Forward and a return', () => {
   const fake = fakeWindow('/fixture/');
   const store = createStore(fixtureGame, fake.win);
   const seen = listening(fake);
@@ -1368,92 +1273,27 @@ test('a game without Google Analytics calls the history as before: a wrap of the
     'hashchange /fixture/',
     'pageshow /fixture/',
   ]);
+  // A page shown again from the back/forward cache keeps its address, view and all.
+  const back = fakeWindow('/fixture/?from=a&find=ham&kind=tool');
+  createStore(fixtureGame, back.win);
+  const shown = listening(back);
+  back.comeBack();
+  back.runTimers();
+  assert.deepEqual(shown, ['pageshow /fixture/?from=a&find=ham&kind=tool']);
+  // What the entries are and what is in `history.state`: the name of the entry, and that a card was
+  // opened from the list.
+  const other = fakeWindow('/fixture/');
+  const walked = createStore(fixtureGame, other.win);
+  walked.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  walked.type({ ...walked.get().view, q: 'ball' });
+  other.runTimers();
+  walked.openCard('rubber-ball');
+  walked.go({ name: 'card', slug: 'drum' }, walked.get().view, 'replace');
+  assert.equal(other.url(), '/fixture/card/drum/?find=ball&kind=toy');
+  assert.equal(other.length(), 3);
+  assert.equal(typeof (other.win.history.state as { kitEntry?: string }).kitEntry, 'string');
+  assert.equal((other.win.history.state as { kitOpened?: boolean }).kitOpened, true);
 });
-
-test('in a game with Google Analytics Back, Forward and a link to a place in the page stop at the store', () => {
-  const fake = fakeWindow('/fixture/');
-  const store = createStore(counting, fake.win);
-  const seen = listening(fake);
-  let calls = 0;
-  store.subscribe(() => calls++);
-  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
-  fake.scroll(300);
-  fake.win.history.back();
-  assert.deepEqual(store.get().view, EMPTY_VIEW, 'the store follows as ever');
-  fake.win.history.forward();
-  assert.deepEqual(store.get().view.chips, { kind: ['toy'] });
-  assert.equal(calls, 3);
-  assert.equal(store.settle(), true, 'and the place on the page is found');
-  assert.equal(fake.win.scrollY, 300);
-  fake.followFragment(40);
-  assert.equal(fake.length(), 3);
-  assert.deepEqual(seen, []);
-  // A script that listens in the capturing phase hears no more than one that does not: the store's
-  // own listeners are of that phase, and were there first.
-  const early: string[] = [];
-  for (const name of ['popstate', 'hashchange']) fake.win.addEventListener(name, () => early.push(name), true);
-  fake.win.history.back();
-  fake.followFragment(40);
-  assert.deepEqual(early, []);
-  assert.deepEqual(seen, []);
-});
-
-test('a page shown again from the back/forward cache has the address without the view while the tag looks, and the view right after', () => {
-  const fake = fakeWindow('/fixture/?from=a&find=ham&kind=tool');
-  const store = createStore(counting, fake.win);
-  const seen = listening(fake);
-  // A script that looks in the capturing phase is shown the same: the store's listener is of that phase, and was there first.
-  const early: string[] = [];
-  fake.win.addEventListener('pageshow', () => early.push(fake.url()), true);
-  store.go({ name: 'grid' }, { ...EMPTY_VIEW, q: 'drum', chips: { kind: ['toy'] } });
-  const state = fake.win.history.state;
-  fake.comeBack();
-  // The event is shown, not stopped: the tag reports the return, with an address that says nothing.
-  assert.deepEqual(seen, ['pageshow /fixture/']);
-  assert.deepEqual(early, ['/fixture/']);
-  assert.equal(fake.url(), '/fixture/');
-  fake.runTimers();
-  assert.equal(fake.url(), '/fixture/?find=drum&kind=toy', 'the view is back in the address');
-  assert.equal(fake.win.history.state, state, 'in the same entry, with what it held');
-  assert.equal(fake.length(), 2);
-  assert.deepEqual(store.get().view.chips, { kind: ['toy'] }, 'the store was never told otherwise');
-  // What is not the kit's stays through it, letter for letter.
-  fake.win.history.back();
-  fake.comeBack();
-  assert.equal(fake.url(), '/fixture/?from=a');
-  fake.runTimers();
-  assert.equal(fake.url(), '/fixture/?from=a&find=ham&kind=tool');
-  // The first showing of a page is no return, and an address without a view needs no change.
-  fake.show();
-  assert.equal(fake.url(), '/fixture/?from=a&find=ham&kind=tool');
-  store.go({ name: 'grid' }, EMPTY_VIEW);
-  const quiet = seen.length;
-  fake.comeBack();
-  fake.runTimers();
-  assert.equal(fake.url(), '/fixture/');
-  assert.deepEqual(seen.slice(quiet), ['pageshow /fixture/']);
-});
-
-for (const how of ['throws', 'drops'] as const) {
-  test(`a page shown again while the browser refuses to change the address is not shown to the tag (${how})`, () => {
-    const fake = fakeWindow('/fixture/?kind=tool');
-    createStore(counting, fake.win);
-    const seen = listening(fake);
-    fake.refuse(how);
-    fake.comeBack();
-    fake.runTimers();
-    assert.deepEqual(seen, []);
-    assert.equal(fake.url(), '/fixture/?kind=tool');
-    // Once the browser allows it again, a return is shown as above.
-    fake.refuse(null);
-    fake.comeBack();
-    assert.deepEqual(seen, ['pageshow /fixture/']);
-    // And when it refuses to put the view back, nothing breaks: the next step writes it.
-    fake.refuse(how);
-    fake.runTimers();
-    assert.equal(fake.url(), '/fixture/');
-  });
-}
 
 // ---- the language of the page
 
@@ -1462,7 +1302,6 @@ function visit(url: string, asks: readonly string[] = ['en'], local: Map<string,
   return fakeWindow(url, { entries: [{ url, state: null }], at: 0, storage: new Map(), ...(local ? { local } : {}), asks });
 }
 const LANGUAGE_KEY = 'kit:/fixture/:language';
-const spokenCounting: AnyGame = { ...spokenGame, analytics: { provider: 'ga4', id: 'G-TEST123' } };
 
 test('an address is read in the language it names, with a search text and no language in the first, else in the visitor\'s own', () => {
   // 1. `lang`: that language, whatever the visitor picked before and whatever the browser asks for.
@@ -1515,25 +1354,16 @@ test('the store says whether the visitor has picked a language: kept from an ear
     assert.equal(store.languageChosen(), true, pick);
     assert.deepEqual(told, [true], 'and whoever listens is told');
   }
-  // While the question about Google Analytics stands nothing is kept: a pick is one for this page load,
-  const asking = visit('/fixture/', ['qab', 'en']);
-  const unanswered = createStore(spokenCounting, asking.win);
-  assert.equal(unanswered.languageChosen(), false);
-  unanswered.setLanguage('qab');
-  assert.equal(unanswered.languageChosen(), true);
-  assert.equal(asking.win.localStorage.getItem(LANGUAGE_KEY), null);
-  assert.equal(asking.url(), '/fixture/?lang=qab');
-  // and after a reload where the address carries it. The first language is carried by no address: its pick is asked again.
-  assert.equal(createStore(spokenCounting, fakeWindow('/fixture/?lang=qab', { entries: [{ url: '/fixture/?lang=qab', state: { kitPicked: 'qab' } }], at: 0, storage: new Map(), local: new Map(), asks: ['qab', 'en'] }).win).languageChosen(), true);
-  assert.equal(createStore(spokenCounting, visit('/fixture/', ['qab', 'en']).win).languageChosen(), false);
-  // A pick kept before the question was asked again is read once the question is answered.
-  const again = visit('/fixture/', ['qab', 'en'], new Map([[LANGUAGE_KEY, 'qaa']]));
-  const waiting = createStore(spokenCounting, again.win);
-  assert.equal(waiting.languageChosen(), false);
-  again.win.localStorage.setItem('kit:/fixture/:consent', 'denied');
-  waiting.answered();
-  assert.equal(waiting.languageChosen(), true);
-  assert.equal(waiting.language(), 'qaa');
+  // In a browser that keeps nothing a pick is one for this page load,
+  const bare = visit('/fixture/', ['qab', 'en'], null);
+  const unkept = createStore(spokenGame, bare.win);
+  assert.equal(unkept.languageChosen(), false);
+  unkept.setLanguage('qab');
+  assert.equal(unkept.languageChosen(), true);
+  assert.equal(bare.url(), '/fixture/?lang=qab');
+  // and after a reload where the address carries it. A new visit to the plain address has picked nothing.
+  assert.equal(createStore(spokenGame, fakeWindow('/fixture/?lang=qab', { entries: [{ url: '/fixture/?lang=qab', state: { kitPicked: 'qab' } }], at: 0, storage: new Map(), asks: ['qab', 'en'] }).win).languageChosen(), true);
+  assert.equal(createStore(spokenGame, visit('/fixture/', ['qab', 'en'], null).win).languageChosen(), false);
 });
 
 test('a game in one language reads no language, writes none, and leaves an address that names one alone', () => {
@@ -1625,75 +1455,31 @@ test('a pick is kept in the browser, rewrites the entry it was made in, and hold
   assert.equal(back.language(), 'en');
 });
 
-test('while the question about Google Analytics stands, a pick rides in the address and nothing is kept; the answer keeps it, either way', () => {
-  for (const answer of ['granted', 'denied'] as const) {
-    const local = new Map<string, string>();
-    // A browser that asks for a language the site begins in: the visit begins in it.
-    const fake = visit('/fixture/', ['qaa'], local);
-    const store = createStore(spokenCounting, fake.win);
-    assert.equal(consentNow(spokenCounting, fake.win), 'ask');
-    assert.equal(store.language(), 'qaa');
-    // "English": the pick cannot be kept, so the address carries it, and the entry says that it is a pick.
-    store.setLanguage('en');
-    assert.equal(fake.url(), '/fixture/?lang=en');
-    assert.equal(local.has(LANGUAGE_KEY), false, 'nothing is kept before the answer');
-    store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
-    assert.equal(fake.url(), '/fixture/?kind=toy&lang=en');
-    // A reload: still English, from the address.
-    const again = fake.reload();
-    const reloaded = createStore(spokenCounting, again.win);
-    assert.equal(reloaded.language(), 'en');
-    assert.equal(reloaded.languageCame(), 'choice', 'the entry knows that the language was picked');
-    assert.equal(again.url(), '/fixture/?kind=toy&lang=en');
-    // The same language as the browser's, picked ("keep it"): the address says it all the same.
-    reloaded.setLanguage('qaa');
-    assert.equal(again.url(), '/fixture/?kind=toy&lang=qaa');
-    assert.equal(createStore(spokenCounting, again.reload().win).languageCame(), 'choice');
-    reloaded.setLanguage('en');
-    // The answer, either way: the pick is kept and the address goes plain.
-    storeConsent(spokenCounting, answer, again.win.localStorage);
-    reloaded.answered();
-    assert.equal(local.get(LANGUAGE_KEY), 'en');
-    assert.equal(again.url(), '/fixture/?kind=toy');
-    assert.equal(reloaded.language(), 'en');
-    assert.equal(createStore(spokenCounting, again.reload().win).language(), 'en', 'from the browser now');
-    // Answered first, picked after: kept at once, the address stays plain.
-    reloaded.setLanguage('qab');
-    assert.equal(local.get(LANGUAGE_KEY), 'qab');
-    assert.equal(again.url(), '/fixture/?kind=toy');
-  }
-});
-
-test('before the answer a kept language is not read, and a language that came with a link is no pick', () => {
-  // Asked again after some days: what was picked then is in the browser, and is not read while the question stands.
-  const local = new Map([[LANGUAGE_KEY, 'qab']]);
-  const fake = visit('/fixture/', ['en'], local);
-  const store = createStore(spokenCounting, fake.win);
-  assert.equal(store.language(), 'en');
-  storeConsent(spokenCounting, 'denied', fake.win.localStorage);
-  store.answered();
-  assert.equal(store.language(), 'qab', 'read once the question is answered');
-  assert.equal(store.languageCame(), 'choice');
-  assert.equal(fake.url(), '/fixture/');
-
-  // A link with a language, opened before the answer: the page is in it, the address keeps it, and the
-  // answer keeps nothing: nobody picked it.
+test('a pick is kept at the press and a kept one is read at every start: the store waits for no answer, and has no door for one', () => {
+  // Up to kit 0.10.0 the store took one more argument, the game's word on whether a pick may be kept
+  // yet (it might not before a question was answered), and had a call for the answer. Handed such a
+  // word still, the store keeps the pick all the same.
+  const withWord = createStore as unknown as (...all: unknown[]) => ReturnType<typeof createStore>;
+  const local = new Map<string, string>();
+  const fake = visit('/fixture/', ['qaa'], local);
+  const store = withWord(spokenGame, fake.win, undefined, undefined, undefined, () => false);
+  assert.equal(store.language(), 'qaa');
+  assert.equal(store.languageChosen(), false);
+  store.setLanguage('qab');
+  assert.equal(local.get(LANGUAGE_KEY), 'qab', 'kept at the press');
+  assert.equal(fake.url(), '/fixture/', 'and the address stays plain: nothing has to ride in it');
+  assert.equal(store.languageChosen(), true);
+  // The next start reads it, on the plain address, whatever the browser asks for.
+  const again = withWord(spokenGame, visit('/fixture/', ['qaa'], local).win, undefined, undefined, undefined, () => false);
+  assert.equal(again.language(), 'qab');
+  assert.equal(again.languageCame(), 'choice');
+  // A language that an address only names is shown and not kept.
   const other = new Map<string, string>();
-  const guest = visit('/fixture/?lang=qab', ['en'], other);
-  const linked = createStore(spokenCounting, guest.win);
-  assert.equal(linked.languageCame(), 'address');
-  storeConsent(spokenCounting, 'granted', guest.win.localStorage);
-  linked.answered();
-  assert.equal(other.has(LANGUAGE_KEY), false);
-  assert.equal(guest.url(), '/fixture/?lang=qab');
+  const linked = withWord(spokenGame, visit('/fixture/?lang=qab', ['en'], other).win, undefined, undefined, undefined, () => false);
   assert.equal(linked.language(), 'qab');
-
-  // A browser that sends Global Privacy Control is never asked: a pick is kept at once.
-  const signalled = visit('/fixture/', ['en']);
-  (signalled.win.navigator as { globalPrivacyControl?: boolean }).globalPrivacyControl = true;
-  const quiet = createStore(spokenCounting, signalled.win);
-  quiet.setLanguage('qaa');
-  assert.equal(signalled.url(), '/fixture/');
+  assert.equal(other.has(LANGUAGE_KEY), false);
+  // Nothing of the store waits for an answer or tells a tag an address.
+  for (const door of ['answered', 'counted']) assert.equal(door in store, false, `the store still has ${door}()`);
 });
 
 test('a browser without storage: the pick lasts as long as the address carries it', () => {
@@ -1713,19 +1499,18 @@ test('a browser without storage: the pick lasts as long as the address carries i
   const again = asked.reload();
   assert.equal(createStore(spokenGame, again.win).languageCame(), 'choice');
   assert.equal(again.url(), '/fixture/?lang=qaa');
-});
-
-test("a change of language is not heard by Google's tag: the entry is rewritten by the browser's own method", () => {
-  const fake = visit('/fixture/?find=drum', ['en']);
-  storeConsent(spokenCounting, 'granted', fake.win.localStorage);
-  const store = createStore(spokenCounting, fake.win);
-  const seen = listening(fake);
-  store.setLanguage('qab');
-  assert.equal(fake.url(), '/fixture/?find=drum&lang=qab');
-  store.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
-  fake.win.history.back();
-  assert.deepEqual(seen, []);
-  // What Google Analytics is told is the address without the view, and the language is part of the view.
-  assert.equal(store.counted(), 'https://example.org/fixture/');
-  assert.equal(createStore(spokenCounting, visit('/fixture/card/hammer/?lang=qab&utm_source=x').win).counted(), 'https://example.org/fixture/card/hammer/?utm_source=x');
+  // And the first language, picked where the visit began in another: the address carries it on every
+  // step, and after a reload the entry still knows that it was picked.
+  const begun = visit('/fixture/', ['qaa'], null);
+  const english = createStore(spokenGame, begun.win);
+  assert.equal(english.language(), 'qaa');
+  english.setLanguage('en');
+  assert.equal(begun.url(), '/fixture/?lang=en');
+  english.go({ name: 'grid' }, { ...EMPTY_VIEW, chips: { kind: ['toy'] } });
+  assert.equal(begun.url(), '/fixture/?kind=toy&lang=en');
+  const reloaded = begun.reload();
+  const after = createStore(spokenGame, reloaded.win);
+  assert.equal(after.language(), 'en');
+  assert.equal(after.languageCame(), 'choice');
+  assert.equal(reloaded.url(), '/fixture/?kind=toy&lang=en');
 });

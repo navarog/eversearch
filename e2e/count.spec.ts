@@ -35,7 +35,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { createServer, type AddressInfo, type Socket } from 'node:net';
 import type { Locator, Page } from '@playwright/test';
 import { count as countTexts } from '../src/kit/i18n/count.ts';
-import { en } from '../src/kit/i18n/en.ts';
 import {
   KIT_USES,
   STAND_IN_COOKIE,
@@ -53,7 +52,6 @@ import {
   keptInBrowser,
   listQuery,
   listed,
-  missedAtTheMiddle,
   openFilters,
   pickLanguage,
   prepareContext,
@@ -180,7 +178,7 @@ const builtFiles = (ending: string): string => {
     .join('\n');
 };
 /** What only the sender and the count's texts bring into the built script. */
-const OF_THE_SENDER = [countTexts['count.said'].slice(0, 38), countTexts['count.consent.title'], 'webdriver'];
+const OF_THE_SENDER = [countTexts['count.said'].slice(0, 38), countTexts['count.said.uses'].slice(countTexts['count.said.uses'].indexOf('never what you type')), 'webdriver'];
 
 test.use({ published: true });
 
@@ -205,7 +203,7 @@ if (VISITS !== '') {
       expect(drawn().length > 0).toBe(countsUses);
       // Only the site and its count addresses were asked for anything, and nothing had to be stopped.
       expect([...asked].sort()).toEqual([...new Set([LIVE, ...load().map(([, address]) => new URL(address).origin)])].sort());
-      expect(cutOff(context)).toEqual({ analytics: [], counter: [], elsewhere: [] });
+      expect(cutOff(context)).toEqual({ counter: [], elsewhere: [] });
 
       // The footer says it, once, in a line of its own after the notice.
       const lines = page.locator('.kit-footer [data-count-said]');
@@ -494,12 +492,10 @@ if (VISITS !== '') {
     });
 
     test.describe('what a visitor does', () => {
-      test.use({ consent: 'ask' });
-
       // In a site that hands the count a list of what is used, what a visitor does is told by a name
       // of that list and by nothing else; the walk at the end of this file holds which name. In a site
       // with no list nothing is told at all.
-      const done = 'a search, a filter, a card, Back and Forward, a language, the question and both answers';
+      const done = 'a search, a filter, a card, Back and Forward, a language, a theme';
       test(countsUses ? `what a visitor does on the page sends no visit and no page view again, and nothing but names of the list: ${done}` : `nothing a visitor does on the page is counted: ${done}`, async ({ page, watch }) => {
         await open(page);
         await expectCounted(page, watch, load());
@@ -539,14 +535,6 @@ if (VISITS !== '') {
         }
         // Another theme.
         await page.locator('[data-theme-choice]').last().click();
-        if (game.analytics) {
-          // "Agree", then the question again from the footer, then "No thanks".
-          await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
-          await expect.poll(() => watch.analytics.length, { message: 'the tag was asked for' }).toBeGreaterThan(0);
-          await page.locator('.kit-footer [data-consent-again]').click();
-          await page.locator('dialog[data-consent] [data-consent-answer="no"]').click();
-          await expect(page.locator('[data-consent]')).toHaveCount(0);
-        }
 
         // The counter has what the page load sent, letter for letter, and of visits and page views no more.
         await expectCounted(page, watch, load());
@@ -556,8 +544,6 @@ if (VISITS !== '') {
         const names = used(watch.counted);
         expect(new Set(names).size, names.join(' ')).toBe(names.length);
         expect(names.length > 0).toBe(countsUses);
-        // No answer to the question is ever told: not that it was given, and not which.
-        for (const name of names) expect(name).not.toMatch(/consent|agree|answer|yes|no-thanks|denied|granted/);
       });
     });
 
@@ -801,169 +787,20 @@ if (VISITS !== '') {
       }
     });
 
-    test('the built script holds the sender and the count address, and the style sheet the rules for the question', () => {
+    test('the built script holds the sender and the count address', () => {
       const script = builtFiles('.js');
       expect(script).toContain(VISITS);
       if (VIEWS) expect(script).toContain(VIEWS);
       for (const mark of OF_THE_SENDER) expect(script, mark).toContain(mark);
-      expect(builtFiles('.css')).toContain('kit-consent__words');
       // It loads no script of the counter's: the count is one request of the page's own.
       expect(script).not.toMatch(/count\.js|gc\.zgo\.at/);
     });
 
-    test.describe('a site with Google Analytics as well', () => {
-      test.use({ consent: 'ask' });
-
-      test('the question says first what is counted without it, under a heading that asks about Google Analytics by name', async ({ page, watch }) => {
-        test.skip(!game.analytics, 'the game has no Google Analytics');
-        await open(page);
-        await expectCounted(page, watch, load());
-        const question = page.locator('[data-consent="page"]');
-        await expect(question).toBeVisible();
-        const title = textIn(first, 'count.consent.title');
-        await expect(question.getByRole('heading')).toHaveText(title);
-        expect(title).toContain('Google Analytics');
-        const read = (box: typeof question) => box.locator('p').allTextContents();
-        expect(await read(question)).toEqual([SAID, textIn(first, 'count.consent')]);
-        // The sentence of a site without such a count is not there: it asks whether the site may count visits.
-        await expect(question).not.toContainText(game.texts[first]?.['consent.text'] ?? en['consent.text']);
-        // Nothing was asked of Google.
-        expect(watch.analytics).toEqual([]);
-
-        // "No thanks" declines what the heading asks. The count goes on, and the footer says so.
-        await question.locator('[data-consent-answer="no"]').click();
-        await expect(page.locator('[data-consent]')).toHaveCount(0);
-        await expect(page.locator('.kit-footer [data-count-said]')).toHaveText(SAID);
-        // The question opened again from the footer says the same, in the same words.
-        await page.locator('.kit-footer [data-consent-again]').click();
-        const dialog = page.locator('dialog[data-consent]');
-        await expect(dialog.getByRole('heading')).toHaveText(title);
-        expect(await read(dialog)).toEqual([SAID, textIn(first, 'count.consent')]);
-        await page.keyboard.press('Escape');
-        await expect(dialog).toHaveCount(0);
-        // An answer changes nothing of the count: the next page load is counted as the first was.
-        await page.reload();
-        await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-        await expect(page.locator('[data-consent]')).toHaveCount(0);
-        await expectCounted(page, watch, [...load(), ...load()]);
-        expect(watch.analytics).toEqual([]);
-      });
-
-      test('on a local build the question is as in a site without such a count', async ({ page, watch, baseURL }) => {
-        test.skip(!game.analytics, 'the game has no Google Analytics');
-        await open(page, `${baseURL}${basePath}${listQuery()}`);
-        const question = page.locator('[data-consent="page"]');
-        await expect(question).toBeVisible();
-        expect(await question.locator('p').allTextContents()).toEqual([game.texts[first]?.['consent.text'] ?? en['consent.text']]);
-        await expect(question.getByRole('heading')).toHaveCount(0);
-        await expect(page.locator('[data-count-said]')).toHaveCount(0);
-        await page.clock.runFor(10_000);
-        expect(watch.counted).toEqual([]);
-      });
-
-      test('on a first visit the question with the count in it stands in the page, covers nothing, and every control near it is hit at its middle and works', async ({ page, isMobile }) => {
-        test.skip(!game.analytics, 'the game has no Google Analytics');
-        // The question unanswered, at the width of this screen, at one between a desk and a phone, and
-        // on the narrowest screen: with the count's line it is taller than in a site without one.
-        const own = page.viewportSize()!;
-        for (const width of isMobile ? [own.width, 320] : [own.width, 1000]) {
-          await page.setViewportSize({ width, height: own.height });
-          await open(page);
-          const question = page.locator('[data-consent="page"]');
-          await expect(question).toBeVisible();
-          await expect(question.locator('[data-count-said]')).toHaveText(SAID);
-          const found = await page.evaluate(() => {
-            const asked = document.querySelector('[data-consent]')!;
-            const box = asked.getBoundingClientRect();
-            const meets = (other: Element) => {
-              const at = other.getBoundingClientRect();
-              return at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top;
-            };
-            const inside = (other: Element) => {
-              const at = other.getBoundingClientRect();
-              return at.left >= box.left - 0.5 && at.right <= box.right + 0.5 && at.top >= box.top - 0.5 && at.bottom <= box.bottom + 0.5;
-            };
-            const answers = [...asked.querySelectorAll<HTMLElement>('[data-consent-answer]')];
-            return {
-              'it stands right under the header': document.querySelector('.kit-header')!.nextElementSibling === asked,
-              'it is inside the screen': box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0,
-              'the page is no wider than the screen': document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-              'cards and search box it lies over': [document.querySelector('.kit-searchbar')!, ...document.querySelectorAll('.kit-grid__item')].filter(meets).length,
-              'its heading, lines and answers are inside it': [...asked.querySelectorAll('h2, p'), ...answers].every(inside),
-              'its texts are cut nowhere': [...asked.querySelectorAll<HTMLElement>('h2, p')].every((text) => text.scrollWidth <= text.clientWidth + 1 && text.scrollHeight <= text.clientHeight + 1),
-              'the two answers are of one width': answers.length === 2 && Math.round(answers[0]!.getBoundingClientRect().width) === Math.round(answers[1]!.getBoundingClientRect().width),
-              'an answer is a finger high': answers.every((answer) => answer.getBoundingClientRect().height >= 44),
-            };
-          });
-          expect(found, `at ${width} px`).toEqual({
-            'it stands right under the header': true,
-            'it is inside the screen': true,
-            'the page is no wider than the screen': true,
-            'cards and search box it lies over': 0,
-            'its heading, lines and answers are inside it': true,
-            'its texts are cut nowhere': true,
-            'the two answers are of one width': true,
-            'an answer is a finger high': true,
-          });
-          // What stands around the question is hit at its middle: its answers, the header's controls, the search box.
-          const near = '[data-consent-answer], [data-language-button], [data-theme-choice], #kit-search, [aria-controls="kit-filters"]';
-          const hit = await missedAtTheMiddle(page, near);
-          expect(hit.tried, `controls at ${width} px`).toBeGreaterThanOrEqual(4);
-          expect(hit.missed, `at ${width} px`).toEqual([]);
-          // And they work: a search with the question still there, then the answer.
-          await page.evaluate(() => window.scrollTo(0, 0));
-          await page.fill('#kit-search', e2e.search.query);
-          await expect(page.locator(`.kit-grid__item[data-card-id="${e2e.search.id}"]`)).toBeVisible();
-          await expect(question).toBeVisible();
-          await question.locator('[data-consent-answer="no"]').click();
-          await expect(page.locator('[data-consent]')).toHaveCount(0);
-          await page.evaluate(() => localStorage.clear());
-        }
-        await page.setViewportSize(own);
-      });
-
-      test('from a phone held sideways to a desk, each answer of the question with the count in it stands on one line, inside the question', async ({ page }) => {
-        test.skip(!game.analytics, 'the game has no Google Analytics');
-        await open(page);
-        const question = page.locator('[data-consent="page"]');
-        await expect(question.locator('[data-count-said]')).toHaveCount(1);
-        const height = page.viewportSize()!.height;
-        const wrong: string[] = [];
-        let looked = 0;
-        for (let width = 480; width <= 1280; width += 16) {
-          await page.setViewportSize({ width, height });
-          const seen = await question.evaluate((box) => {
-            const frame = box.getBoundingClientRect();
-            return [...box.querySelectorAll<HTMLElement>('[data-consent-answer]')].map((answer) => {
-              const words = document.createRange();
-              words.selectNodeContents(answer);
-              const at = answer.getBoundingClientRect();
-              return {
-                said: (answer.textContent ?? '').trim(),
-                lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
-                past: Math.max(0, frame.left - at.left, at.right - frame.right, frame.top - at.top, at.bottom - frame.bottom),
-              };
-            });
-          });
-          looked += seen.length;
-          for (const answer of seen) {
-            if (answer.lines !== 1) wrong.push(`${width} px: "${answer.said}" stands on ${answer.lines} lines`);
-            if (answer.past > 0.5) wrong.push(`${width} px: "${answer.said}" reaches ${Math.round(answer.past)} px out of the question`);
-          }
-        }
-        expect(looked, 'two answers at each of 51 widths').toBe(102);
-        expect(wrong).toEqual([]);
-      });
-    });
-
-    test('a visitor who is asked nothing, or has answered before, reads in the footer what is counted, on a narrow screen too', async ({ page, watch }) => {
-      // The fixtures have answered "no" ahead of time for a site with Google Analytics; a site
-      // without it asks nothing. Either way no question stands in the page.
+    test('a visitor reads in the footer what is counted, on a narrow screen too', async ({ page, watch }) => {
       const own = page.viewportSize()!;
       await page.setViewportSize({ width: 320, height: own.height });
       await open(page);
       await expectCounted(page, watch, load());
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
       const line = page.locator('.kit-footer [data-count-said]');
       await line.scrollIntoViewIfNeeded();
       await expect(line).toBeVisible();
@@ -1227,15 +1064,6 @@ if (VISITS !== '') {
           await told(usesFor('language-picked', first), 'the first language picked again');
         } else without.add('language-opened');
 
-        // The question about Google Analytics opened again from the footer, and left as it was.
-        if (game.analytics) {
-          await page.locator('.kit-footer [data-consent-again]').click();
-          await expect(page.locator('dialog[data-consent]')).toBeVisible();
-          await told(usesFor('privacy-opened'), 'the question opened again from the footer');
-          await page.keyboard.press('Escape');
-          await expect(page.locator('dialog[data-consent]')).toHaveCount(0);
-        } else without.add('privacy-opened');
-
         // The links of the footer that lead away: a sister site by its name, the others by their kind.
         await stay();
         const away: [href: string, tells: string[], what: string][] = [
@@ -1335,8 +1163,6 @@ if (VISITS !== '') {
   });
 } else {
   test.describe('a site without a count address', () => {
-    test.use({ consent: 'ask' });
-
     test('nothing is counted and the page says nothing of a count: at the published address and on a local build', async ({ page, context, watch, baseURL }) => {
       for (const place of [HOME, `${baseURL}${basePath}${listQuery()}`]) {
         const asked = new Set<string>();
@@ -1354,22 +1180,15 @@ if (VISITS !== '') {
         await expect(page.locator('.kit-footer')).toHaveCount(1);
         await expect(page.locator('[data-count-said]'), place).toHaveCount(0);
         await expect(page.locator('.kit-footer'), place).not.toContainText('GoatCounter');
-        if (game.analytics) {
-          // The question is the kit's one sentence, with no heading and no line of a count.
-          const question = page.locator('[data-consent="page"]');
-          expect(await question.locator('p').allTextContents()).toEqual([game.texts[first]?.['consent.text'] ?? en['consent.text']]);
-          await expect(question.getByRole('heading')).toHaveCount(0);
-        } else await expect(page.locator('[data-consent]')).toHaveCount(0);
       }
       expect(watch.counted).toEqual([]);
-      expect(cutOff(context)).toEqual({ analytics: [], counter: [], elsewhere: [] });
+      expect(cutOff(context)).toEqual({ counter: [], elsewhere: [] });
     });
 
-    test('the built script holds nothing of the sender, and the style sheet nothing of its rules', () => {
+    test('the built script holds nothing of the sender', () => {
       const script = builtFiles('.js');
       expect(script.length).toBeGreaterThan(10_000);
-      for (const mark of [...OF_THE_SENDER, 'count.said', 'count.consent']) expect(script, mark).not.toContain(mark);
-      expect(builtFiles('.css')).not.toContain('kit-consent__words');
+      for (const mark of [...OF_THE_SENDER, 'count.said']) expect(script, mark).not.toContain(mark);
       expect(readFileSync(new URL('../dist/index.html', import.meta.url), 'utf8')).not.toMatch(/GoatCounter|goatcounter/);
     });
 

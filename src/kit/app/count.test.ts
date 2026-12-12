@@ -7,7 +7,6 @@ import { test } from 'node:test';
 import { countAddresses, type AnyGame, type CountUses } from '../core/define.ts';
 import { fixtureCards, fixtureGame, spokenGame } from '../core/fixture.ts';
 import { count as texts } from '../i18n/count.ts';
-import { en } from '../i18n/en.ts';
 import { PAGE_KINDS, countDrawn, countEvent, countList, countName, countSaid, countTyped, countUses, countView, countVisit, counting, countingUses, type CountWindow } from './count.ts';
 
 // Made-up count addresses, on a name that is nobody's.
@@ -314,11 +313,6 @@ test('each sentence of a site without a list is one line of at most 25 words, an
   );
   assert.match(texts['count.said.views'], /a page view/);
   assert.doesNotMatch(texts['count.said'], /page view/);
-  // Where every visit is counted anyway, the question asks for Google Analytics by name, and "too".
-  assert.equal(texts['count.consent.title'], 'May Google Analytics count your visit too?');
-  // The rest of the question is the kit's sentence, as a site without a count has it.
-  assert.equal(texts['count.consent'], en['consent.text'].replace(/^[^?]*\? /, ''));
-  assert.notEqual(texts['count.consent'], en['consent.text']);
   // None of them promises more than is held: no "only", "nothing else", "no other", "nothing is sent" about the count.
   for (const key of ['count.said', 'count.said.views', 'count.said.uses', 'count.said.views.uses'] as const) assert.doesNotMatch(texts[key], /\bonly\b|nothing else|no other|nothing is sent/i);
   // The sentences of a site without a list are the ones of the owner's other card searches, letter for letter.
@@ -369,7 +363,7 @@ const listedAlone = game({ visits: VISITS, uses: EVERY });
 /** The kit's fixed names, written out: a name the kit gets has its line here before it is sent. */
 const KIT_FIXED = [
   'search-typed', 'search-cleared', 'filters-opened', 'filter-group-opened', 'filter-reset', 'sort-changed', 'card-opened', 'card-step', 'card-link-copied',
-  'view-list', 'view-card', 'view-credits', 'view-notfound', 'list-empty', 'error-app', 'language-opened', 'note-opened', 'note-original', 'note-correction', 'privacy-opened',
+  'view-list', 'view-card', 'view-credits', 'view-notfound', 'list-empty', 'error-app', 'language-opened', 'note-opened', 'note-original', 'note-correction',
 ];
 /** The fixed names the fixture's list adds: its five filters, each by its id, and the one name of its own. */
 const SITE_FIXED = ['filter-kind', 'filter-tag', 'filter-only', 'filter-size', 'filter-rare', 'deck-opened'];
@@ -632,10 +626,10 @@ test('no more than four requests leave in a second and a tenth: what waits is se
   const start = clock;
   const fixed = [...KIT_FIXED, ...SITE_FIXED];
   const members = FAMILIES.filter(([key]) => !['filter-kind', 'filter-tag', 'filter-only'].includes(key));
-  // Everything at once: twenty-six fixed names, and thirty members whose families were named already.
+  // Everything at once: twenty-five fixed names, and twenty-six members whose families were named already.
   for (const name of fixed) countEvent(name);
   for (const [key, member] of members) countEvent(key, member);
-  assert.equal(fixed.length, 26);
+  assert.equal(fixed.length, 25);
   assert.equal(members.length, 26);
   // The visit left at the start: three names go with it, and no more inside the second and a tenth.
   assert.deepEqual(played.names(), fixed.slice(0, 3));
@@ -645,17 +639,17 @@ test('no more than four requests leave in a second and a tenth: what waits is se
   assert.deepEqual(played.names(), fixed.slice(0, 7));
   played.later(60_000);
   // Sixteen fixed names waited and were sent in their order, then sixteen members in theirs. What
-  // found no room was dropped: seven fixed names and ten members.
+  // found no room was dropped: six fixed names and ten members.
   assert.deepEqual(played.names(), [...fixed.slice(0, 19), ...members.slice(0, 16).map(([, , name]) => name)]);
   // Never more than four in any second and a tenth, the visit among them.
   left.unshift(start);
   for (const at of left) assert.ok(left.filter((other) => other >= at && other < at + 1100).length <= 4, `${left.map((time) => time - start).join(' ')}`);
   assert.equal(played.timers.length, 0, 'nothing is left to be called later');
   // A name that found no room is not held against it: its next use is counted.
-  countEvent(fixed[25]!);
+  countEvent(fixed[24]!);
   countEvent(members[25]![0], members[25]![1]);
   played.later(5000);
-  assert.deepEqual(played.names().slice(-2), [fixed[25], members[25]![2]]);
+  assert.deepEqual(played.names().slice(-2), [fixed[24], members[25]![2]]);
 });
 
 test('a typed search is told by the name of the field, and once the list has stood by what it came to: never by a word', () => {
@@ -768,7 +762,7 @@ test('the sentence of a site with a list is read against everything the list can
     [/^search-/, 'search'],
     [/^(filters-opened|filter-)/, 'filters'],
     [/^sort-/, 'sorting'],
-    [/^(theme-|card-step$|card-link-copied$|language-opened$|privacy-opened$|note-|deck-opened$)/, 'buttons'],
+    [/^(theme-|card-step$|card-link-copied$|language-opened$|note-|deck-opened$)/, 'buttons'],
     [/^link-/, 'links'],
     // A page that was drawn, one that showed no card, and one whose script failed.
     [/^(view-list|view-credits|view-notfound|list-empty|error-app)$/, 'pages'],

@@ -12,9 +12,8 @@ import { AI_FILES, AI_ON } from '../src/game/ai-list.ts';
 import { AI_MADE, AI_ON_CARDS, DESIGNED_BY, NOT_OFFICIAL, PICTURES, PRINTS_COPIES, SAY_SO } from '../src/game/config.ts';
 import { DOCUMENTS } from '../src/game/generated.ts';
 import { SHEET_HEIGHT, tallList } from '../src/game/place.ts';
-import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, countAddressList, countAt, countsUses, everyUse, expect, game, isUse, listQuery, onGround, openFilters, openGrid, openList, publishedHome, resultCount, sources, used, usesFor, whole as ALL_THREE, type Counted } from './fixtures.ts';
+import { basePath, cardById, cardPath, cards, countAddressList, countAt, countsUses, everyUse, expect, game, isUse, listQuery, onGround, openFilters, openGrid, openList, prepareContext, publishedHome, resultCount, sources, used, usesFor, whole as ALL_THREE, type Counted } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -1213,7 +1212,7 @@ test.describe('the look', () => {
     // And as a visitor without scripts sees it: the line is the first of the notice, in the page's ink,
     // centred, at the size it has in the footer.
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const plain = await context.newPage();
     for (const at of [basePath, cardPath('base:fool'), `${basePath}credits/`]) {
@@ -1556,12 +1555,8 @@ test.describe('the look', () => {
     };
     const coarse = (target: Page) => target.evaluate(() => matchMedia('(pointer: coarse)').matches);
     const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: false });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, testInfo.project.use.baseURL);
-    // Should the site ever have Google Analytics: the question about it stands in the page above the list
-    // until it is answered, and this second browser has to have answered it, as the first one has (the
-    // kit's fixtures). The count without cookies asks nothing and puts nothing above the list.
-    if (game.analytics) await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
     const mouse = await context.newPage();
     for (const query of [ALL_THREE, '?game=everdell', '?game=everdell&with=base-farm', '?game=duo&kind=critter', '?game=emerland']) {
       const finger = await top(page, query);
@@ -1685,7 +1680,7 @@ test.describe('nothing leaves the machine', () => {
     expect(await asked(page, other), 'the page a test is given').toEqual({ script: expect.stringMatching(blocked), link: expect.stringMatching(blocked) });
 
     const context = await browser.newContext({ baseURL });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const second = await context.newPage();
     await second.goto(basePath);
@@ -1746,7 +1741,7 @@ test.describe('what the page a visitor goes on to is told', () => {
    */
   async function played(browser: Browser, testInfo: TestInfo) {
     const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, testInfo.project.use.baseURL);
     const told: (string | undefined)[] = [];
     const refused: string[] = [];

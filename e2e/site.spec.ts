@@ -16,17 +16,17 @@ import { viewQuery } from '../src/kit/core/url.ts';
 import { EMPTY_VIEW, filterPanel, prepare, runView } from '../src/kit/core/view.ts';
 import { en } from '../src/kit/i18n/en.ts';
 import {
-  ANALYTICS,
+  GOOGLES_COUNTER,
   basePath,
   buildOnly,
   byModel,
   cardById,
   cardPath,
-  cardTranslations,
   cards,
   cardsOnRecord,
   cardsTooTall,
   cardsWithPicture,
+  cutOff,
   expect,
   filters,
   firstCardId,
@@ -37,7 +37,7 @@ import {
   listView,
   listed,
   lists,
-  missedAtTheMiddle,
+  namesGooglesCounter,
   offGround,
   onGround,
   openFilterPanel,
@@ -58,6 +58,7 @@ import {
   sources,
   sourcesOnRecord,
   test,
+  toAnotherHost,
   walkList,
   whole,
 } from './fixtures.ts';
@@ -1824,7 +1825,7 @@ test.describe("the site's own parts and its notice", () => {
           const one = (selector: string) => document.querySelector(selector);
           const follows = (later: Element, earlier: Element | null) => !earlier || Boolean(earlier.compareDocumentPosition(later) & Node.DOCUMENT_POSITION_FOLLOWING);
           const rules: Record<string, { after: string[]; before: string[]; inside: string }> = {
-            aboveSearch: { after: ['.kit-header', '[data-consent]', '[data-sections]'], before: ['.kit-searchbar'], inside: '.kit-page' },
+            aboveSearch: { after: ['.kit-header', '[data-sections]'], before: ['.kit-searchbar'], inside: '.kit-page' },
             aboveList: { after: ['.kit-searchbar', '#kit-filters', '.kit-results'], before: ['#cards'], inside: '.kit-main' },
             belowList: { after: ['#cards'], before: ['.kit-footer'], inside: '.kit-main' },
             empty: { after: ['[data-empty] > button'], before: [], inside: '[data-empty]' },
@@ -2563,16 +2564,13 @@ test.describe('theme and looks', () => {
 test.describe('a browser that gives the page no storage', () => {
   // A browser may refuse a page its storage, and nothing can be kept then. The page is there all the
   // same: the kit reads and writes the storage for the theme, the groups of filters, the section, the
-  // language, the answer about Google Analytics and the places in the list, and each of them does
-  // without. Three forms of it, the first two as Chromium was seen to do it:
+  // language and the places in the list, and each of them does without. Three forms of it, the first
+  // two as Chromium was seen to do it:
   //  - with all site data blocked, `localStorage` and `sessionStorage` throw where they are named,
   //    and a service worker is refused when it is registered;
   //  - in a frame without `allow-same-origin` they throw the same, and so do the cookies and the read
   //    of `navigator.serviceWorker`;
   //  - a storage that is there and throws at every call.
-  // The fixtures leave the storage alone here: a site with Google Analytics asks its question, as it
-  // does of such a visitor.
-  test.use({ consent: 'ask' });
 
   interface Refusal {
     /** Runs in the page before any script of it. */
@@ -2696,13 +2694,6 @@ test.describe('a browser that gives the page no storage', () => {
         await page.locator(`[data-sections] [data-section="${firstSection}"]`).click();
         await expect.poll(() => resultCount(page)).toBe(listed.length);
       }
-      // The answer about Google Analytics, in a game that asks: taken, for this page.
-      const question = page.locator('[data-consent="page"]');
-      if (game.analytics) {
-        await expect(question).toBeVisible();
-        await question.locator('[data-consent-answer="no"]').click();
-        await expect(question).toHaveCount(0);
-      }
       // Another language, in a game that has several: the pick cannot be kept, so the address carries it.
       const shown = (await html.getAttribute('lang'))!;
       const picked = game.languages.find((code) => code !== shown);
@@ -2714,12 +2705,10 @@ test.describe('a browser that gives the page no storage', () => {
       // The page is left: its places in the list are written then. The event is played first, because
       // what goes wrong in the last moment of a page is heard by nobody, this test included.
       await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide')));
-      // Loaded anew, the page is there again. Nothing was kept: the question is asked again, and the
-      // language is the one in the address.
+      // Loaded anew, the page is there again. Nothing was kept: the language is the one in the address.
       await page.reload();
       await expect(page.locator('.kit-grid__item').first()).toBeVisible();
       expect(await resultCount(page)).toBe(listed.length);
-      if (game.analytics) await expect(question).toBeVisible();
       if (picked) await expect(html).toHaveAttribute('lang', picked);
       // And a card by its own address, and the credits.
       await page.goto(cardPath(known.id));
@@ -2786,40 +2775,59 @@ test.describe('offline and privacy', () => {
     await context.close();
   });
 
-  test('a spec that opens a browser context of its own is not asked the question, with the helper of the fixtures', async ({ browser, contextOptions, baseURL }) => {
-    test.skip(!game.analytics, 'the game has no Google Analytics');
-    // The control: a context as it comes is asked. (Google's hosts are cut off there too: no test sends a hit.)
-    const bare = await browser.newContext({ ...contextOptions, baseURL });
-    await bare.route(ANALYTICS, (route) => route.abort());
-    const asked = await bare.newPage();
-    await asked.goto(basePath + listQuery());
-    await expect(asked.locator('[data-consent="page"]')).toBeVisible();
-    const lower = (await asked.locator('#kit-search').boundingBox())!.y;
-    await bare.close();
+  test("the built site names nothing of Google's counter: none of its hosts, no word of its tag, no id of its form", () => {
+    // The kit counts without cookies alone: no file a visitor is sent holds a way to count with Google
+    // Analytics. Every file of dist/ that is text is read: the pages, the scripts, the style sheets,
+    // the worker, the sitemap. No picture is opened.
+    const dist = new URL('../dist/', import.meta.url);
+    const textsIn = (folder: string): string[] =>
+      readdirSync(new URL(folder, dist), { withFileTypes: true }).flatMap((entry) =>
+        entry.isDirectory() ? textsIn(`${folder}${entry.name}/`) : /\.(html|js|css|json|txt|xml|webmanifest)$/.test(entry.name) ? [`${folder}${entry.name}`] : [],
+      );
+    const files = textsIn('');
+    expect(files.filter((file) => /^app\/[^/]+\.js$/.test(file)).length, 'scripts in dist/app').toBeGreaterThan(0);
+    expect(files, 'the front page and the worker are among the files read').toEqual(expect.arrayContaining(['index.html', 'sw.js']));
+    const named = files.flatMap((file) => {
+      const found = namesGooglesCounter(readFileSync(new URL(file, dist), 'utf8'));
+      return found ? [`dist/${file}: ${found}`] : [];
+    });
+    expect(named, "built files that name Google's counter").toEqual([]);
+  });
 
-    const context = await browser.newContext({ ...contextOptions, baseURL });
-    const cutOff = await prepareContext(context);
-    const page = await context.newPage();
-    await page.goto(basePath + listQuery());
-    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-    await expect(page.locator('[data-consent]')).toHaveCount(0);
-    expect((await page.locator('#kit-search').boundingBox())!.y, 'the search box stands where it does without the question').toBeLessThan(lower);
-    await page.waitForTimeout(300);
-    expect(cutOff, 'requests to Google after the "no" given ahead').toEqual([]);
-    // The answer is the visitor's to change, and what a yes then asks of Google is cut off and on the list.
-    await page.locator('.kit-footer [data-consent-again]').click();
-    await page.locator('dialog[data-consent] [data-consent-answer="yes"]').click();
-    await expect.poll(() => cutOff.length).toBeGreaterThan(0);
-    expect(cutOff[0]).toContain(game.analytics!.id);
-    await context.close();
+  test("a request to another host fails the test that made it: with a sentence of its own where the host is one of Google's counter", async ({ page, context, watch }) => {
+    // What a test is told of such a request. No host of Google's counter is asked for anything, here
+    // or anywhere: an address of one is a text for the rule to read.
+    for (const host of GOOGLES_COUNTER.hosts) {
+      for (const address of [`https://${host}/`, `https://www.${host}/a/script.js?id=1`, `https://region1.${host}/collect`]) {
+        expect(toAnotherHost(address)).toBe(`request to Google's counter, which the kit has no way to count with: ${address}`);
+      }
+      // A host that only ends or begins alike is another host like any other.
+      for (const address of [`https://not${host}/`, `https://${host}.example/`]) expect(toAnotherHost(address)).toBe(`request to another host: ${address}`);
+    }
+    // The sentence is the one a test fails with: the page is made to ask a host that is nobody's, the
+    // request is stopped before it leaves the browser, and it is this test's problem, by that sentence.
+    await openList(page);
+    const address = 'https://elsewhere.example/a-file.js';
+    watch.allow(/elsewhere\.example/);
+    expect(await page.evaluate((url) => fetch(url, { mode: 'no-cors' }).then(() => 'answered', () => 'failed'), address)).toBe('failed');
+    expect(cutOff(context).elsewhere).toEqual([address]);
+    expect(watch.problems).toContain(toAnotherHost(address));
+    expect(toAnotherHost(address)).toBe(`request to another host: ${address}`);
+  });
 
-    // With "ask" the question is left to the spec.
-    const open = await browser.newContext({ ...contextOptions, baseURL });
-    await prepareContext(open, 'ask');
-    const unanswered = await open.newPage();
-    await unanswered.goto(basePath + listQuery());
-    await expect(unanswered.locator('[data-consent="page"]')).toBeVisible();
-    await open.close();
+  test('nothing asks: a first visit meets no question and no dialog in any language, and the footer has no button for one', async ({ page }) => {
+    // The kit counts without cookies alone, so there is nothing to ask. (Up to 0.10.0 a site that
+    // counted with Google Analytics asked first, in the page, and again from a button of the footer.)
+    for (const language of game.languages.slice(0, 8)) {
+      await openList(page, language === game.languages[0] ? '' : `?lang=${language}`);
+      await expect(page.locator('html')).toHaveAttribute('lang', language);
+      await expect(page.locator('.kit-footer__links a').first()).toBeVisible();
+      // By what the question was drawn with, in the page and as a dialog; then by what it was: a
+      // dialog that is open as the page comes, a button in the footer's row of links.
+      expect(await page.locator('[data-consent], [data-consent-answer], [data-consent-again], .kit-consent').count(), `${language}: parts of a question`).toBe(0);
+      expect(await page.locator('dialog[open], [role="dialog"], [role="alertdialog"]').count(), `${language}: dialogs that are open on a first visit`).toBe(0);
+      expect(await page.locator('.kit-footer__links button').count(), `${language}: buttons in the footer's row of links`).toBe(0);
+    }
   });
 
   test('what the site keeps in the browser is kept under its base path', async ({ page }) => {
@@ -2897,8 +2905,7 @@ test.describe('offline and privacy', () => {
     await withOwnLink('no-referrer');
     expect(await follow('[data-test-link]')).toBeUndefined();
 
-    // A card opened in a new tab is a page of this site, loaded anew: it is told the site and no more
-    // (and a site with Google Analytics has nothing of the view to report from there).
+    // A card opened in a new tab is a page of this site, loaded anew: it is told the site and no more.
     const inNewTab = async (open: () => Promise<unknown>) => {
       const opened = context.waitForEvent('page');
       await open();
@@ -2962,7 +2969,7 @@ test.describe('offline and privacy', () => {
     expect(await follow(source)).toBe(`${origin}/`);
   });
 
-  test("Back stops at the kit in a game with Google Analytics; in one without the site's own listeners hear it as before", async ({ page }) => {
+  test("Back is heard by the site's own listeners as well as by the kit: those from before the kit started, and one added after", async ({ page }) => {
     // Three listeners as a site's own code might add them: before the kit starts, capturing and not, and after.
     type Heard = { first: number; plain: number; late: number };
     await page.addInitScript(() => {
@@ -2981,993 +2988,7 @@ test.describe('offline and privacy', () => {
     await expect(page).not.toHaveURL(chosen);
     await expect.poll(() => resultCount(page)).toBe(listed.length);
     const heard = await page.evaluate(() => (window as unknown as { heard: Heard }).heard);
-    if (!game.analytics) expect(heard).toEqual({ first: 1, plain: 1, late: 1 });
-    // With Google Analytics: what listens after the kit is not told, and what listened before it in the
-    // capturing phase is (docs/KIT.md). A listener from before the kit that is not capturing is told
-    // in some browsers and not in others, by the order in which they call the listeners of a window.
-    else expect({ ...heard, plain: 0 }).toEqual({ first: 1, plain: 0, late: 0 });
-  });
-
-  test.describe('when the game has Google Analytics', () => {
-    test.use({ consent: 'ask' });
-
-    test('an answer given to another site on the same host is no answer here', async ({ page, context, watch }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      // What another site made from the kit left in the host's storage, and what kit 0.1.0 left there.
-      await context.addInitScript(() => {
-        localStorage.setItem('kit:/some-other-site/:consent', 'granted');
-        localStorage.setItem('kit:consent', 'granted');
-      });
-      await openList(page);
-      const banner = page.locator('[data-consent]');
-      await expect(banner).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(watch.analytics, 'requests before the visitor answered this site').toEqual([]);
-      await banner.locator('[data-consent-answer="no"]').click();
-      await expect(banner).toHaveCount(0);
-      const kept = await page.evaluate(
-        (name) => ({ here: localStorage.getItem(name), there: localStorage.getItem('kit:/some-other-site/:consent') }),
-        siteKey(game, 'consent'),
-      );
-      expect(kept, 'the answer is kept for this site, and the other site keeps its own').toEqual({ here: 'denied', there: 'granted' });
-    });
-
-    test('nothing goes to Google before the visitor agrees', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      const banner = page.locator('[data-consent]');
-      await expect(banner).toBeVisible();
-      await page.fill('#kit-search', e2e.search.query);
-      await page.waitForTimeout(500);
-      expect(watch.analytics, 'requests before consent').toEqual([]);
-
-      await banner.locator('[data-consent-answer="no"]').click();
-      await expect(banner).toHaveCount(0);
-      await page.reload();
-      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await expect(banner).toHaveCount(0);
-      expect(watch.analytics, 'requests after "no"').toEqual([]);
-    });
-
-    test('after a yes the tag loads, and the answer is remembered', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      await page.locator('[data-consent-answer="yes"]').click();
-      await expect.poll(() => watch.analytics.length).toBeGreaterThan(0);
-      expect(watch.analytics[0]).toContain(game.analytics!.id);
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-    });
-
-    // In place of Google's tag, which a test must not load: a script that reports every address it is
-    // given or shown, in each of the ways Google's tag was seen to learn of one.
-    // - It takes the address given with "config" for its hits, and reads the address bar when it was
-    //   given none.
-    // - When it starts it looks in the address bar, whatever it was given, for the names Google's "Site
-    //   search" reads, and reports what it finds as a search.
-    // - It wraps history.pushState and history.replaceState and listens for popstate and hashchange,
-    //   and reports each as a page view of the address bar.
-    // - It reports a page shown again from the back/forward cache as a page view of the address bar.
-    // - It reports every click, with the address it was given.
-    // - It reads where the visitor came from (document.referrer) and sends that along with every hit.
-    // - It reads the page's title (document.title) and sends that along with every hit.
-    // Its hits go to Google's address for hits and are answered here. It counts them in the page.
-    const STAND_IN = `(() => {
-      let told = null;
-      window.standInHits = 0;
-      const hit = (event, address, term) =>
-        fetch("https://www.google-analytics.com/g/collect?n=" + ++window.standInHits + "&en=" + event + "&dl=" + encodeURIComponent(address) + "&dt=" + encodeURIComponent(document.title) + (document.referrer ? "&dr=" + encodeURIComponent(document.referrer) : "") + (term === undefined ? "" : "&ep.search_term=" + encodeURIComponent(term)), { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {});
-      const run = (args) => {
-        if (args[0] !== "config") return;
-        told = (args[2] && args[2].page_location) || null;
-        hit("page_view", told || location.href);
-      };
-      [...window.dataLayer].forEach(run);
-      const push = window.dataLayer.push;
-      window.dataLayer.push = function (...list) {
-        list.forEach(run);
-        return push.apply(this, list);
-      };
-      const inAddressBar = new URLSearchParams(location.search);
-      const name = ["q", "s", "search", "query", "keyword"].find((name) => inAddressBar.has(name));
-      if (name) hit("view_search_results", told || location.href, inAddressBar.get(name));
-      for (const name of ["pushState", "replaceState"]) {
-        const original = history[name];
-        history[name] = function (...args) {
-          const result = original.apply(this, args);
-          hit("page_view", location.href);
-          return result;
-        };
-      }
-      for (const name of ["popstate", "hashchange"]) addEventListener(name, () => hit("page_view", location.href));
-      addEventListener("pageshow", (event) => event.persisted && hit("page_view", location.href));
-      addEventListener("click", () => hit("click", told || location.href), true);
-    })();`;
-
-    type Hit = [event: string, address: string, term?: string];
-    /** Answers every request to an analytics host here, the one for the tag with the stand-in, and keeps them all. */
-    async function standIn(page: Page) {
-      const sent: { url: string; referer: string | undefined; load: number; n: number; hit: Hit | null; cameFrom: string | null; title: string | null }[] = [];
-      const tag = {
-        sent,
-        /** How often the tag was asked for: once for every page load after a yes. */
-        loads: 0,
-        /** The hits of this page load, in the order the stand-in sent them. */
-        hits: (): Hit[] =>
-          sent
-            .filter((request) => request.hit && request.load === tag.loads)
-            .toSorted((a, b) => a.n - b.n)
-            .map((request) => request.hit!),
-      };
-      await page.route(ANALYTICS, (route) => {
-        const request = route.request();
-        const url = new URL(request.url());
-        const isTag = url.pathname === '/gtag/js';
-        if (isTag) tag.loads++;
-        const term = url.searchParams.get('ep.search_term');
-        const reported: [string, string] = [url.searchParams.get('en') ?? '', url.searchParams.get('dl') ?? ''];
-        const hit: Hit | null = !url.searchParams.has('en') ? null : term === null ? reported : [...reported, term];
-        sent.push({ url: request.url(), referer: request.headers().referer, load: tag.loads, n: Number(url.searchParams.get('n')), hit, cameFrom: url.searchParams.get('dr'), title: url.searchParams.get('dt') });
-        if (isTag) return route.fulfill({ contentType: 'text/javascript', body: STAND_IN });
-        return route.fulfill({ status: 204, body: '' });
-      });
-      return tag;
-    }
-    /**
-     * Waits until every hit the stand-in sent on this page has arrived, and until those that are no
-     * click are `expected`. The clicks in between must name the address the tag was told.
-     */
-    async function expectHits(page: Page, tag: Awaited<ReturnType<typeof standIn>>, told: string, expected: Hit[]) {
-      await expect
-        .poll(
-          async () => {
-            const counted = await page.evaluate(() => (window as unknown as { standInHits?: number }).standInHits ?? 0);
-            const hits = tag.hits();
-            return hits.length === counted ? hits.filter(([event]) => event !== 'click') : `${hits.length} of ${counted} hits have arrived`;
-          },
-          { message: 'what the stand-in for the tag reported, clicks aside' },
-        )
-        .toEqual(expected);
-      for (const [, address] of tag.hits().filter(([event]) => event === 'click')) expect(address, 'the address a click was reported with').toBe(told);
-    }
-    /**
-     * What the browser reports when it shows a page again from its back/forward cache. Played: the headless
-     * shell these tests run in keeps no page there. (The full Chromium does when it is let, and a real return
-     * there went the same way: docs/DESIGN.md. It is no test here, because the workflow of a site installs the
-     * shell alone, and a browser of the test's own would stand beside the ones `KIT_WORKERS` counts.)
-     */
-    const comeBack = (page: Page) => page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
-
-    test('a tag that reports every address it is given or shown learns nothing of the view', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      const tag = await standIn(page);
-      const word = encodeURIComponent(e2e.search.query).replace(/%20/g, '+');
-      const searched = new RegExp(`[?&]find=${word.replace(/\+/g, '\\+')}(&|$)`);
-      await openList(page);
-      // The address the tag is told for the list: scheme, host name and path, as the tag puts one together itself.
-      const { protocol, hostname, origin } = new URL(page.url());
-      const plain = `${protocol}//${hostname}${basePath}`;
-      const view = () => new URL(page.url()).search;
-      /** The tag is asked for once more: page loads after the yes are counted as the test goes. */
-      let loads = 0;
-      const loaded = () => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(++loads);
-      /** Where the visitor came from, as the stand-in read it for each hit of this page load. */
-      const cameFrom = () => tag.sent.filter((request) => request.load === tag.loads && request.hit).map((request) => request.cameFrom);
-      const dialog = page.locator('dialog.kit-dialog');
-
-      // Accepted on a view with a search: one page view, of the plain address, and no search.
-      await page.fill('#kit-search', e2e.search.query);
-      await expect(page).toHaveURL(searched);
-      await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-      expect(await page.evaluate(() => (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === 'config'))).toEqual([
-        ['config', game.analytics!.id, { page_location: plain }],
-      ]);
-
-      // A card opened from the list has an address of its own, and Esc goes Back: the tag hears of neither.
-      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
-      await page.locator('.kit-grid__item .kit-card__title a').first().click();
-      await expect(dialog).toBeVisible();
-      expect(new URL(page.url()).pathname).toBe(cardPath(e2e.search.id));
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(page).toHaveURL(searched);
-      // Another sort order, in a game that has more than one: it is in the address from then on.
-      const sorted = sorts.length > 1 ? new RegExp(`[?&]sort=${sorts[1]!.id}(&|$)`) : null;
-      if (sorted) {
-        await page.locator('.kit-results__sort select').selectOption(sorts[1]!.id);
-        await expect(page).toHaveURL(sorted);
-      }
-      // The link that skips to the cards: an entry the browser makes, with a place in the page.
-      await page.locator('.kit-skip').focus();
-      await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(/#cards$/);
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-
-      // The page is shown again from the back/forward cache: the tag reports the address bar, which is
-      // without the view for that moment and holds it again right after.
-      const held = page.url();
-      await comeBack(page);
-      const shownAgain: Hit[] = [['page_view', plain], ['page_view', `${origin}${basePath}#cards`]];
-      await expectHits(page, tag, plain, shownAgain);
-      await expect(page).toHaveURL(held);
-      expect((await page.evaluate(() => history.state as { kitEntry?: string } | null))?.kitEntry, 'the entry keeps what the kit put into it').toBeTruthy();
-
-      // The search cleared, a filter: an entry more in the history, Back and Forward step through it.
-      await page.fill('#kit-search', '');
-      await expect(page).not.toHaveURL(/[?&]find=/);
-      await openFilters(page);
-      const chosen = new RegExp(`[?&]${e2e.filter.id}=${e2e.filter.value}(&|$)`);
-      await page.locator(`[data-filter="${e2e.filter.id}"] [data-value="${e2e.filter.value}"]`).click();
-      await expect(page).toHaveURL(chosen);
-      await page.goBack();
-      await expect(page).not.toHaveURL(chosen);
-      await page.goForward();
-      await expect(page).toHaveURL(chosen);
-      // Another list, in a game that has several.
-      const other = Object.keys(sections).find((section) => section !== firstSection && sections[section]!.total > 0);
-      if (other) {
-        const there = new RegExp(`[?&]${game.sections!.id}=${other}(&|$)`);
-        await page.locator(`[data-section="${other}"]`).click();
-        await expect(page).toHaveURL(there);
-        await page.goBack();
-        await expect(page).not.toHaveURL(there);
-      }
-      await expectHits(page, tag, plain, shownAgain);
-
-      // A reload of the address with the filter (and the sort order), the answer stored: again one page
-      // view of the plain address.
-      const filtered = page.url();
-      if (sorted) expect(filtered).toMatch(sorted);
-      await page.reload();
-      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-      await expect(page).toHaveURL(filtered);
-      // A card of that list, and the next card in its place where the list has one: the kit writes the
-      // card's address over the entry, and Esc goes Back.
-      const first = (await firstCardId(page))!;
-      const several = (await resultCount(page)) > 1;
-      await page.locator(`.kit-grid__item[data-card-id="${first}"] .kit-card__title a`).click();
-      await expect(dialog).toHaveAttribute('data-card-id', first);
-      if (several) {
-        await dialog.press('ArrowRight');
-        await expect(dialog).not.toHaveAttribute('data-card-id', first);
-        expect(new URL(page.url()).pathname).not.toBe(cardPath(first));
-      }
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(page).toHaveURL(filtered);
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-
-      // The language, in a game that has more than one. Picked from the list in the header, it is the
-      // visitor's own and the address of the list says nothing of it; a search would be read in the first
-      // language, so there the address names it. Both are written through the browser's own method: the
-      // tag hears of neither.
-      if (game.languages.length > 1) {
-        const shown = (await page.locator('html').getAttribute('lang'))!;
-        const picked = game.languages.find((code) => code !== shown && code !== game.languages[0]) ?? game.languages.find((code) => code !== shown)!;
-        const named = new RegExp(`[?&]lang=${picked}(&|$)`);
-        await pickLanguage(page, picked);
-        await expect(page).toHaveURL(filtered);
-        await page.fill('#kit-search', e2e.search.query);
-        await expect(page).toHaveURL(named);
-        await expectHits(page, tag, plain, [['page_view', plain]]);
-        // That address loaded anew: one page view, of the plain address.
-        await page.reload();
-        await expect(page.locator('html')).toHaveAttribute('lang', picked);
-        await loaded();
-        await expectHits(page, tag, plain, [['page_view', plain]]);
-        // A card by its own address in that language, one the language has a name for where it has any.
-        // The tag reads the page's title with every hit: it is the card's name in the first language.
-        const told = Object.entries(cardTranslations(picked)).find(([, entry]) => entry.name)?.[0] ?? e2e.search.id;
-        await page.goto(`${cardPath(told)}?lang=${picked}`);
-        await expect(dialog).toBeVisible();
-        await expect(page.locator(`.kit-page[data-card-texts="${picked}"]`)).toHaveCount(1);
-        await loaded();
-        const there = `${protocol}//${hostname}${cardPath(told)}`;
-        await dialog.locator('.kit-dialog__body').dispatchEvent('click');
-        await comeBack(page);
-        await expectHits(page, tag, there, [['page_view', there], ['page_view', `${origin}${cardPath(told)}`]]);
-        expect(tag.hits().filter(([event]) => event === 'click'), 'the click it reported').toEqual([['click', there]]);
-        await expect(page.locator('html')).toHaveAttribute('lang', picked);
-      }
-
-      // A link from before the search text was called "find": the address bar says "find" before the
-      // tag starts, so the tag finds no search in it.
-      const list = firstQuery;
-      const asked = (query: string) => `${basePath}${list ? `${list}&` : '?'}${query}`;
-      await page.goto(asked(`q=${word}`));
-      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-      await expect(page).toHaveURL(searched);
-      // What an address holds that is not the kit's (a mark of where the visitor came from) is passed on as it came.
-      await page.goto(basePath + listQuery(`?utm_source=a+letter&find=${word}`));
-      await expect(page.locator('.kit-grid__item').first()).toHaveAttribute('data-card-id', e2e.search.id);
-      await loaded();
-      await expectHits(page, tag, `${plain}?utm_source=a+letter`, [['page_view', `${plain}?utm_source=a+letter`]]);
-
-      // Everything a view can put into an address, at once: the section, the search, a filter, each
-      // filter the site draws itself, a sort order, and the name the kit keeps for a language.
-      const facts = sections[firstSection]!;
-      const drawnBySite = facts.filters.filter((filter) => filter.hidden);
-      const fullest =
-        viewQuery(
-          game,
-          // (Asked of the list the tests work on: what its own address turns on is in it too.)
-          listView({
-            ...EMPTY_VIEW,
-            ...(game.sections ? { section: firstSection } : {}),
-            q: e2e.search.query,
-            sort: sorts.length > 1 ? sorts[1]!.id : null,
-            chips: Object.fromEntries([
-              [e2e.filter.id, [e2e.filter.value]],
-              ...drawnBySite.filter((filter) => filter.kind === 'chips').map((filter) => [filter.id, (facts.values[filter.id] ?? []).slice(0, 1)]),
-            ]),
-            toggles: Object.fromEntries(drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => [filter.id, true as const])),
-            ranges: Object.fromEntries(
-              drawnBySite.flatMap((filter) => {
-                const lowest = facts.bounds[filter.id]?.[0];
-                return filter.kind === 'range' && lowest !== undefined ? [[filter.id, [lowest, lowest] as const]] : [];
-              }),
-            ),
-          }),
-        ) + `&lang=${game.languages.at(-1)}`;
-      const inFullest = [...new URLSearchParams(fullest).keys()];
-      expect(inFullest).toEqual(expect.arrayContaining(['find', e2e.filter.id, 'lang', ...(sorts.length > 1 ? ['sort'] : []), ...drawnBySite.filter((filter) => filter.kind === 'toggle').map((filter) => filter.id)]));
-      // The list asked with all of it, and shown again from the cache.
-      await page.goto(`${basePath}${fullest}`);
-      await expect(page.locator('#kit-search')).toHaveValue(e2e.search.query);
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-      const full = page.url();
-      await comeBack(page);
-      await expectHits(page, tag, plain, [['page_view', plain], ['page_view', `${origin}${basePath}`]]);
-      await expect(page).toHaveURL(full);
-      // A card's own address with all of it: the card's page, without the view. Closed, it is the list
-      // in the same entry, and the tag hears nothing.
-      await page.goto(`${cardPath(e2e.search.id)}${fullest}`);
-      await expect(dialog).toBeVisible();
-      await loaded();
-      const card = `${protocol}//${hostname}${cardPath(e2e.search.id)}`;
-      await expectHits(page, tag, card, [['page_view', card]]);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      expect(new URL(page.url()).pathname).toBe(basePath);
-      await expect(page).toHaveURL(searched);
-      await expectHits(page, tag, card, [['page_view', card]]);
-      // A page of this site loaded from that view by a link the kit did not draw (as a part of the site
-      // might have, or a card opened in a new tab): the tag there reads where the visitor came from,
-      // and is shown the site alone.
-      await page.evaluate((href) => {
-        const link = document.createElement('a');
-        link.href = href;
-        link.textContent = 'A link of the site';
-        link.dataset.testLink = '';
-        document.querySelector('.kit-footer')!.append(link);
-      }, cardPath(e2e.search.id));
-      await page.locator('[data-test-link]').click();
-      await expect(dialog).toBeVisible();
-      await loaded();
-      await expectHits(page, tag, card, [['page_view', card]]);
-      expect(cameFrom()).toEqual([`${origin}/`]);
-
-      // Nothing the browser sent to an analytics host holds a parameter of the view or the words of the
-      // search: not in the address a hit is about, not in the address the visitor came from. The names
-      // are the config's: the section, every filter, and the kit's own four. And the title sent with a
-      // hit is the page's in the first language, whatever language the page was in: the site's name, or
-      // a card's name as the cards have it, before it.
-      const names = [...(game.sections ? [game.sections.id] : []), ...game.filters.map((filter) => filter.id), 'find', 'q', 'sort', 'lang'];
-      const titles = new Set([game.site.name, ...cards.map((one) => `${String(one.name)} · ${game.site.name}`)]);
-      expect(tag.sent.some((request) => request.hit && request.title !== game.site.name), 'a hit with the title of a card').toBe(true);
-      expect(tag.sent.length).toBeGreaterThanOrEqual(7 + 9);
-      for (const request of tag.sent) {
-        const url = new URL(request.url);
-        const queries = ['dl', 'dr'].flatMap((key) => {
-          const address = url.searchParams.get(key);
-          if (!address) return [];
-          expect([...new URL(address).searchParams.keys()].filter((name) => names.includes(name)), `parameters of the view in ${key}=${address}`).toEqual([]);
-          url.searchParams.delete(key);
-          return [new URL(address).search];
-        });
-        // (The title is looked at by itself: a card's page is titled with the card's name, which names
-        // the card as the page's address does, and the card the search finds has the word in its name.)
-        if (request.hit) expect(titles, `the title sent with a hit of ${request.hit[1]}`).toContain(request.title);
-        url.searchParams.delete('dt');
-        expect(decodeURIComponent(`${url.search} ${queries.join(' ')}`).toLowerCase()).not.toContain(e2e.search.query.toLowerCase());
-        // (To another host a browser names the site alone as it is. Kept as a record of what was sent.)
-        expect(request.referer).toBe(`${origin}/`);
-      }
-
-      // The stand-in does report what it is shown. A change of the address through the method it wrapped:
-      await page.evaluate(() => window.history.pushState(history.state, '', '?seen=yes'));
-      await expectHits(page, tag, card, [['page_view', card], ['page_view', page.url()]]);
-      expect(page.url()).toContain('?seen=yes');
-      // And a search in the address bar under a name that is not the kit's, one of those Google reads:
-      // the parameter stays where it is, the list is the whole one, and the tag reports a search.
-      await page.goto(asked(`keyword=${word}`));
-      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await expect(page.locator('#kit-search')).toHaveValue('');
-      await loaded();
-      await expectHits(page, tag, `${plain}?keyword=${word}`, [
-        ['page_view', `${plain}?keyword=${word}`],
-        ['view_search_results', `${plain}?keyword=${word}`, e2e.search.query],
-      ]);
-      expect(view()).toBe(asked(`keyword=${word}`).slice(basePath.length));
-
-      // Last, the stand-in alone, on a page of this host that the kit is not in: every way it has of
-      // learning an address speaks there. (Above they were silent. A stand-in with a broken line would
-      // be silent too, and pass for a guard that works.)
-      const alone = `${origin}${basePath}the-stand-in-alone/`;
-      await page.route(
-        (url) => url.pathname === new URL(alone).pathname,
-        (route) =>
-          route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The stand-in alone</title><link rel="icon" href="data:,"></head><body>
-              <a href="#here">A place in this page</a>
-              <script>window.dataLayer = [["config", "G-ALONE"]];</script>
-              <script src="https://www.googletagmanager.com/gtag/js?id=G-ALONE"></script></body></html>`,
-          }),
-      );
-      // It is given no address, so it reads the address bar; it finds a search there; it reads where
-      // the visitor came from.
-      const from = `${origin}${basePath}?find=${word}`;
-      const arrived = `${alone}?q=${word}`;
-      await page.goto(arrived, { referer: from });
-      await loaded();
-      const spoken: Hit[] = [['page_view', arrived], ['view_search_results', arrived, e2e.search.query]];
-      await expectHits(page, tag, arrived, spoken);
-      expect(cameFrom()).toEqual([from, from]);
-      expect(tag.sent.filter((request) => request.load === tag.loads && request.hit).map((request) => request.title), 'the title it read').toEqual(['The stand-in alone', 'The stand-in alone']);
-      // The two History methods it wrapped, Back, a link to a place in the page, a return from the cache.
-      await page.evaluate(() => {
-        history.pushState(null, '', '?step=1');
-        history.replaceState(null, '', '?step=2');
-      });
-      spoken.push(['page_view', `${alone}?step=1`], ['page_view', `${alone}?step=2`]);
-      await expectHits(page, tag, arrived, spoken);
-      await page.goBack();
-      spoken.push(['page_view', arrived]);
-      await expectHits(page, tag, arrived, spoken);
-      // (A link to a place in the page is reported twice: the browser tells of it as a step in the
-      // history and as a change of the place.)
-      await page.locator('a[href="#here"]').click();
-      spoken.push(['page_view', `${arrived}#here`], ['page_view', `${arrived}#here`]);
-      await expectHits(page, tag, arrived, spoken);
-      expect(tag.hits().filter(([event]) => event === 'click'), 'the click it reported').toEqual([['click', arrived]]);
-      await comeBack(page);
-      spoken.push(['page_view', `${arrived}#here`]);
-      await expectHits(page, tag, arrived, spoken);
-    });
-
-    test('a language picked before the answer rides in the address, and the tag that a yes brings learns nothing of it', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      test.skip(game.languages.length < 2, 'the game has one language');
-      const tag = await standIn(page);
-      await openList(page);
-      const { protocol, hostname, origin } = new URL(page.url());
-      const plain = `${protocol}//${hostname}${basePath}`;
-      let loads = 0;
-      const loaded = () => expect.poll(() => tag.loads, { message: 'requests for the tag' }).toBe(++loads);
-      const shown = (await page.locator('html').getAttribute('lang'))!;
-      const picked = game.languages.find((code) => code !== shown && code !== game.languages[0]) ?? game.languages.find((code) => code !== shown)!;
-      const named = new RegExp(`[?&]lang=${picked}(&|$)`);
-
-      // Picked while the question stands: the pick is kept nowhere, so the address carries it. Loaded
-      // anew, the page arrives with `lang` in its address. Nothing has been asked of an analytics host.
-      await pickLanguage(page, picked);
-      await expect(page).toHaveURL(named);
-      await page.reload();
-      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await expect(page.locator('html')).toHaveAttribute('lang', picked);
-      await expect(page).toHaveURL(named);
-      expect(tag.sent.map((request) => request.url), 'requests to an analytics host before the answer').toEqual([]);
-
-      // Yes. The tag is told the address the page arrived with, without the language, once. The answer
-      // keeps the pick and takes `lang` out of the address through the browser's own method: the tag,
-      // which wraps the History methods when it starts, hears of no change.
-      await page.locator('[data-consent="page"] [data-consent-answer="yes"]').click();
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-      await expect(page).not.toHaveURL(named);
-      await expect(page.locator('html')).toHaveAttribute('lang', picked);
-      expect(await page.evaluate(() => (window as unknown as { dataLayer: ArrayLike<unknown>[] }).dataLayer.map((args) => Array.from(args)).filter((args) => args[0] === 'config'))).toEqual([
-        ['config', game.analytics!.id, { page_location: plain }],
-      ]);
-
-      // A search in that language: the address names the language again, and the tag hears nothing.
-      // The page shown again from the back/forward cache: the tag reads the address bar, which is
-      // without the view, the language with it, for that moment.
-      await page.fill('#kit-search', e2e.search.query);
-      await expect(page).toHaveURL(named);
-      const held = page.url();
-      await comeBack(page);
-      await expectHits(page, tag, plain, [['page_view', plain], ['page_view', `${origin}${basePath}`]]);
-      await expect(page).toHaveURL(held);
-      // That address loaded anew, the answer kept: one page view, of the plain address.
-      await page.reload();
-      await expect(page.locator('html')).toHaveAttribute('lang', picked);
-      await loaded();
-      await expectHits(page, tag, plain, [['page_view', plain]]);
-
-      // Nothing the browser sent to an analytics host names the language: not the address a hit is
-      // about, not the address the visitor came from, and the title is the site's in its first language.
-      expect(tag.sent.filter((request) => request.hit).length, 'the hits looked at: the page view after the yes, the return from the cache, the page loaded anew').toBeGreaterThanOrEqual(3);
-      for (const request of tag.sent) {
-        expect(decodeURIComponent(request.url), 'a request to an analytics host').not.toMatch(/[?&]lang=/);
-        if (request.hit) expect(request.title, `the title sent with a hit of ${request.hit[1]}`).toBe(game.site.name);
-        expect(request.referer).toBe(`${origin}/`);
-      }
-
-      // The stand-in alone, on a page of this host that the kit is not in, with a language in its
-      // address: it reports the address as it stands. (Above it was shown none. A stand-in that could
-      // not tell of one would pass for a guard that works.)
-      const alone = `${origin}${basePath}the-stand-in-alone/`;
-      await page.route(
-        (url) => url.pathname === new URL(alone).pathname,
-        (route) =>
-          route.fulfill({
-            contentType: 'text/html',
-            body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>The stand-in alone</title><link rel="icon" href="data:,"></head><body>
-              <script>window.dataLayer = [["config", "G-ALONE"]];</script>
-              <script src="https://www.googletagmanager.com/gtag/js?id=G-ALONE"></script></body></html>`,
-          }),
-      );
-      const arrived = `${alone}?lang=${picked}`;
-      await page.goto(arrived);
-      await loaded();
-      await expectHits(page, tag, arrived, [['page_view', arrived]]);
-      await comeBack(page);
-      await expectHits(page, tag, arrived, [['page_view', arrived], ['page_view', arrived]]);
-    });
-
-    test('on a first visit the question stands in the page before the list, and covers nothing', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      const question = page.locator('[data-consent]');
-      await expect(question).toBeVisible();
-      const found = await page.evaluate(() => {
-        const asked = document.querySelector('[data-consent]')!;
-        const search = document.querySelector('.kit-searchbar')!;
-        const list = document.getElementById('cards')!;
-        const box = asked.getBoundingClientRect();
-        const meets = (other: Element) => {
-          const at = other.getBoundingClientRect();
-          return at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top;
-        };
-        const follows = (other: Element) => Boolean(asked.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING);
-        // What a site puts between the header and the search box: the choice of sections, its part above the search.
-        const own = [...document.querySelectorAll('[data-sections], [data-part="aboveSearch"]')];
-        return {
-          'it stands right under the header': document.querySelector('.kit-header')!.nextElementSibling === asked,
-          'the search box comes after it': follows(search),
-          'the list comes after it': follows(list),
-          "the choice of sections and the site's part above the search that come before it": own.filter((part) => !follows(part)).length,
-          'those of them that begin above its end': own.filter((part) => part.getBoundingClientRect().top < box.bottom).length,
-          'cards and search box it lies over': [search, ...document.querySelectorAll('.kit-grid__item')].filter(meets).length,
-          'it is inside the screen': box.left >= 0 && box.right <= document.documentElement.clientWidth && box.top >= 0,
-        };
-      });
-      // The question is the first thing under the header: it is asked once, of everyone, about the whole
-      // site, and what belongs to one list (the sections, a part of the site's) comes after it. A site
-      // that puts something of its own behind the header puts it into the place above the search.
-      expect(found).toEqual({
-        'it stands right under the header': true,
-        'the search box comes after it': true,
-        'the list comes after it': true,
-        "the choice of sections and the site's part above the search that come before it": 0,
-        'those of them that begin above its end': 0,
-        'cards and search box it lies over': 0,
-        'it is inside the screen': true,
-      });
-      // It is part of the page: it goes up with the header when the visitor scrolls on.
-      const room = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
-      if (room >= 600) {
-        await page.evaluate(() => window.scrollTo(0, 600));
-        await expect.poll(() => question.evaluate((asked) => asked.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
-        await page.evaluate(() => window.scrollTo(0, 0));
-      }
-      // The two answers are of one width.
-      const widths = await question.locator('[data-consent-answer]').evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().width)));
-      expect(widths).toHaveLength(2);
-      expect(widths[0]).toBe(widths[1]);
-    });
-
-    test('from a phone held sideways to a desk, each answer of the question stands on one line, inside the question', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      // Where the row of the answers stands beside the question it is as narrow as its words (with the
-      // kit's English ones from 568 to 646 px). An answer of two words must not break in two there:
-      // the row has all the room of the line below. Narrower than 480 px the row has a line to itself
-      // and may give way: what holds there is asked of every language, in languages.spec.ts. The widths
-      // are set here, whatever the screen of the test.
-      await openList(page);
-      const question = page.locator('[data-consent="page"]');
-      await expect(question).toBeVisible();
-      const height = page.viewportSize()!.height;
-      const wrong: string[] = [];
-      let looked = 0;
-      for (let width = 480; width <= 1280; width += 8) {
-        await page.setViewportSize({ width, height });
-        const seen = await question.evaluate((box) => {
-          const frame = box.getBoundingClientRect();
-          return [...box.querySelectorAll<HTMLElement>('[data-consent-answer]')].map((answer) => {
-            const words = document.createRange();
-            words.selectNodeContents(answer);
-            const at = answer.getBoundingClientRect();
-            return {
-              said: (answer.textContent ?? '').trim(),
-              lines: new Set([...words.getClientRects()].map((line) => Math.round(line.top))).size,
-              past: Math.max(0, frame.left - at.left, at.right - frame.right, frame.top - at.top, at.bottom - frame.bottom),
-            };
-          });
-        });
-        looked += seen.length;
-        for (const answer of seen) {
-          if (answer.lines !== 1) wrong.push(`${width} px: "${answer.said}" stands on ${answer.lines} lines`);
-          if (answer.past > 0.5) wrong.push(`${width} px: "${answer.said}" reaches ${Math.round(answer.past)} px out of the question`);
-        }
-      }
-      expect(looked, 'two answers at each of 101 widths').toBe(202);
-      expect(wrong).toEqual([]);
-    });
-
-    test('on a first visit the groups of filters and the links of the credits are hit at their middle and work, at the width of this screen and at one between a desk and a phone', async ({ page, isMobile }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      // The question unanswered, at 1280 px and at 1000 px on the desktop and at 390 px on the phone: at
-      // a width in between a page is laid out as at neither end, and the question stands where it has the room.
-      const own = page.viewportSize()!;
-      for (const width of isMobile ? [own.width] : [own.width, 1000]) {
-        await page.setViewportSize({ width, height: own.height });
-        await openList(page);
-        const question = page.locator('[data-consent]');
-        await expect(question).toBeVisible();
-        await openFilterPanel(page);
-        // Each group opens and closes under the question, and its mark says which.
-        const groups = page.locator('#kit-filters .kit-group__button');
-        for (let at = 0; at < (await groups.count()); at++) {
-          const group = groups.nth(at);
-          for (let turn = 0; turn < 2; turn++) {
-            const open = (await group.getAttribute('aria-expanded')) === 'true';
-            await group.click();
-            await expect(group, `${width} px: a click on a group of filters`).toHaveAttribute('aria-expanded', String(!open));
-            await expect(group.locator('.kit-group__mark')).toHaveText(open ? '+' : '−');
-          }
-        }
-        const onList = await missedAtTheMiddle(page, '[data-consent-answer], #kit-filters .kit-group__button, #kit-filters .kit-group__mark');
-        expect(onList.missed, `${width} px, the list: something lies over these`).toEqual([]);
-        expect(onList.tried, `${width} px: the two answers, and the button and the mark of each group`).toBe(2 + 2 * (await groups.count()));
-        await expect(question, 'the question is still asked').toBeVisible();
-
-        await page.goto(basePath + 'credits/');
-        await expect(page.locator('[data-credits]')).toBeVisible();
-        await expect(question).toBeVisible();
-        const links = await page.locator('[data-credits] a[href]').count();
-        const onCredits = await missedAtTheMiddle(page, '[data-consent-answer], [data-credits] a[href]');
-        expect(onCredits.missed, `${width} px, the credits: something lies over these`).toEqual([]);
-        expect(onCredits.tried, `${width} px: the two answers and every link of the credits`).toBe(2 + links);
-        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${width} px: the credits are no wider than the screen`).toBe(true);
-        // In a site that shows pictures made by a model, what says so on this page: the heading of their
-        // list, the line of each entry or group, and the sentence of the footer's notice.
-        if (byModel.length > 0) {
-          const notes = '[data-credits] [data-model] h3, [data-credits] [data-model] [data-model-by], .kit-footer [data-model-notice]';
-          const said = await missedAtTheMiddle(page, notes);
-          expect(said.missed, `${width} px, the credits: something lies over what is said of pictures made by a model`).toEqual([]);
-          expect(said.tried, `${width} px: the heading, a line for each entry or group, and the notice's sentence`).toBe(await page.locator(notes).count());
-          expect(said.tried).toBeGreaterThanOrEqual(3);
-        }
-        // In a site that shows files on a ground, what is said of them: on this page the heading of their
-        // list, and whose each is, its line and its ground; then the line under such a picture in the
-        // list and under the opened card, with the question still unanswered above them.
-        if (onGround.length > 0) {
-          const notes = '[data-credits] [data-ground] h3, [data-credits] [data-ground] [data-ground-owner], [data-credits] [data-ground] [data-credit-line], [data-credits] [data-ground] [data-ground-words]';
-          const said = await missedAtTheMiddle(page, notes);
-          expect(said.missed, `${width} px, the credits: something lies over what is said of the files on a ground`).toEqual([]);
-          expect(said.tried, `${width} px: the heading, and the line and the ground of each entry or group`).toBe(await page.locator(notes).count());
-          expect(said.tried).toBeGreaterThanOrEqual(3);
-          const pictured = cardsWithPicture.find((card) => onGround.some((entry) => entry.file === `public/art/${String(card[pictureField!])}`));
-          if (pictured) {
-            await page.goto(basePath + viewQuery(game, listView({ ...EMPTY_VIEW, q: String(pictured.name), ...(sectionField ? { section: String(pictured[sectionField]) } : {}) })));
-            await expect(page.locator(`.kit-grid__item[data-card-id="${pictured.id}"]`)).toBeVisible();
-            await expect(question).toBeVisible();
-            // In the list the whole card is its link: what is hit at the middle of the line is that card
-            // (the line itself, or the card's link over it), and a click there opens the card.
-            const inList = page.locator(`.kit-grid__item[data-card-id="${pictured.id}"] figcaption[data-ground]`);
-            if ((await inList.count()) > 0) {
-              const hit = await inList.first().evaluate((line) => {
-                line.scrollIntoView({ block: 'center', behavior: 'instant' });
-                const box = line.getClientRects()[0]!;
-                const [x, y] = [box.left + box.width / 2, box.top + box.height / 2];
-                const there = document.elementFromPoint(x, y);
-                return { x, y, card: there?.closest<HTMLElement>('.kit-grid__item')?.dataset.cardId ?? null, question: there?.closest('[data-consent]') !== null && there !== null };
-              });
-              expect(hit, `${width} px, the list: the middle of the line under a picture on a ground`).toMatchObject({ card: pictured.id, question: false });
-              await page.mouse.click(hit.x, hit.y);
-              await expect(page.locator('dialog[open]'), `${width} px: a click on the line opens the card`).toHaveAttribute('data-card-id', pictured.id);
-            }
-            // The opened card lies over the page, as every opened card does: its own line is not covered.
-            await page.goto(cardPath(pictured.id));
-            const opened = 'dialog[open] figcaption[data-ground], dialog[open] [data-ground-words]';
-            await expect(page.locator('dialog[open] .kit-card')).toBeVisible();
-            const under = await missedAtTheMiddle(page, opened);
-            expect(under.missed, `${width} px, the opened card: something lies over the line under its picture`).toEqual([]);
-            expect(under.tried, `${width} px: the line under the picture of the opened card, and the ground in it`).toBe(await page.locator(opened).count());
-          }
-        }
-      }
-    });
-
-    test('an answer with a pointer leaves the focus on the part that follows the question: not in the search box, and not on nothing', async ({ page, hasTouch }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      const no = page.locator('[data-consent="page"] [data-consent-answer="no"]');
-      // A tap where the screen is touched, a click elsewhere.
-      if (hasTouch) await no.tap();
-      else await no.click();
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-      // In an input, a phone would bring up its keyboard. On nothing (the button is gone), a screen reader
-      // that answered with a tap would lose its place in the page.
-      const focus = () =>
-        page.evaluate(() => {
-          const at = document.activeElement;
-          return {
-            'on the search bar': at?.matches('.kit-searchbar') ?? false,
-            'in something to type into': at instanceof HTMLInputElement || at instanceof HTMLTextAreaElement || at instanceof HTMLSelectElement,
-            ring: at ? getComputedStyle(at).outlineStyle : '',
-          };
-        });
-      await expect.poll(focus).toEqual({ 'on the search bar': true, 'in something to type into': false, ring: 'none' });
-      // The keyboard goes on from there: the next stop is the search box.
-      await page.keyboard.press('Tab');
-      await expect(page.locator('#kit-search')).toBeFocused();
-      // Put there once more, now that the keyboard was the last thing used: still no ring round the bar.
-      await page.evaluate(() => document.querySelector<HTMLElement>('.kit-searchbar')!.focus());
-      await expect.poll(focus).toEqual({ 'on the search bar': true, 'in something to type into': false, ring: 'none' });
-    });
-
-    for (const next of ['a press of Tab', 'a click on words'] as const) {
-      test(`on a page without a search bar an answer with a pointer leaves the focus on the page's contents, and ${next} takes it on for good`, async ({ page, hasTouch }) => {
-        test.skip(!game.analytics, 'the game has no Google Analytics');
-        await page.goto(`${basePath}credits/`);
-        await expect(page.locator('[data-credits]')).toBeVisible();
-        const no = page.locator('[data-consent="page"] [data-consent-answer="no"]');
-        if (hasTouch) await no.tap();
-        else await no.click();
-        await expect(page.locator('[data-consent]')).toHaveCount(0);
-        const focus = () =>
-          page.evaluate(() => {
-            const at = document.activeElement;
-            const main = document.querySelector('.kit-main')!;
-            return {
-              'on the contents of the page': at === main,
-              'inside them': at !== main && main.contains(at),
-              ring: at ? getComputedStyle(at).outlineStyle : '',
-              'the contents can take the focus': main.hasAttribute('tabindex'),
-            };
-          });
-        await expect.poll(focus).toEqual({ 'on the contents of the page': true, 'inside them': false, ring: 'none', 'the contents can take the focus': true });
-
-        // The contents are a place for the focus for that moment only. Whichever way the visitor goes on,
-        // by the keyboard or by a click on words in those very contents, they are none afterwards.
-        if (next === 'a press of Tab') {
-          await page.keyboard.press('Tab');
-          await expect.poll(async () => (await focus())['inside them'], { message: 'Tab goes to the first stop in the contents' }).toBe(true);
-          expect((await focus())['the contents can take the focus']).toBe(false);
-        }
-        const words = await creditWords(page);
-        const went = await clickThenTab(page, words.x, words.y);
-        expect(went.focused, 'what has the focus after a click on words').not.toBe('main');
-        expect((await focus())['the contents can take the focus']).toBe(false);
-        expectWentOn(went);
-      });
-    }
-
-    test('the keyboard gets to the question before the search box, the sections and a part of the site, and an answer from it goes on to the search box', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      await expect(page.locator('[data-consent]')).toBeVisible();
-      const stops: string[] = [];
-      for (let presses = 0; presses < 12 && !['an answer', 'the search box'].includes(stops.at(-1) ?? ''); presses++) {
-        await page.keyboard.press('Tab');
-        stops.push(
-          await page.evaluate(() => {
-            const at = document.activeElement;
-            if (at?.hasAttribute('data-consent-answer')) return 'an answer';
-            if (at?.closest('[data-sections]')) return 'a choice of section';
-            if (at?.closest('[data-part]')) return "a part of the site's";
-            return at?.id === 'kit-search' ? 'the search box' : (at?.tagName.toLowerCase() ?? 'nothing');
-          }),
-        );
-      }
-      expect(stops.at(-1), `Tab from the top of the page stops at: ${stops.join(', ')}`).toBe('an answer');
-      expect(stops.filter((stop) => stop === 'a choice of section' || stop === "a part of the site's"), 'stops before the question that belong to one list').toEqual([]);
-      await page.keyboard.press('Enter');
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-      await expect(page.locator('#kit-search')).toBeFocused();
-    });
-
-    test('opened again from the footer the question is a dialog: Esc leaves the answer, an answer closes it, the focus returns', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      await page.locator('[data-consent-answer="no"]').click();
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-      const kept = () => page.evaluate((name) => localStorage.getItem(name), siteKey(game, 'consent'));
-      expect(await kept()).toBe('denied');
-
-      const again = page.locator('.kit-footer [data-consent-again]');
-      await again.scrollIntoViewIfNeeded();
-      await again.click();
-      const dialog = page.locator('dialog[data-consent]');
-      await expect(dialog).toBeVisible();
-      const shown = await dialog.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        return {
-          modal: element.matches(':modal'),
-          'the focus is in it': element.contains(document.activeElement),
-          'it is inside the screen': box.left >= 0 && box.right <= window.innerWidth && box.top >= 0 && box.bottom <= window.innerHeight,
-        };
-      });
-      expect(shown).toEqual({ modal: true, 'the focus is in it': true, 'it is inside the screen': true });
-      const widths = await dialog.locator('[data-consent-answer]').evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().width)));
-      expect(widths[0]).toBe(widths[1]);
-
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(again).toBeFocused();
-      expect(await kept(), 'Esc is no answer').toBe('denied');
-
-      await again.click();
-      await dialog.locator('[data-consent-answer="yes"]').click();
-      await expect(dialog).toHaveCount(0);
-      await expect(again).toBeFocused();
-      expect(await kept()).toBe('granted');
-    });
-
-    test('a click on the reopened question itself, on its edge or between its parts, is no answer and leaves it open; a click beside it closes it', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      await page.locator('[data-consent-answer="no"]').click();
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-      const kept = () => page.evaluate((name) => localStorage.getItem(name), siteKey(game, 'consent'));
-      const again = page.locator('.kit-footer [data-consent-again]');
-      await again.scrollIntoViewIfNeeded();
-      await again.click();
-      const dialog = page.locator('dialog[data-consent]');
-      await expect(dialog).toBeVisible();
-      const drawn = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
-
-      // Places inside the dialog's box where nothing of its contents lies (its padding, the gap between
-      // the words and the answers): the first, the one nearest the middle, the last. A tap that just
-      // misses an answer lands on one of these.
-      const own = await dialog.evaluate((element) => {
-        const box = element.getBoundingClientRect();
-        const found: { x: number; y: number }[] = [];
-        for (let y = box.top + 2; y < box.bottom - 1; y += 4) {
-          for (let x = box.left + 2; x < box.right - 1; x += 4) {
-            if (document.elementFromPoint(x, y) === element) found.push({ x, y });
-          }
-        }
-        const from = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-        const far = (place: { x: number; y: number }) => Math.hypot(place.x - from.x, place.y - from.y);
-        const middle = [...found].sort((a, b) => far(a) - far(b))[0];
-        return {
-          padded: parseFloat(getComputedStyle(element).paddingTop) > 0,
-          places: found.length > 0 ? [found[0]!, middle!, found.at(-1)!] : [],
-        };
-      });
-      // A site may draw the dialog without padding; as the kit draws it, there are such places.
-      if (own.padded) expect(own.places, "places in the dialog's box that are the dialog's own").toHaveLength(3);
-      for (const place of own.places) {
-        await page.mouse.click(place.x, place.y);
-        await drawn();
-        await expect(dialog, `after a click in the dialog at ${Math.round(place.x)}, ${Math.round(place.y)}`).toBeVisible();
-      }
-      // A press that begins on the words and is let go beside the dialog is no click beside it either.
-      const words = (await dialog.locator('p').first().boundingBox())!;
-      await page.mouse.move(words.x + 6, words.y + 6);
-      await page.mouse.down();
-      await page.mouse.move(3, 3, { steps: 5 });
-      await page.mouse.up();
-      await drawn();
-      await expect(dialog, 'after a press on the words that ended beside the dialog').toBeVisible();
-      expect(await kept()).toBe('denied');
-
-      await page.mouse.click(3, 3);
-      await expect(dialog).toHaveCount(0);
-      await expect(again).toBeFocused();
-      expect(await kept(), 'a click beside it is no answer').toBe('denied');
-    });
-
-    test('opened from the footer before it was answered, the question in the page stays, and the page behind the dialog does not move', async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      const inPage = page.locator('[data-consent="page"]');
-      await expect(inPage).toBeVisible();
-      // Where the list begins in the page, whatever the browser does to keep what is on screen in place.
-      const listBegins = () => page.evaluate(() => Math.round(document.getElementById('cards')!.getBoundingClientRect().top + window.scrollY));
-      const before = await listBegins();
-      const again = page.locator('.kit-footer [data-consent-again]');
-      await again.scrollIntoViewIfNeeded();
-      await again.click();
-      const dialog = page.locator('dialog[data-consent]');
-      await expect(dialog).toBeVisible();
-      await expect(inPage).toHaveCount(1);
-      expect(await listBegins(), 'where the list begins while the dialog is open').toBe(before);
-
-      await page.keyboard.press('Escape');
-      await expect(dialog).toHaveCount(0);
-      await expect(inPage).toHaveCount(1);
-      expect(await listBegins(), 'where the list begins after Esc').toBe(before);
-
-      // An answer in the dialog is the answer: the question is gone from the page as well.
-      await again.click();
-      await dialog.locator('[data-consent-answer="no"]').click();
-      await expect(page.locator('[data-consent]')).toHaveCount(0);
-      expect(await page.evaluate((name) => localStorage.getItem(name), siteKey(game, 'consent'))).toBe('denied');
-    });
-
-    test('a yes after a no in the same visit counts from then on', async ({ page, watch }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      await openList(page);
-      // Google's own switch for this page: while it is true, a loaded tag sends nothing.
-      const stopped = () => page.evaluate((id) => (window as unknown as Record<string, unknown>)[`ga-disable-${id}`], game.analytics!.id);
-      await page.locator('[data-consent-answer="no"]').click();
-      expect(await stopped()).toBe(true);
-      await page.locator('.kit-footer [data-consent-again]').click();
-      await page.locator('dialog[data-consent] [data-consent-answer="yes"]').click();
-      await expect.poll(() => watch.analytics.length, { message: 'the tag is asked for' }).toBeGreaterThan(0);
-      expect(await stopped(), 'the switch that the "no" set').toBe(false);
-    });
-
-    test("a no deletes the cookies that Google Analytics left: the site's own, and the shared one when no other site of the host has one", async ({ page }) => {
-      test.skip(!game.analytics, 'the game has no Google Analytics');
-      const own = `_ga_${game.analytics!.id.replace(/^G-/, '')}`;
-      const cookies = () => page.evaluate(() => document.cookie.split('; ').map((cookie) => cookie.split('=')[0]).filter(Boolean).toSorted());
-      const leave = (names: string[]) => page.evaluate((all) => all.forEach((name) => (document.cookie = `${name}=GA1.1.1.2; path=/; max-age=3600`)), names);
-      await openList(page);
-      // As an earlier yes left them, with another site of the host that counts as well and a cookie that is nobody's business here.
-      await leave(['_ga', own, '_ga_OTHERSITE1', 'kept']);
-      expect(await cookies()).toEqual(['_ga', '_ga_OTHERSITE1', own, 'kept'].toSorted());
-      await page.locator('[data-consent-answer="no"]').click();
-      expect(await cookies(), 'the shared cookie stays while another site has its own').toEqual(['_ga', '_ga_OTHERSITE1', 'kept'].toSorted());
-      // The same without the other site, the no given in the dialog this time.
-      await page.evaluate(() => (document.cookie = '_ga_OTHERSITE1=; path=/; max-age=0'));
-      await leave([own]);
-      await page.locator('.kit-footer [data-consent-again]').click();
-      await page.locator('dialog[data-consent] [data-consent-answer="no"]').click();
-      expect(await cookies()).toEqual(['kept']);
-    });
-
-    test('with "ask again after … days": an answer that old is asked for anew, a younger one holds', async ({ page, context, watch }) => {
-      const days = game.analytics?.askAgainAfterDays;
-      test.skip(!days, 'the game keeps an answer until the visitor changes it');
-      // A yes given a day too long ago, as the site itself would have kept it. Put there once: a new answer must stay.
-      const given = (daysAgo: number) => new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString();
-      await context.addInitScript(
-        ([answer, date, when]) => {
-          if (sessionStorage.getItem('test:seeded')) return;
-          sessionStorage.setItem('test:seeded', '1');
-          localStorage.setItem(answer!, 'granted');
-          localStorage.setItem(date!, when!);
-        },
-        [siteKey(game, 'consent'), siteKey(game, 'consent-date'), given(days! + 1)],
-      );
-      await openList(page);
-      const question = page.locator('[data-consent]');
-      await expect(question).toBeVisible();
-      await page.waitForTimeout(500);
-      expect(watch.analytics, 'requests on a yes that is too old').toEqual([]);
-
-      // The new answer holds, and the days start anew.
-      await question.locator('[data-consent-answer="yes"]').click();
-      await expect.poll(() => watch.analytics.length).toBeGreaterThan(0);
-      await page.reload();
-      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
-      await expect(question).toHaveCount(0);
-      const age = await page.evaluate((name) => Date.now() - Date.parse(localStorage.getItem(name) ?? ''), siteKey(game, 'consent-date'));
-      expect(age).toBeLessThan(60_000);
-    });
+    expect(heard).toEqual({ first: 1, plain: 1, late: 1 });
   });
 });
 

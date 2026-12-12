@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { chromium } from '@playwright/test';
-import { consentKey, countsVisits, hasFile, loadGame, root } from './lib/game.mjs';
+import { anotherHost, hasFile, loadGame, root } from './lib/game.mjs';
 import { startServer } from './lib/static-server.mjs';
 
 if (!hasFile('dist/index.html')) {
@@ -30,9 +30,8 @@ try {
     colorScheme: process.argv.includes('--dark') ? 'dark' : 'light',
     serviceWorkers: 'block',
   });
-  // No test or tool of the kit ever sends an analytics hit, or is counted as a visit.
-  await context.route(countsVisits(game), (route) => route.abort());
-  await context.addInitScript((key) => localStorage.setItem(key, 'denied'), await consentKey(game));
+  // No tool of the kit asks another host for anything: nothing it does is counted as a visit.
+  await context.route(anotherHost, (route) => route.abort());
   const page = await context.newPage();
   // What the page loads from the site that is a file of public/: the pictures and fonts it shows.
   const shows = new Set();

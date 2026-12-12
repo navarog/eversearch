@@ -91,18 +91,11 @@ export const en = {
   'footer.source': 'Source code',
   'footer.licence': 'Code licence: {name}',
   'footer.credits': 'Credits',
-  'footer.privacy': 'Privacy choices',
 
   'theme.label': 'Theme',
   'theme.system': 'Auto',
   'theme.light': 'Light',
   'theme.dark': 'Dark',
-
-  'consent.title': 'Visit counting',
-  'consent.text':
-    'May this site count visits with Google Analytics? Nothing is sent to Google unless you agree, and you can change your mind in the footer.',
-  'consent.yes': 'Agree',
-  'consent.no': 'No thanks',
 
   'language.label': 'Language',
   'language.search': 'Find a language',

@@ -26,7 +26,7 @@ import type { Locator, Page } from '@playwright/test';
 import { AI_FILES, AI_ON } from '../src/game/ai-list.ts';
 import { AI_ON_CARDS } from '../src/game/config.ts';
 import { SHEET_HEIGHT } from '../src/game/place.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, openGrid, resultCount } from './fixtures.ts';
+import { basePath, cardById, cardPath, cards, expect, openGrid, prepareContext, resultCount } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 type Card = (typeof cards)[number];
@@ -413,7 +413,7 @@ test.describe('the pictures a model made for entries beyond the base game', () =
     for (const pixels of [1, 2]) {
       for (const screen of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
         const context = await browser.newContext({ baseURL, viewport: screen, deviceScaleFactor: pixels, serviceWorkers: 'block', ...(screen.width < 600 ? { isMobile: true, hasTouch: true } : {}) });
-        await context.route(ANALYTICS, (route) => route.abort());
+        await prepareContext(context);
         await keepAtHome(context, baseURL);
         const page = await context.newPage();
         const on = `a screen ${screen.width} px wide at ${pixels} device ${pixels === 1 ? 'pixel' : 'pixels'} a CSS pixel`;

@@ -64,7 +64,6 @@ const config = defineGame({
     },
   },
   offline: true,
-  analytics: null,
   e2e: {
     search: { query: 'hammer', id: 'f1' },
     typo: { query: 'hamer', id: 'f1' },

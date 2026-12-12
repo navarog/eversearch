@@ -1,0 +1,70 @@
+{
+  "about": "What a browser holds of this site, by name, and every host a page of it asks. e2e/browser.spec.ts walks the built site and compares what it finds with this list: a name or a host that is not here fails it. README.md (\"What is kept in the browser\") says each line of `kept` and of `withASecondLanguage` in words, and test/publish.test.mjs holds the two together. `walks` names the walks of that spec that leave a name behind, or ask a host; `<version>` stands for the letters that name a build.",
+  "cookies": [],
+  "databases": [],
+  "kept": [
+    {
+      "name": "kit:theme",
+      "in": "local storage",
+      "holds": "the theme a visitor chose, under a name without the site's folder: another site of this host that is built on the same kit would follow the choice",
+      "when": "at a press on \"Light\" or \"Dark\"",
+      "gone": "A press on \"Auto\" removes it.",
+      "walks": ["theme", "installed"]
+    },
+    {
+      "name": "kit:/eversearch/:game",
+      "in": "local storage",
+      "holds": "the game a visitor chose, which an address without a game is given on the next visit",
+      "when": "at a press on a game, on a box in the filter panel or on \"Reset\"",
+      "gone": "It stays until the site's data is cleared in the browser's settings.",
+      "walks": ["game-and-box", "back-forward", "installed"]
+    },
+    {
+      "name": "kit:/eversearch/:boxes",
+      "in": "local storage",
+      "holds": "the boxes of that game a visitor chose",
+      "when": "with the game, at the same presses, and removed there when every box is chosen",
+      "gone": "It stays until the site's data is cleared in the browser's settings.",
+      "walks": ["game-and-box"]
+    },
+    {
+      "name": "kit:/eversearch/:scroll",
+      "in": "session storage",
+      "holds": "the place in the list of each page of the tab's history, for Back, Forward and a reload",
+      "when": "when a page is left or loaded again",
+      "gone": "It goes when the tab is closed.",
+      "walks": ["back-forward", "sister-link", "other-pages", "installed"]
+    },
+    {
+      "name": "kit:/eversearch/:<version>",
+      "in": "cache storage",
+      "holds": "the site's own files, so that the site works without a network",
+      "when": "at the first visit, and a file more when it is first shown",
+      "gone": "The next version of the site puts its own in its place, and it goes when the site's data is cleared in the browser's settings.",
+      "walks": ["installed"]
+    },
+    {
+      "name": "sw.js",
+      "in": "service workers",
+      "holds": "the worker that answers the site's own addresses from those files when there is no network",
+      "when": "at the first visit",
+      "gone": "It goes when the site's data is cleared in the browser's settings.",
+      "walks": ["installed"]
+    }
+  ],
+  "withASecondLanguage": [
+    {
+      "name": "kit:/eversearch/:language",
+      "in": "local storage",
+      "holds": "the language a visitor picked",
+      "when": "at the press",
+      "gone": "It stays until the site's data is cleared in the browser's settings."
+    }
+  ],
+  "asked": [
+    { "host": "the site's own", "for": "every page, script, style sheet, font, symbol and picture", "when": "at every load" },
+    { "host": "count.visits", "for": "the count without cookies: the visit, and a name for what is used", "when": "from the published host alone", "published": true },
+    { "host": "count.views", "for": "the count without cookies: a page view", "when": "from the published host alone", "published": true },
+    { "host": "site.otherSites", "for": "the visitor goes to another of the owner's card searches", "when": "at a press on its link in the footer", "walks": ["sister-link"] }
+  ]
+}

@@ -222,10 +222,9 @@ export function countingUses(game: Counted, win: CountWindow = window): boolean 
 }
 
 /**
- * What the page says about the count, in the footer and in the question about Google Analytics:
- * the key of one sentence of the kit's texts for what is counted, and null where nothing is. A
- * site that hands the count a list of what is used says so: it has a sentence of its own, with
- * and without the second address.
+ * What the page says about the count, in the footer: the key of one sentence of the kit's texts
+ * for what is counted, and null where nothing is. A site that hands the count a list of what is
+ * used says so: it has a sentence of its own, with and without the second address.
  */
 export function countSaid(game: Counted, win: CountWindow = window): 'count.said' | 'count.said.views' | 'count.said.uses' | 'count.said.views.uses' | null {
   const { visits, views } = counting(game, win);

@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { AnyGame } from './define.ts';
+import { ANALYTICS_GONE, type AnyGame } from './define.ts';
 import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from './fixture.ts';
 import { cardsSchema } from './schema.ts';
 import { cardSlugs } from './slugs.ts';
+import { parseView, viewQuery } from './url.ts';
 import { checkCards, checkGame, checkSnapshot, checkTranslations, checkWhole } from './validate.ts';
 
 const first = fixtureCards[0]!;
@@ -86,23 +87,43 @@ test('translations may only translate text fields of known cards', () => {
   assert.match(checkTranslations(fixtureGame, fixtureCards, { f1: { text: '[koin]' } })[0]!, /unknown icon \[koin\]/);
 });
 
+test('a config that still names `analytics` is refused: the setting left the kit with 0.11.0, and the line is to be taken out', () => {
+  // The kit counts without cookies alone (`count`). A site from before has the line, set or `null`:
+  // it does not pass in silence, whatever the line holds.
+  const named = (line: unknown) => checkGame({ ...fixtureGame, analytics: line } as unknown as AnyGame).join('\n');
+  const gone = /`analytics` is no setting of the kit since 0\.11\.0[^\n]*take the line out of src\/game\/config\.ts/;
+  // The last is the one thing the type lets the line hold: the sentence itself, which `tsc` prints.
+  for (const line of [null, { provider: 'ga4', id: 'an id' }, {}, false, undefined, ANALYTICS_GONE]) assert.match(named(line), gone, JSON.stringify(line));
+  assert.match(ANALYTICS_GONE, gone, 'the type check and the config check say one sentence');
+  // Said once, and nothing is said of what the line held: there is no form of it that passes.
+  assert.equal(named({ provider: 'ga4', id: 'an id' }).split('\n').length, 1);
+  // A config without the line is not told of it.
+  assert.equal('analytics' in fixtureGame, false);
+  assert.deepEqual(checkGame(fixtureGame), []);
+});
+
 test('a broken config is reported', () => {
   const broken = (change: Partial<AnyGame>) => checkGame({ ...fixtureGame, ...change });
   assert.match(broken({ site: { ...fixtureGame.site, basePath: 'fixture' } })[0]!, /basePath/);
   assert.match(broken({ site: { ...fixtureGame.site, origin: 'https://example.org/' } })[0]!, /origin/);
-  assert.match(
-    broken({ filters: [{ id: 'find', kind: 'toggle', field: 'rare' }] }).join('\n'),
-    /filter "find": this id is taken by the kit/,
-  );
-  // Names that Google Analytics reads from the address as words typed into a search box. `q` is one of
-  // them, and was the kit's own name for the search text: an address from then is still read.
-  for (const id of ['q', 's', 'search', 'query', 'keyword']) {
-    assert.match(
-      broken({ filters: [{ id, kind: 'toggle', field: 'rare' }] }).join('\n'),
-      new RegExp(`filter "${id}": Google Analytics reads a parameter of this name as a search term`),
-    );
+  // The names the kit reads from an address itself. `q` was its own name for the search text: an
+  // address from then is still read, so a filter of that name would be read as a search.
+  for (const id of ['find', 'sort', 'lang', 'q']) {
+    assert.match(broken({ filters: [{ id, kind: 'toggle', field: 'rare' }] }).join('\n'), new RegExp(`filter "${id}": this id is taken by the kit`));
   }
-  assert.doesNotMatch(broken({ filters: [{ id: 'searched', kind: 'toggle', field: 'rare' }] }).join('\n'), /search term/, 'a name that only begins so is free');
+  // Every other name is the site's to give: nothing reads an address but the kit.
+  for (const id of ['s', 'search', 'query', 'keyword', 'finder']) {
+    const named: AnyGame = {
+      ...fixtureGame,
+      filters: fixtureGame.filters.map((filter) => (filter.id === 'rare' ? { ...filter, id } : filter)),
+      texts: { en: { ...fixtureGame.texts.en, [`filter.${id}`]: 'Rare' } },
+    };
+    assert.deepEqual(checkGame(named), [], id);
+    // And it is the filter's parameter in the address, beside a search text that keeps its own.
+    const view = parseView(named, `?find=hammer&${id}=1`);
+    assert.equal(view.q, 'hammer', id);
+    assert.equal(viewQuery(named, view), `?find=hammer&${id}=1`, id);
+  }
   assert.match(
     broken({ filters: [{ id: 'size', kind: 'range', field: 'kind' }] }).join('\n'),
     /a range filter cannot use the oneOf field "kind"/,
@@ -110,7 +131,6 @@ test('a broken config is reported', () => {
   assert.match(broken({ filters: [{ id: 'x', kind: 'toggle', field: 'gone' }] }).join('\n'), /no field "gone"/);
   assert.match(broken({ texts: { en: {} } }).join('\n'), /texts\.en has no "filter\.kind"/);
   assert.match(broken({ languages: ['en', 'de'] }).join('\n'), /language "de" has no table/);
-  assert.match(broken({ analytics: { provider: 'ga4', id: 'UA-1' } }).join('\n'), /measurement id/);
   assert.match(broken({ grid: { minCardWidth: 320, cardHeight: 300 } }).join('\n'), /minCardWidth/);
   assert.match(broken({ icons: { 'bad token': { alt: 'x' } } }).join('\n'), /icon "bad token"/);
   // An icon may name its file in public/icons/: a picture's name, no folder.
@@ -173,12 +193,6 @@ test('the address of the list the browser tests work on (e2e.whole) turns filter
 
 test('the settings a game may leave out are checked when it sets them', () => {
   const broken = (change: Partial<AnyGame>) => checkGame({ ...fixtureGame, ...change }).join('\n');
-  const analytics = { provider: 'ga4', id: 'G-TEST123' } as const;
-  assert.equal(broken({ analytics: { ...analytics, askAgainAfterDays: 180, oldAnswer: () => null } }), '');
-  assert.match(broken({ analytics: { ...analytics, askAgainAfterDays: 0 } }), /askAgainAfterDays is 0/);
-  assert.match(broken({ analytics: { ...analytics, askAgainAfterDays: Number.NaN } }), /askAgainAfterDays/);
-  assert.match(broken({ analytics: { ...analytics, oldAnswer: 'granted' as never } }), /oldAnswer must be a function/);
-
   assert.equal(broken({ site: { ...fixtureGame.site, links: [{ name: 'Report a wrong card', url: 'https://example.org/report' }] } }), '');
   assert.match(broken({ site: { ...fixtureGame.site, links: 'https://example.org' as never } }), /site\.links is "https:\/\/example\.org": a list/);
   assert.match(broken({ site: { ...fixtureGame.site, links: [{ name: 'Rules', url: '/rules.pdf' }] } }), /site\.links: .* must be \{ name: 'words', url: 'https:\/\/…' \}/);
@@ -364,7 +378,7 @@ test('the count without cookies: an address a browser can be sent to, on another
   assert.match(counted(visits), /count is "https:\/\/fixture\.counter\.example\/count": \{ visits: /);
   assert.match(counted(null), /count is null: \{ visits: /);
   assert.match(counted([visits]), /count is a list/);
-  assert.match(counted({ visits, id: 'G-TEST123' }), /count: "id" is no setting of the count \(there are: visits, views, uses\)/);
+  assert.match(counted({ visits, id: 'an-id' }), /count: "id" is no setting of the count \(there are: visits, views, uses\)/);
   assert.match(counted({ views }), /count\.visits is undefined: a count address is like/);
   // An address is one a request can be sent to as it stands.
   const wrong: [string, RegExp][] = [
@@ -396,7 +410,7 @@ test('the count without cookies: an address a browser can be sent to, on another
   const texts = (table: Record<string, string>) => ({ texts: { en: { ...fixtureGame.texts.en, ...table } } });
   assert.equal(counted({ visits }, texts({ 'count.said': 'Visits are counted by GoatCounter, without cookies.' })), '');
   assert.match(counted({ visits }, texts({ 'count.said': ' ' })), /texts\.en: "count\.said" is empty: a site whose visits are counted says so on the page/);
-  assert.match(counted({ visits }, texts({ 'count.consent': '' })), /texts\.en: "count\.consent" is empty/);
+  assert.match(counted({ visits }, texts({ 'count.said.uses': '' })), /texts\.en: "count\.said\.uses" is empty/);
   assert.equal(counted({ visits: '' }, texts({ 'count.said': '' })), '', 'a site that counts nothing says nothing');
   assert.equal(counted(undefined, texts({ 'count.said': '' })), '');
 });

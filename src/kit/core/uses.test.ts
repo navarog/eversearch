@@ -54,6 +54,16 @@ test("the kit's own names are one list, each a name, none twice, and its familie
   assert.deepEqual([...THEME_CHOICES].sort(), choices.sort());
 });
 
+test('no name says that a visitor was asked something: the kit asks nothing, and a list has no such name to send', () => {
+  // Up to kit 0.10.0 one fixed name was a question's (`privacy-opened`: the question about Google
+  // Analytics, opened again from the footer). It is no name of the kit's, whatever lines a site's
+  // list has, so nothing of the kit can send it: a name that no list has is not sent.
+  assert.equal((KIT_NAMES as readonly string[]).includes('privacy-opened'), false, 'among the fixed names');
+  for (const game of [fixtureGame, listing({}), listing({ ...EVERY, own: ['deck-opened'] }), listing(EVERY, spokenGame), listing(EVERY, sectionedGame)]) {
+    assert.equal(everyName(usesOf(game, fixtureCards)).includes('privacy-opened'), false);
+  }
+});
+
 test('a game that hands no list, or an empty one, has the names of the kit and no other', () => {
   const kit = [...KIT_NAMES, 'search-typed-text', 'search-typed-nothing', 'theme-system', 'theme-light', 'theme-dark', ...LINK_KINDS.map((kind) => `link-out-${kind}`)];
   assert.deepEqual(everyName(usesOf(fixtureGame, fixtureCards)), kit);

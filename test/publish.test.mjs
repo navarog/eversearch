@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { after, test } from 'node:test';
@@ -19,8 +19,10 @@ import { countAddresses } from '../src/kit/core/define.ts';
 import { deployOf, publishes } from '../src/kit/core/deploy.ts';
 import { cardBody, creditsBody, escapeHtml, homeBody, noticeHtml } from '../src/kit/core/pages.ts';
 import { count as countTexts } from '../src/kit/i18n/count.ts';
+import { en } from '../src/kit/i18n/en.ts';
 import { noticeCounts } from '../src/kit/core/sources.ts';
 import { noticeParagraphs } from '../src/kit/core/text.ts';
+import { everyFile, namedIn } from './googles-counter.mjs';
 
 const game = await loadGame();
 const cards = loadCards();
@@ -123,13 +125,12 @@ const COUNTED_AT = 'https://navarog-eversearch.goatcounter.com/count';
 /** Where its page views are counted: a second GoatCounter site, for the page views of all the owner's card searches. */
 const VIEWED_AT = 'https://navarog.goatcounter.com/count';
 
-test('visits, page views and what is used are counted without cookies, Google Analytics is off, and README.md and CLAUDE.md say what is sent', () => {
-  // The kit has two ways to count (docs/KIT.md). The count without cookies is on: for a page load a
-  // page of the published site sends GoatCounter the visit and a page view, and after them a name for
-  // what is used and what is drawn, each name one of the site's list (`USES` in the config), and the
-  // footer says so. Google Analytics is off, and the next test holds what stands in its way. README.md
-  // says both to a reader, and the `count` line is no setting to change alone. This holds the line and
-  // the two documents to each other, both ways:
+test('visits, page views and what is used are counted without cookies, no file names Google\'s counter, and README.md and CLAUDE.md say what is sent', () => {
+  // The kit has one way to count (docs/KIT.md, "count visits without cookies"), and it is on: for a
+  // page load a page of the published site sends GoatCounter the visit and a page view, and after
+  // them a name for what is used and what is drawn, each name one of the site's list (`USES` in the
+  // config), and the footer says so. README.md says it to a reader, and the `count` line is no
+  // setting to change alone. This holds the line and the two documents to each other, both ways:
   // - with the line, README.md and CLAUDE.md ("Publishing") name the setting with its two addresses
   //   and its list, and quote the footer's line, and neither says that the site counts nothing;
   // - with the line taken out, or emptied (`count: { visits: '' }`), neither file names GoatCounter:
@@ -141,7 +142,6 @@ test('visits, page views and what is used are counted without cookies, Google An
   // `count.said.views`, and the README's sentences below and CLAUDE.md ("Publishing") say nothing of
   // names. To count visits alone, `views` goes out as well, the line is the kit's `count.said`, the
   // config names one host of the counter's, and e2e/everdell.spec.ts says one request for a page load.
-  assert.equal(game.analytics, null, 'analytics in src/game/config.ts is set, and README.md says that Google Analytics is off: CLAUDE.md, "Publishing", has what changes with it');
   const counted = countAddresses(game).visits !== '';
   assert.deepEqual(
     game.count ?? { visits: '' },
@@ -200,89 +200,117 @@ test('visits, page views and what is used are counted without cookies, Google An
     : []) {
     assert.ok(readme.includes(sentence), `README.md: ${sentence}`);
   }
-  assert.ok(readme.includes('Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.'), 'README.md, "Publishing": the sentence that Google Analytics is off');
-  // And nothing of the site's own loads a counter past the kit. Google's hosts are named nowhere. Two
-  // hosts of GoatCounter's are named, each once, in the line of the config: the addresses a request is
-  // sent to (none, in a site without that line). A script of the counter's would come from a host of its own.
+  // Google Analytics is not used, and both files say so in the same two sentences. They hold for the
+  // kit this site has (`kit.json`), whose guide says that it counts in one way, and whose check
+  // refuses a config that names the setting (test/data.test.mjs, and the type check of the build).
+  const notUsed = 'Google Analytics is not used. cardsearch-kit, which this site is built on, has no way to count with it since 0.11.0: a config that names `analytics` is refused by the build and by `npm run test:data`.';
+  assert.ok(readme.includes(notUsed), `README.md, "Publishing": ${notUsed}`);
+  assert.ok(notes.includes(notUsed), `CLAUDE.md, "Publishing": ${notUsed}`);
+  const kitIs = readJson('kit.json').version;
+  const [major, minor] = kitIs.split('.').map(Number);
+  assert.ok(major > 0 || minor >= 11, `kit.json: the kit is ${kitIs}, and README.md and CLAUDE.md say what holds since 0.11.0`);
+  assert.ok(read('docs/KIT.md').replace(/\s+/g, ' ').includes('Since kit 0.11.0 this is the one way the kit counts.'), 'docs/KIT.md, "count visits without cookies", says that the kit counts in one way');
+  // No file of the repository names Google's counter: none of its hosts, no word of its tag, no id
+  // of its form. The search is the kit's (test/googles-counter.mjs), which holds the kit's own files
+  // with it (test/kit.test.mjs). Here it reads every file that git keeps, the kit's among them; the
+  // two lines of the kit that name the counter on purpose are the search's to pass over.
+  assert.deepEqual(namedIn(root, everyFile(root)), [], 'lines of the repository that name Google\'s counter');
+  // The control: the search finds such a line where there is one.
+  const planted = mkdtempSync(path.join(os.tmpdir(), 'eversearch-named-'));
+  try {
+    writeFileSync(path.join(planted, 'page.html'), `<p>a line that names nothing</p>\n<script src="https://www.${['google', 'analytics'].join('-')}.com/"></script>\n`);
+    assert.deepEqual(namedIn(planted, everyFile(planted)).map((line) => line.split(':').slice(0, 2).join(':')), ['page.html:2'], 'the search finds a line that names a host of that counter');
+  } finally {
+    rmSync(planted, { recursive: true, force: true });
+  }
+  // And nothing of the site's own loads a counter past the kit. Two hosts of GoatCounter's are named,
+  // each once, in the line of the config: the addresses a request is sent to (none, in a site without
+  // that line). A script of the counter's would come from a host of its own.
   const own = [...walk('src/game'), ...walk('public'), 'index.html'].filter((file) => /\.(tsx?|mjs|css|html|svg|json|txt)$/.test(file));
   for (const file of own) {
-    assert.doesNotMatch(read(file), /googletagmanager|google-analytics|analytics\.google|gtag\(|\bG-[A-Z0-9]{8,}\b/, `${file} names Google's counter`);
     const hosts = read(file).match(/[\w.-]*goatcounter\.com[\w./-]*|gc\.zgo\.at[\w./-]*/gi) ?? [];
     assert.deepEqual(hosts, counted && file === 'src/game/config.ts' ? [COUNTED_AT, VIEWED_AT].map((address) => new URL(address).host + new URL(address).pathname) : [], `${file} names a host of the counter's`);
   }
 });
 
-test('while the site\'s own code would tell Google\'s tag what a visitor looked for, Google Analytics stays off and CLAUDE.md says what changes', () => {
-  // The count without cookies loads no script and hears no change of the address: this is about
-  // Google Analytics, whose tag does. The kit keeps its own changes of the address from that tag: it
-  // calls the History methods it took when it started, and stops Back and Forward at its own listener
-  // (docs/KIT.md, "count visits with Google Analytics"). Two things in src/game/bridge.ts go round
-  // that. `navigate` writes the address for the game switch and "works with" through `history`, where
-  // a wrap put on later hears it, with the search and the game in the address. The `popstate` listener
-  // is not of the capturing phase, and the kit's stops the event before it. While either is so,
-  // `analytics` is null, whatever the test above is made to say, and CLAUDE.md ("Publishing") names
-  // it. Once one is changed, its sentence there goes. This reads the letters of the code: it catches
-  // the setting switched on over them, not a new way of writing the address past the kit.
-  const bridge = read('src/game/bridge.ts');
-  const from = bridge.indexOf('export function navigate(');
-  assert.ok(from >= 0, 'navigate in src/game/bridge.ts');
-  const navigate = bridge.slice(from, bridge.indexOf('\n}\n', from));
-  const listener = bridge.match(/window\.addEventListener\('popstate',[\s\S]*?\n\}(.*)\);\n/);
-  assert.ok(listener, 'the popstate listener in src/game/bridge.ts');
-  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
-  const open = [
-    {
-      what: '`navigate` in src/game/bridge.ts calls history.pushState or history.replaceState as they are at that moment: Google\'s tag, which wraps both, would hear the game, the search and "works with" with every change the site makes itself',
-      stands: /\bhistory\.(pushState|replaceState)\(/.test(navigate),
-      named: notes.includes('So `navigate` has to call the two that `bridge.ts` kept'),
-    },
-    {
-      what: 'the `popstate` listener in src/game/bridge.ts is not of the capturing phase: with Google Analytics the kit stops Back and Forward before it, and the site\'s parts do not follow them in every browser',
-      stands: !/^,\s*(true|\{[^}]*\bcapture:\s*true\b[^}]*\})$/.test(listener[1].trim()),
-      named: notes.includes('This one is not: it gets `true` as its third argument.'),
-    },
-  ];
-  for (const { what, stands, named } of open) {
-    if (stands) {
-      assert.equal(game.analytics, null, `analytics is set, and ${what}`);
-      assert.ok(named, `CLAUDE.md, "Publishing", does not say what changes before analytics is set: ${what}`);
-    } else {
-      assert.ok(!named, `CLAUDE.md, "Publishing", says of something that is changed that it has to change. It said: ${what}`);
-    }
+test('no style and no spec of the site\'s own names a part of a question: the kit\'s page has none', () => {
+  // cardsearch-kit asks no visitor anything (docs/KIT.md, rule 6): its page has no question, no dialog
+  // for one and no button in the footer that opens one. The classes and the attributes such parts
+  // are known by are on no element of a page. A rule of the site's style sheets that names one styles
+  // nothing and is sent to every visitor all the same, and a spec that looks for one finds nothing
+  // whatever the page shows. Read here: every file of src/game/ and of e2e/ that is not the kit's.
+  const kit = new Set(Object.keys(readJson('kit.json').files));
+  const own = [...walk('src/game'), ...walk('e2e')].filter((file) => !kit.has(file) && /\.(css|tsx?|mjs)$/.test(file));
+  assert.ok(own.includes('src/game/theme.css') && own.includes('e2e/everdell.spec.ts'), 'the site\'s own style sheet and specs are read');
+  /** The lines of a file that name such a part: the question's classes, the button's, the attributes of the three. */
+  const named = (file, text) => text.split('\n').flatMap((line, index) => (/kit-consent|kit-linklike|data-consent/.test(line) ? [`${file}:${index + 1}: ${line.trim()}`] : []));
+  assert.deepEqual(own.flatMap((file) => named(file, read(file))), [], 'lines of the site\'s own styles and specs that name a part of a question');
+
+  // The rule fails for a rule about the button, about a part of the question and about one of its attributes.
+  const sheet = read('src/game/theme.css');
+  const lines = sheet.split('\n').length;
+  for (const rule of ['.kit-footer .kit-linklike {', '.kit-consent__buttons {', "[data-consent-answer='no'] {"]) {
+    assert.deepEqual(named('src/game/theme.css', `${sheet}\n${rule}\n  color: inherit;\n}\n`), [`src/game/theme.css:${lines + 1}: ${rule}`]);
   }
 });
 
-test('every browser that the site\'s own tests start is cut off from the hosts of Google\'s counter', () => {
-  // The kit's fixtures do it for the page a test is given. A browser context that a test makes itself is
-  // not theirs. Google Analytics is off today, and a local build of a site that has it would still send
-  // real hits, so the line that refuses those hosts is the first thing after every `newContext(…)`.
-  // The count without cookies is sent from the published host alone. A context that plays that host
-  // (`played` in e2e/everdell.spec.ts) stops the request itself and keeps what it was sent, and the
-  // next test holds that every such context refuses whatever is not for this machine.
+test('every browser that the site\'s own tests start is cut off from every host but this machine\'s, by the kit\'s guard', () => {
+  // The kit's fixtures do it for the page a test is given. A browser context that a spec opens itself
+  // is not theirs: the spec hands it to `prepareContext` of the kit's fixtures (docs/KIT.md, rule 10)
+  // on the line after `newContext(…)`, before anything else is done with it. The guard stops a
+  // request to a counter's host and to any other host than this machine's before it leaves the
+  // browser. The count without cookies is sent from the published host alone: a context that plays
+  // that host stops the request itself and keeps what it was sent, and the next test holds that every
+  // such context refuses whatever is not for this machine.
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
   assert.ok(specs.includes('e2e/everdell.spec.ts'));
-  let made = 0;
-  for (const file of specs) {
-    const lines = read(file).split('\n');
+  /** The contexts a spec opens and leaves without the guard, and whether the guard it names is the kit's. */
+  const unguarded = (file, code) => {
+    const found = [];
+    const lines = code.split('\n');
+    let made = 0;
     for (const [index, line] of lines.entries()) {
       if (!line.includes('.newContext(')) continue;
       made += 1;
-      assert.match(lines[index + 1] ?? '', /^\s*await context\.route\(ANALYTICS, \(route\) => route\.abort\(\)\);$/, `${file}:${index + 1}: a browser context without the line that refuses Google's hosts`);
+      if (!/^\s*await prepareContext\(context\);$/.test(lines[index + 1] ?? '')) found.push(`${file}:${index + 1}: a browser context without the kit's guard on the next line`);
     }
-    if (made > 0) assert.match(read(file), /import \{[^}]*\bANALYTICS\b[^}]*\} from '\.\/fixtures\.ts';/, `${file}: ANALYTICS is the kit's list of those hosts`);
+    if (made > 0 && !/import \{[^}]*\bprepareContext\b[^}]*\} from '\.\/fixtures\.ts';/.test(code)) found.push(`${file}: prepareContext is the one of the kit's fixtures`);
+    if (/\b(const|let|var|function) prepareContext\b/.test(code)) found.push(`${file}: a guard of the spec's own under the kit's name`);
+    return { found, made };
+  };
+  let made = 0;
+  for (const file of specs) {
+    const held = unguarded(file, read(file));
+    made += held.made;
+    assert.deepEqual(held.found, []);
   }
   assert.ok(made >= 3, `only ${made} contexts found: the pattern does not fit the tests`);
-  // The kit's list names the three hosts.
+  // The kit's guard is the wide one: every address that is not this machine's, and a counter's hosts.
   const fixtures = read('e2e/fixtures.ts');
-  assert.match(fixtures, /export const ANALYTICS = \/google-analytics\\\.com\|googletagmanager\\\.com\|analytics\\\.google\\\.com\/;/);
+  const guard = fixtures.slice(fixtures.indexOf('export async function prepareContext('), fixtures.indexOf('\n}\n', fixtures.indexOf('export async function prepareContext(')));
+  assert.match(guard, /\(url\) => \/\^https\?:\$\/\.test\(url\.protocol\) && url\.origin !== local,/, 'e2e/fixtures.ts: prepareContext stops every address that is not this machine\'s');
+  assert.match(guard, /await context\.route\(isCounter, /, 'e2e/fixtures.ts: prepareContext stops a counter\'s hosts');
+  assert.equal(guard.split("route.abort('blockedbyclient')").length - 1, 2, 'e2e/fixtures.ts: prepareContext refuses both before they leave the browser');
+
+  // The rule fails for a context that is left without the guard, and for a guard that is not the kit's.
+  const spec = read('e2e/theme.spec.ts');
+  const broken = (change) => {
+    const changed = change(spec);
+    assert.notEqual(changed, spec);
+    return unguarded('e2e/theme.spec.ts', changed).found.join('\n');
+  };
+  assert.match(broken((code) => code.replace(/\n {2}await prepareContext\(context\);\n/, '\n')), /e2e\/theme\.spec\.ts:\d+: a browser context without the kit's guard/);
+  assert.match(broken((code) => code.replace(/\n {2}await prepareContext\(context\);\n/, '\n  await context.route(/elsewhere/, (route) => route.abort());\n')), /without the kit's guard/);
+  assert.match(broken((code) => code.replace(', prepareContext, ', ', ')), /is the one of the kit's fixtures/);
+  assert.match(broken((code) => `${code}\nasync function prepareContext(context: BrowserContext) {}\n`), /a guard of the spec's own/);
 });
 
 test('no browser that the site\'s own tests start asks another host for anything: such a request is refused before it is sent', () => {
   // The page links the publisher's documents, the repository and the sources of the credits, and a test
   // that follows the wrong link would ask one of them for a file. The kit's fixtures fail such a test,
   // and by then the request is sent. e2e/home.ts refuses it before that: in the context a test is given,
-  // and in every context a spec opens itself, on the line after the one that refuses Google's hosts.
+  // and in every context a spec opens itself, on the line after the kit's guard.
   const home = read('e2e/home.ts');
   assert.match(
     home,
@@ -300,7 +328,7 @@ test('no browser that the site\'s own tests start asks another host for anything
 
   const kit = new Set(Object.keys(readJson('kit.json').files));
   const specs = walk('e2e').filter((file) => !kit.has(file) && file.endsWith('.spec.ts'));
-  assert.deepEqual(specs.toSorted(), ['e2e/ai.spec.ts', 'e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts', 'e2e/uses.spec.ts']);
+  assert.deepEqual(specs.toSorted(), ['e2e/ai.spec.ts', 'e2e/browser.spec.ts', 'e2e/cards.spec.ts', 'e2e/everdell.spec.ts', 'e2e/first-visit.spec.ts', 'e2e/kind-order.spec.ts', 'e2e/players.spec.ts', 'e2e/second-language.spec.ts', 'e2e/theme.spec.ts', 'e2e/uses.spec.ts']);
   /** What is wrong with a spec of the site's own. */
   const problems = (file, code) => {
     const found = [];
@@ -334,6 +362,68 @@ test('no browser that the site\'s own tests start asks another host for anything
   assert.match(broken((code) => code.replace("import { keepAtHome, test, text } from './home.ts';", "import { keepAtHome, test } from './home.ts';\nconst text = (key: string) => game.texts.en![key]!;")), /looked up past the helper/);
   assert.match(broken((code) => code.replace(/\n {2}await keepAtHome\(context, baseURL\);\n/, '\n')), /e2e\/theme\.spec\.ts:\d+: a browser context that is not kept at home/);
   assert.match(broken((code) => `${code}\nimport { test as plain } from '@playwright/test';\n`), /Playwright's own test/);
+});
+
+// --------------------------------------------------- what a browser keeps
+
+test('README.md says what is kept in the browser as data/browser.json lists it, point by point', () => {
+  // The site keeps a few things in a visitor's browser, sets no cookie and asks a visitor nothing.
+  // One list has each thing by its name (data/browser.json). e2e/browser.spec.ts walks the built
+  // site against it, and this holds the README's part to it: what a reader is told and what a
+  // browser is seen to hold are one list. A line of the list is a point of the README: the name,
+  // where it is kept, what it holds, when it is kept and how it goes.
+  const list = readJson('data/browser.json');
+  const readme = read('README.md');
+  const from = readme.indexOf('**What is kept in the browser.**');
+  const to = readme.indexOf('**How a correction is suggested.**');
+  assert.ok(from >= 0 && to > from, 'README.md, "A second language": the part "What is kept in the browser"');
+  const part = readme.slice(from, to);
+  const point = (entry) => `- \`${entry.name}\` (${entry.in}): ${entry.holds}. Kept ${entry.when}. ${entry.gone}`;
+  /** What is wrong between the README's part and a list. */
+  const wrong = (kept, more) => {
+    const found = [];
+    const words = part.replace(/\s+/g, ' ');
+    const points = part.split(/\n(?=- )/).slice(1).map((lines) => lines.split('\n\n')[0].replace(/\s+/g, ' '));
+    for (const entry of [...kept, ...more]) if (!points.includes(point(entry))) found.push(`README.md does not say: ${point(entry)}`);
+    for (const said of points) if (![...kept, ...more].some((entry) => point(entry) === said)) found.push(`README.md has a point that data/browser.json does not: ${said}`);
+    // What the site keeps as it is stands before the sentence about a second language, the rest after it.
+    const second = words.indexOf('With a second language, one name more:');
+    if (second < 0) found.push('README.md: the sentence that begins what a second language adds');
+    for (const entry of kept) if (words.indexOf(point(entry)) > second) found.push(`README.md says under a second language what the site keeps as it is: ${entry.name}`);
+    for (const entry of more) if (words.indexOf(point(entry)) < second) found.push(`README.md says of the site as it is what a second language adds: ${entry.name}`);
+    return found;
+  };
+  assert.deepEqual(wrong(list.kept, list.withASecondLanguage), []);
+  // No cookie and no database: the list has none, and the part says so first.
+  assert.deepEqual([list.cookies, list.databases], [[], []], 'data/browser.json lists a cookie or a database, and README.md says that there is none');
+  assert.ok(part.replace(/\s+/g, ' ').startsWith('**What is kept in the browser.** No cookie and no database, at any moment of a visit.'), 'README.md: the part begins with what is not kept');
+  // The names are the site's own: under its base path, but for the worker's file and for the theme,
+  // whose name the kit gives no folder (src/kit/core/pages.ts): a site of the host that is built on
+  // the same kit follows one choice, and the list says so of that name and of no site by name. The
+  // words for the theme's choices are the ones on the page.
+  const words = (key) => game.texts.en[key] ?? en[key];
+  for (const entry of [...list.kept, ...list.withASecondLanguage]) {
+    if (entry.name === 'kit:theme' || entry.in === 'service workers') continue;
+    assert.ok(entry.name.startsWith(`kit:${game.site.basePath}:`), `data/browser.json: ${entry.name} is not under the site's base path`);
+  }
+  const theme = list.kept.find((entry) => entry.name === 'kit:theme');
+  assert.match(theme.holds, /built on the same kit would follow the choice$/, 'data/browser.json: the theme\'s name is shared by the kit\'s design, with a site built on the same kit');
+  assert.doesNotMatch(theme.holds, /card search/, 'data/browser.json: what is kept for the theme names no other site as one that reads it');
+  assert.equal(theme.when, `at a press on "${words('theme.light')}" or "${words('theme.dark')}"`);
+  assert.equal(theme.gone, `A press on "${words('theme.system')}" removes it.`);
+  assert.deepEqual(list.withASecondLanguage.map((entry) => entry.name), [`kit:${game.site.basePath}:language`]);
+  // Both documents name the list and the spec that walks it.
+  const notes = read('CLAUDE.md').replace(/\s+/g, ' ');
+  for (const [file, text] of [['README.md', part.replace(/\s+/g, ' ')], ['CLAUDE.md', notes]]) {
+    for (const name of ['`data/browser.json`', '`e2e/browser.spec.ts`']) assert.ok(text.includes(name), `${file} names ${name}`);
+  }
+
+  // The rule fails for a line the README lacks, for a point the list lacks, for other words and for a point in the wrong place.
+  const [first, ...rest] = list.kept;
+  assert.match(wrong([...list.kept, { name: 'kit:/eversearch/:deck', in: 'local storage', holds: 'a deck', when: 'at a press', gone: 'It stays.' }], list.withASecondLanguage).join('\n'), /README\.md does not say: - `kit:\/eversearch\/:deck`/);
+  assert.match(wrong(rest, list.withASecondLanguage).join('\n'), /README\.md has a point that data\/browser\.json does not: - `kit:theme`/);
+  assert.match(wrong([{ ...first, gone: 'It stays for ever.' }, ...rest], list.withASecondLanguage).join('\n'), /does not say: - `kit:theme`[\s\S]*has a point that data\/browser\.json does not/);
+  assert.match(wrong([...list.kept, ...list.withASecondLanguage], []).join('\n'), /says under a second language what the site keeps as it is: kit:\/eversearch\/:language/);
 });
 
 // ----------------------------------------------------------------- publishing
@@ -814,10 +904,13 @@ const SLOWEST_SECONDS_A_TEST = 1.75;
  * day, the same way on a machine busy with other work, with the list of what the count is told of
  * use in the config: 3.6 and 1.8 seconds a test on the phone, where the tests that the kit's spec
  * skips in this site are counted as tests. The walk of the kit's spec steps through the entries of
- * a list and waits after each use, so it is timed anew when the kit's walk grows.
+ * a list and waits after each use, so it is timed anew when the kit's walk grows. And
+ * e2e/browser.spec.ts on 12 Dec 2026, the same way on a machine busy with other work: 3.4 seconds
+ * a test on the wide screen. Each of its tests makes its walk in two browsers, one after the other.
  */
 const SLOWEST_SECONDS_A_TEST_OF = {
   'ai.spec.ts': 7.1,
+  'browser.spec.ts': 2.1,
   'cards.spec.ts': 9,
   'count.spec.ts': 1.2,
   'everdell.spec.ts': 1.4,

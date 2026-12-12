@@ -739,10 +739,6 @@ export const game = defineGame({
   // is sent. README.md says to a reader what is sent, and test/publish.test.mjs holds the setting and
   // those sentences together.
   count: { visits: 'https://navarog-eversearch.goatcounter.com/count', views: 'https://navarog.goatcounter.com/count', uses: USES },
-  // Google Analytics is off. Whether it ever is on is the owner's to decide: test/publish.test.mjs holds
-  // this at null, and CLAUDE.md ("Publishing") has what changes with it, two things in bridge.ts first:
-  // the site's own changes of the address would reach Google's tag.
-  analytics: null,
   // The site is published from `main`, on every push to it, as the owner's other sites are; a pull request
   // and a push to any other branch are built and tested, never published (scripts/publish.mjs).
   deploy: { branch: 'main', onPush: true },

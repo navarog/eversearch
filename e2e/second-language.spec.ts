@@ -25,7 +25,7 @@ import { costBoards } from '../src/game/frame/geometry.ts';
 import { RESOURCES } from '../src/game/frame/text.ts';
 import { languageDir, languageLocale } from '../src/kit/core/language.ts';
 import { en } from '../src/kit/i18n/en.ts';
-import { ANALYTICS, basePath, cardPath, cards, cardTranslations, expect, game, isCounter, missedAtTheMiddle } from './fixtures.ts';
+import { basePath, cardPath, cards, cardTranslations, expect, game, isCounter, missedAtTheMiddle, prepareContext } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const first: string = game.languages[0]!;
@@ -123,7 +123,7 @@ test.describe('the site as it ships', () => {
     // other languages first: English all the same, and what was kept is not taken for a pick.
     for (const [kept, languages] of [['qaa', ['en-GB']], ['qab', ['ar', 'en']], ['de', ['de-DE', 'de']], [null, ['ar-EG', 'ar']], [null, ['qaa']]] as const) {
       const context = await browser.newContext({ viewport: page.viewportSize() });
-      await context.route(ANALYTICS, (route) => route.abort());
+      await prepareContext(context);
       await keepAtHome(context, baseURL);
       await context.route((url) => isCounter(url), (route) => route.abort());
       const visit = await context.newPage();
@@ -647,7 +647,7 @@ test.describe('the site in more than one language', () => {
   test('on a first visit the controls a second language brings are hit at their middle beside the site\'s own: the choice of languages, the buttons of the line, the round button, the games, "Reset" and the mark of the note with its buttons', async ({ page }, testInfo) => {
     // A browser that has kept nothing and asks for a language of the site: the plain address is given
     // the list of a first visit, and the kit's line says which language is shown or offered. The site
-    // asks no question about Google Analytics, so this is all a first visit has above the list.
+    // asks a visitor nothing, so this is all a first visit has above the list.
     const own = page.viewportSize()!;
     const sizes = testInfo.project.name === 'desktop' ? [own, { width: 1000, height: own.height }] : [own];
     for (const code of others) {

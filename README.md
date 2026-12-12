@@ -584,15 +584,8 @@ The site is published to GitHub Pages by `.github/workflows/site.yml`, from the 
     either file still names GoatCounter, `npm run test:data` fails, and a run that fails publishes
     nothing: the count stays on. With the line and those words out the tests pass, and the published
     pages send nothing and say nothing of a count.
-- Google Analytics is off (`analytics: null`), and `npm run test:data` fails when that is switched on.
-  The kit can count visits with Google Analytics after a yes, and keeps what a visitor looked for out of
-  what Google's tag learns where it changes the address itself (`docs/KIT.md`, "count visits with Google
-  Analytics"). This site changes the address as well, with its switch between the games, with "Reset"
-  and with "works with", and that code is not ready for such a tag, which hears every change of the
-  address: `CLAUDE.md`, "Publishing", has what changes first, and a test keeps `analytics` at `null`
-  until it has. The count without cookies waits for neither: it loads no tag and reads no address.
-  A control tells it its name, and the kit the kind of screen that is drawn. Whether this site ever
-  has Google Analytics is its owner's decision.
+- Google Analytics is not used. cardsearch-kit, which this site is built on, has no way to count with it
+  since 0.11.0: a config that names `analytics` is refused by the build and by `npm run test:data`.
 - What a visitor looked for is not told to the page they go on to. A browser tells the page a link leads
   to where the visitor came from; to a page of the same host it gives the whole address, and here the
   address holds the search, the game, the filters and the sort order. The four other card searches in
@@ -826,10 +819,38 @@ are English; the entry's text in the language stands under the frame. A forest b
 (`frame.forest`) and its text in the language, and shows what it gives as signs only where its text is
 the English one: the signs are read from the English words.
 
-**What is kept in the browser.** The language a visitor picked, under `kit:/eversearch/:language`, at
-the press: the site asks no question about Google Analytics, which is off, so nothing waits for an
-answer. Nothing else is kept for a language. A language that an address names (`?lang=…`) is shown for
-that visit and kept nowhere.
+**What is kept in the browser.** No cookie and no database, at any moment of a visit. Everything
+else by its name:
+
+- `kit:theme` (local storage): the theme a visitor chose, under a name without the site's folder:
+  another site of this host that is built on the same kit would follow the choice. Kept at a press on
+  "Light" or "Dark". A press on "Auto" removes it.
+- `kit:/eversearch/:game` (local storage): the game a visitor chose, which an address without a game
+  is given on the next visit. Kept at a press on a game, on a box in the filter panel or on "Reset".
+  It stays until the site's data is cleared in the browser's settings.
+- `kit:/eversearch/:boxes` (local storage): the boxes of that game a visitor chose. Kept with the
+  game, at the same presses, and removed there when every box is chosen. It stays until the site's
+  data is cleared in the browser's settings.
+- `kit:/eversearch/:scroll` (session storage): the place in the list of each page of the tab's
+  history, for Back, Forward and a reload. Kept when a page is left or loaded again. It goes when the
+  tab is closed.
+- `kit:/eversearch/:<version>` (cache storage): the site's own files, so that the site works without
+  a network. Kept at the first visit, and a file more when it is first shown. The next version of
+  the site puts its own in its place, and it goes when the site's data is cleared in the browser's
+  settings.
+- `sw.js` (service workers): the worker that answers the site's own addresses from those files when
+  there is no network. Kept at the first visit. It goes when the site's data is cleared in the
+  browser's settings.
+
+With a second language, one name more:
+
+- `kit:/eversearch/:language` (local storage): the language a visitor picked. Kept at the press. It
+  stays until the site's data is cleared in the browser's settings.
+
+Nothing else is kept for a language. A language that an address names (`?lang=…`) is shown for that
+visit and kept nowhere. The list is `data/browser.json`, with the hosts a page asks beside it:
+`e2e/browser.spec.ts` walks the built site and fails for a name or a host that the list does not
+have, and `npm run test:data` fails while this part and the list say different things.
 
 **How a correction is suggested.** The button in the note's panel is a button and no link. Its press
 puts the address of a new issue of this repository together and opens it in a new tab (`noopener`):

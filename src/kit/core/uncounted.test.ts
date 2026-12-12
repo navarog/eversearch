@@ -92,11 +92,10 @@ test('where nothing is counted, the stand-in of the sender answers as the sender
   assert.deepEqual(standIn.PAGE_KINDS, sender.PAGE_KINDS);
 });
 
-test('the stand-ins of the texts and of the two components hold no sentence and draw nothing', async () => {
+test('the stand-ins of the texts and of the component hold no sentence and draw nothing', async () => {
   assert.deepEqual((await load('src/kit/i18n/count.ts')).count, {});
-  const { CountLine, QuestionWords, told } = (await load('src/kit/ui/Count.tsx')) as Record<string, (...given: unknown[]) => unknown>;
+  const { CountLine, told } = (await load('src/kit/ui/Count.tsx')) as Record<string, (...given: unknown[]) => unknown>;
   assert.equal(CountLine!(), null);
-  assert.equal(QuestionWords!(), null);
   // A link that leads away is given nothing: no press of it is told to anyone.
   assert.deepEqual(told!('link-out', 'source'), {});
   // No word of the count is in what such a site is built from.

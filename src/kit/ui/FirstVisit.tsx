@@ -9,8 +9,8 @@
  *
  * It is one line under the search, no banner, and it goes when the visitor has picked a language,
  * with one of its buttons or in the choice of languages. A pick is kept as every pick is: in the
- * browser, or in the address while the question about Google Analytics is not answered. A browser
- * that asks for the first language, and an address that names a language, see no line.
+ * browser, or in the address where the browser keeps nothing. A browser that asks for the first
+ * language, and an address that names a language, see no line.
  *
  * A site in one language is sent nothing of this (`KIT_MANY`).
  */

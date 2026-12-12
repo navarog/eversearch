@@ -20,7 +20,7 @@
  * out: there a control tells nothing, and nothing is sent.
  */
 import type { Browser, Locator, Page, TestInfo } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, countAt, countsUses, cutOff, everyUse, expect, game, isUse, keptInBrowser, publishedHome, showBuildAt, standInForCounter, used, usesFor, type Counted } from './fixtures.ts';
+import { basePath, cardPath, countAt, countsUses, cutOff, everyUse, expect, game, isUse, keptInBrowser, prepareContext, publishedHome, showBuildAt, standInForCounter, used, usesFor, type Counted } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const VISITS = countAt.visits;
@@ -466,7 +466,7 @@ test.describe('what the count is told of what is used on this site', () => {
  */
 async function sameWalk(browser: Browser, testInfo: TestInfo, baseURL: string | undefined): Promise<string[]> {
   const context = await browser.newContext({ viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
-  await context.route(ANALYTICS, (route) => route.abort());
+  await prepareContext(context);
   await keepAtHome(context, baseURL);
   await showBuildAt(context);
   const counted = await standInForCounter(context);

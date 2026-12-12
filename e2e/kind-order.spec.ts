@@ -12,7 +12,7 @@
  */
 import type { Page } from '@playwright/test';
 import type { AnyCard } from '../src/kit/core/define.ts';
-import { ANALYTICS, cardById, cardPath, cards, expect, game, openGrid, resultCount, walkList } from './fixtures.ts';
+import { cardById, cardPath, cards, expect, game, openGrid, prepareContext, resultCount, walkList } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const BASE = '?game=everdell&box=base';
@@ -123,7 +123,7 @@ test.describe('the list stands in groups', () => {
     const slovak = new Intl.Collator('sk');
     expect([...critters].sort((a, b) => slovak.compare(String(a.name), String(b.name))).map((card) => card.id)).not.toEqual(ids(critters));
     const context = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport, serviceWorkers: 'block', locale: 'sk-SK' });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const page = await context.newPage();
     await openGrid(page, BASE);

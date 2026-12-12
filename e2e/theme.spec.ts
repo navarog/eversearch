@@ -18,7 +18,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { Browser, BrowserContext, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardPath, expect, game, openGrid, openList, prepareContext, sources, whole } from './fixtures.ts';
+import { basePath, cardPath, expect, game, openGrid, openList, prepareContext, sources, whole } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
@@ -310,7 +310,7 @@ const LIGHT_PAGE = `rgb(${[1, 3, 5].map((at) => Number.parseInt(game.site.themeC
 /** A page as a visitor without scripts gets it: what the build wrote, with the style sheet. */
 async function withoutScripts(browser: Browser, baseURL: string | undefined, theme: Theme): Promise<{ context: BrowserContext; page: Page; elsewhere: string[] }> {
   const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: theme, viewport: { width: 1280, height: TALL }, serviceWorkers: 'block' });
-  await context.route(ANALYTICS, (route) => route.abort());
+  await prepareContext(context);
   await keepAtHome(context, baseURL);
   const page = await context.newPage();
   const elsewhere: string[] = [];
@@ -327,11 +327,8 @@ async function withoutScripts(browser: Browser, baseURL: string | undefined, the
  */
 async function withoutStrip(browser: Browser, baseURL: string | undefined, theme?: Theme): Promise<Page> {
   const context = await browser.newContext({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: true, hasTouch: false, serviceWorkers: 'block', ...(theme ? { colorScheme: theme } : {}) });
-  await context.route(ANALYTICS, (route) => route.abort());
-  await keepAtHome(context, baseURL);
-  // In a site with Google Analytics the question about it stands above the search box and moves the
-  // list: it is answered ahead of time, as it is for the page a test is given (docs/KIT.md, rule 10).
   await prepareContext(context);
+  await keepAtHome(context, baseURL);
   return context.newPage();
 }
 
@@ -618,8 +615,8 @@ test.describe('what a model made is said on the page', () => {
   });
 
   test('on a first visit the round button, the games and the theme are each hit at their middle', async ({ page }, testInfo) => {
-    // A first visit: nothing is kept in the browser, and the site asks nothing. It has no Google
-    // Analytics, and its count of visits keeps nothing in the browser and puts no question on the page.
+    // A first visit: nothing is kept in the browser, and the site asks nothing: its count of visits
+    // keeps nothing in the browser and puts no question on the page.
     const sizes = testInfo.project.name === 'desktop' ? [{ width: 1280, height: 800 }, { width: 1000, height: 800 }, { width: 1920, height: 1080 }, { width: 540, height: 800 }] : [page.viewportSize()!];
     for (const size of sizes) {
       const where = `${size.width}×${size.height}`;
@@ -1008,7 +1005,7 @@ test.describe('every picture of the page is on a record', () => {
     expect(sha256(shownPage), 'the page a browser is shown today is not the one on the record: run "npm run drawn:make"').toBe(drawn.preview.page);
 
     const context = await browser.newContext({ viewport: { width: drawn.preview.width, height: drawn.preview.height }, deviceScaleFactor: 1, serviceWorkers: 'block' });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const page = await context.newPage();
     // The page holds all it shows: whatever it asked for would be something that is not on the record.

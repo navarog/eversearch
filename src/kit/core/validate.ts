@@ -3,7 +3,7 @@
  * data. Both return a list of problems in plain words; an empty list is a pass.
  * The data test, the build and `npm run data:check` all call these.
  */
-import { RESERVED_PARAMS, SEARCH_TERM_PARAMS, gridCardHeight, isIconFile, type AnyCard, type AnyGame, type FieldDef } from './define.ts';
+import { ANALYTICS_GONE, RESERVED_PARAMS, gridCardHeight, isIconFile, type AnyCard, type AnyGame, type FieldDef } from './define.ts';
 import { FROM_KEY } from './i18n.ts';
 import { LANGUAGE_CODE } from './language.ts';
 import { FORM_DEFAULT, FORM_FILE, REPOSITORY } from './note.ts';
@@ -12,14 +12,15 @@ import { en } from '../i18n/en.ts';
 import { cardSlugs } from './slugs.ts';
 import { iconTokens } from './text.ts';
 import { cardUsesProblems, usesProblems } from './uses.ts';
-import { parseView, viewQuery } from './url.ts';
+import { OLD_SEARCH_PARAM, parseView, viewQuery } from './url.ts';
 import { prepare, rangeBounds, runView } from './view.ts';
 
 const VALUE = /^[A-Za-z0-9_-]+$/;
 const PARAM = /^[a-z][a-z0-9]*$/;
 /** The longest a word may be that stands in place of an icon's picture. */
 const WORD_LENGTH = 16;
-const SEARCH_TERM = 'Google Analytics reads a parameter of this name as a search term: take another name';
+/** The names the kit reads from an address itself: its own parameters, and the one the search text had before. */
+const TAKEN: readonly string[] = [...RESERVED_PARAMS, OLD_SEARCH_PARAM];
 /** A branch name as the workflow gets it: parts of letters, digits, ".", "_" and "-", with "/" between them. */
 const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._-]*(\/[A-Za-z0-9][A-Za-z0-9._-]*)*$/;
 
@@ -57,8 +58,7 @@ export function checkGame(game: AnyGame): string[] {
   const filterIds = new Set<string>();
   for (const filter of game.filters) {
     if (!PARAM.test(filter.id)) problems.push(`filter "${filter.id}": an id is lower-case letters and digits`);
-    if (RESERVED_PARAMS.includes(filter.id)) problems.push(`filter "${filter.id}": this id is taken by the kit`);
-    if (SEARCH_TERM_PARAMS.includes(filter.id)) problems.push(`filter "${filter.id}": ${SEARCH_TERM}`);
+    if (TAKEN.includes(filter.id)) problems.push(`filter "${filter.id}": this id is taken by the kit`);
     if (filterIds.has(filter.id)) problems.push(`filter "${filter.id}" is declared twice`);
     filterIds.add(filter.id);
     const def = fields[filter.field];
@@ -234,8 +234,7 @@ export function checkGame(game: AnyGame): string[] {
   const sections = game.sections;
   if (sections) {
     if (typeof sections.id !== 'string' || !PARAM.test(sections.id)) problems.push(`sections.id is ${describe(sections.id)}: lower-case letters and digits`);
-    else if (RESERVED_PARAMS.includes(sections.id)) problems.push(`sections.id "${sections.id}": this name is taken by the kit`);
-    else if (SEARCH_TERM_PARAMS.includes(sections.id)) problems.push(`sections.id "${sections.id}": ${SEARCH_TERM}`);
+    else if (TAKEN.includes(sections.id)) problems.push(`sections.id "${sections.id}": this name is taken by the kit`);
     else if (filterIds.has(sections.id)) {
       problems.push(`sections.id "${sections.id}" is also the id of a filter: the choice of a section is no filter, take the filter out`);
     }
@@ -272,16 +271,8 @@ export function checkGame(game: AnyGame): string[] {
     }
   }
 
-  if (game.analytics && !/^G-[A-Z0-9]+$/.test(game.analytics.id)) {
-    problems.push(`analytics.id "${game.analytics.id}" does not look like a GA4 measurement id`);
-  }
-  const days = game.analytics?.askAgainAfterDays;
-  if (days !== undefined && !(typeof days === 'number' && Number.isFinite(days) && days > 0)) {
-    problems.push(`analytics.askAgainAfterDays is ${describe(days)}: a number of days above 0, or leave it out`);
-  }
-  if (game.analytics?.oldAnswer !== undefined && typeof game.analytics.oldAnswer !== 'function') {
-    problems.push('analytics.oldAnswer must be a function that reads the old answer from the storage it is given');
-  }
+  // No setting of the kit: a config from before 0.11.0 has the line, set or `null`, and no form of it passes.
+  if ('analytics' in game) problems.push(ANALYTICS_GONE);
   // The count without cookies: its addresses, and what the page says of it.
   const count: unknown = (game as { count?: unknown }).count;
   if (count !== undefined) {

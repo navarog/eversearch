@@ -45,10 +45,9 @@ export const countVisit = () => {};
   'src/kit/i18n/count.ts': `
 export const count = {};
 `,
-  // Neither is drawn in such a site: the footer has no line, and the question keeps its own words.
+  // Nothing of it is drawn in such a site: the footer has no line.
   'src/kit/ui/Count.tsx': `
 export const told = () => ({});
 export const CountLine = () => null;
-export const QuestionWords = () => null;
 `,
 };

@@ -9,7 +9,7 @@ import type { Locator, Page } from '@playwright/test';
 import { FIRST_VISIT, START, withChoice } from '../src/game/kept.ts';
 import { placeHref } from '../src/kit/core/url.ts';
 import { EMPTY_VIEW } from '../src/kit/core/view.ts';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, resultCount } from './fixtures.ts';
+import { basePath, cardById, cardPath, cards, expect, game, openFilters, openGrid, prepareContext, resultCount } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 const GAME_KEY = `kit:${basePath}:game`;
@@ -603,7 +603,7 @@ test.describe('a browser that keeps nothing', () => {
   for (const [name, breakStorage] of without) {
     test(`${name}: the site works, the switch, a box and "Reset" do what they do, every arrival is a first visit, and the page reports no error`, async ({ browser, baseURL }, testInfo) => {
       const context = await browser.newContext({ baseURL, viewport: testInfo.project.use.viewport, serviceWorkers: 'block' });
-      await context.route(ANALYTICS, (route) => route.abort());
+      await prepareContext(context);
       await keepAtHome(context, baseURL);
       await context.addInitScript(breakStorage);
       const page = await context.newPage();
