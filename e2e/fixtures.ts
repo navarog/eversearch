@@ -18,7 +18,6 @@ import { game as config } from '../src/game/config.ts';
 import { GRID_GAP, gridColumns, gridTightWidths, groundShown, withBuild, type AnyCard, type AnyGame, type BuildConfig } from '../src/kit/core/define.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
 import { groundAssets, madeByModel, modelAssets, onGround as standsOnGround, permittedAssets, withoutPictures, type AssetSource } from '../src/kit/core/sources.ts';
-import { siteKey } from '../src/kit/core/storage.ts';
 import { parseView, viewQuery } from '../src/kit/core/url.ts';
 import { EMPTY_VIEW, defaultSection, sectionFacts, type ViewState } from '../src/kit/core/view.ts';
 
@@ -116,7 +115,16 @@ export function cardTranslations(language: string): Record<string, { name?: stri
   return existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Record<string, { name?: string }>) : {};
 }
 
-export const ANALYTICS = /google-analytics\.com|googletagmanager\.com|analytics\.google\.com/;
+/**
+ * What Google's counter is named with: its three hosts, and the two words of its tag, the switch
+ * that turns it off and an id of its form. The kit has no way to count with Google Analytics: no
+ * page asks such a host, and no built file names one. A request to one is a request to another host
+ * like any other: stopped before it leaves the browser, and the test that made it fails, with a
+ * sentence of its own (`toAnotherHost`).
+ */
+export const GOOGLES_COUNTER = { hosts: ['google-analytics.com', 'googletagmanager.com', 'analytics.google.com'], words: /\bgtag\b|\bdataLayer\b|ga-disable|\bG-[A-Z0-9]{6,}\b/ } as const;
+/** What a text names of Google's counter: the first host or word of it that is found there; null where none is. */
+export const namesGooglesCounter = (text: string): string | null => GOOGLES_COUNTER.hosts.find((host) => text.includes(host)) ?? GOOGLES_COUNTER.words.exec(text)?.[0] ?? null;
 
 /**
  * The site's count addresses (`count` in the config): where its visits are counted without cookies,
@@ -140,9 +148,18 @@ export const isCounter = (address: string | URL): boolean => {
   return COUNTER_HOSTS.test(hostname) || countHosts.includes(hostname);
 };
 
+/**
+ * What a test is told of a request its page made to another host than its own: the problem it fails
+ * with. A host of Google's counter is named as that.
+ */
+export const toAnotherHost = (url: string): string => {
+  const { hostname } = new URL(url);
+  const googles = GOOGLES_COUNTER.hosts.some((host) => hostname === host || hostname.endsWith(`.${host}`));
+  return googles ? `request to Google's counter, which the kit has no way to count with: ${url}` : `request to another host: ${url}`;
+};
+
 /** What a context's fixtures cut off, as it comes. */
 interface CutOff {
-  readonly analytics: string[];
   readonly counter: string[];
   readonly elsewhere: string[];
 }
@@ -151,22 +168,19 @@ const cutOffIn = new WeakMap<BrowserContext, CutOff>();
  * The requests of a prepared context that never left the browser: those to a counter's hosts
  * (`counter`) and those to any other host than this machine's (`elsewhere`), as they come.
  */
-export const cutOff = (context: BrowserContext): CutOff => cutOffIn.get(context) ?? { analytics: [], counter: [], elsewhere: [] };
+export const cutOff = (context: BrowserContext): CutOff => cutOffIn.get(context) ?? { counter: [], elsewhere: [] };
 
 /** This machine's server, where the build is served under the base path (`baseURL` of the Playwright config). */
 const localOrigin = (): string => new URL(base.info().project.use.baseURL ?? 'http://127.0.0.1').origin;
 
 /**
  * For a spec that opens a browser context of its own (`browser.newContext()`): what the context of every
- * other test gets from these fixtures. Google's hosts are cut off, and so are the hosts of a counter and
- * every other host than this machine's: a request to one is stopped before it leaves the browser, and
- * the page sees a request that failed. A site with Google Analytics finds the question answered "no"
- * ahead of time, so the page does not ask it and nothing stands above the search box that the other
- * tests do not have there. With `'ask'` the question is left to the test. Returns the requests to
- * Google that were cut off, as they come; `cutOff(context)` has the others.
+ * other test gets from these fixtures. The hosts of a counter and every other host than this machine's
+ * are cut off: a request to one is stopped before it leaves the browser, and the page sees a request
+ * that failed. `cutOff(context)` has the requests that were stopped, as they come.
  */
-export async function prepareContext(context: BrowserContext, consent: 'denied' | 'ask' = 'denied'): Promise<string[]> {
-  const stopped: CutOff = { analytics: [], counter: [], elsewhere: [] };
+export async function prepareContext(context: BrowserContext): Promise<void> {
+  const stopped: CutOff = { counter: [], elsewhere: [] };
   cutOffIn.set(context, stopped);
   // The route that is added last is asked first: so the widest one first.
   const local = localOrigin();
@@ -181,14 +195,6 @@ export async function prepareContext(context: BrowserContext, consent: 'denied' 
     stopped.counter.push(route.request().url());
     return route.abort('blockedbyclient');
   });
-  await context.route(ANALYTICS, (route) => {
-    stopped.analytics.push(route.request().url());
-    return route.abort();
-  });
-  if (game.analytics && consent === 'denied') {
-    await context.addInitScript((key) => localStorage.setItem(key, 'denied'), siteKey(game, 'consent'));
-  }
-  return stopped.analytics;
 }
 
 // ---- The published site, and a stand-in for the counter
@@ -326,7 +332,6 @@ export const KIT_USES = [
   'note-opened',
   'note-original',
   'note-correction',
-  'privacy-opened',
 ] as const;
 /** A member as a name says it: small letters, digits and hyphens. */
 const saidAs = (member: string): string =>
@@ -412,8 +417,6 @@ export async function keptInBrowser(page: Page): Promise<{ cookies: string[]; do
 export interface Watch {
   /** Everything that went wrong on the page. */
   readonly problems: string[];
-  /** Requests the page tried to send to Google Analytics (all cut off). */
-  readonly analytics: string[];
   /**
    * What the stand-in for the counter was sent, as it comes: in a test that shows the build as the
    * published site (`test.use({ published: true })`). Always empty in every other test.
@@ -423,19 +426,17 @@ export interface Watch {
   allow(pattern: RegExp): void;
 }
 
-export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask'; published: boolean }>({
-  // Sites with Google Analytics ask first; most tests answer "no" ahead of time.
-  consent: ['denied', { option: true }],
+export const test = base.extend<{ watch: Watch; published: boolean }>({
   // Whether the test sees the build under the site's published address, with a stand-in for the
   // counter: for a test of the count without cookies. Every other test sees it on this machine,
   // where nothing is counted.
   published: [false, { option: true }],
   watch: [
-    async ({ context, page, baseURL, consent, published }, use) => {
+    async ({ context, page, baseURL, published }, use) => {
       const problems: string[] = [];
       const allowed: RegExp[] = [];
       const origin = new URL(baseURL!).origin;
-      const analytics = await prepareContext(context, consent);
+      await prepareContext(context);
       let counted: Counted[] = [];
       if (published) {
         await showBuildAt(context);
@@ -445,15 +446,12 @@ export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask'; publi
       const own = (url: string) => new URL(url).origin === origin || (published && new URL(url).origin === game.site.origin);
       page.on('console', (message) => {
         if (message.type() !== 'error') return;
-        // The analytics request cut off above shows up as a resource that failed to load.
         const { url } = message.location();
-        if (ANALYTICS.test(url)) return;
         // A resource of another address that failed is named with it, so that a test can expect that one alone.
         problems.push(`console error: ${message.text()}${/^https?:/.test(url) && !own(url) ? ` (${url})` : ''}`);
       });
       page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
       page.on('requestfailed', (request) => {
-        if (ANALYTICS.test(request.url())) return;
         // A picture still loading when the test moves on to another page was not refused, only left behind.
         if (request.failure()?.errorText === 'net::ERR_ABORTED') return;
         problems.push(`failed request: ${request.url()}`);
@@ -464,18 +462,15 @@ export const test = base.extend<{ watch: Watch; consent: 'denied' | 'ask'; publi
       page.on('request', (request) => {
         const url = request.url();
         // In a test of the published site a request to a count address is the stand-in's to answer.
-        if (/^https?:/.test(url) && !own(url) && !ANALYTICS.test(url) && !(published && toCountAddress(new URL(url)))) {
-          problems.push(`request to another host: ${url}`);
-        }
+        if (/^https?:/.test(url) && !own(url) && !(published && toCountAddress(new URL(url)))) problems.push(toAnotherHost(url));
       });
 
-      await use({ problems, analytics, counted, allow: (pattern) => allowed.push(pattern) });
+      await use({ problems, counted, allow: (pattern) => allowed.push(pattern) });
 
       expect(
         problems.filter((problem) => !allowed.some((pattern) => pattern.test(problem))),
         'console errors, failed requests, HTTP errors or requests to other hosts',
       ).toEqual([]);
-      if (!game.analytics) expect(analytics, 'requests to Google Analytics').toEqual([]);
       // Only the published site counts, and a test of it answers in the counter's place.
       if (!published) expect(cutOff(context).counter, 'requests to a counter from a build that is not the published site').toEqual([]);
     },
@@ -509,10 +504,9 @@ export async function openFilters(page: Page): Promise<void> {
 
 /**
  * Whether what the page offers can be had: each element of the selector that is shown is brought on
- * screen and asked for at its middle, and the ones where something else lies there are named. For a
- * test of a first visit, when the question about counting stands in the page: nothing may lie over a
- * control. The middle is that of the element's first line: a link that runs over two lines has the
- * middle of its box beside its words.
+ * screen and asked for at its middle, and the ones where something else lies there are named:
+ * nothing may lie over a control. The middle is that of the element's first line: a link that runs
+ * over two lines has the middle of its box beside its words.
  */
 export async function missedAtTheMiddle(page: Page, selector: string): Promise<{ tried: number; missed: string[] }> {
   return page.locator(selector).evaluateAll((elements) => {

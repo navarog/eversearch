@@ -105,8 +105,8 @@ function kitGround(config: AnyGame): Plugin {
 /**
  * Whether the site names an address its visits are counted at without cookies (`count.visits` in
  * the config). A site that names none, and that is every site that does nothing about it, is built
- * exactly as without this: the sender, the sentences the page says of the count and the rules for
- * them (`src/kit/styles/count.css`) are in what a site with an address is sent, and in no other.
+ * exactly as without this: the sender and the sentences the page says of the count are in what a
+ * site with an address is sent, and in no other.
  * Such a site is not built from the count's modules at all: each is read as its stand-in, which
  * imports nothing, so the build meets the other modules in the order it always did
  * (`src/kit/core/uncounted.ts`).
@@ -114,19 +114,12 @@ function kitGround(config: AnyGame): Plugin {
 const counted = countAddresses(game as unknown as AnyGame).visits !== '';
 
 function kitCount(): Plugin {
-  const styles = fileOf('./src/kit/styles/kit.css');
-  const rules = fileOf('./src/kit/styles/count.css');
   const standIns = new Map(Object.entries(UNCOUNTED).map(([file, code]) => [fileOf(`./${file}`), code]));
   return {
     name: 'kit-count',
     enforce: 'pre',
     load(id) {
       return counted ? null : (standIns.get(path.resolve(id.split('?')[0]!)) ?? null);
-    },
-    transform(code, id) {
-      if (!counted || path.resolve(id.split('?')[0]!) !== styles) return null;
-      this.addWatchFile(rules);
-      return `${code}\n${readFileSync(rules, 'utf8')}`;
     },
   };
 }

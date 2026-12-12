@@ -14,7 +14,7 @@
  */
 import { readFileSync } from 'node:fs';
 import type { Locator, Page } from '@playwright/test';
-import { ANALYTICS, basePath, cardById, cardPath, cards, expect, openGrid, resultCount } from './fixtures.ts';
+import { basePath, cardById, cardPath, cards, expect, openGrid, prepareContext, resultCount } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 interface Value {
@@ -495,7 +495,7 @@ test.describe('the values from players\' card lists', () => {
 
   test('on the dark page the mark and the values read as on the light one, and nothing of them is wider than a 320 px screen', async ({ browser, baseURL }, testInfo) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 320, height: 640 }, serviceWorkers: 'block', colorScheme: 'dark', ...(testInfo.project.name === 'phone' ? { isMobile: true, hasTouch: true } : {}) });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const page = await context.newPage();
     await openCard(page, 'pearlbrook:bridge');

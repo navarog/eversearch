@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { test } from 'node:test';
-import { root } from '../scripts/lib/game.mjs';
+import { loadGame, root } from '../scripts/lib/game.mjs';
 
 const TABLES = ['src/kit/i18n/en.ts', 'src/kit/i18n/count.ts', 'src/kit/i18n/note.ts', 'src/kit/i18n/visit.ts'];
 const tables = await Promise.all(TABLES.map((file) => import(path.join(root, file))));
@@ -47,6 +47,18 @@ test('every text the kit asks for by name is in the table', () => {
     }
   }
   assert.deepEqual(missing, []);
+});
+
+test('no table of texts holds a text of a question: the kit asks no visitor anything', async () => {
+  // Up to kit 0.10.0 a site could count with Google Analytics, and asked first: the heading of the
+  // question, its words and its two answers, the heading and the words it had beside a count without
+  // cookies, and the footer's button that opened it again. No table has one of them: not the kit's,
+  // and not the site's own in any of its languages, where nothing would show it.
+  const question = ['consent.title', 'consent.text', 'consent.yes', 'consent.no', 'count.consent.title', 'count.consent', 'footer.privacy'];
+  assert.deepEqual(question.filter((key) => key in en), [], "texts of the kit's tables");
+  const game = await loadGame();
+  const worded = Object.entries(game.texts).flatMap(([language, table]) => question.filter((key) => key in table).map((key) => `texts.${language}: '${key}'`));
+  assert.deepEqual(worded, [], "texts of the site's own that nothing shows since kit 0.11.0: take them out of src/game/config.ts");
 });
 
 /**

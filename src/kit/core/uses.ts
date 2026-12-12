@@ -65,8 +65,6 @@ export const KIT_NAMES = [
   'note-opened',
   'note-original',
   'note-correction',
-  // The question about Google Analytics, opened again from the footer. Never the answer.
-  'privacy-opened',
 ] as const;
 
 /** What a typed search came to once the typing rested: cards were found, or none. Never a word of it. */

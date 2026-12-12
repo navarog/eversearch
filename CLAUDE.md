@@ -16,7 +16,8 @@ Read `docs/KIT.md` first: commands, layout, the rules, and how to add a field, a
   `takedown.test.mjs`,
   `theme.test.mjs`, `players.test.mjs`, `uses.test.mjs`, `languages.test.mjs` and the script `languages-copy.mjs`,
   `everdell.spec.ts`, `theme.spec.ts`, `cards.spec.ts`, `first-visit.spec.ts`, `kind-order.spec.ts`,
-  `players.spec.ts`, `second-language.spec.ts`, `ai.spec.ts`, `uses.spec.ts`, and `home.ts` and `png.ts`, which the specs share),
+  `players.spec.ts`, `second-language.spec.ts`, `ai.spec.ts`, `uses.spec.ts`, `browser.spec.ts`, and `home.ts` and
+  `png.ts`, which the specs share),
   `.github/workflows/site.yml` (the site's own: `kit:update` leaves it alone),
   `.github/ISSUE_TEMPLATE/translation.yml` (the form for a better wording of a card's text), this file,
   `README.md` and `NOTICE`.
@@ -1028,8 +1029,7 @@ the light page's colours and no trees ("What may be shown" above).
     the switch between the games, "Reset", "works with". Neither does an entry or the credits opened
     from a list: a page view is sent with the visit, for the kind of page the address opened, and for
     nothing after it. Of such a change the count is told what the kit's store draws then (the kind of
-    screen, and an entry by its id), and by the control that was pressed its name. The two things in
-    `bridge.ts` that Google Analytics waits for (next point) are no condition for this count.
+    screen, and an entry by its id), and by the control that was pressed its name.
   - Only the published site counts: the page's host name is the one of `site.origin`, and the page
     stands in no frame. A local build, `npm run preview` and a copy under another host name send
     nothing, no name of use either, and say nothing of a count.
@@ -1080,38 +1080,30 @@ the light page's colours and no trees ("What may be shown" above).
   the line out of the config (`docs/KIT.md` has the steps) and, in the same commit, what `README.md`
   and this point say of the count: until both are out `npm run test:data` fails, and a run that fails
   publishes nothing. With the line, and with the line and those words out, every test passes.
-- Google Analytics is off (`analytics: null`). Whether it is switched on is the owner's to decide, and no
-  setting to change alone: `test/publish.test.mjs` fails when `analytics` is set. The kit keeps what a
-  visitor looks for out of what Google's tag learns (`docs/KIT.md`, "count visits with Google
-  Analytics"): the search text is `find` in the address, because Google Analytics reads `q`, `s`,
-  `search`, `query` and `keyword` there as words typed into a search box, and a site with Google
-  Analytics tells the tag the page's address without the view. The kit does that for the changes of the
-  address it makes itself, and this site makes changes of its own: with the kit's guards in, the site's
-  code is not ready for Google's tag. Two things in `bridge.ts` change before `analytics` is set, and
-  `test/publish.test.mjs` keeps `analytics` at `null` while either stands as it is (and wants its
-  sentence here gone once it is changed):
-  - `navigate`, which writes the address for the switch between the games, for "Reset", for "works
-    with", for the link to the list of documents, for the mark that leads to the players' card lists
-    and for the game that a list without one is given. It
-    calls `history.pushState` and `history.replaceState` as they are at that moment. A tag learns of a
-    change of the address by a wrap it puts around those two once it is loaded, and the kit's own
-    changes go past such a wrap: the kit calls the methods it took when it started (`docs/KIT.md`,
-    "count visits with Google Analytics", which says nothing of a site's code that writes the address).
-    The site's do not go past it. On a build with `analytics` set and a wrap put on after the page had started, the
-    wrap heard none of the kit's changes and every one of `navigate`'s, with the address it led to: the
-    game, the search words, "works with". With the two methods kept in a constant as `bridge.ts` leaves
-    them once it has wrapped them, and `navigate` calling those, it heard none. So `navigate` has to
-    call the two that `bridge.ts` kept, with a browser test that puts such a wrap on;
-  - the `popstate` listener, by which the site's parts follow Back and Forward. With `analytics` set
-    the kit stops Back and Forward at its own listener, and a `popstate` listener that the site added
-    before the kit started is called in every browser only when it is of the capturing phase. This one
-    is not: it gets `true` as its third argument. The test browser calls it either way, so no browser
-    test here fails without that.
-
-  `bridge.ts` writes the address in one more place, the game that an address without one is given on
-  arrival, and that place stays as it is: it is written before the kit starts, when no tag is in the
-  page. On a build with `analytics` set, a stand-in for the tag heard nothing of it, and the kit told it
-  the address without the view.
+- Google Analytics is not used. cardsearch-kit, which this site is built on, has no way to count with it
+  since 0.11.0: a config that names `analytics` is refused by the build and by `npm run test:data`. No
+  file of the repository names that counter: none of its hosts, no word of its tag, no id of its form.
+  `test/publish.test.mjs` reads every file for them with the kit's search (`test/googles-counter.mjs`),
+  and a line that names one turns it red: say what is meant in other words.
+- What a browser holds of the site, and which hosts a page asks, is one list: `data/browser.json`. No
+  cookie and no database; three names in the local storage, each kept at a press (`kit:theme`,
+  `kit:/eversearch/:game`, `kit:/eversearch/:boxes`), one in the session storage for the place in the
+  list, and the cache and the worker that let the site work without a network. `e2e/browser.spec.ts`
+  walks the built site against the list on both test screens: a first visit, the games and the boxes,
+  a search with the filters and the order, the theme, an entry and back, Back and Forward, a link to
+  another card search, the other kinds of page, each on this machine and under the published name
+  with a stand-in for the counter, and the site with its service worker on. Each walk is made by a
+  browser that has kept nothing and by one that comes with things kept for the host that the site
+  does not write: an answer about Google Analytics under the two names by which cardsearch-kit kept
+  one up to 0.10.0 (for a made-up folder of the host and for this site's own), and cookies under the
+  names of that counter's. They are made up and are no other site's record: what another site of
+  the host keeps has names of its own, which nothing here knows. The site neither reads nor removes
+  what it did not write, and the walk holds that. A name or a host that the list does not have
+  fails it. `README.md` ("What is kept in the browser") says the list in words, and
+  `test/publish.test.mjs` holds the two together, line by line. The theme's name alone has no folder
+  of the site in it: the kit keeps it so that a site of the host that is built on the same kit
+  follows one choice, and the list says that of the name and names no site. What the site keeps
+  next, or asks next, goes into the list and the README in the same commit.
 - What a visitor looked for is not told to the page they go on to, and the kit sees to it. The sister
   sites in the footer are on this host and count visits, and a browser gives a page of the same host the
   whole address a visitor came from: here the search, the game, the filters. While the address holds a

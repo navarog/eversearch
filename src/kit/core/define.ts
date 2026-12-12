@@ -303,37 +303,20 @@ export function siteIcon(game: { readonly site: { readonly icon?: string | false
   return icon === false ? null : (icon ?? 'favicon.svg');
 }
 
-/** An answer about Google Analytics that a site kept before it moved onto the kit. */
-export interface OldAnswer {
-  readonly answer: 'granted' | 'denied';
-  /** When it was given, in milliseconds since 1970 (`Date.parse(…)`). Left out: the day it is carried over. */
-  readonly at?: number;
-}
-
-/** Off unless a game sets it. Nothing loads before the visitor agrees. */
-export interface AnalyticsConfig {
-  readonly provider: 'ga4';
-  /** Measurement id, `G-XXXXXXXXXX`. */
-  readonly id: string;
-  /**
-   * Ask again this many days after the answer; the kit keeps the day beside the answer. Until the visitor
-   * answers anew nothing is counted. Left out: the answer holds until the visitor changes it.
-   */
-  readonly askAgainAfterDays?: number;
-  /**
-   * For a site that asked before it moved onto the kit: reads the answer it kept then from the browser's
-   * storage, or returns `null`. It is called when the kit has no answer of its own, and what it returns is
-   * kept under the kit's names from then on. It may remove what it has read.
-   */
-  readonly oldAnswer?: (storage: Pick<Storage, 'getItem' | 'removeItem'>) => OldAnswer | null;
-}
+/**
+ * What a config that still names `analytics` is told. Up to kit 0.10.0 the setting switched Google
+ * Analytics on, behind a question; the kit counts without cookies alone now (`count`), and a site
+ * from before takes the line out, whether it set something there or `null`. The type check says
+ * this sentence (it is the one thing the field may hold, and the config check refuses that too),
+ * and so do the config check, the build and `test:data`.
+ */
+export const ANALYTICS_GONE = '`analytics` is no setting of the kit since 0.11.0, which counts without cookies alone: take the line out of src/game/config.ts';
 
 /**
  * The count without cookies: every visit to the published site is counted at a GoatCounter count
  * address, by one small request of the site's own for a page load (`src/kit/app/count.ts`). No
- * script of the counter's is loaded, nothing is kept in the browser, and nobody is asked: it runs
- * the same whatever a visitor answered about Google Analytics. Left out of the config, nothing is
- * counted this way and the page says nothing of it.
+ * script of the counter's is loaded, nothing is kept in the browser, and nobody is asked. Left out
+ * of the config, nothing is counted this way and the page says nothing of it.
  */
 export interface CountConfig {
   /**
@@ -611,7 +594,8 @@ interface GameBase<Fs, Filter, Sort, Sections> {
   readonly texts: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** Keep the site usable without a network after the first visit. */
   readonly offline: boolean;
-  readonly analytics: AnalyticsConfig | null;
+  /** No setting: see `ANALYTICS_GONE`. A config that has the line is refused, whatever it holds. */
+  readonly analytics?: typeof ANALYTICS_GONE;
   /** The count without cookies: see `CountConfig`. Left out: nothing is counted this way. */
   readonly count?: CountConfig;
   /**
@@ -704,13 +688,9 @@ export function defineGame<const Fs extends Fields>(config: GameConfig<Fs>): Gam
   return config;
 }
 
-/** URL parameters the kit uses itself; a filter may not take one of these as its id. */
-export const RESERVED_PARAMS: readonly string[] = ['find', 'sort', 'lang'];
-
 /**
- * Names no filter and no section may take. Google Analytics (its tag, with "Site search" on in
- * the property) reads a parameter of one of these names from the address by itself and reports its
- * value as words the visitor typed into a search box: a filter called so would be counted as a search.
- * (`q` was the kit's own name for the search text up to 0.4.0, which is why it is `find` now.)
+ * URL parameters the kit writes itself; a filter and the choice of sections may not take one of these
+ * as their id, nor `q`: the search text had that name up to kit 0.4.0, and an address from then is
+ * still read (`OLD_SEARCH_PARAM` in url.ts).
  */
-export const SEARCH_TERM_PARAMS: readonly string[] = ['q', 's', 'search', 'query', 'keyword'];
+export const RESERVED_PARAMS: readonly string[] = ['find', 'sort', 'lang'];

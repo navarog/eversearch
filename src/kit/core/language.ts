@@ -13,8 +13,8 @@
  * Writing one: `lang` is in the address whenever the language shown is another than the address
  * would be read as without it. So a filtered list in the visitor's own language has no `lang`, and
  * whoever opens its address sees it in theirs. One case more: a language the visitor picked that
- * could not be kept in the browser (the question about Google Analytics is not answered yet) is
- * written too, and the address carries it until it can be kept.
+ * could not be kept in the browser (it gives the page no storage) is written too, and the address
+ * carries it.
  *
  * A `lang` in an address never changes what the visitor picked.
  */
@@ -89,10 +89,10 @@ export function browserLanguage(game: Languages, wanted: readonly string[]): str
 }
 
 /**
- * The visitor's own language: the one they picked (`kept`; null when none was kept or none may be
- * read), else the first of the browser's that the site has and begins a visit in, else the first
- * language. A language of the browser's that the site does not begin in is passed over: the next
- * one the browser asks for may be one the site does.
+ * The visitor's own language: the one they picked (`kept`; null when none was kept), else the
+ * first of the browser's that the site has and begins a visit in, else the first language. A
+ * language of the browser's that the site does not begin in is passed over: the next one the
+ * browser asks for may be one the site does.
  */
 export function ownLanguage(game: Languages, kept: string | null, wanted: readonly string[]): { readonly language: string; readonly came: LanguageCame } {
   const first = game.languages[0];

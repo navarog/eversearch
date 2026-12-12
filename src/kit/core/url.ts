@@ -16,11 +16,7 @@
 import { RESERVED_PARAMS, type AnyGame } from './define.ts';
 import { EMPTY_VIEW, defaultSection, fitView, sectionOf, sectionSorts, sectionValues, type SectionFacts, type ViewState } from './view.ts';
 
-/**
- * The search text in the address. Not `q`: Google Analytics (its tag, with "Site search" on in the
- * property) looks in the address bar by itself for `q`, `s`, `search`, `query` and `keyword` and reports
- * what it finds there as words typed into a search box, whatever address the page gives it.
- */
+/** The search text in the address. It has been `find` since kit 0.5.0, and addresses that people keep say so. */
 export const SEARCH_PARAM = 'find';
 /** What the search text was called up to kit 0.4.0. Still read, for good; never written. */
 export const OLD_SEARCH_PARAM = 'q';
@@ -253,16 +249,6 @@ export function viewParams(game: AnyGame): string[] {
   return [...(game.sections ? [game.sections.id] : []), OLD_SEARCH_PARAM, ...RESERVED_PARAMS, ...game.filters.map((filter) => filter.id)];
 }
 
-/** `search` without the kit's parameters, no "?" in front; the rest letter for letter. */
-export function withoutView(game: AnyGame, search: string): string {
-  const own = viewParams(game);
-  return search
-    .replace(/^\?/, '')
-    .split('&')
-    .filter((part) => part !== '' && !own.includes(paramName(part)))
-    .join('&');
-}
-
 /** Does the query string hold one of the kit's parameters: is there a view in the address? */
 export function holdsView(game: AnyGame, search: string): boolean {
   const own = viewParams(game);
@@ -270,14 +256,4 @@ export function holdsView(game: AnyGame, search: string): boolean {
     .replace(/^\?/, '')
     .split('&')
     .some((part) => part !== '' && own.includes(paramName(part)));
-}
-
-/**
- * The address of a page as Google Analytics is told it: scheme, host name and path, put together the
- * way Google's tag does when it is told nothing (no port and no fragment), and `rest`, what the
- * address holds that is not the kit's. A card's own path stays: it says which page this is, not what
- * the visitor asked for.
- */
-export function addressWithoutView(at: { readonly protocol: string; readonly hostname: string; readonly pathname: string }, rest: string): string {
-  return `${at.protocol}//${at.hostname}${at.pathname}${rest ? `?${rest}` : ''}`;
 }

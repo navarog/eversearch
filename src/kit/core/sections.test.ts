@@ -220,9 +220,9 @@ test('a config with sections is checked', () => {
   assert.match(withSections({ id: 'kind', field: 'kind' }), /sections\.id "kind" is also the id of a filter/);
   assert.match(withSections({ id: 'sort', field: 'kind' }), /sections\.id "sort": this name is taken by the kit/);
   assert.match(withSections({ id: 'find', field: 'kind' }), /sections\.id "find": this name is taken by the kit/);
-  for (const id of ['q', 's', 'search', 'query', 'keyword']) {
-    assert.match(withSections({ id, field: 'kind' }), new RegExp(`sections\\.id "${id}": Google Analytics reads a parameter of this name as a search term`));
-  }
+  assert.match(withSections({ id: 'q', field: 'kind' }), /sections\.id "q": this name is taken by the kit/, 'the name the search text had: an address from then is still read');
+  // Every other name is the site's to give.
+  for (const id of ['s', 'search', 'query', 'keyword']) assert.doesNotMatch(withSections({ id, field: 'kind' }), /sections\.id/, id);
   assert.match(withSections({ id: 'My Shelf', field: 'kind' }), /sections\.id is "My Shelf": lower-case letters and digits/);
   assert.match(withSections({ id: 'shelf', field: 'nope' }), /sections\.field: no field "nope"/);
   assert.match(withSections({ id: 'shelf', field: 'tags' }), /the manyOf field "tags" cannot say which section a card is in/);

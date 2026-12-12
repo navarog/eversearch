@@ -23,29 +23,14 @@ export async function loadBuild() {
   return (await import(file)).build;
 }
 
-/** The name under which the site keeps the visitor's answer about Google Analytics (src/kit/core/storage.ts). */
-export async function consentKey(game) {
-  const { siteKey } = await import(path.join(root, 'src/kit/core/storage.ts'));
-  return siteKey(game, 'consent');
-}
-
 /**
- * Whether an address is one a visit could be counted at: Google's hosts, GoatCounter's, and the
- * hosts of the site's own count addresses (`count` in the config). A tool of the kit that opens
- * the built site in a browser cuts these off (`context.route(countsVisits(game), …)`): nothing it
- * does is a visit.
+ * Whether an address is on another host than this machine's. A tool of the kit that opens the built
+ * site in a browser stops every such request before it leaves the browser
+ * (`context.route(anotherHost, (route) => route.abort())`), as the browser tests do. A site asks no
+ * other host for anything (rule 6), and whatever a page holds beside the kit's own count (a part of
+ * the site's own), nothing a tool does is a visit at a counter.
  */
-export function countsVisits(game) {
-  const own = [game.count?.visits, game.count?.views].flatMap((address) => {
-    try {
-      return typeof address === 'string' && address !== '' ? [new URL(address).hostname] : [];
-    } catch {
-      return [];
-    }
-  });
-  const known = /(^|\.)(google-analytics\.com|googletagmanager\.com|analytics\.google\.com|goatcounter\.com)$|^gc\.zgo\.at$/;
-  return (url) => known.test(url.hostname) || own.includes(url.hostname);
-}
+export const anotherHost = (url) => /^(https?|wss?):$/.test(url.protocol) && !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
 
 export function readJson(relative) {
   return JSON.parse(readFileSync(path.join(root, relative), 'utf8'));

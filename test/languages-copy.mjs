@@ -176,13 +176,13 @@ export function copyWithLanguages(folder) {
 }
 
 /**
- * The tests a copy with these languages may skip, each for what the site does not have: Google
- * Analytics and its question, lists that are never looked through together, sixty languages, a
- * language that is only partly there, a site that names no repository for corrections, what is
- * tried once on the phone or once with a mouse, and the site's own tests of the build as it ships.
+ * The tests a copy with these languages may skip, each for what the site does not have: lists that
+ * are never looked through together, sixty languages, a language that is only partly there, a site
+ * that names no repository for corrections, what is tried once on the phone or once with a mouse,
+ * and the site's own tests of the build as it ships.
  */
 export const MAY_SKIP =
-  /Google Analytics|\bthe answer\b|the question|a tag that|sections|sixty languages|partly|names no repository for corrections|\[desktop\].*(by touch|320 px screen)|\[phone\].*by keyboard and mouse|as it ships/;
+  /sections|sixty languages|partly|names no repository for corrections|\[desktop\].*(by touch|320 px screen)|\[phone\].*by keyboard and mouse|as it ships/;
 
 function run(folder, command, args, env = {}) {
   const done = spawnSync(command, args, { cwd: folder, encoding: 'utf8', env: { ...process.env, ...env }, maxBuffer: 256 * 1024 * 1024 });

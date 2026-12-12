@@ -6,8 +6,8 @@
  * on the credits. A test that clicks the wrong link would ask one of them for a file. The kit's
  * fixtures fail such a test (`watch`), and by then the request is sent. So here a request to any
  * address but the build's own is refused before it is sent: in the context a test is given (`test`
- * below) and in every context a spec opens itself (`keepAtHome`, the line after the one that refuses
- * Google's hosts; test/publish.test.mjs holds both). A test that plays another host with a stand-in
+ * below) and in every context a spec opens itself (`keepAtHome`, the line after the kit's guard
+ * `prepareContext`; test/publish.test.mjs holds both). A test that plays another host with a stand-in
  * sets its route later, and the later route is asked first.
  */
 import type { BrowserContext } from '@playwright/test';

@@ -43,7 +43,7 @@ test('the widths to try a card height at: the narrowest card, and wherever a car
 });
 
 test('the settings that only the build reads come from the build file, and from the config where a site keeps them there', () => {
-  const config = { site: 'a site', analytics: null };
+  const config = { site: 'a site', offline: true };
   // A site without src/game/build.ts: the config as it is, also with the settings in it (the place they had first).
   assert.equal(withBuild(config, undefined), config);
   const old = { ...config, deploy: { branch: 'trunk', onPush: true }, robots: { disallow: ['ExampleBot'] } };
@@ -65,7 +65,7 @@ test('a setting stands in one of the two files, and the build file holds nothing
   assert.throws(() => withBuild({ deploy: { branch: 'trunk', onPush: true } }, build), /^Error: "deploy" is set in src\/game\/config\.ts and in src\/game\/build\.ts: keep it in build\.ts/);
   assert.throws(() => withBuild({ robots: { disallow: [] }, deploy: build.deploy }, build), /"deploy" is set in [^\n]*\n"robots" is set in /, 'each clash is named');
   // What the page reads would be dropped without a word: the page does not get this file.
-  assert.throws(() => withBuild({}, { analytics: { provider: 'ga4', id: 'G-TEST1234' } }), /build\.ts sets "analytics": that file holds deploy, robots and ground and nothing else/);
+  assert.throws(() => withBuild({}, { count: { visits: 'https://counter.example/count' } }), /build\.ts sets "count": that file holds deploy, robots and ground and nothing else/);
   for (const wrong of [null, 'main', 7, [build]]) assert.throws(() => withBuild({}, wrong), /build\.ts must export `build`/, JSON.stringify(wrong));
 });
 

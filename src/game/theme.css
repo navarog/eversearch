@@ -392,7 +392,6 @@ body[data-es-ai-said] .kit-header__name a::before {
 
 /* Words that lead somewhere, where they stand on the page or on a panel. */
 .kit-credits a,
-.kit-linklike,
 .kit-empty a,
 .kit-notice a,
 .es-about a,
@@ -1323,8 +1322,7 @@ body[data-es-ai-said] .kit-header__name a::before {
   text-align: center;
 }
 
-.kit-footer a,
-.kit-footer .kit-linklike {
+.kit-footer a {
   color: inherit;
 }
 

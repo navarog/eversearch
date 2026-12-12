@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { AnyGame } from './define.ts';
 import { fixtureCards, fixtureGame, sectionedGame, spokenGame } from './fixture.ts';
-import { addressWithoutView, currentQuery, holdsView, parseLanguage, parsePlace, parseRoute, parseView, placeHref, viewParams, viewQuery, withoutView } from './url.ts';
+import { currentQuery, holdsView, parseLanguage, parsePlace, parseRoute, parseView, placeHref, viewParams, viewQuery } from './url.ts';
 import { EMPTY_VIEW, clearAll, fitView, sectionFacts, switchSection, type ViewState } from './view.ts';
 
 const full: ViewState = {
@@ -114,35 +114,21 @@ test('an old address as it is written now: the search text renamed, the rest let
   for (const search of ['', '?', '?find=ball', '?kind=toy&faq=1', '?iq=3&seq=q']) assert.equal(currentQuery(search), null, search);
 });
 
-test("the kit's parameters, and an address without them", () => {
+test("the kit's parameters, and whether an address holds one", () => {
   assert.deepEqual(viewParams(fixtureGame), ['q', 'find', 'sort', 'lang', 'kind', 'tag', 'only', 'size', 'rare']);
   assert.deepEqual(viewParams(sectionedGame).slice(0, 2), ['shelf', 'q']);
-  assert.equal(withoutView(fixtureGame, '?find=ball&kind=toy&size=2..5&rare=1&sort=size&lang=cs'), '');
-  assert.equal(withoutView(fixtureGame, '?q=ball'), '', 'the old name of the search text is the view as well');
-  assert.equal(withoutView(fixtureGame, ''), '');
-  // What is not the kit's stays as it came, in its order, letter for letter.
-  assert.equal(withoutView(fixtureGame, '?utm_source=news%20letter&find=ball&gclid=A+b&kind=toy&keyword=x'), 'utm_source=news%20letter&gclid=A+b&keyword=x');
-  assert.equal(withoutView(fixtureGame, '?f%69nd=ball&x'), 'x', 'a name is read as the browser reads it');
-  // The section is the kit's in a game that has sections, and anybody's parameter in one that has none.
-  assert.equal(withoutView(sectionedGame, '?shelf=tool&from=a'), 'from=a');
-  assert.equal(withoutView(fixtureGame, '?shelf=tool&from=a'), 'shelf=tool&from=a');
 
   // A filter the site draws itself (`hidden`) is a parameter of the view like any other.
   const drawn: AnyGame = { ...fixtureGame, filters: fixtureGame.filters.map((filter) => (filter.id === 'rare' ? { ...filter, hidden: true } : filter)) };
   assert.deepEqual(viewParams(drawn), viewParams(fixtureGame));
-  assert.equal(withoutView(drawn, '?rare=1&from=a'), 'from=a');
   assert.equal(holdsView(drawn, '?rare=1'), true);
 
   assert.equal(holdsView(fixtureGame, '?utm_source=a&rare=1'), true);
-  assert.equal(holdsView(fixtureGame, '?q=ball'), true);
+  assert.equal(holdsView(fixtureGame, '?q=ball'), true, 'the old name of the search text is the view as well');
+  assert.equal(holdsView(fixtureGame, '?f%69nd=ball&x'), true, 'a name is read as the browser reads it');
+  // The section is the kit's in a game that has sections, and anybody's parameter in one that has none.
   assert.equal(holdsView(sectionedGame, '?shelf=toy'), true);
-  for (const search of ['', '?', '?utm_source=a', '?shelf=toy', '?finder=1&kinds=2']) assert.equal(holdsView(fixtureGame, search), false, search);
-});
-
-test('the address Google Analytics is told: scheme, host name and path, and what is not the view', () => {
-  const at = { protocol: 'https:', hostname: 'example.org', port: '8443', pathname: '/fixture/card/drum/', search: '?find=ball', hash: '#cards' };
-  assert.equal(addressWithoutView(at, ''), 'https://example.org/fixture/card/drum/');
-  assert.equal(addressWithoutView(at, withoutView(fixtureGame, '?utm_source=a&find=ball&kind=toy')), 'https://example.org/fixture/card/drum/?utm_source=a');
+  for (const search of ['', '?', '?utm_source=a', '?shelf=toy', '?shelf=tool&from=a', '?finder=1&kinds=2', '?utm_source=news%20letter&gclid=A+b&keyword=x']) assert.equal(holdsView(fixtureGame, search), false, search);
 });
 
 test('the language is a part of the address: read where the game has it, written last, carried by every view made from another', () => {
@@ -160,10 +146,9 @@ test('the language is a part of the address: read where the game has it, written
   // Never written for a language the game does not have, or by a game in one language.
   assert.equal(viewQuery(spokenGame, { ...EMPTY_VIEW, lang: 'xx' }), '');
   assert.equal(viewQuery(fixtureGame, { ...EMPTY_VIEW, lang: 'en' }), '');
-  // It is a parameter of the view: an address that has it holds a view, and Google Analytics is told the address without it.
+  // It is a parameter of the view: an address that has it holds a view.
   assert.ok(viewParams(spokenGame).includes('lang'));
   assert.equal(holdsView(spokenGame, '?lang=qab'), true);
-  assert.equal(withoutView(spokenGame, '?utm_source=x&lang=qab'), 'utm_source=x');
   // A view made from another keeps the language of the address: cleared, fitted to a section, put to another section.
   assert.equal(clearAll(view).lang, 'qab');
   assert.equal('lang' in clearAll({ ...view, lang: undefined }), false);

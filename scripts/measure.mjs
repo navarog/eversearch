@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
-import { consentKey, countsVisits, loadGame, root } from './lib/game.mjs';
+import { anotherHost, loadGame, root } from './lib/game.mjs';
 import { BUSY_MACHINE_MS, longestWait, waitSnapshot } from './lib/processor-wait.mjs';
 import { startServer } from './lib/static-server.mjs';
 
@@ -37,7 +37,6 @@ const SLOW_NETWORK = { offline: false, latency: 562.5, downloadThroughput: (1474
 const SLOW_CPU = 4;
 
 const game = await loadGame();
-const consent = await consentKey(game);
 const base = game.site.basePath;
 const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 const percentile = (list, p) => [...list].sort((a, b) => a - b)[Math.min(list.length - 1, Math.floor(list.length * p))];
@@ -76,9 +75,8 @@ const browser = await chromium.launch();
 async function openPage({ slowNetwork = false, slowCpu = false } = {}) {
   // A new context each time: nothing cached, as on a first visit.
   const context = await browser.newContext({ ...PHONE, serviceWorkers: 'block' });
-  // No tool of the kit ever sends an analytics hit, or is counted as a visit.
-  await context.route(countsVisits(game), (route) => route.abort());
-  await context.addInitScript((key) => localStorage.setItem(key, 'denied'), consent);
+  // No tool of the kit asks another host for anything: nothing it does is counted as a visit.
+  await context.route(anotherHost, (route) => route.abort());
   const page = await context.newPage();
   const client = await context.newCDPSession(page);
   await client.send('Network.enable');

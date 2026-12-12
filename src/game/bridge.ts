@@ -215,7 +215,8 @@ for (const method of ['pushState', 'replaceState'] as const) {
     later();
   };
 }
-// Not of the capturing phase, which a site with Google Analytics needs here (CLAUDE.md, "Publishing").
+// A plain listener: the kit stops no `popstate` before a listener of the site's, so this one hears Back
+// and Forward (e2e/site.spec.ts, "Back is heard by the site's own listeners as well as by the kit").
 window.addEventListener('popstate', (event) => {
   // The browser's own event is Back or Forward; the one `navigate` sends below is not.
   if (event.isTrusted) traversal = true;
@@ -235,8 +236,7 @@ export const getSnapshot = (): Snapshot => snapshot;
  * count without cookies (`count` in config.ts) loads no script, puts nothing around them and reads no
  * address. What it is told of a change is the kit's store's to say: the kind of the screen that is
  * then drawn, and the id of an entry whose details are (docs/KIT.md, "count what is used"). The
- * control that was pressed tells its own name before it calls this (tell.ts). The tag of Google
- * Analytics would be put around them, and has to hear nothing (CLAUDE.md, "Publishing").
+ * control that was pressed tells its own name before it calls this (tell.ts).
  */
 export function navigate(href: string, mode: 'push' | 'replace' = 'push'): void {
   if (mode === 'push') history.pushState(null, '', href);

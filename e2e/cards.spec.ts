@@ -45,7 +45,7 @@ import { HEIGHT, U, costBoards } from '../src/game/frame/geometry.ts';
 import { RESOURCES, SHORT_FOR, pieces, splitPrinted, type Resource } from '../src/game/frame/text.ts';
 import { SHEET_HEIGHT, isFramed } from '../src/game/place.ts';
 import type { SiteCard } from '../src/game/transform.ts';
-import { ANALYTICS, basePath, cardPath, cards, expect, onGround, openFilters, openGrid, walkList } from './fixtures.ts';
+import { basePath, cardPath, cards, expect, onGround, openFilters, openGrid, prepareContext, walkList } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 import { pixelsOf, type Picture } from './png.ts';
 
@@ -849,7 +849,7 @@ test.describe('the cards in the printed card\'s frame', () => {
 
   test('the way to the card\'s own page is hit at its middle in a window 1000 px wide, and an opened forest location is a board', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ baseURL, viewport: { width: 1000, height: 800 }, serviceWorkers: 'block' });
-    await context.route(ANALYTICS, (route) => route.abort());
+    await prepareContext(context);
     await keepAtHome(context, baseURL);
     const page = await context.newPage();
     for (const card of [framed.find((one) => printed.get(one.id)!.type === 'critter')!, framed.find((one) => printed.get(one.id)!.type === 'construction')!]) {

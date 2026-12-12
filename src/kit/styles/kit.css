@@ -489,14 +489,6 @@
     backdrop-filter: blur(10px);
   }
 
-  /* After an answer to the question about Google Analytics with a pointer, the focus goes to the
-     part that follows it: the search bar, or the page's main part where there is none. The
-     keyboard never stops at either, so neither shows a ring. */
-  .kit-searchbar:focus,
-  .kit-main:focus {
-    outline: none;
-  }
-
   .kit-search {
     position: relative;
     flex: 1;
@@ -583,15 +575,6 @@
     font-size: 0.8rem;
     font-weight: 700;
     text-align: center;
-  }
-
-  .kit-linklike {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: var(--kit-accent);
-    text-decoration: underline;
-    cursor: pointer;
   }
 
   /* ----------------------------------------------------------- filters */
@@ -1380,85 +1363,8 @@
     margin-top: 10px !important;
   }
 
-  .kit-footer a,
-  .kit-footer .kit-linklike {
+  .kit-footer a {
     /* Links in running text need more than colour to stand out. */
     text-decoration: underline;
-  }
-
-  /* ----------------------------------------------------------- consent */
-
-  /* On a first visit the question is a block of the page, between the header
-     and the search box. It covers nothing and scrolls away with the header. */
-  .kit-consent {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    margin: 6px 0 4px;
-    padding: 12px 14px;
-    border: 1px solid var(--kit-line);
-    border-radius: var(--kit-radius);
-    background: var(--kit-surface);
-    color: var(--kit-ink);
-  }
-
-  .kit-consent p {
-    flex: 1 1 30ch;
-    max-width: 70ch;
-    margin: 0;
-  }
-
-  /* Two answers, side by side, each on one line, at every screen size. */
-  .kit-consent__buttons {
-    display: flex;
-    flex: 1 0 auto;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .kit-consent__buttons .kit-button {
-    flex: 1 1 9.5rem;
-    max-width: 11rem;
-    min-height: 44px;
-    white-space: nowrap;
-  }
-
-  /* On a phone held upright the row has a line to itself, and in a language whose words are longer
-     the two answers on one line each may be wider than the question. There the row gives way, and an
-     answer of two words breaks between them. (A row that could not give way reached out of the
-     question's box.) On a wider screen the row may stand beside the question, as narrow as its
-     words. There it gives nothing: an answer would break in two while the row could have the whole
-     of the next line. */
-  @media (max-width: 479px) {
-    .kit-consent__buttons {
-      flex-shrink: 1;
-    }
-
-    .kit-consent__buttons .kit-button {
-      white-space: normal;
-    }
-  }
-
-  /* Opened again from the footer: a small dialog in the middle of the screen. */
-  .kit-consent--dialog {
-    width: min(26rem, calc(100vw - 32px));
-    max-width: none;
-    margin: auto;
-    padding: 16px;
-    box-shadow: 0 12px 48px rgb(0 0 0 / 0.4);
-  }
-
-  .kit-consent--dialog:not([open]) {
-    display: none;
-  }
-
-  .kit-consent--dialog::backdrop {
-    background: rgb(10 14 20 / 0.62);
-  }
-
-  .kit-consent--dialog .kit-consent__buttons .kit-button {
-    flex: 1 1 0;
-    max-width: none;
   }
 }

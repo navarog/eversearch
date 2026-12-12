@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import { root } from '../scripts/lib/game.mjs';
 import { HANDED_OVER, MANIFEST, checkSite, hashFile, kitAddress, kitFiles, readManifest, sitePackage } from '../scripts/lib/kit-files.mjs';
+import { everyFile, linesOnPurpose, namedIn } from './googles-counter.mjs';
 
 const manifest = readManifest(root);
 
@@ -98,9 +99,19 @@ test('KIT_WORKERS sets how many browsers run the tests side by side', async () =
   }
 });
 
-test("every browser context the kit's browser tests open themselves has Google's hosts cut off", () => {
-  // Rule 10 of docs/KIT.md, held for the kit's own spec: `prepareContext` on the context, or (the one
-  // context that shows what the helper is for) the cut-off written out.
+test("no file names Google's counter: none of its hosts, no word of its tag, no id of its form", () => {
+  // The kit counts without cookies alone. In the kit this reads every file of the repository: the
+  // source, the template, the tools, the tests and the documents. The change log keeps what it said
+  // of the versions so far. In a site it reads the kit's files; the site's own are the site's to hold.
+  const named = manifest ? namedIn(root, Object.keys(manifest.files)) : namedIn(root, everyFile(root), { 'CHANGELOG.md': /^## 0\.10\.0$/ });
+  assert.deepEqual(named, [], "lines that name Google's counter");
+  // Two lines name it on purpose, and each is there: the search above, and the line the browser
+  // tests word their own sentence from. A second such line would be passed over unseen.
+  assert.deepEqual(linesOnPurpose(root), { 'test/googles-counter.mjs': 1, 'e2e/fixtures.ts': 1 });
+});
+
+test("every browser context the kit's browser tests open themselves is cut off from every host but this machine's", () => {
+  // Rule 10 of docs/KIT.md, held for the kit's own spec: `prepareContext` on the context.
   const lines = readFileSync(path.join(root, 'e2e/site.spec.ts'), 'utf8').split('\n');
   const opened = lines.flatMap((line, at) => {
     const name = /const (\w+) = await browser\.newContext\(/.exec(line)?.[1];
@@ -110,17 +121,14 @@ test("every browser context the kit's browser tests open themselves has Google's
   assert.equal(opened.length, lines.filter((line) => line.includes('.newContext(')).length, 'every context is one this test can read');
   for (const { name, at } of opened) {
     const next = lines.slice(at + 1, at + 3).join('\n');
-    assert.ok(
-      next.includes(`prepareContext(${name}`) || next.includes(`${name}.route(ANALYTICS, (route) => route.abort())`),
-      `e2e/site.spec.ts:${at + 1}: the context "${name}" is opened and Google's hosts are not cut off in it`,
-    );
+    assert.ok(next.includes(`prepareContext(${name})`), `e2e/site.spec.ts:${at + 1}: the context "${name}" is opened and no other host is cut off in it`);
   }
 });
 
-test('every tool of the kit that opens the built site in a browser cuts off the hosts a visit is counted at', async () => {
+test("every tool of the kit that opens the built site in a browser stops every request to another host than this machine's: nothing it does is counted as a visit", async () => {
   // The screenshot for link previews, the measurement and the visual comparison open the site on this
-  // machine, where its own count sends nothing. A page may hold more than the kit's count (the tag of
-  // Google Analytics after a yes, a part of the site's own), so each cuts those hosts off by name.
+  // machine, where its own count sends nothing. A page may hold more than the kit's count (a part of
+  // the site's own), so each stops what the browser tests stop: a request to any other host.
   // The tools are found by what they do: every script of the kit that starts a browser. A script a
   // site adds beside them is the site's to hold, and a tool that a kit no longer has is not looked for.
   const scripts = (manifest ? Object.keys(manifest.files) : kitFiles(root)).filter((file) => /^scripts\/[^/]+\.mjs$/.test(file) && !file.endsWith('.test.mjs'));
@@ -130,28 +138,29 @@ test('every tool of the kit that opens the built site in a browser cuts off the 
     const code = readFileSync(path.join(root, file), 'utf8');
     const opened = code.split('.newContext(').length - 1;
     // A context that is given a page of the site has the cut-off; the one that compares two pictures loads none.
-    const cut = code.split('.route(countsVisits(game), (route) => route.abort())').length - 1;
-    assert.ok(cut >= 1 && cut >= opened - (file === 'scripts/visual-diff.mjs' ? 1 : 0), `${file}: ${opened} contexts, ${cut} with the hosts cut off`);
+    const cut = code.split('.route(anotherHost, (route) => route.abort())').length - 1;
+    assert.ok(cut >= 1 && cut >= opened - (file === 'scripts/visual-diff.mjs' ? 1 : 0), `${file}: ${opened} contexts, ${cut} with every other host cut off`);
   }
-  // The hosts: Google's, GoatCounter's, the one its script is served from, and the site's own count addresses.
-  const { countsVisits } = await import('../scripts/lib/game.mjs');
-  const cutOff = countsVisits({ count: { visits: 'https://stats.example/count', views: '' } });
-  const is = (address) => cutOff(new URL(address));
+  // The hosts: a counter's, the one its script is served from, a count address of a site's own, and
+  // any other that is not this machine's, also one whose name only begins like it.
+  const { anotherHost } = await import('../scripts/lib/game.mjs');
+  const is = (address) => anotherHost(new URL(address));
   // No address here is asked: each is a text for the rule to read. The one under GoatCounter's host
   // has a code that no site there can have.
   for (const address of [
-    'https://www.googletagmanager.com/gtag/js?id=G-X',
-    'https://region1.google-analytics.com/g/collect',
-    'https://analytics.google.com/g/collect',
     'https://no.such-site.goatcounter.com/count?p=%2F',
     'https://goatcounter.com/',
     'https://gc.zgo.at/count.js',
     'https://stats.example/count?p=%2F',
+    'https://example.org/',
+    'http://127.0.0.1.example/site/',
+    'http://localhost.example:4173/site/',
+    'wss://example.org/socket',
   ]) {
     assert.equal(is(address), true, address);
   }
-  for (const address of ['http://127.0.0.1:4173/site/', 'https://example.org/', 'https://notgoatcounter.com/', 'https://goatcounter.com.example/']) assert.equal(is(address), false, address);
-  assert.equal(countsVisits({})(new URL('https://stats.example/count')), false, 'a site that names no count address');
+  // This machine's server, and what is no request to a host at all.
+  for (const address of ['http://127.0.0.1:4173/site/', 'http://localhost:4173/site/', 'http://[::1]:4173/site/', 'data:text/plain,a', 'about:blank']) assert.equal(is(address), false, address);
 });
 
 test('the service worker takes no request but a GET for a file of the site: a count goes out as the page sends it', async () => {

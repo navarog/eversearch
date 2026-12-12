@@ -79,7 +79,7 @@ interface SearchBarProps {
 export function SearchBar({ query, total, filtersOpen, filtersOn, onQuery, onToggleFilters }: SearchBarProps) {
   const { t } = useKit();
   return (
-    <div className="kit-searchbar" role="search" tabIndex={-1}>
+    <div className="kit-searchbar" role="search">
       <div className="kit-search">
         <label className="kit-visually-hidden" htmlFor="kit-search">
           {t('search.label')}
@@ -203,7 +203,7 @@ export function NotFound({ card }: { card: boolean }) {
   );
 }
 
-export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
+export function Footer() {
   const { game, t, parts } = useKit();
   const { site } = game;
   const link = useInAppLink();
@@ -212,7 +212,7 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
       {KIT_COUNT ? (
         <>
           <Notice className="kit-footer__notice" />
-          {/* What is counted without cookies, where it is: said to every visitor, asked or not. */}
+          {/* What is counted without cookies, where it is: said to every visitor. */}
           <CountLine className="kit-footer__notice" />
         </>
       ) : (
@@ -258,13 +258,6 @@ export function Footer({ onPrivacy }: { onPrivacy: (() => void) | null }) {
             </a>
           </li>
         ))}
-        {onPrivacy ? (
-          <li>
-            <button type="button" className="kit-linklike" data-consent-again onClick={onPrivacy}>
-              {t('footer.privacy')}
-            </button>
-          </li>
-        ) : null}
       </ul>
     </footer>
   );

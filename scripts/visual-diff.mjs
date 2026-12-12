@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
-import { consentKey, countsVisits, loadCards, loadCore, loadGame, root } from './lib/game.mjs';
+import { anotherHost, loadCards, loadCore, loadGame, root } from './lib/game.mjs';
 import { startServer } from './lib/static-server.mjs';
 
 const args = process.argv.slice(2);
@@ -69,9 +69,6 @@ try {
   const game = await loadGame();
   const core = await loadCore();
   basePath ??= game.site.basePath;
-  // "No" to Google Analytics ahead of time, under each name a build may read: this site's, the older build's
-  // (its base path may differ), and the one without a base path that the kit used before 0.2.0.
-  const consent = [...new Set([await consentKey(game), await consentKey({ site: { basePath } }), 'kit:consent'])];
 
   // ----------------------------------------------------------------- views
 
@@ -108,9 +105,8 @@ try {
       for (const theme of themes) {
         const { name: _sizeName, ...device } = size;
         const context = await browser.newContext({ ...device, colorScheme: theme, serviceWorkers: 'block', reducedMotion: 'reduce' });
-        // No tool of the kit ever sends an analytics hit, or is counted as a visit.
-        await context.route(countsVisits(game), (route) => route.abort());
-        await context.addInitScript((keys) => keys.forEach((key) => localStorage.setItem(key, 'denied')), consent);
+        // No tool of the kit asks another host for anything: nothing it does is counted as a visit.
+        await context.route(anotherHost, (route) => route.abort());
         const page = await context.newPage();
         for (const view of views) {
           const id = `${view.name}-${size.name}-${theme}`;
