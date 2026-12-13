@@ -44,6 +44,7 @@ import {
   openFilters,
   openGrid,
   openList,
+  openWithBrowserCache,
   pageConfig,
   permitted,
   pickLanguage,
@@ -57,6 +58,7 @@ import {
   sorts,
   sources,
   sourcesOnRecord,
+  sumOf,
   test,
   toAnotherHost,
   walkList,
@@ -2773,6 +2775,107 @@ test.describe('offline and privacy', () => {
     );
     expect(answers.filter(Boolean), 'pictures that are not there offline').toEqual([]);
     await context.close();
+  });
+
+  test('a new version of the site saves its own copy of a file: it asks the host for it past what the browser kept, pays no body for a file that did not change, and asks for no file it holds', async ({ browser, contextOptions }) => {
+    test.skip(!game.offline, 'the game switched offline support off');
+    // A file that the worker saves when it is first asked for (every file outside its list) is one the
+    // browser may have kept itself: a host of static files lets it, for ten minutes. A new version
+    // that took the browser's copy for its own would show the file of before until the version after.
+    const visit = await openWithBrowserCache(browser, contextOptions);
+    try {
+      // Two files of the build that its worker does not save ahead, by its own list: the next version
+      // changes the first under its name and leaves the second as it is.
+      const [changed, same] = visit.files.others;
+      expect(same, 'two files of the build that sw.js does not save at once').toBeDefined();
+      const built = (file: string) => readFileSync(new URL(`../dist/${file}`, import.meta.url));
+      const next = Buffer.concat([built(changed!), Buffer.from('\nthe next version\n')]);
+      const sums = new Map([
+        [sumOf(built(changed!)), 'of the version before'],
+        [sumOf(next), 'of the new version'],
+        [sumOf(built(same!)), 'as in both versions'],
+      ]);
+      const bytes = async (sum: Promise<string | null>) => sums.get((await sum) ?? '') ?? (await sum) ?? 'none';
+
+      const page = await visit.context.newPage();
+      await page.goto(visit.home + listQuery());
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      // The page asks for both, a moment before the new version: the worker saves them, and the browser keeps copies of its own.
+      expect([await bytes(visit.given(page, changed!)), await bytes(visit.given(page, same!))]).toEqual(['of the version before', 'as in both versions']);
+      await expect.poll(async () => [await bytes(visit.kept(page, changed!)), await bytes(visit.kept(page, same!))], { message: "what the first version's cache holds" }).toEqual(['of the version before', 'as in both versions']);
+
+      // The new version is published, and its worker takes over, as it does a moment after a visitor's refresh.
+      const before = visit.answered.length;
+      visit.publish({ [changed!]: next });
+      await visit.newWorker(page);
+      // The files of its list: the new worker asked the host for each as it was installed, and took no copy of the browser's.
+      const installed = visit.answered.slice(before).filter((answer) => visit.files.saved.includes(answer.file));
+      expect(installed.map((answer) => `${answer.file}: ${answer.conditional ? 'conditional, ' : ''}${answer.status}`).sort(), 'the requests for the files of the list of sw.js, as the new worker was installed').toEqual(
+        visit.files.saved.map((file) => `${file}: 200`).sort(),
+      );
+      await page.reload();
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      const asked = (file: string) => visit.answered.slice(before).filter((answer) => answer.file === file);
+
+      // The changed file: the page is given the new bytes, the new version's cache holds them, and the host was asked once.
+      expect({ given: await bytes(visit.given(page, changed!)), asked: asked(changed!) }, 'the file that the new version changed under its name').toEqual({
+        given: 'of the new version',
+        asked: [{ file: changed, conditional: true, status: 200, bytes: next.length }],
+      });
+      await expect.poll(() => bytes(visit.kept(page, changed!)), { message: "what the new version's cache holds of the file that changed" }).toBe('of the new version');
+      // The file that did not change: one request that names what the browser holds, answered without a body.
+      expect({ given: await bytes(visit.given(page, same!)), asked: asked(same!) }, 'the file that is the same in both versions').toEqual({
+        given: 'as in both versions',
+        asked: [{ file: same, conditional: true, status: 304, bytes: 0 }],
+      });
+      await expect.poll(() => bytes(visit.kept(page, same!)), { message: "what the new version's cache holds of the file that did not change" }).toBe('as in both versions');
+      // What the version's cache holds is not asked for again.
+      const held = visit.answered.length;
+      expect([await bytes(visit.given(page, changed!)), await bytes(visit.given(page, same!))]).toEqual(['of the new version', 'as in both versions']);
+      expect(visit.answered.slice(held), 'requests to the host for files that the version has saved').toEqual([]);
+    } finally {
+      await visit.close();
+    }
+  });
+
+  test("without a network a file that the browser kept and the worker has not saved is still there, and is not saved as the version's own", async ({ browser, contextOptions }) => {
+    test.skip(!game.offline, 'the game switched offline support off');
+    const visit = await openWithBrowserCache(browser, contextOptions);
+    try {
+      const [file] = visit.files.others;
+      expect(file, 'a file of the build that sw.js does not save at once').toBeDefined();
+      const built = sumOf(readFileSync(new URL(`../dist/${file}`, import.meta.url)));
+      // A first visit asks for the file before the site has a worker in this browser: the browser keeps it, the worker does not.
+      const first = await visit.context.newPage();
+      await first.addInitScript((asked) => {
+        const controlled = navigator.serviceWorker.controller !== null;
+        Object.assign(window, { askedAtOnce: fetch(asked).then((response) => (response.ok && !controlled ? 'answered, and no worker was there' : 'not answered, or a worker was there')) });
+      }, visit.home + file);
+      await first.goto(visit.home + listQuery());
+      await expect(first.locator('.kit-grid__item').first()).toBeVisible();
+      expect(await first.evaluate(() => (window as unknown as { askedAtOnce: Promise<string> }).askedAtOnce)).toBe('answered, and no worker was there');
+      await first.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      expect(visit.answered.filter((answer) => answer.file === file).map((answer) => answer.status), 'the host was asked for the file once').toEqual([200]);
+      expect(await visit.kept(first, file!), "the worker's cache holds nothing of the file").toBeNull();
+      await first.close();
+
+      // The next page of the visit has the worker from its start. Then the host cannot be reached.
+      const page = await visit.context.newPage();
+      await page.goto(visit.home + listQuery());
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      await visit.unreachable();
+      await page.reload();
+      await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+      expect(await visit.given(page, file!), 'the file as the browser kept it, asked for without a network').toBe(built);
+      // An answer that the host did not give is not a version's own file. A worker saves a moment after it has answered: look for that long.
+      for (let look = 0; look < 10; look++) {
+        expect(await visit.kept(page, file!), "what the version's cache holds of a file that the host was not asked for").toBeNull();
+        await page.waitForTimeout(50);
+      }
+    } finally {
+      await visit.close();
+    }
   });
 
   test("the built site names nothing of Google's counter: none of its hosts, no word of its tag, no id of its form", () => {

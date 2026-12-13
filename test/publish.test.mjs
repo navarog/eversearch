@@ -286,6 +286,41 @@ test('every browser that the site\'s own tests start is cut off from every host 
     assert.deepEqual(held.found, []);
   }
   assert.ok(made >= 3, `only ${made} contexts found: the pattern does not fit the tests`);
+
+  // One browser is no spec's own. The kit's guard is made of routes, and a route on a context switches
+  // the browser's own cache off: a test of what the site's worker does with that cache would hold
+  // nothing behind it. The kit's fixtures start a browser for such a test (`openWithBrowserCache`;
+  // docs/KIT.md, rule 10), cut off without a route: no host but this machine's is found in it, and a
+  // request to any other fails the test. One test of the site asks for it, in e2e/browser.spec.ts, by
+  // the kit's own helper, and sets no route in what it is handed.
+  /** What is wrong with how a spec asks for the browser that keeps its own cache, and how often it asks. */
+  const cached = (file, code) => {
+    const found = [];
+    const asked = code.split('\n').filter((line) => /\bopenWithBrowserCache\(/.test(line)).length;
+    if (asked > 0 && file !== 'e2e/browser.spec.ts') found.push(`${file}: the browser that keeps its own cache is asked for in e2e/browser.spec.ts alone`);
+    if (asked > 1) found.push(`${file}: the browser that keeps its own cache is asked for ${asked} times`);
+    if (asked > 0 && !/import \{[^}]*\bopenWithBrowserCache\b[^}]*\} from '\.\/fixtures\.ts';/.test(code)) found.push(`${file}: openWithBrowserCache is the one of the kit's fixtures`);
+    if (/\b(const|let|var|function) openWithBrowserCache\b/.test(code)) found.push(`${file}: a helper of the spec's own under the kit's name`);
+    if (/\bvisit\.context\.route\(/.test(code)) found.push(`${file}: a route in the browser that keeps its own cache switches that cache off`);
+    return { found, asked };
+  };
+  let visits = 0;
+  for (const file of specs) {
+    const held = cached(file, read(file));
+    visits += held.asked;
+    assert.deepEqual(held.found, []);
+  }
+  assert.equal(visits, 1, 'one test of the site asks for the browser that keeps its own cache');
+  // The rule fails for a second such browser, for one in another spec, for a helper that is not the kit's and for a route.
+  const story = read('e2e/browser.spec.ts');
+  const call = '  const visit = await openWithBrowserCache(browser, contextOptions);\n';
+  assert.ok(story.includes(call) && story.includes(', openWithBrowserCache, '));
+  assert.match(cached('e2e/theme.spec.ts', story).found.join('\n'), /in e2e\/browser\.spec\.ts alone/);
+  assert.match(cached('e2e/browser.spec.ts', story.replace(call, `${call}${call}`)).found.join('\n'), /is asked for 2 times/);
+  assert.match(cached('e2e/browser.spec.ts', story.replace(', openWithBrowserCache, ', ', ')).found.join('\n'), /is the one of the kit's fixtures/);
+  assert.match(cached('e2e/browser.spec.ts', `${story}\nasync function openWithBrowserCache() {}\n`).found.join('\n'), /a helper of the spec's own/);
+  assert.match(cached('e2e/browser.spec.ts', story.replace(call, `${call}  await visit.context.route(/elsewhere/, (route) => route.abort());\n`)).found.join('\n'), /switches that cache off/);
+
   // The kit's guard is the wide one: every address that is not this machine's, and a counter's hosts.
   const fixtures = read('e2e/fixtures.ts');
   const guard = fixtures.slice(fixtures.indexOf('export async function prepareContext('), fixtures.indexOf('\n}\n', fixtures.indexOf('export async function prepareContext(')));
@@ -310,7 +345,9 @@ test('no browser that the site\'s own tests start asks another host for anything
   // The page links the publisher's documents, the repository and the sources of the credits, and a test
   // that follows the wrong link would ask one of them for a file. The kit's fixtures fail such a test,
   // and by then the request is sent. e2e/home.ts refuses it before that: in the context a test is given,
-  // and in every context a spec opens itself, on the line after the kit's guard.
+  // and in every context a spec opens itself, on the line after the kit's guard. The one browser that
+  // the kit's fixtures start for a spec (the test above) has no route, and needs none for this: no
+  // host but this machine's is found in it, and a request to another ends before a connection is made.
   const home = read('e2e/home.ts');
   assert.match(
     home,

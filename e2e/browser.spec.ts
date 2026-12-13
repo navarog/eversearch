@@ -24,10 +24,16 @@
  * the two count addresses are asked, and no other host. And the build with its service worker on,
  * loaded, loaded again and used without a network. No request leaves the browser for another host:
  * each context has the kit's guard and is kept at home (e2e/home.ts).
+ *
+ * One test more is about the files that the cache holds, not about its name: after a new version of
+ * the site, a drawing that a page shows is the new version's. It needs the browser's own cache, which
+ * the kit's guard switches off, so its browser is the one the kit's fixtures open for that
+ * (`openWithBrowserCache`; docs/KIT.md, rule 10): no host but this machine's is found in it, and a
+ * request to another fails the test.
  */
 import { readFileSync } from 'node:fs';
 import type { Browser, BrowserContext, BrowserContextOptions, Locator, Page } from '@playwright/test';
-import { basePath, cardPath, countAt, expect, game, prepareContext, publishedHome, showBuildAt, standInForCounter, type Counted } from './fixtures.ts';
+import { basePath, cardPath, countAt, expect, game, openWithBrowserCache, prepareContext, publishedHome, showBuildAt, standInForCounter, sumOf, type Counted } from './fixtures.ts';
 import { keepAtHome, test, text } from './home.ts';
 
 interface Kept {
@@ -480,6 +486,54 @@ test('installed: with its service worker the site keeps its files and the names 
     await context.setOffline(false);
     await asListed(visit, 'installed');
     await context.close();
+  }
+});
+
+test("a new version: a drawing that the page shows, and that the worker saves when it is first shown, is the new version's after it, asked of the host past the copy the browser kept", async ({ browser, contextOptions }) => {
+  test.skip(game.offline !== true, 'the site has no service worker');
+  // The sprig beside the page's headings in the light theme (src/game/theme.css, `--es-sprig`): the
+  // style sheet asks for it, and the worker's list of what it saves at the first visit does not have it.
+  const drawing = 'drawn/sprig-light.svg';
+  const visit = await openWithBrowserCache(browser, contextOptions);
+  try {
+    expect(visit.files.saved, 'the list of what sw.js saves at the first visit').not.toContain(drawing);
+    expect(visit.files.others, 'the files of the build that are saved when they are first shown').toContain(drawing);
+    const built = readFileSync(new URL(`../dist/${drawing}`, import.meta.url));
+    // The new version's drawing: the same picture with a comment after it, so that its bytes differ.
+    const next = Buffer.concat([built, Buffer.from('\n<!-- the next version -->\n')]);
+    const which = new Map([
+      [built.length, 'of the version before'],
+      [next.length, 'of the new version'],
+    ]);
+    /** The page's own requests for the drawing in this load, by the browser's record of them: whose bytes each was given. */
+    const shown = (page: Page) =>
+      page
+        .evaluate((address) => performance.getEntriesByType('resource').flatMap((entry) => (entry.name === address ? [(entry as PerformanceResourceTiming).decodedBodySize] : [])), visit.home + drawing)
+        .then((sizes) => sizes.map((size) => which.get(size) ?? `${size} bytes`));
+    const asked = (from: number) => visit.answered.slice(from).filter((answer) => answer.file === drawing);
+
+    // A first visit: the page shows the drawing, and the browser keeps its own copy of it.
+    const page = await visit.context.newPage();
+    await page.goto(visit.home);
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await expect.poll(() => shown(page), { message: "the page's own requests for the drawing at the first visit" }).toEqual(['of the version before']);
+    expect(asked(0), 'the host was asked for the drawing once').toEqual([{ file: drawing, conditional: false, status: 200, bytes: built.length }]);
+
+    // The new version, a moment later: its worker takes over, and the page is loaded again.
+    const before = visit.answered.length;
+    visit.publish({ [drawing]: next });
+    await visit.newWorker(page);
+    await page.reload();
+    await expect(page.locator('.kit-grid__item').first()).toBeVisible();
+    await expect.poll(() => shown(page), { message: "the page's own requests for the drawing after the new version" }).toEqual(['of the new version']);
+    await expect.poll(() => visit.kept(page, drawing), { message: "what the new version's cache holds of the drawing" }).toBe(sumOf(next));
+    expect(asked(before), 'the host was asked for the drawing once after the new version, by a request that names the copy the browser kept').toEqual([{ file: drawing, conditional: true, status: 200, bytes: next.length }]);
+    // The page is given the same when it asks again, and the host is not.
+    expect(await visit.given(page, drawing)).toBe(sumOf(next));
+    expect(asked(before)).toHaveLength(1);
+  } finally {
+    await visit.close();
   }
 });
 

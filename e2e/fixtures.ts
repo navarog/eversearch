@@ -12,8 +12,12 @@
  * the build under the published address and answers in the counter's place
  * (`test.use({ published: true })`): neither host is ever asked.
  */
-import { existsSync, readFileSync } from 'node:fs';
-import { test as base, expect, type BrowserContext, type Page, type Route } from '@playwright/test';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test as base, expect, type Browser, type BrowserContext, type BrowserContextOptions, type Page, type Route } from '@playwright/test';
 import { game as config } from '../src/game/config.ts';
 import { GRID_GAP, gridColumns, gridTightWidths, groundShown, withBuild, type AnyCard, type AnyGame, type BuildConfig } from '../src/kit/core/define.ts';
 import { cardSlugs } from '../src/kit/core/slugs.ts';
@@ -195,6 +199,243 @@ export async function prepareContext(context: BrowserContext): Promise<void> {
     stopped.counter.push(route.request().url());
     return route.abort('blockedbyclient');
   });
+}
+
+// ---- A visit with the browser's own cache on, behind a host that answers as a published one does
+
+/** A request as the stand-in host answered it. */
+export interface Answered {
+  /** The file that was asked for, as the site names it: its path under the base path, `''` for the front page. */
+  readonly file: string;
+  /** Whether the browser asked with what it holds of the file (`If-None-Match` or `If-Modified-Since`). */
+  readonly conditional: boolean;
+  readonly status: number;
+  /** The bytes of the body that was sent: none with a 304. */
+  readonly bytes: number;
+}
+
+/** What `openWithBrowserCache` hands a test. */
+export interface CachedVisit {
+  /** The context: service workers allowed, and no route on it. */
+  readonly context: BrowserContext;
+  /** The site's address on the stand-in host. */
+  readonly home: string;
+  /**
+   * The files of the build by the worker's own list: `saved` are the ones it saves on its first visit,
+   * `others` every other file that is no page, the smallest first. One of those is saved when it is
+   * first asked for.
+   */
+  readonly files: { readonly saved: readonly string[]; readonly others: readonly string[] };
+  /** Every request the host answered, as they came. */
+  readonly answered: readonly Answered[];
+  /** The name of the cache that the worker of the version the host serves keeps its files in. */
+  cache(): string;
+  /**
+   * Publishes a new version: from now on the host answers with it. The version is a folder of its own
+   * beside the build, with the files given here in the place of the build's and a worker whose version
+   * differs; every other file is the build's.
+   */
+  publish(changed: Readonly<Record<string, string | Uint8Array>>): void;
+  /** Has the page's browser look for the published worker, and waits until that worker controls the page and the caches of other versions are gone. */
+  newWorker(page: Page): Promise<void>;
+  /** What the page is given when it asks for a file: the SHA-256 of its bytes, or `null` where the request failed. */
+  given(page: Page, file: string): Promise<string | null>;
+  /** What a cache of the site holds of a file (left out: the cache of the version the host serves): the SHA-256 of its bytes, or `null` where it holds none. */
+  kept(page: Page, file: string, cache?: string): Promise<string | null>;
+  /** The host stops answering: a browser that asks it is refused the connection. */
+  unreachable(): Promise<void>;
+  /** Closes the visit's browser and the host. */
+  close(): Promise<void>;
+}
+
+const HOSTED_TYPES: Readonly<Record<string, string>> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.avif': 'image/avif',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+};
+/** The SHA-256 of some bytes, as `given` and `kept` of a visit say it. */
+export const sumOf = (bytes: string | Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
+
+/**
+ * Opens the built site for a test of what the site's worker does with the browser's own cache: the one
+ * context of the suite that is not given to `prepareContext`, and the reason is the test's subject.
+ * A route on a context switches the browser's own cache off, and `prepareContext` cuts a context off by
+ * routes: in a context it has prepared, a worker is never handed a copy that the browser kept.
+ *
+ * So this context has no route, in a browser of its own, behind a stand-in for the published host on
+ * this machine. The host serves the build under the base path and answers as a host of static files
+ * does in what a browser's cache goes by: `Cache-Control: max-age=600`, an `ETag` by the file's bytes,
+ * `Last-Modified`, and a 304 with no body to a request that names what the browser holds. It keeps a
+ * line for every request (`answered`) and can publish a second version (`publish`).
+ *
+ * The visit is cut off all the same, twice:
+ *
+ * - its browser is started with a rule by which no host but `127.0.0.1` is found: a request to any
+ *   other, by a name or by a number, of a page or of the worker, ends before a connection is made
+ *   (`net::ERR_NAME_NOT_RESOLVED`);
+ * - a listener on every request of the context, the worker's own among them, fails the test at the
+ *   first address that is not this machine's. A listener stops nothing: it is told of a request as it
+ *   leaves, and the test goes on to its end and fails there.
+ *
+ * Neither is shown what is no request of a page or a worker (a connection the browser makes for itself).
+ *
+ * The host listens on the port it is given. Left out, that is the port after the suite's own
+ * (`KIT_PORT` + 1), and one further for each browser the suite runs beside the first.
+ *
+ * Call `close()` when the test is done, in a `finally`.
+ */
+export async function openWithBrowserCache(browser: Browser, contextOptions: BrowserContextOptions = {}, port?: number): Promise<CachedVisit> {
+  const dist = fileURLToPath(new URL('../dist/', import.meta.url));
+  const listening = port ?? Number(new URL(localOrigin()).port) + 1 + base.info().parallelIndex;
+  const origin = `http://127.0.0.1:${listening}`;
+
+  // The build, by its worker's own list.
+  const worker = readFileSync(path.join(dist, 'sw.js'), 'utf8');
+  const saved = JSON.parse(/const PRECACHE = (\[.*?\]);/s.exec(worker)?.[1] ?? 'null') as string[] | null;
+  const built = /const VERSION = "([^"]+)";/.exec(worker)?.[1];
+  if (!saved || !built) throw new Error('dist/sw.js has no list and no version: is the site built with `offline: true`?');
+  const filesIn = (folder: string): string[] =>
+    readdirSync(path.join(dist, folder), { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? filesIn(`${folder}${entry.name}/`) : [`${folder}${entry.name}`]));
+  const others = filesIn('')
+    .filter((file) => !saved.includes(file) && !file.endsWith('.html') && file !== 'sw.js')
+    .map((file) => ({ file, bytes: statSync(path.join(dist, file)).size }))
+    .sort((a, b) => a.bytes - b.bytes || (a.file < b.file ? -1 : 1))
+    .map(({ file }) => file);
+
+  // The published version: its folder (none while the build itself is served), when it was published, its worker's version.
+  const since = (time: number) => new Date(Math.floor(time / 1000) * 1000);
+  let version = { folder: null as string | null, stamp: since(Date.now() - 300_000), name: built };
+  const answered: Answered[] = [];
+  const server = createServer((request, response) => {
+    const { folder, stamp } = version;
+    let pathname: string;
+    try {
+      pathname = decodeURIComponent(new URL(request.url ?? '/', origin).pathname);
+    } catch {
+      pathname = '';
+    }
+    const asked = pathname.startsWith(basePath) ? pathname.slice(basePath.length) : pathname;
+    const answer = (status: number, headers: Record<string, string>, body?: Uint8Array) => {
+      const sent = body && request.method !== 'HEAD' ? body : undefined;
+      response.writeHead(status, { ...headers, ...(body ? { 'Content-Length': String(body.length) } : {}) });
+      response.end(sent);
+      answered.push({ file: asked, conditional: Boolean(request.headers['if-none-match'] ?? request.headers['if-modified-since']), status, bytes: sent?.length ?? 0 });
+    };
+    const inVersion = (file: string): string | null => {
+      const own = folder === null ? null : path.join(folder, file);
+      if (own && existsSync(own) && statSync(own).isFile()) return own;
+      const of = path.join(dist, file);
+      return of.startsWith(dist) && existsSync(of) && statSync(of).isFile() ? of : null;
+    };
+    if ((request.method !== 'GET' && request.method !== 'HEAD') || !pathname.startsWith(basePath)) return answer(404, { 'Content-Type': 'text/plain; charset=utf-8' }, Buffer.from('404\n'));
+    const file = inVersion(asked === '' || asked.endsWith('/') ? `${asked}index.html` : asked);
+    // A folder asked for without its slash is sent on to the folder, as on the published host.
+    if (!file && inVersion(`${asked}/index.html`)) return answer(301, { Location: `${basePath}${asked}/` });
+    const found = file ?? inVersion('404.html');
+    if (!found) return answer(404, { 'Content-Type': 'text/plain; charset=utf-8' }, Buffer.from('404\n'));
+    const body = readFileSync(found);
+    const etag = `"${createHash('sha1').update(body).digest('hex').slice(0, 20)}"`;
+    const kept = { 'Cache-Control': 'max-age=600', ETag: etag, 'Last-Modified': stamp.toUTCString() };
+    // What the browser holds is named by its ETag first, then by its time.
+    const named = request.headers['if-none-match'];
+    const time = Date.parse(request.headers['if-modified-since'] ?? '');
+    const held = named !== undefined ? named.split(',').some((tag) => tag.trim().replace(/^W\//, '') === etag) : !Number.isNaN(time) && time >= stamp.getTime();
+    if (file && held) return answer(304, kept);
+    return answer(file ? 200 : 404, { ...kept, 'Content-Type': HOSTED_TYPES[path.extname(found)] ?? 'application/octet-stream' }, body);
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', (error) => reject(new Error(`the stand-in host cannot listen on port ${listening} (the suite's own port, KIT_PORT, and the ones after it are its browsers'): ${String(error)}`)));
+    server.listen(listening, '127.0.0.1', resolve);
+  });
+  let listens = true;
+  const unreachable = async () => {
+    if (!listens) return;
+    listens = false;
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  };
+
+  // The browser of this visit: no host name is resolved in it.
+  let own: Browser;
+  try {
+    own = await browser.browserType().launch({ args: ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] });
+  } catch (error) {
+    await unreachable();
+    throw error;
+  }
+  const context = await own.newContext({ ...contextOptions, baseURL: origin, serviceWorkers: 'allow' });
+  context.on('request', (request) => {
+    const url = new URL(request.url());
+    if (!/^(https?|wss?):$/.test(url.protocol) || ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) return;
+    // The test fails with this, and goes on: nothing is thrown at whoever tells of the request.
+    expect.soft(request.serviceWorker() ? 'the worker' : 'a page', toAnotherHost(request.url())).toBe('nobody');
+  });
+
+  const cache = () => `kit:${basePath}:${version.name}`;
+  const address = (file: string) => `${origin}${basePath}${file}`;
+  return {
+    context,
+    home: address(''),
+    files: { saved, others },
+    answered,
+    cache,
+    publish(changed) {
+      const name = sumOf(`${version.name}\n${Object.entries(changed).map(([file, bytes]) => `${file}\n${sumOf(bytes)}`).join('\n')}`).slice(0, 16);
+      const folder = base.info().outputPath(`version-${name}`);
+      for (const [file, bytes] of Object.entries({ ...changed, 'sw.js': worker.replace(`const VERSION = "${built}";`, `const VERSION = "${name}";`) })) {
+        mkdirSync(path.dirname(path.join(folder, file)), { recursive: true });
+        writeFileSync(path.join(folder, file), bytes);
+      }
+      version = { folder, stamp: since(Date.now()), name };
+    },
+    async newWorker(page) {
+      await page.evaluate(async () => {
+        await (await navigator.serviceWorker.getRegistration())?.update();
+      });
+      // The new worker deletes the caches of other versions as it takes over, and then controls the page.
+      await expect
+        .poll(() => page.evaluate(async () => ({ caches: await caches.keys(), controls: navigator.serviceWorker.controller?.state ?? 'no worker' })), {
+          message: "the site's caches and the worker that controls the page, once the worker of the new version has taken over",
+          timeout: 20_000,
+        })
+        .toEqual({ caches: [cache()], controls: 'activated' });
+    },
+    given: (page, file) =>
+      page.evaluate(async (asked) => {
+        const sum = async (bytes: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+        try {
+          const response = await fetch(asked);
+          return response.ok ? await sum(await response.arrayBuffer()) : null;
+        } catch {
+          return null;
+        }
+      }, address(file)),
+    kept: (page, file, name = cache()) =>
+      page.evaluate(
+        async ([asked, from]) => {
+          const sum = async (bytes: ArrayBuffer) => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (byte) => byte.toString(16).padStart(2, '0')).join('');
+          const held = (await caches.has(from!)) ? await (await caches.open(from!)).match(asked!) : undefined;
+          return held ? await sum(await held.arrayBuffer()) : null;
+        },
+        [address(file), name],
+      ),
+    unreachable,
+    async close() {
+      await own.close();
+      await unreachable();
+    },
+  };
 }
 
 // ---- The published site, and a stand-in for the counter

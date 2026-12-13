@@ -842,6 +842,9 @@ else by its name:
   there is no network. Kept at the first visit. It goes when the site's data is cleared in the
   browser's settings.
 
+A new version of the site asks the host for each file it saves, also for one that the browser still
+holds a copy of: what the cache keeps is the file as the host has it for that version.
+
 With a second language, one name more:
 
 - `kit:/eversearch/:language` (local storage): the language a visitor picked. Kept at the press. It
