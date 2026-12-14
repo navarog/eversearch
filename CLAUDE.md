@@ -362,7 +362,8 @@ wants that (`README.md`, "How to take this site down").
   the site was built: nothing asks the publisher's addresses, and no test does. A test could, by one
   wrong click: the notice links those addresses on every page. So the site's specs refuse a request to
   any address but the build's own before it is sent (`e2e/home.ts`: in the context a test is given and
-  in each context a spec opens), and look a text up through a helper that throws for a key no table
+  in each context a spec opens; the one test of `e2e/browser.spec.ts` whose browser the kit's
+  fixtures start without a route has a browser that finds no host but this machine's), and look a text up through a helper that throws for a key no table
   has: a locator filtered by a text that is not there is every link of its place. `test/publish.test.mjs`
   holds both for every spec of the site's own, and `e2e/everdell.spec.ts` asks an address of the
   machine's own and sees the request refused. The kit's spec has the kit's fixtures, which fail a test
@@ -1099,7 +1100,16 @@ the light page's colours and no trees ("What may be shown" above).
   names of that counter's. They are made up and are no other site's record: what another site of
   the host keeps has names of its own, which nothing here knows. The site neither reads nor removes
   what it did not write, and the walk holds that. A name or a host that the list does not have
-  fails it. `README.md` ("What is kept in the browser") says the list in words, and
+  fails it. One test more of that spec is about the files in the cache, not about its name: after a
+  new version of the site, a drawing that the page shows and the worker saves when it is first shown
+  (`drawn/sprig-light.svg`, which the worker's list does not hold) is the new version's, asked of the
+  host past the copy the browser kept. It runs in the browser that the kit's fixtures start for such
+  a test (`openWithBrowserCache`; `docs/KIT.md`, rule 10): the kit's guard and `e2e/home.ts` cut a
+  context off by routes, a route switches the browser's own cache off, and behind one the test
+  would pass on a worker that takes the browser's copy for its own. That browser finds no host but
+  this machine's, and a request to another fails the test. `test/publish.test.mjs` holds that this
+  is the one test that asks for it. Should the drawing go into the worker's list or off the page,
+  the test says so: give it another file that a page shows and the list does not hold. `README.md` ("What is kept in the browser") says the list in words, and
   `test/publish.test.mjs` holds the two together, line by line. The theme's name alone has no folder
   of the site in it: the kit keeps it so that a site of the host that is built on the same kit
   follows one choice, and the list says that of the name and names no site. What the site keeps

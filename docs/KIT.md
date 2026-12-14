@@ -100,7 +100,12 @@ kit.json        the kit's version and the hash of each of its files
 10. **Browser tests are never counted as a visit**: the fixtures cut off the hosts of a counter and every
     other host than this machine's in the context every test is given, and a test whose page asks one
     fails. A spec that opens a context of its own (`browser.newContext()`) calls `prepareContext(context)`
-    on it.
+    on it. One context is not cut off that way, and a spec never opens it itself:
+    `openWithBrowserCache(browser, contextOptions)` of the fixtures, for a test of what the site's worker
+    does with the browser's own cache. `prepareContext` cuts a context off by routes, and a route on a
+    context switches the browser's own cache off: such a test would hold nothing. That context has a
+    browser of its own, started so that it finds no host but `127.0.0.1`, and a listener that fails the
+    test on a request to any other address.
 
 ## How to …
 
@@ -811,6 +816,15 @@ the script, the styles, the icons and the preloaded fonts are saved then, and an
 from them. Pictures in `public/art/` are saved along with them while they are 2 MB or less together. A site
 with more pictures saves each one when it is first shown (until the next version of the site), and a card
 whose picture cannot be loaded is drawn without it. `npm run build` says which of the two the site gets.
+
+A file that is not saved at the first visit (such a picture, a font that is not preloaded, a file that a
+part of the site's own asks for) is saved when a page first asks for it. The worker asks the host for it
+then, also where the browser holds a copy of its own: a host may let a browser keep a file for a while
+(ten minutes with `npm run preview`), and that copy may be the file of the version before. So a version
+saves each file as the host has it. The browser names what it holds, and a host that finds the file
+unchanged answers without a body. Where the host cannot be reached, the browser's own copy is shown and
+is not saved.
+
 `offline: false` writes a service worker that removes the saved files.
 
 ### publish the site
@@ -1401,9 +1415,12 @@ none). `listed`, `filters` and `sorts` are about that list.
 - `test/kit.test.mjs`: no kit file edited (line endings aside); no kit file names Google's counter (a
   host of it, a word of its tag, an id of its form); the lock file takes every package from the public npm
   registry; `KIT_WORKERS` is read; every browser context the kit's own browser tests open is cut off from
-  every host but this machine's (rule 10); the kit's tools that open the built site in a browser stop every
+  every host but this machine's (rule 10), by `prepareContext` but for the one context of the fixtures that
+  has no route; the kit's tools that open the built site in a browser stop every
   request to another host; the service worker takes no request but a `GET` for a file of the site, so
-  a count goes out as the page sends it; the inherited browser tests, those of the languages too, open the
+  a count goes out as the page sends it; it asks the host for a file its version has not saved, past the
+  browser's own cache, saves what the host answers, and answers from the browser's copy without saving
+  it where the host cannot be reached; the inherited browser tests, those of the languages too, open the
   list through `openList` and `listQuery`, never the plain address by themselves.
 - `test/workflow.test.mjs`: every workflow of the site hands the site over and puts it out only on the answer
   of `scripts/publish.mjs`; a site with no workflow passes.
@@ -1464,7 +1481,11 @@ none). `listed`, `filters` and `sorts` are about that list.
   list, the line under such a picture in the list and the line with the ground under the opened card, a
   site that has none sent nothing of the code and the styles for them, and with the switch off no such file
   shipped, asked for, listed or known to the script), the
-  notice at the end of every built page and in the footer, both themes, offline use, the names of
+  notice at the end of every built page and in the footer, both themes, offline use, a new version of the
+  site in a browser whose own cache is on (its worker asks the host for every file of its list, saves
+  the file that changed under its name as the host has it, pays no body for a file that did not change
+  and asks for no file it holds; without a network a
+  file that the browser kept and the worker has not saved is shown and not saved), the names of
   what the site keeps in the browser (under its base path, but for the theme), and a browser that refuses
   the page its storage (reading it throws and a worker is refused; the storage, the cookies and the worker
   throw where they are named; every call of the storage throws): the page is there and works, and nothing
@@ -1488,7 +1509,10 @@ none). `listed`, `filters` and `sorts` are about that list.
   `missedAtTheMiddle` (which of the page's controls something lies over), `cardsTooTall` (the cards that need more than
   `grid.cardHeight` gives, as the page comes or in a language), `pickLanguage` (picks a language the way a
   visitor does), `prepareContext` (for a browser context
-  the spec opens itself: a counter's hosts and every other host than this machine's cut off) and
+  the spec opens itself: a counter's hosts and every other host than this machine's cut off),
+  `openWithBrowserCache` (for a test of what the worker does with the browser's own cache: a context
+  without a route, behind a stand-in for the published host that keeps a line for every request and
+  publishes a second version; rule 10) and
   `toAnotherHost` (the sentence a test fails with whose page asked another host). For a test of the count
   without cookies:
   `test.use({ published: true })` shows the build under the site's published address with a stand-in for

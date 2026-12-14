@@ -48,7 +48,16 @@ self.addEventListener('fetch', (event) => {
     caches.open(CACHE).then(async (cache) => {
       const saved = await cache.match(request);
       if (saved) return saved;
-      const response = await fetch(request);
+      // A file this version has not saved yet is asked of the host, past the browser's own cache: that
+      // may hold the file of the version before, and a version saves what the host answers. The browser
+      // names what it holds, so a file that did not change costs no body.
+      let response;
+      try {
+        response = await fetch(request, { cache: 'no-cache' });
+      } catch {
+        // The host cannot be reached: what the browser itself still holds is shown, and is not saved.
+        return fetch(request);
+      }
       if (response.ok) cache.put(request, response.clone());
       return response;
     }),
